@@ -341,6 +341,15 @@ Using the profiles: level 1m in the fallback ladder, forecast profiles for futur
 - **Forecast waves.** NWS grid data has them offshore (see the forecast panel notes); wiring that to the sample points is the next piece.
 - **Today's break beside the forecast break** is shown as text, not as a second line on the chart.
 
+## Phase 2b, part three: forecast waves
+
+- **Source.** The spec says to check the simpler path first: NWS gridpoint data. Checked live on 2026-11-28 at six sample points (Muskegon near, mid and off; Manistee near and off; a point off Leland), on the GRR, MKX and APX grids: every one has `waveHeight`, `wavePeriod` and `waveDirection` for about a week ahead. So forecast waves come from the NWS grid cell under each sample point, stored with source `nws_grid`, and the GRIB2 wave model is not processed. A port's own cell holds only a single zero, which is why the port's position is not used.
+- **The grid cell under each sample point is looked up once** and kept in `model_points.nws`. Each refresh then fetches only grid data, one request per distinct cell. Muskegon's offshore point falls on the Milwaukee office's grid.
+- **Which point is shown.** The water the angler fishes (mid by default); when that point has no waves, the mid point, then any point that has them. The panel names the point and its water depth.
+- **On the panel** forecast waves are a column in the hourly table, with a line under it naming the source and saying it is a forecast, not a measurement. Observed waves stay a separate card, today only. Hours with no wave height from the source show nothing.
+- **"Sky" in the hourly table is now headed "Cloud"** and shows the bare percentage, to make room for the Waves column at phone width.
+- **Never estimated.** With no forecast row and no buoy reading there is no wave value anywhere (G32).
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

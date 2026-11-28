@@ -76,6 +76,9 @@ function ForecastPanel({ c }: { c: Conditions }) {
   const p = c.forecast_panel, tz = p.time_zone;
   const sun = c.sunrise && c.sunset ? `Sunrise ${clock(c.sunrise, tz)}. Sunset ${clock(c.sunset, tz)}.` : null;
   const stale = p.stale || p.alerts_stale;
+  // Forecast waves by the hour they are for. A column shows only when a source gave them.
+  const waveAt = new Map((p.forecast_waves?.hours ?? []).map((w) => [w.valid_at, w]));
+  const pointName = { near: "near-shore", mid: "mid", off: "offshore" } as const;
   return (
     <>
       {p.alerts.map((a) => <AlertNotice key={a.headline} alert={a} timeZone={tz} />)}
@@ -101,7 +104,8 @@ function ForecastPanel({ c }: { c: Conditions }) {
               <tr className="text-left text-fg-tertiary">
                 <th scope="col" className="py-2 pl-4 font-medium">Time</th>
                 <th scope="col" className="py-2 font-medium">Wind</th>
-                <th scope="col" className="py-2 font-medium">Sky</th>
+                {p.forecast_waves ? <th scope="col" className="py-2 font-medium">Waves</th> : null}
+                <th scope="col" className="py-2 font-medium">Cloud</th>
                 <th scope="col" className="py-2 font-medium">Rain</th>
                 <th scope="col" className="py-2 pr-4 text-right font-medium">Air</th>
               </tr>
@@ -111,7 +115,8 @@ function ForecastPanel({ c }: { c: Conditions }) {
                 <tr key={h.valid_at} className="border-t border-border-subtle">
                   <th scope="row" className="py-2 pl-4 text-left font-normal">{hourOf(h.valid_at, tz)}</th>
                   <td className="py-2">{h.wind_speed_mph === null ? "" : `${Math.round(h.wind_speed_mph)} mph${h.wind_dir_deg === null ? "" : ` ${COMPASS_SHORT[Math.round(h.wind_dir_deg / 45) % 8]}`}`}</td>
-                  <td className="py-2">{h.sky_cover_pct === null ? "" : `${Math.round(h.sky_cover_pct)}% cloud`}</td>
+                  {p.forecast_waves ? <td className="py-2">{waveAt.has(h.valid_at) ? `${waveAt.get(h.valid_at)!.height_ft} ft` : ""}</td> : null}
+                  <td className="py-2">{h.sky_cover_pct === null ? "" : `${Math.round(h.sky_cover_pct)}%`}</td>
                   <td className="py-2">{h.precip_pct === null ? "" : `${Math.round(h.precip_pct)}%`}</td>
                   <td className="py-2 pr-4 text-right">{h.air_temp_f === null ? "" : `${h.air_temp_f} °F`}</td>
                 </tr>
@@ -119,6 +124,11 @@ function ForecastPanel({ c }: { c: Conditions }) {
             </tbody>
           </table>
         ) : <p className="p-4 text-fg-secondary">No forecast covers that time.</p>}
+        {p.forecast_waves && p.hours.length ? (
+          <p className="border-t border-border-subtle p-4 text-small text-fg-tertiary">
+            Waves are the National Weather Service forecast at the {pointName[p.forecast_waves.point]} point, over {p.forecast_waves.water_depth_ft} ft of water. A forecast, not a measurement.
+          </p>
+        ) : null}
       </Card>
       {p.observed_waves ? (
         <Card className="p-4">

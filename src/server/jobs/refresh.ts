@@ -11,7 +11,7 @@ import type { Queryable } from "../db";
 import { fetchNdbc } from "../sources/ndbc";
 import type { Threshold } from "@recommender/engine";
 import { recordModelChecks } from "./model";
-import { fetchAlerts, fetchGrid, fetchNearshoreProduct, fetchPoint, fetchStationList, fetchStationObservations, parseNearshore, type ForecastHour } from "../sources/nws";
+import { fetchAlerts, fetchGrid, fetchNearshoreProduct, fetchPoint, fetchStationList, fetchStationObservations, fetchWaves, parseNearshore, type ForecastHour, type WaveHour } from "../sources/nws";
 import { fetchSeagull } from "../sources/seagull";
 import { hourly, type Reading } from "../sources/types";
 
@@ -190,6 +190,34 @@ export async function refreshConditions(q: Queryable, now: Date): Promise<Refres
       summary.errors.push(`NWS observations ${s.external_id}: ${(err as Error).message}`);
     }
   }
+
+  // --- Forecast waves at the lake model's sample points, from the NWS grid cell under each ---
+  const waveGrids = new Map<string, WaveHour[]>();
+  for (const point of (await q.query("select mp.id, mp.lat, mp.lon, mp.nws, mp.label, p.name from public.model_points mp join public.ports p on p.id = mp.port_id where p.active")).rows) {
+    try {
+      if (!point.nws) {
+        const found = await fetchPoint(Number(point.lat), Number(point.lon));
+        point.nws = { grid_id: found.grid_id, grid_x: found.grid_x, grid_y: found.grid_y, grid_url: found.grid_url };
+        await q.query("update public.model_points set nws = $2 where id = $1", [point.id, JSON.stringify(point.nws)]);
+      }
+      const key = `${point.nws.grid_id}/${point.nws.grid_x},${point.nws.grid_y}`;
+      if (!waveGrids.has(key)) waveGrids.set(key, await fetchWaves(point.nws));
+      const hours = waveGrids.get(key)!;
+      if (hours.length) {
+        await q.query(
+          `insert into public.wave_forecasts (model_point_id, run_at, valid_at, wave_height_m, peak_period_s, direction_deg, source)
+           select $1, $3, x.valid_at, x.wave_height_m, x.peak_period_s, x.direction_deg, 'nws_grid'
+           from jsonb_to_recordset($2::jsonb) as x(valid_at timestamptz, wave_height_m numeric, peak_period_s numeric, direction_deg numeric)
+           on conflict (model_point_id, valid_at, source) do update set
+             run_at = excluded.run_at, wave_height_m = excluded.wave_height_m, peak_period_s = excluded.peak_period_s, direction_deg = excluded.direction_deg`,
+          [point.id, JSON.stringify(hours), now],
+        );
+      }
+    } catch (err) {
+      summary.errors.push(`NWS waves for ${point.name} ${point.label}: ${(err as Error).message}`);
+    }
+  }
+  await q.query("delete from public.wave_forecasts where valid_at < $1", [new Date(now.getTime() - 86_400_000)]);
 
   // With new readings in, compare any buoy profile with the lake model beside it.
   try {

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import pg from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { stations } from "../seed/stations";
-import { tripMoment } from "../src/server/conditions";
+import { loadConditions, tripMoment } from "../src/server/conditions";
 import { recordModelChecks, storeModel, type ModelUpload } from "../src/server/jobs/model";
 import { refreshConditions, storeReadings } from "../src/server/jobs/refresh";
 import { steepestDropM } from "../src/server/model";
@@ -154,6 +154,35 @@ describe.skipIf(!url)("lake model in the recommendation", () => {
     // Six days ahead is beyond the forecast horizon: month defaults, whatever the model holds.
     const beyond = await recommend({ port: "Muskegon", date: "2026-05-16", answers }, { db, now });
     expect(beyond).toMatchObject({ temp_source_level: 5, confidence: "low" });
+  });
+
+  it("forecast waves: the refresh reads them for each sample point and the panel shows the trip day", async () => {
+    const now = new Date("2026-11-28T17:00:00Z");
+    // Muskegon's real sample points, so the recorded grid cells under them are the ones fetched.
+    await storeModel(db, {
+      run_at: "2026-11-28T12:00:00Z", profiles: [],
+      points: [["near", 43.2291, -86.37961, 18.8], ["mid", 43.2254, -86.4328, 35.4], ["off", 43.2228, -86.48999, 61.1]].map(([label, lat, lon, m]) => ({ port_id: muskegon, label: label as "near", lat: lat as number, lon: lon as number, node_index: 1, bottom_depth_m: m as number })),
+    }, now);
+    process.env.FIXTURES = "replay:november";
+    expect((await refreshConditions(db, now)).errors).toEqual([]);
+    const stored = (await db.query("select mp.label, count(*)::int as n, max(mp.nws->>'grid_id') as grid from public.wave_forecasts w join public.model_points mp on mp.id = w.model_point_id group by 1 order by 1")).rows;
+    expect(stored.map((r) => r.label)).toEqual(["mid", "near", "off"]);
+    for (const r of stored) expect(r.n).toBeGreaterThan(48);
+    expect(stored.find((r) => r.label === "off").grid).toBe("MKX"); // the offshore point is across the forecast offices' line
+
+    const ruleset = await loadRuleset(db);
+    const port = ruleset.ports.find((p) => p.name === "Muskegon")!;
+    const panel = (await loadConditions(db, port, "2026-11-28", "now", now, ruleset.thresholds)).forecast_panel;
+    expect(panel.forecast_waves).toMatchObject({ point: "mid", water_depth_ft: 116 });
+    expect(panel.forecast_waves!.hours.length).toBeGreaterThan(8);
+    for (const h of panel.forecast_waves!.hours) expect(new Date(h.valid_at).toLocaleDateString("en-CA", { timeZone: "America/Detroit" })).toBe("2026-11-28");
+    expect((await loadConditions(db, port, "2026-11-28", "now", now, ruleset.thresholds, "off")).forecast_panel.forecast_waves!.point).toBe("off");
+    // A second refresh updates the same hours: no duplicates.
+    const before = (await db.query("select count(*)::int as n from public.wave_forecasts")).rows[0].n;
+    await refreshConditions(db, now);
+    expect((await db.query("select count(*)::int as n from public.wave_forecasts")).rows[0].n).toBe(before);
+    // A port with no sample points has no forecast waves, and says nothing.
+    expect((await loadConditions(db, ruleset.ports.find((p) => p.name === "Holland")!, "2026-11-28", "now", now, ruleset.thresholds)).forecast_panel.forecast_waves).toBeNull();
   });
 
   it("a break depth the angler gives beats the model", async () => {

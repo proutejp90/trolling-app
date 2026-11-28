@@ -11,6 +11,7 @@ export interface PanelForecastRow {
 }
 export interface StoredAlert { event: string; headline: string; issued_at: string; starts_at: string; ends_at: string | null; url: string }
 export interface MarineRow { zone: string; forecast_text: string | null; issued_at: Date | null; text_fetched_at: Date | null; alerts: StoredAlert[]; alerts_fetched_at: Date | null }
+export interface WaveForecastRow { label: "near" | "mid" | "off"; bottom_depth_m: number; valid_at: Date; wave_height_m: number | null; peak_period_s: number | null; direction_deg: number | null }
 export interface WaveRow { station_name: string; distance_mi: number; observed_at: Date; wave_height_m: number | null; wave_period_s?: number | null }
 
 export interface ForecastPanel {
@@ -25,7 +26,12 @@ export interface ForecastPanel {
   alerts: StoredAlert[];
   alerts_fetched_at: string | null;
   alerts_stale: boolean;
-  /** Measured at the nearest buoy. Forecast waves join in Phase 2b; until then there is no forecast value to show. */
+  /**
+   * Forecast waves for the trip day at one of the lake model's sample points, from the National
+   * Weather Service. Null when no source has them: nothing is ever estimated from wind.
+   */
+  forecast_waves: { point: "near" | "mid" | "off"; water_depth_ft: number; hours: { valid_at: string; height_ft: number; period_s: number | null; direction_deg: number | null }[] } | null;
+  /** Measured at the nearest buoy, today only. */
   observed_waves: { station: string; height_ft: number; period_s: number | null; age_minutes: number } | null;
   /** Where to read the current forecast and any alert in full. */
   more_url: string;
@@ -36,6 +42,8 @@ export const localDate = (d: Date, timeZone: string) => new Intl.DateTimeFormat(
 
 export function buildForecastPanel(input: {
   date: string; now: Date; timeZone: string; forecasts: PanelForecastRow[]; marine: MarineRow | null; waves: WaveRow[];
+  /** Forecast waves at the port's sample points, and the point the angler fishes. */
+  waveForecasts?: WaveForecastRow[]; waterPoint?: "near" | "mid" | "off";
   limits: { forecastStaleHours: number; alertsStaleMinutes: number; maxMiles: number; maxAgeHours: number; marineTextDays: number };
 }): ForecastPanel {
   const { date, now, timeZone, marine, limits } = input;
@@ -56,7 +64,16 @@ export function buildForecastPanel(input: {
         .sort((a, b) => a.distance_mi - b.distance_mi || b.observed_at.getTime() - a.observed_at.getTime())[0]
     : undefined;
 
+  // Forecast waves at the point the angler fishes; failing that, the mid point, then whichever has any.
+  const dayWaves = (input.waveForecasts ?? []).filter((w) => w.wave_height_m !== null && localDate(w.valid_at, timeZone) === date);
+  const wavePoint = [input.waterPoint ?? "mid", "mid", "off", "near"].find((l) => dayWaves.some((w) => w.label === l)) as "near" | "mid" | "off" | undefined;
+  const atPoint = dayWaves.filter((w) => w.label === wavePoint).sort((a, b) => a.valid_at.getTime() - b.valid_at.getTime());
+
   return {
+    forecast_waves: wavePoint && daysAhead >= 0 ? {
+      point: wavePoint, water_depth_ft: Math.round(mToFt(Number(atPoint[0]!.bottom_depth_m))),
+      hours: atPoint.map((w) => ({ valid_at: w.valid_at.toISOString(), height_ft: round(mToFt(Number(w.wave_height_m))), period_s: w.peak_period_s === null ? null : Number(w.peak_period_s), direction_deg: w.direction_deg === null ? null : Number(w.direction_deg) })),
+    } : null,
     source: "National Weather Service", time_zone: timeZone, is_today: isToday,
     hours: hourRows.map((f) => ({
       valid_at: f.valid_at.toISOString(),

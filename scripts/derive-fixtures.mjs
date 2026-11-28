@@ -59,7 +59,7 @@ for (const [set, now] of Object.entries(SETS)) {
       } else { body = JSON.stringify({ type: "FeatureCollection", features: [] }); note = "NWS answers an empty collection for a window this old (checked live 2026-11-27)."; }
     } else if (f.key.startsWith("nws/grid/")) {
       const j = JSON.parse(body);
-      body = JSON.stringify({ properties: pick(j.properties, ["updateTime", "skyCover", "windSpeed", "windDirection", "hazards", "probabilityOfPrecipitation", "temperature"]) });
+      body = JSON.stringify({ properties: pick(j.properties, ["updateTime", "skyCover", "windSpeed", "windDirection", "hazards", "probabilityOfPrecipitation", "temperature", "waveHeight", "wavePeriod", "waveDirection"]) });
       note += " Cut to the series the parser reads.";
     } else if (f.key.startsWith("nws/points/")) {
       body = JSON.stringify({ properties: pick(JSON.parse(body).properties, ["gridId", "gridX", "gridY", "forecastGridData", "observationStations", "timeZone", "forecastZone"]) });
