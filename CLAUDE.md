@@ -17,7 +17,7 @@ Mobile web app that gives a Lake Michigan salmon troller a starting spread: whic
 ## Commands
 - `npm run setup`: install, generate tokens, migrate, seed, build
 - `npm test`: Vitest. Database tests run when `DATABASE_URL` is set
-- `npm run test:e2e`: Playwright flows against a built app and the database (`npm run build` first)
+- `npm run test:e2e`: Playwright flows against a built app and the database. Build with `npm run build:e2e` first: it points the app at a made-up Supabase project whose signing keys the run supplies. Run it after `npm test`, never before: the unit tests empty the cache the flows read
 - `npm run lint`: ESLint plus the design lint (no hex colors, no default Tailwind palette)
 - `npm run tokens`: regenerate `src/styles/tokens.css` after `design-system/tokens.json` changes
 - `npm run db:migrate`, `npm run db:seed`, `npm run db:reset` (local only)
@@ -29,6 +29,7 @@ Mobile web app that gives a Lake Michigan salmon troller a starting spread: whic
 - `packages/engine`: the rules engine, `evaluate(context, rules, thresholds, catalog)`. Golden scenarios live in `packages/engine/test`
 - `src/server`: `fetcher.ts` is the only module that fetches; `sources/` parse NDBC, Seagull and NWS; `jobs/refresh.ts` fills the cache; `conditions.ts` reads it
 - `src/server/agent`: the explaining agent. `schema.ts` (words only), `checks.ts` (server-side checks), `template.ts` (fallback), `prompt.ts` (versioned), `explain.ts` (retry and fallback). Bump `PROMPT_VERSION` on any prompt change and rerun `npm run evals`
+- `src/server/auth.ts` checks the sign-in token; `src/server/log` is the log API. Every log statement names the angler's id from the token, because the server's connection bypasses row-level security
 - `jobs/lake_model`: the one Python program. It reads NOAA's lake model on GitHub Actions and posts profiles to `/api/jobs/model`. Tests: `python -m pytest` in that folder
 - `fixtures/`: recorded responses. `FIXTURES=replay:<set>` replays them; see `fixtures/README.md`
 - `seed/`: starter rules, thresholds, ports, stations, placeholder lures
