@@ -48,6 +48,7 @@ export const thresholds: Threshold[] = [
 
   // Data freshness
   t("station_max_miles", 25, "mi", "Farthest buoy used for a port's water temperature."),
+  t("station_fresh_minutes", 90, "min", "A station counts as reporting when its newest reading is younger than this. Older readings are not used."),
   t("obs_stale_hours", 6, "h", "Observations older than this show the stale state."),
   t("obs_fresh_hours", 3, "h", "Observations must be newer than this for high confidence."),
   t("report_max_age_days", 21, "d", "Reports older than this are ignored."),

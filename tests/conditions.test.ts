@@ -26,7 +26,7 @@ describe("water temperature ladder", () => {
   });
 
   it("level 2: surface temperature only, and it says so", () => {
-    const c = build([obs({ observed_at: hoursAgo(2), water_temp_c: 15.8 })]);
+    const c = build([obs({ observed_at: hoursAgo(1), water_temp_c: 15.8 })]);
     expect(c.temp_source_level).toBe(2);
     expect(c.temp_profile).toBeNull();
     expect(c.water_temp_surface_f).toBe(60.4);
@@ -42,13 +42,26 @@ describe("water temperature ladder", () => {
     expect(c.temp_station?.name).toBe("Muskegon Buoy");
   });
 
-  it("prefers a fresh reading over a nearer stale one, and flags readings older than 6 hours", () => {
-    const stale = obs({ observed_at: hoursAgo(7), water_temp_c: 18 });
-    const fresh = obs({ observed_at: hoursAgo(1), water_temp_c: 19, station_name: "Port Sheldon buoy", distance_mi: 22.9 });
-    expect(build([stale, fresh]).temp_station?.name).toBe("Port Sheldon buoy");
-    const only = build([stale]);
-    expect(only.stale).toBe(true);
-    expect(only.messages).toContain("The newest water reading is more than 6 hours old.");
+  it("uses the nearest station that is reporting: one whose newest reading is 3 hours old is not used", () => {
+    const quiet = obs({ observed_at: hoursAgo(3), water_temp_c: 18 });
+    const reporting = obs({ observed_at: hoursAgo(1), water_temp_c: 19, station_name: "Port Sheldon buoy", distance_mi: 22.9 });
+    expect(build([quiet, reporting]).temp_station?.name).toBe("Port Sheldon buoy");
+    const only = build([quiet]);
+    expect(only.temp_source_level).toBe(5);
+    expect(only.temp_station).toBeNull();
+    expect(only.messages).toContain("No buoy within 25 miles has reported in the last 90 minutes. Results use month defaults.");
+    // The station still shows on the Conditions screen with its age; it is just not read.
+    expect(only.readings[0]).toMatchObject({ station: "Muskegon Buoy", age_minutes: 180, used_for: [] });
+  });
+
+  it("each measurement comes from the nearest station reporting it: wind from one, water from another", () => {
+    const c = build([
+      obs({ observed_at: hoursAgo(0.5), wind_speed_ms: 6, wind_dir_deg: 222, station_name: "Muskegon light", distance_mi: 1 }),
+      obs({ observed_at: hoursAgo(1), water_temp_c: 12, wind_speed_ms: 2, wind_dir_deg: 100, station_name: "Muskegon spotter", distance_mi: 3 }),
+    ], { timeOfDay: "now", date: "2026-07-15" });
+    expect(c.temp_station?.name).toBe("Muskegon spotter");
+    expect(c.wind_source).toBe("Measured");
+    expect(c.wind_calm).toBe(false); // 6 m/s at the nearer station, not the 2 m/s farther out
   });
 
   it("level 5 in winter: buoys linked but silent", () => {
