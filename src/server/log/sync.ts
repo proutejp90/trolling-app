@@ -1,0 +1,201 @@
+/**
+ * The log API. The phone keeps a queue of entries and sends them in order, online or after a
+ * day with no signal. Every entry carries an id the phone made, and saving is "insert, or
+ * replace the row with that id", so sending an entry twice leaves one copy.
+ *
+ * The angler's id comes from the checked sign-in token, never from the entry. Every statement
+ * here names that id, because the server's database connection is not held back by row-level security.
+ */
+import { z } from "zod";
+import type { Queryable } from "../db";
+
+const id = z.string().uuid();
+const when = z.string().datetime({ offset: true });
+const text = (max: number) => z.string().trim().min(1).max(max);
+const clarity = z.enum(["clear", "stained", "murky", "unknown"]);
+const speedSource = z.enum(["gps", "probe"]);
+
+const tripOp = z.object({
+  type: z.literal("trip"), id,
+  /** The port's name, as the phone's cached port list has it. */
+  port: text(80),
+  started_at: when, ended_at: when.nullish(),
+  lines: z.array(text(40)).max(12).default([]),
+  clarity: clarity.nullish(), speed_source: speedSource.nullish(), notes: text(2000).nullish(),
+}).strict().refine((t) => !t.ended_at || Date.parse(t.ended_at) >= Date.parse(t.started_at));
+
+const passOp = z.object({
+  type: z.literal("pass"), id, trip_id: id,
+  line_name: text(40).nullish(),
+  started_at: when, ended_at: when,
+  lure_type: z.enum(["spoon", "flasher_fly", "meat_rig", "plug"]),
+  lure_id: id.nullish(), finish_id: id.nullish(), attractor_id: id.nullish(), attractor_finish_id: id.nullish(),
+  leader_in: z.number().positive().max(200).nullish(),
+  lure_depth_ft: z.number().min(0).max(400).nullish(),
+  speed_mph: z.number().min(0).max(10).nullish(),
+  speed_source: speedSource.nullish(),
+  lure_temp_f: z.number().min(32).max(85).nullish(),
+  break_depth_ft: z.number().min(0).max(400).nullish(),
+  water_depth_ft: z.number().min(0).max(1000).nullish(),
+  clarity: clarity.nullish(),
+  sky: z.enum(["bright", "overcast", "low_light"]).nullish(),
+  lat: z.number().min(-90).max(90).nullish(), lon: z.number().min(-180).max(180).nullish(),
+  outcome: z.enum(["no_hit", "hit", "landed", "lost"]),
+  hit_at: when.nullish(), species: text(40).nullish(), notes: text(2000).nullish(),
+  /** What the phone had cached when the pass went down. Stored as data; nothing reads it as an instruction. */
+  conditions_snapshot: z.record(z.unknown()).nullish(),
+  recommendation_id: id.nullish(),
+}).strict()
+  .refine((p) => Date.parse(p.ended_at) >= Date.parse(p.started_at))
+  .refine((p) => !p.conditions_snapshot || JSON.stringify(p.conditions_snapshot).length <= 4000);
+
+const passDelete = z.object({ type: z.literal("pass_delete"), id }).strict();
+
+/** Each entry is checked on its own, so one bad entry cannot hold back the rest of a day's log. */
+export const syncInput = z.object({ ops: z.array(z.unknown()).min(1).max(200) }).strict();
+
+type TripOp = z.infer<typeof tripOp>;
+type PassOp = z.infer<typeof passOp>;
+export type Reason = "invalid" | "unknown_port" | "unknown_trip" | "taken";
+export interface OpResult { id: string | null; type: string | null; status: "saved" | "refused"; reason?: Reason; note?: "references_dropped" }
+export interface SyncOptions {
+  /** Reads the conditions in effect from the cache. Left out, no snapshot is added. */
+  snapshot?: (portId: string, at: Date) => Promise<Record<string, unknown> | null>;
+}
+
+/** A pass that started longer ago than this gets no snapshot from the server: the cache has moved on. */
+export const SNAPSHOT_MAX_AGE_HOURS = 3;
+/** A phone's clock can be off; an entry dated further ahead than this is refused. */
+const MAX_AHEAD_MS = 24 * 3_600_000;
+
+const PASS_COLUMNS = ["line_name", "started_at", "ended_at", "lure_type", "lure_id", "finish_id", "attractor_id", "attractor_finish_id", "leader_in", "lure_depth_ft", "speed_mph", "speed_source",
+  "lure_temp_f", "break_depth_ft", "water_depth_ft", "clarity", "sky", "lat", "lon", "outcome", "hit_at", "species", "notes", "recommendation_id"] as const;
+const REFERENCES = ["lure_id", "finish_id", "attractor_id", "attractor_finish_id", "recommendation_id"] as const;
+
+export async function applyOps(q: Queryable, userId: string, ops: unknown[], now: Date, opts: SyncOptions = {}): Promise<{ results: OpResult[] }> {
+  const results: OpResult[] = [];
+  const tooLate = (...times: (string | null | undefined)[]) => times.some((t) => t && Date.parse(t) > now.getTime() + MAX_AHEAD_MS);
+  for (const raw of ops) {
+    const base = { id: idOf(raw), type: typeOf(raw) };
+    const refuse = (reason: Reason) => results.push({ ...base, status: "refused", reason });
+    if (base.type === "trip") {
+      const op = tripOp.safeParse(raw);
+      if (!op.success || tooLate(op.data.started_at, op.data.ended_at)) { refuse("invalid"); continue; }
+      const outcome = await saveTrip(q, userId, op.data);
+      if (outcome === "saved") results.push({ ...base, status: "saved" }); else refuse(outcome);
+    } else if (base.type === "pass") {
+      const op = passOp.safeParse(raw);
+      if (!op.success || tooLate(op.data.started_at, op.data.ended_at, op.data.hit_at)) { refuse("invalid"); continue; }
+      const outcome = await savePass(q, userId, op.data, now, opts);
+      if (outcome === "saved" || outcome === "references_dropped") results.push({ ...base, status: "saved", ...(outcome === "references_dropped" ? { note: outcome } : {}) });
+      else refuse(outcome);
+    } else if (base.type === "pass_delete") {
+      const op = passDelete.safeParse(raw);
+      if (!op.success) { refuse("invalid"); continue; }
+      // Removing a pass that is already gone, or was never this angler's, changes nothing and says so quietly.
+      await q.query("delete from public.passes p using public.trips t where p.id = $1 and t.id = p.trip_id and t.user_id = $2", [op.data.id, userId]);
+      results.push({ ...base, status: "saved" });
+    } else refuse("invalid");
+  }
+  return { results };
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+const idOf = (raw: unknown) => (isRecord(raw) && typeof raw.id === "string" && id.safeParse(raw.id).success ? raw.id : null);
+const typeOf = (raw: unknown) => (isRecord(raw) && typeof raw.type === "string" ? raw.type.slice(0, 20) : null);
+
+async function saveTrip(q: Queryable, userId: string, t: TripOp): Promise<"saved" | Reason> {
+  const port = (await q.query("select id from public.ports where name = $1 and active", [t.port])).rows[0];
+  if (!port) return "unknown_port";
+  const { rowCount } = await q.query(
+    `insert into public.trips (id, user_id, port_id, started_at, ended_at, lines, clarity, speed_source, notes)
+     values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9)
+     on conflict (id) do update set port_id = excluded.port_id, started_at = excluded.started_at, ended_at = excluded.ended_at, lines = excluded.lines,
+       clarity = excluded.clarity, speed_source = excluded.speed_source, notes = excluded.notes
+     where trips.user_id = $2`,
+    [t.id, userId, port.id, t.started_at, t.ended_at ?? null, JSON.stringify(t.lines), t.clarity ?? null, t.speed_source ?? null, t.notes ?? null]);
+  // No row changed: the id belongs to another angler's trip. The answer does not say so.
+  return rowCount ? "saved" : "unknown_trip";
+}
+
+async function savePass(q: Queryable, userId: string, p: PassOp, now: Date, opts: SyncOptions): Promise<"saved" | "references_dropped" | Reason> {
+  const trip = (await q.query("select port_id from public.trips where id = $1 and user_id = $2", [p.trip_id, userId])).rows[0];
+  if (!trip) return "unknown_trip";
+
+  let snapshot: Record<string, unknown> = p.conditions_snapshot ?? {};
+  if (!Object.keys(snapshot).length && opts.snapshot) {
+    const started = new Date(p.started_at);
+    const stored = (await q.query("select 1 from public.passes where id = $1", [p.id])).rowCount;
+    if (!stored && now.getTime() - started.getTime() <= SNAPSHOT_MAX_AGE_HOURS * 3_600_000) {
+      try { snapshot = (await opts.snapshot(trip.port_id, started)) ?? {}; } catch (err) { console.error("no conditions snapshot for a pass", err); }
+    }
+  }
+
+  const write = async (row: PassOp) => (await q.query(
+    `insert into public.passes (id, trip_id, ${PASS_COLUMNS.join(", ")}, conditions_snapshot)
+     values ($1, $2, ${PASS_COLUMNS.map((_, i) => `$${i + 3}`).join(", ")}, $${PASS_COLUMNS.length + 3}::jsonb)
+     on conflict (id) do update set ${PASS_COLUMNS.map((c) => `${c} = excluded.${c}`).join(", ")},
+       conditions_snapshot = case when passes.conditions_snapshot = '{}'::jsonb then excluded.conditions_snapshot else passes.conditions_snapshot end
+     where passes.trip_id = excluded.trip_id`,
+    [row.id, row.trip_id, ...PASS_COLUMNS.map((c) => row[c] ?? null), JSON.stringify(snapshot)])).rowCount;
+
+  try {
+    // No row changed: the id is a pass on some other trip, this angler's or not. It is left alone.
+    return (await write(p)) ? "saved" : "taken";
+  } catch (err) {
+    // A lure the catalog no longer has, or advice that was never stored. The pass is worth keeping without them.
+    if ((err as { code?: string }).code !== "23503") throw err;
+    const bare = { ...p };
+    for (const ref of REFERENCES) {
+      if (!bare[ref]) continue;
+      const table = ref === "recommendation_id" ? "recommendations" : ref.endsWith("finish_id") ? "lure_finishes" : "lures";
+      if (!(await q.query(`select 1 from public.${table} where id = $1`, [bare[ref]])).rowCount) bare[ref] = null;
+    }
+    return (await write(bare)) ? "references_dropped" : "taken";
+  }
+}
+
+const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+const NUMERIC = ["leader_in", "lure_depth_ft", "speed_mph", "lure_temp_f", "break_depth_ft", "water_depth_ft"] as const;
+
+export interface TripSummary {
+  id: string; port: string; started_at: string; ended_at: string | null; lines: string[];
+  clarity: string | null; speed_source: string | null; notes: string | null; passes: number; hits: number;
+}
+export interface PassRow {
+  id: string; line_name: string | null; started_at: string; ended_at: string; lure_type: string;
+  lure_id: string | null; finish_id: string | null; attractor_id: string | null; attractor_finish_id: string | null;
+  leader_in: number | null; lure_depth_ft: number | null; speed_mph: number | null; speed_source: string | null; lure_temp_f: number | null;
+  break_depth_ft: number | null; water_depth_ft: number | null; clarity: string | null; sky: string | null; lat: number | null; lon: number | null;
+  outcome: string; hit_at: string | null; species: string | null; notes: string | null; conditions_snapshot: Record<string, unknown>; recommendation_id: string | null;
+}
+
+/** A trip with its passes in full, where the summary carries only their count. */
+export type TripDetail = Omit<TripSummary, "passes"> & { passes: PassRow[] };
+
+const TRIP_SELECT = `select t.id, p.name as port, t.started_at, t.ended_at, t.lines, t.clarity, t.speed_source, t.notes,
+    (select count(*) from public.passes x where x.trip_id = t.id)::int as passes,
+    (select count(*) from public.passes x where x.trip_id = t.id and x.outcome <> 'no_hit')::int as hits
+  from public.trips t join public.ports p on p.id = t.port_id`;
+const iso = (v: unknown) => (v === null || v === undefined ? null : new Date(v as string).toISOString());
+const tripRow = (r: Record<string, unknown>): TripSummary => ({ ...(r as unknown as TripSummary), started_at: iso(r.started_at)!, ended_at: iso(r.ended_at) });
+
+/** The angler's trips, newest first. */
+export async function listTrips(q: Queryable, userId: string, limit = 100): Promise<TripSummary[]> {
+  return (await q.query(`${TRIP_SELECT} where t.user_id = $1 order by t.started_at desc limit $2`, [userId, limit])).rows.map(tripRow);
+}
+
+/** One trip with its passes in the order they went down, or null when it is not this angler's. */
+export async function getTrip(q: Queryable, userId: string, tripId: string): Promise<TripDetail | null> {
+  if (!id.safeParse(tripId).success) return null;
+  const trip = (await q.query(`${TRIP_SELECT} where t.user_id = $1 and t.id = $2`, [userId, tripId])).rows[0];
+  if (!trip) return null;
+  const { rows } = await q.query(
+    `select id, ${PASS_COLUMNS.join(", ")}, conditions_snapshot from public.passes where trip_id = $1 order by started_at, created_at, id`, [tripId]);
+  const passes = rows.map((r) => {
+    const out: Record<string, unknown> = { ...r, started_at: iso(r.started_at), ended_at: iso(r.ended_at), hit_at: iso(r.hit_at) };
+    for (const c of NUMERIC) out[c] = num(r[c]);
+    return out as unknown as PassRow;
+  });
+  return { ...tripRow(trip), passes };
+}
