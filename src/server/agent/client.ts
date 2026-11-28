@@ -40,13 +40,20 @@ export const callModel: ModelCall = async ({ system, user, retryNote, previous, 
   return response.parsed_output;
 };
 
-/** The report extraction call: the same model, a different prompt and output shape. */
+/**
+ * The model that reads fishing reports. It runs a handful of times a week with nobody waiting, and a
+ * misread depth feeds recommendations for three weeks, so it does not follow ANTHROPIC_MODEL, which
+ * may be set to a faster model to keep explanations quick. Set ANTHROPIC_EXTRACT_MODEL to change it.
+ */
+export const extractModel = () => process.env.ANTHROPIC_EXTRACT_MODEL || "claude-opus-5-5";
+
+/** The report extraction call: its own prompt and output shape. */
 export const callExtract: ExtractCall = async ({ system, user, signal }) => {
   client ??= new Anthropic({ maxRetries: 0 });
   const response = await client.messages.parse(
     {
       // Reading a report is done once a week with nobody waiting, so the model is left to think.
-      model: agentModel(), max_tokens: 4000,
+      model: extractModel(), max_tokens: 4000,
       system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: user }],
       output_config: { effort: "medium", format: zodOutputFormat(extractedWire) },
