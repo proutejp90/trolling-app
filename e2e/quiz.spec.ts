@@ -100,7 +100,7 @@ test.describe("recommendation flow", () => {
     await page.getByRole("button", { name: "View conditions" }).click();
     await expect(page.getByRole("heading", { name: "Conditions at Muskegon" })).toBeVisible();
     await expect(page.getByText("Muskegon Buoy, MI", { exact: true })).toBeVisible();
-    await expect(page.getByText(/Water 60\.3 °F · (Waves [\d.]+ ft · )?Wind [\d.]+ mph from the \w+/)).toBeVisible();
+    await expect(page.getByText(/Water 60\.3 °F · (Waves [\d.]+ ft · )?Wind [\d.]+ mph from [NSEW]{1,3} \(\d+°\)/)).toBeVisible();
     await expect(page.getByText("Used for water")).toBeVisible();
     await expect(page.getByText(/of \d+ hours from the north or east\.$/)).toBeVisible();
     await expect(page.getByText("No forecast covers that time.").first()).toBeVisible();
@@ -127,6 +127,11 @@ test.describe("recommendation flow", () => {
     await start(page, "2026-11-27");
     await expect(page.getByRole("heading", { name: "Out of season" })).toBeVisible();
     await expect(page.getByText("November 27 is outside the season.")).toBeVisible();
+    // No setup to give, but the buoys, wind and forecast can still be seen.
+    await page.getByRole("button", { name: "See conditions at Muskegon" }).click();
+    await expect(page.getByRole("heading", { name: "Wind", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /^Back/ }).first().click();
+    await expect(page.getByRole("heading", { name: "Out of season" })).toBeVisible();
     await page.getByRole("button", { name: "Show April 1" }).click();
     await expect(page.getByRole("heading", { name: "Muskegon, April 1" })).toBeVisible();
     await answer(page);
@@ -555,7 +560,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
     await expect(forecast.getByText(/^Sunrise \d+:\d\d AM\. Sunset \d+:\d\d PM\.$/)).toBeVisible();
     await expect(forecast.locator("tbody tr")).toHaveCount(24);
     await expect(forecast.locator("thead th")).toHaveText(["Time", "Wind", "Waves", "Cloud", "Rain", "Air"]);
-    await expect(forecast.locator("tbody tr").first()).toHaveText(/12 AM.*9 mph SW.*2 ft.*20%.*0%.*50 °F/);
+    await expect(forecast.locator("tbody tr").first()).toHaveText(/12 AM.*9 mph.*SW.*2 ft.*20%.*0%.*50 °F/);
     await expect(forecast.getByText("Waves are the National Weather Service forecast at the mid point, over 120 ft of water. A forecast, not a measurement.")).toBeVisible();
     await expect(forecast.getByText(/Nearshore marine forecast, issued Oct 14, 9:06 AM/)).toBeVisible();
     await expect(forecast.getByText(".REST OF TODAY...Southwest winds 10 to 20 knots. Waves 1 to 3 feet.")).toBeVisible();

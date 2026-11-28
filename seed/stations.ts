@@ -9,7 +9,7 @@
  */
 export interface SeagullMeta {
   dataset_id: number; ndbc_id: string | null;
-  params: { wind_dir: number | null; wind_speed: number | null; wave_height: number | null; air_temp: number | null; surface_temp: number | null; temps: { depth_m: number; id: number }[] };
+  params: { wind_dir: number | null; wind_speed: number | null; wave_height: number | null; wave_period?: number | null; air_temp: number | null; surface_temp: number | null; temps: { depth_m: number; id: number }[] };
 }
 export interface StationSeed {
   source: "ndbc" | "seagull" | "nws"; external_id: string; name: string; lake: string;

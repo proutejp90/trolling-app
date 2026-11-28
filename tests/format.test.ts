@@ -33,3 +33,16 @@ describe("wind history line", () => {
     expect(windHistoryLine({ ...w, used: false }, 124)).toBe("Muskegon CG Station: 12 of 48 hours from the north or east. Not used for this trip: it is 124 days away.");
   });
 });
+
+describe("wind direction", async () => {
+  const { compassPoint, windFrom } = await import("../src/lib/format");
+  it("is a compass point with degrees, the direction the wind blows from", () => {
+    expect(windFrom(222)).toBe("SW (222°)");
+    expect(windFrom(0)).toBe("N (0°)");
+    expect(windFrom(359.6)).toBe("N (0°)");
+    expect(windFrom(22.4)).toBe("NNE (22°)");
+    expect(compassPoint(349)).toBe("N");
+    expect(compassPoint(-90)).toBe("W");
+    expect(compassPoint(202.5)).toBe("SSW");
+  });
+});

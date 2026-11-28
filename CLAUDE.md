@@ -27,7 +27,7 @@ Mobile web app that gives a Lake Michigan salmon troller a starting spread: whic
 
 ## Layout
 - `packages/engine`: the rules engine, `evaluate(context, rules, thresholds, catalog)`. Golden scenarios live in `packages/engine/test`
-- `src/server`: `fetcher.ts` is the only module that fetches; `sources/` parse NDBC, Seagull and NWS; `jobs/refresh.ts` fills the cache; `conditions.ts` reads it
+- `src/server`: `fetcher.ts` is the only module that fetches; `sources/` parse NDBC, Seagull and NWS; `jobs/refresh.ts` fills the cache; `jobs/stations.ts` finds Seagull's stations once a day; `conditions.ts` reads it
 - `src/server/agent`: the explaining agent. `schema.ts` (words only), `checks.ts` (server-side checks), `template.ts` (fallback), `prompt.ts` (versioned), `explain.ts` (retry and fallback). Bump `PROMPT_VERSION` on any prompt change and rerun `npm run evals`
 - `src/server/auth.ts` checks the sign-in token; `src/server/log` is the log API. Every log statement names the angler's id from the token, because the server's connection bypasses row-level security
 - `src/lib/trip.ts` is the trip on the phone as pure steps; `src/lib/log-store.ts` keeps it in IndexedDB; `src/lib/use-log.ts` sends the queue. Screens in `src/components/log`

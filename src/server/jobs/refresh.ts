@@ -13,6 +13,8 @@ import type { Threshold } from "@recommender/engine";
 import { recordModelChecks } from "./model";
 import { fetchAlerts, fetchGrid, fetchNearshoreProduct, fetchPoint, fetchStationList, fetchStationObservations, fetchWaves, parseNearshore, type ForecastHour, type WaveHour } from "../sources/nws";
 import { fetchSeagull } from "../sources/seagull";
+import { fetchLatest, type Latest } from "../sources/seagull-live";
+import { discoverStations, discoveryDue, type DiscoverySummary } from "./stations";
 import { hourly, type Reading } from "../sources/types";
 
 const KEEP_HOURS = 72; // enough for the 48 hour wind rule with room to spare
@@ -22,8 +24,12 @@ export interface RefreshSummary {
   now: string;
   stations: { source: string; id: string; name: string; readings: number; newest: string | null; note?: string }[];
   forecasts: { port: string; hours: number; note?: string }[];
+  discovery?: DiscoverySummary;
   errors: string[];
 }
+
+/** Every parameter id a station's readings can arrive under. */
+const paramIds = (m: SeagullMeta) => [m.params.wind_dir, m.params.wind_speed, m.params.wave_height, m.params.wave_period ?? null, m.params.air_temp, m.params.surface_temp, ...m.params.temps.map((t) => t.id)].filter((id): id is number => typeof id === "number");
 
 export async function storeReadings(q: Queryable, stationId: string, readings: Reading[]) {
   if (!readings.length) return;
@@ -76,9 +82,56 @@ export async function refreshAlerts(q: Queryable, now: Date, ports?: ZonePort[])
   return { zones: byZone.size, alerts, errors };
 }
 
+/**
+ * GLOS Seagull: find the stations once a day, then one request for the latest readings and one for
+ * the history. Never per port and never per angler.
+ */
+export async function refreshSeagull(q: Queryable, now: Date, thresholds: Threshold[], summary: RefreshSummary): Promise<void> {
+  const since = new Date(now.getTime() - KEEP_HOURS * 3_600_000);
+  const recent = (rs: Reading[]) => hourly(rs.filter((r) => r.observed_at >= since && r.observed_at <= now));
+  const report = (s: { source: string; external_id: string; name: string }, kept: Reading[], note?: string) =>
+    summary.stations.push({ source: s.source, id: s.external_id, name: s.name, readings: kept.length, newest: kept.at(-1)?.observed_at.toISOString() ?? null, ...(note ? { note } : {}) });
+  try {
+    if (await discoveryDue(q, now)) {
+      const found = await discoverStations(q, now, thresholds);
+      summary.discovery = found;
+    }
+  } catch (err) {
+    summary.errors.push(`Seagull station list: ${(err as Error).message}`);
+  }
+  // Only stations within range of a port are read. The seeded ones stay in, so a failed discovery costs nothing.
+  const seagull = (await q.query(
+    `select s.id, s.source, s.external_id, s.name, s.meta from public.stations s
+     where s.source = 'seagull' and s.meta ? 'dataset_id' and exists (select 1 from public.port_stations ps where ps.station_id = s.id)
+     order by s.external_id`)).rows;
+  let latest: Latest | null = null;
+  try {
+    const known = new Set<number>();
+    for (const s of seagull) for (const id of paramIds(s.meta as SeagullMeta)) known.add(id);
+    latest = await fetchLatest(known);
+    if (latest.unknown) console.warn(`Seagull: ${latest.unknown} parameter ids are not on the parameter list and were ignored`);
+  } catch (err) {
+    summary.errors.push(`Seagull latest readings: ${(err as Error).message}`);
+  }
+  // With the latest list in hand, history is asked only for stations that reported inside the window.
+  const reporting = latest?.newest.size ? seagull.filter((s) => { const at = latest!.newest.get(s.meta.dataset_id); return at !== undefined && at >= since; }) : seagull;
+  try {
+    const byDataset = await fetchSeagull(reporting.map((s) => s.meta as SeagullMeta), since, latest?.failed);
+    for (const s of reporting) {
+      const kept = recent(byDataset.get(s.meta.dataset_id) ?? []);
+      await storeReadings(q, s.id, kept);
+      report(s, kept, kept.length ? undefined : "no readings in the window");
+    }
+    for (const s of seagull) if (!reporting.includes(s)) report(s, [], "not reporting");
+  } catch (err) {
+    summary.errors.push(`Seagull: ${(err as Error).message}`);
+  }
+}
+
 export async function refreshConditions(q: Queryable, now: Date): Promise<RefreshSummary> {
   const summary: RefreshSummary = { now: now.toISOString(), stations: [], forecasts: [], errors: [] };
   const since = new Date(now.getTime() - KEEP_HOURS * 3_600_000);
+  const thresholds = (await q.query("select name, value from public.thresholds")).rows as Threshold[];
   const recent = (rs: Reading[]) => hourly(rs.filter((r) => r.observed_at >= since && r.observed_at <= now));
   const report = (s: { source: string; external_id: string; name: string }, kept: Reading[], note?: string) =>
     summary.stations.push({ source: s.source, id: s.external_id, name: s.name, readings: kept.length, newest: kept.at(-1)?.observed_at.toISOString() ?? null, ...(note ? { note } : {}) });
@@ -134,18 +187,7 @@ export async function refreshConditions(q: Queryable, now: Date): Promise<Refres
     }
   }
 
-  // --- GLOS Seagull: one request for every dataset ---
-  const seagull = stations.filter((x) => x.source === "seagull" && x.meta?.dataset_id);
-  try {
-    const byDataset = await fetchSeagull(seagull.map((s) => s.meta as SeagullMeta), since);
-    for (const s of seagull) {
-      const kept = recent(byDataset.get(s.meta.dataset_id) ?? []);
-      await storeReadings(q, s.id, kept);
-      report(s, kept, kept.length ? undefined : "no readings in the window");
-    }
-  } catch (err) {
-    summary.errors.push(`Seagull: ${(err as Error).message}`);
-  }
+  await refreshSeagull(q, now, thresholds, summary);
 
   // --- NWS: forecast per port, wind history per observation station ---
   const gridsDone = new Map<string, ForecastHour[]>();
@@ -221,7 +263,6 @@ export async function refreshConditions(q: Queryable, now: Date): Promise<Refres
 
   // With new readings in, compare any buoy profile with the lake model beside it.
   try {
-    const thresholds = (await q.query("select name, value from public.thresholds")).rows as Threshold[];
     await recordModelChecks(q, thresholds, now);
   } catch (err) {
     summary.errors.push(`Model checks: ${(err as Error).message}`);

@@ -150,7 +150,8 @@ export function buildConditions(input: {
   const messages: string[] = [];
   const maxMiles = num(thresholds, "station_max_miles", 25);
   const staleHours = num(thresholds, "obs_stale_hours", 6);
-  const maxAgeHours = num(thresholds, "obs_max_age_hours", 24);
+  // A station is reporting when its newest reading is this young. Anything older is not used, whatever the station list says of it.
+  const maxAgeHours = num(thresholds, "station_fresh_minutes", 90) / 60;
   const timeZone = port.time_zone ?? "America/Detroit";
   // Today is today at the port, whatever zone the phone or the server is in.
   const todayAtPort = localDate(now, timeZone);
@@ -251,7 +252,10 @@ export function buildConditions(input: {
   } else if ((input.buoysInRange ?? inRange.length) === 0) {
     messages.push(`No buoy within ${maxMiles} miles of ${port.name} is in the cache. Results use month defaults.`);
   } else if (!usable.length) {
-    messages.push("Live water data is unavailable until buoys return. Results use month defaults.");
+    // A buoy that went quiet this week is not the same as buoys pulled for winter.
+    messages.push(inRange.some((o) => ageMin(o.observed_at) <= num(thresholds, "obs_max_age_hours", 24) * 60)
+      ? `No buoy within ${maxMiles} miles has reported in the last ${Math.round(maxAgeHours * 60)} minutes. Results use month defaults.`
+      : "Live water data is unavailable until buoys return. Results use month defaults.");
   } else {
     if ((source = pick((o) => o.water_temp_c !== null))) {
       level = 2;
@@ -319,7 +323,7 @@ export function buildConditions(input: {
   if (lowLight) { sky = "low_light"; skySource ??= "Default"; }
   // Today the wind is read off the water: the nearest in-range station with a fresh reading beats the forecast.
   if (isToday) {
-    const freshMin = num(thresholds, "obs_fresh_hours", 3) * 60;
+    const freshMin = maxAgeHours * 60;
     const measured = past.filter((o) => o.source !== "nws" && o.wind_speed_ms !== null && Number(o.distance_mi) <= maxMiles && ageMin(o.observed_at) <= freshMin)
       .sort((a, b) => Number(a.distance_mi) - Number(b.distance_mi) || b.observed_at.getTime() - a.observed_at.getTime())[0];
     if (measured) { windCalm = round(msToMph(Number(measured.wind_speed_ms))) <= calmMaxMph; windSource = "Measured"; }

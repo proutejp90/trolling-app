@@ -138,6 +138,8 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
           {monthName(date)} is outside the season. The rules cover April through October. Pick a date in that range, or see the setup for opening day.
         </p>
         <Button variant="primary" size="touch" onClick={() => onTryDate(opening)}>Show {monthName(opening)}</Button>
+        {/* The buoys, wind and forecast are still worth seeing with no setup to give. */}
+        <Button size="touch" onClick={onConditions}>See conditions at {portName}</Button>
       </Card>
     );
   }
