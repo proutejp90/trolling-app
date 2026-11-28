@@ -60,6 +60,10 @@ export const thresholds: Threshold[] = [
   t("lines_default", 4, "lines", "Lines a spread assumes until the angler says otherwise.", true),
   t("wind_calm_max_kt", 5, "kt", "Wind at or below this counts as calm for P07, from a buoy today or the forecast otherwise.", true),
   t("low_light_minutes", 45, "min", "Light is low this long either side of sunrise and sunset.", true),
+  t("first_light_end_h", 1.5, "h", "First light ends this long after sunrise, and morning begins.", true),
+  t("midday_start_h", 4, "h", "Midday begins this long after sunrise.", true),
+  t("evening_start_h", 2.5, "h", "Evening begins this long before sunset.", true),
+  t("clock_max_skew_minutes", 10, "min", "A phone clock further than this from the server's is not believed."),
   t("forecast_horizon_days", 5, "d", "Forecasts are used for trips up to this many days ahead. Beyond it, month defaults.", true),
   t("clarity_answer_max_age_days", 3, "d", "An angler's clarity answer at a port is offered again for this many days.", true),
 

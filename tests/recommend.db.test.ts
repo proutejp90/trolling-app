@@ -208,7 +208,8 @@ describe.skipIf(!url)("live conditions from the cache", () => {
       expect(field(r, "sky")).toMatchObject({ value: "bright", source: "Forecast" });
       expect(field(r, "wind")).toMatchObject({ value: "calm", source: "Forecast" });
       expect(field(r, "lines")).toMatchObject({ value: 4, source: "Default" });
-      expect(field(r, "time_window")).toMatchObject({ value: "now", source: "Default" });
+      expect(field(r, "time_window")).toMatchObject({ value: "morning", source: "Default" }); // 10 a.m. at the port, two hours after sunrise; no phone clock was sent
+      expect(r.conditions.time_window).toBe("now");
       expect(r.questions).toEqual(["clarity"]);
     });
 

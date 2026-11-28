@@ -497,7 +497,54 @@ test.describe("prefilled conditions and the forecast panel", () => {
     await expect(row(page, "Wind")).toContainText("Measured");
     await expect(row(page, "Lines")).toContainText("Default");
     await expect(row(page, "Water clarity")).toContainText("Your answer");
-    await expect(page.getByText("Time on the water")).toHaveCount(0); // today is now
+    await expect(row(page, "Time on the water")).toContainText("Your phone"); // today the time is read from the clock, never asked
+  });
+
+  test("today the time comes off the phone's clock, and a window picked from the dock wins until Reset", async ({ page }) => {
+    await toResult(page);
+    await page.getByRole("button", { name: "Change conditions" }).click();
+    // 10 a.m. at the port, two hours after sunrise.
+    await expect(row(page, "Time on the water")).toContainText("Morning, 10:00 AM");
+    await expect(row(page, "Time on the water")).toContainText("Your phone");
+    await page.getByRole("button", { name: "Change time on the water" }).click();
+    await choose(page, "Time on the water", "Evening");
+    await expect(row(page, "Time on the water")).toContainText("Evening");
+    await expect(row(page, "Time on the water")).toContainText("Your answer");
+    await expect(row(page, "Time on the water")).toContainText("The clock says morning, 10:00 AM.");
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(page.getByText(/^Today, evening\./)).toBeVisible();
+    await page.getByRole("button", { name: "Change conditions" }).click();
+    await page.getByRole("button", { name: "Reset to the data" }).click();
+    await expect(row(page, "Time on the water")).toContainText("Morning, 10:00 AM");
+    await expect(row(page, "Time on the water")).toContainText("Your phone");
+  });
+
+  test("a phone set to another time zone sees the port's time, and is told so", async ({ browser }) => {
+    const context = await browser.newContext({ timezoneId: "America/Los_Angeles", viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await toResult(page);
+    await page.getByRole("button", { name: "Change conditions" }).click();
+    await expect(row(page, "Time on the water")).toContainText("Morning, 10:00 AM");
+    await expect(row(page, "Time on the water")).toContainText("Shown in Ludington's time. This phone is set to another time zone.");
+    await context.close();
+    // A phone on the port's own time is told nothing of the kind.
+    const home = await browser.newContext({ timezoneId: "America/Detroit", viewport: { width: 390, height: 844 } });
+    const local = await home.newPage();
+    await toResult(local);
+    await local.getByRole("button", { name: "Change conditions" }).click();
+    await expect(row(local, "Time on the water")).toContainText("Morning, 10:00 AM");
+    await expect(row(local, "Time on the water")).not.toContainText("time zone");
+    await home.close();
+  });
+
+  test("a phone whose clock is wrong is not believed: the server's time is used and labeled Default", async ({ page }) => {
+    await toResult(page);
+    await page.clock.setFixedTime(new Date("2026-10-14T16:30:00Z")); // two and a half hours fast
+    await page.getByRole("button", { name: "Refresh" }).click();
+    await page.getByRole("button", { name: "Change conditions" }).click();
+    await expect(row(page, "Time on the water")).toContainText("Morning, 10:00 AM");
+    await expect(row(page, "Time on the water")).toContainText("Default");
+    await expect(row(page, "Time on the water")).toContainText("This phone's clock could not be used");
   });
 
   test("G42, G43: a change wins and is marked as the angler's; Reset returns every value to the data", async ({ page }) => {

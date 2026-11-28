@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Choice } from "@/components/ui/choice";
 import { monthName } from "@/lib/format";
-import { checkDate, dayStrip, nearestFirst, todayAt, type PortOption } from "@/lib/home";
+import { addDays, checkDate, dayStrip, nearestFirst, todayAt, type PortOption } from "@/lib/home";
 import { ConditionsView } from "./conditions-view";
 import { Result } from "./result";
 
@@ -30,13 +30,15 @@ const MODES = [{ value: "offshore", label: "Offshore" }, { value: "staging", lab
 /** How each condition reads on the Conditions in use screen. */
 const FIELD_NAME: Record<Prefilled["field"], string> = { time_window: "Time on the water", sky: "Sky", wind: "Wind", clarity: "Water clarity", mode: "Where you are fishing", lines: "Lines", depth: "Depth", water_point: "Water fished" };
 const VALUE_NAME: Record<string, string> = {
-  now: "Now", first_light: "First light", morning: "Morning", midday: "Midday", evening: "Evening", before_sunrise: "Before sunrise", early: "First two hours", day: "Daytime", after_sunset: "After sunset",
+  now: "Now", dark: "After dark", first_light: "First light", morning: "Morning", midday: "Midday", evening: "Evening", before_sunrise: "Before sunrise", early: "First two hours", day: "Daytime", after_sunset: "After sunset",
   bright: "Bright", overcast: "Overcast", low_light: "Low light", calm: "Calm", breezy: "Breezy or more",
   near: "Near shore", mid: "Mid", off: "Offshore", clear: "Clear", stained: "Stained", murky: "Murky", unknown: "Not sure", offshore: "Offshore", staging: "Near the river mouth",
 };
+/** The clock's windows as they read mid-sentence. */
+const CLOCK_NAME: Record<string, string> = { first_light: "first light", morning: "morning", midday: "midday", evening: "evening", dark: "after dark" };
 const valueName = (v: string | number | null) => (v === null ? "Not known" : typeof v === "number" ? String(v) : VALUE_NAME[v] ?? v);
 /** The dot beside a source label. A default is marked so it is never mistaken for a measurement. */
-const SOURCE_TONE: Record<string, BadgeTone> = { Measured: "info", Forecast: "accent", Modeled: "accent", Default: "warning", Report: "warning", "Your answer": "neutral", "Your last answer": "neutral" };
+const SOURCE_TONE: Record<string, BadgeTone> = { Measured: "info", Forecast: "accent", Modeled: "accent", Default: "warning", Report: "warning", "Your phone": "info", "Your answer": "neutral", "Your last answer": "neutral" };
 
 const LAST_PORT = "last-port", LAST_LINES = "last-lines", clarityKey = (port: string) => `clarity:${port}`;
 const read = (key: string): string | null => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -73,6 +75,8 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const [remembered, setRemembered] = useState<("clarity" | "lines")[]>([]);
   const [editing, setEditing] = useState<Prefilled["field"] | null>(null);
   const [rec, setRec] = useState<Recommendation | null>(null);
+  const [clockNotice, setClockNotice] = useState<string | null>(null);
+  const seenWindow = useRef<{ key: string; window: string } | null>(null);
   const [asked, setAsked] = useState<QuestionField[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -158,7 +162,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const depthNumber = Number(depthValue);
   const depthGiven = depthKind !== "none" && depthValue !== "" && depthNumber >= 0 && depthNumber <= 400;
   const request = useMemo(() => (portName && date ? {
-    port: portName, date, ...(!isToday && window_ ? { time_window: window_ } : {}),
+    port: portName, date, ...(window_ ? { time_window: window_ } : {}),
     ...(remembered.length ? { remembered } : {}), ...(remembered.includes("clarity") && clarityAt ? { clarity_answered_at: clarityAt } : {}),
     answers: {
       ...(clarity ? { clarity } : {}), ...(sky ? { sky } : {}), ...(wind ? { wind } : {}), ...(mode ? { mode } : {}), ...(lines ? { lines } : {}), ...(waterPoint ? { water_point: waterPoint } : {}),
@@ -172,7 +176,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     const id = ++latest.current;
     setBusy(true);
     try {
-      const res = await fetch("/api/recommend", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request) });
+      const res = await fetch("/api/recommend", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...request, device_time: new Date().toISOString() }) });
       const body = await res.json();
       if (id !== latest.current) return;
       if (!res.ok) {
@@ -182,6 +186,11 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       }
       setError(null);
       setRec(body as Recommendation);
+      // The clock moved into another window while the screen was open: say so, once.
+      const windowNow = (body as Recommendation).clock?.window ?? null, key = `${request.port}/${request.date}`;
+      if (!request.time_window && windowNow && seenWindow.current?.key === key && seenWindow.current.window !== windowNow) setClockNotice(`It is now ${CLOCK_NAME[windowNow]}. The setup was updated.`);
+      else if (seenWindow.current?.key !== key) setClockNotice(null);
+      seenWindow.current = windowNow ? { key, window: windowNow } : null;
       const before = askedNow.current;
       const added = (body as Recommendation).questions.filter((q) => !before.includes(q));
       if (added.length) {
@@ -207,6 +216,14 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     document.addEventListener("visibilitychange", onShow);
     return () => { clearInterval(timer); document.removeEventListener("visibilitychange", onShow); };
   }, [isToday, portName, ask]);
+
+  // The clock is read every minute. When it crosses into the next window, the setup is worked out again.
+  const nextChange = rec?.clock?.next_change_at ?? null;
+  useEffect(() => {
+    if (!isToday || !nextChange || window_) return;
+    const timer = setInterval(() => { if (Date.now() >= Date.parse(nextChange)) void ask(); }, 60_000);
+    return () => clearInterval(timer);
+  }, [isToday, nextChange, window_, ask]);
 
   // The engine result shows at once with templated reasons. The agent's explanation replaces them when it
   // arrives; if it never does, nothing on screen changes and no error is shown. A short wait first, so
@@ -296,7 +313,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     : f === "sky" ? <Choice legend="Sky" value={sky ?? (rec?.inputs.sky as Sky | null) ?? null} onChange={setSky} options={SKIES} />
     : f === "wind" ? <Choice legend="Wind" value={wind ?? (rec?.inputs.wind_calm == null ? null : rec.inputs.wind_calm ? "calm" : "breezy")} onChange={setWind} options={WINDS} />
     : f === "mode" ? <Choice legend="Where are you fishing" hint="In August some fish are still offshore and some are staging." value={mode} onChange={setMode} options={MODES} />
-    : f === "time_window" ? <Choice legend="Time on the water" value={window_ ?? "first_light"} onChange={setWindow} options={WINDOWS} />
+    : f === "time_window" ? <Choice legend="Time on the water" value={window_ ?? (isToday ? WINDOWS.find((w) => w.value === rec?.clock?.window)?.value ?? null : "first_light")} onChange={setWindow} options={WINDOWS} />
     : f === "depth" ? depthControl
     : f === "water_point" ? (
       <Choice
@@ -335,7 +352,12 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
 
   // ---- Conditions in use: every value, where it came from, and a way to change it ----
   if (step === "questions" && rec) {
-    const rows = rec.prefilled.filter((p) => !(p.field === "time_window" && rec.day.is_today) && !(p.field === "mode" && rec.engine.month !== 8));
+    const rows = rec.prefilled.filter((p) => !(p.field === "mode" && rec.engine.month !== 8));
+    const portZone = timeZone;
+    // Today the time comes off the clock, so it reads with the time: "Morning, 10:17 AM", in the port's own zone.
+    const clockTime = rec.clock ? new Date(rec.clock.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: portZone }) : null;
+    const otherZone = rec.clock !== null && Intl.DateTimeFormat().resolvedOptions().timeZone !== portZone
+      && new Date(rec.clock.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) !== clockTime;
     return (
       <div className="flex flex-1 flex-col gap-4">
         {back("home")}
@@ -351,10 +373,17 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
                   <div className="min-w-0">
                     <p className="text-small text-fg-tertiary">{FIELD_NAME[p.field]}</p>
                     <p className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">{valueName(p.value)}{p.field === "water_point" ? `, ${rec.conditions.model?.points.find((x) => x.label === p.value)?.water_depth_ft ?? "?"} ft of water` : ""}</span>
+                      <span className="font-medium">{p.field === "time_window" && clockTime && p.source !== "Your answer" ? `${rec.clock!.after_evening ? "After dark" : valueName(p.value)}, ${clockTime}` : valueName(p.value)}{p.field === "water_point" ? `, ${rec.conditions.model?.points.find((x) => x.label === p.value)?.water_depth_ft ?? "?"} ft of water` : ""}</span>
                       {p.source ? <Badge kind="label" tone={SOURCE_TONE[p.source]}>{p.source}</Badge> : <Badge kind="label">Needs your answer</Badge>}
                     </p>
-                    {p.source === "Your answer" && p.data_value !== null && p.data_value !== p.value ? <p className="text-small text-fg-tertiary">The data said {valueName(p.data_value).toLowerCase()} ({p.data_source}).</p> : null}
+                    {p.field === "time_window" && rec.clock ? (
+                      <>
+                        {p.source === "Your answer" ? <p className="text-small text-fg-tertiary">The clock says {CLOCK_NAME[rec.clock.window]}, {clockTime}.</p>
+                          : rec.clock.use === "first_light" ? <p className="text-small text-fg-tertiary">It is still dark, so this is for this morning&apos;s first light.</p> : null}
+                        {rec.clock.source === "Default" && p.source !== "Your answer" ? <p className="text-small text-fg-tertiary">This phone&apos;s clock could not be used, so the time is the server&apos;s.</p> : null}
+                        {otherZone ? <p className="text-small text-fg-tertiary">Shown in {portName}&apos;s time. This phone is set to another time zone.</p> : null}
+                      </>
+                    ) : p.source === "Your answer" && p.data_value !== null && p.data_value !== p.value ? <p className="text-small text-fg-tertiary">The data said {valueName(p.data_value).toLowerCase()} ({p.data_source}).</p> : null}
                   </div>
                   <Button size="touch" aria-expanded={editing === p.field} onClick={() => setEditing(editing === p.field ? null : p.field)}>
                     {editing === p.field ? "Close" : "Change"}<span className="sr-only"> {FIELD_NAME[p.field].toLowerCase()}</span>
@@ -405,6 +434,8 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const strip = dayStrip(today);
   const inStrip = strip.some((d) => d.date === date);
   const agentWords = agentExplanation && agentExplanation.for === recKey ? agentExplanation.explanation : null;
+  // "Now" unless the angler picked a window for today from the dock.
+  const todayWord = window_ ? valueName(window_).toLowerCase() : "now";
   const updated = rec?.day.updated_at ? new Date(rec.day.updated_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone }) : null;
   const questions = (["clarity", "sky", "wind", "mode", "depth"] as const).filter(show);
   return (
@@ -441,11 +472,15 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
             <div id={dateHelp} className="text-small">{dateError ? <p role="alert" className="text-danger">{dateError}</p> : null}</div>
           </div>
         ) : null}
+        {clockNotice && isToday ? <p role="status" className="rounded-sm bg-info-soft p-3 text-info">{clockNotice}</p> : null}
+        {isToday && rec?.clock?.after_evening && !window_ && rec.status !== "out_of_season" ? (
+          <Button size="touch" onClick={() => pickDate(addDays(today, 1))}>See tomorrow at first light</Button>
+        ) : null}
         {!isToday && rec?.status !== "out_of_season" ? <Choice legend="Time on the water" value={window_ ?? "first_light"} onChange={setWindow} options={WINDOWS} /> : null}
         <div className="flex min-h-touch items-center justify-between gap-3">
           <p className="flex flex-wrap items-center gap-2 text-small text-fg-tertiary" role="status">
             {rec?.day.kind === "past" ? <Badge kind="label">Past date</Badge> : null}
-            {rec ? (isToday ? (updated ? `Today, now. Data updated ${updated}.` : "Today, now. No live data yet.") : rec.day.kind === "past" ? "Shown for review, not as advice." : rec.day.kind === "beyond" ? "Forecasts do not reach this date." : "A forecast day.") : "Loading…"}
+            {rec ? (isToday ? (updated ? `Today, ${todayWord}. Data updated ${updated}.` : `Today, ${todayWord}. No live data yet.`) : rec.day.kind === "past" ? "Shown for review, not as advice." : rec.day.kind === "beyond" ? "Forecasts do not reach this date." : "A forecast day.") : "Loading…"}
           </p>
           <Button variant="ghost" size="touch" className="shrink-0 px-3" disabled={busy} onClick={() => void ask()}>
             <RefreshCw size={16} strokeWidth={1.5} aria-hidden="true" /> Refresh

@@ -481,6 +481,23 @@ The owner replaced the spec. `docs/BUILD-SPEC.md` now holds the third version. W
 - **Wind direction** shows as a sixteen-point compass point with degrees, "SW (222°)", the direction the wind blows from. In the hourly forecast each hour has an arrow pointing the way the wind is going and the compass point it comes from.
 - **Not in this part:** water current (it joins the lake model job), and time of day from the phone.
 
+## Time of day from the device (build spec, third version)
+
+### Choices
+- **The phone sends its clock with each request**, and the server names the window from the port's sunrise and sunset. If the phone's time is within `clock_max_skew_minutes` (10) of the server's, the value is labeled Your phone. Otherwise, or when no time is sent, the server's time is used and labeled Default.
+- **The setup is worked out from the server's clock in both cases.** The two agree within ten minutes whenever the phone is believed, so the exact minute the spec asks for is kept, and the ages of buoy readings are not thrown off by a phone that is a few minutes out.
+- **Three new thresholds**, all the owner's estimates: `first_light_end_h` 1.5, `midday_start_h` 4, `evening_start_h` 2.5. First light starts and evening ends `low_light_minutes` either side of sunrise and sunset.
+- **In the dark before sunrise** the setup is for today's first light, and the screen says so.
+- **After the evening window ends** today's result stays and a button offers tomorrow at first light.
+- **A window picked for today** is sent as the angler's answer and wins. The row then shows what the clock says beside it. "Reset to the data" returns to the clock.
+- **When the clock crosses into the next window** with the screen open, the setup is asked for again and a one-line notice says so. The screen checks each minute against the time of the next change, which the server sends with the result.
+- **Another time zone.** The time is always shown in the port's zone. A line says so when the phone's own zone would show a different time.
+- **Offline.** Naming the window is done by the server along with the setup, so with no signal the last result and its window stay on screen. The spec says this needs no network; the setup itself does, so nothing more is lost. To be revisited with the offline work in the trolling log.
+
+### Tested and not
+- The spec's cases for 10:17 AM, 5:00 AM, an hour after evening and a wrong phone clock are unit tests on the clock and on a recommendation. The Conditions in use row, a picked window, Reset, another time zone and a wrong phone clock are browser tests.
+- **Not covered by a browser test:** the clock crossing into the next window with the screen open. The test server's clock is pinned, so it cannot be made to cross.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
