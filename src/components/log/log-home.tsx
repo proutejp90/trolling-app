@@ -4,10 +4,13 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, Panel } from "@/components/ui/card";
 import { looksLikeEmail, signInError, tripCounts, tripDay } from "@/lib/sign-in";
+import { cachedCatalog, fetchCatalog, type Catalog } from "@/lib/log-store";
 import { accessToken, supabase } from "@/lib/supabase";
+import { useLog } from "@/lib/use-log";
+import { ActiveTrip, StartTrip, TripSummary } from "./trip-screens";
 
 interface TripSummary { id: string; port: string; started_at: string; ended_at: string | null; passes: number; hits: number }
-type Session = { state: "loading" } | { state: "unavailable" } | { state: "out" } | { state: "in"; email: string | null };
+type Session = { state: "loading" } | { state: "unavailable" } | { state: "out" } | { state: "in"; id: string; email: string | null };
 
 const inputClass = "h-touch w-full rounded-sm border border-border bg-surface-2 px-3 text-body text-fg hover:border-border-strong";
 
@@ -18,7 +21,7 @@ export function LogHome() {
   useEffect(() => {
     const sb = supabase();
     if (!sb) { setSession({ state: "unavailable" }); return; }
-    const read = (s: { user: { email?: string } } | null) => setSession(s ? { state: "in", email: s.user.email ?? null } : { state: "out" });
+    const read = (s: { user: { id: string; email?: string } } | null) => setSession(s ? { state: "in", id: s.user.id, email: s.user.email ?? null } : { state: "out" });
     sb.auth.getSession().then(({ data }) => read(data.session)).catch(() => setSession({ state: "out" }));
     const { data } = sb.auth.onAuthStateChange((_event, s) => read(s));
     return () => data.subscription.unsubscribe();
@@ -27,7 +30,7 @@ export function LogHome() {
   if (session.state === "loading") return <p role="status" className="text-fg-secondary">Checking sign-in…</p>;
   if (session.state === "unavailable") return <Panel><p className="text-fg-secondary">Sign-in is not set up on this copy of the app, so the log is unavailable.</p></Panel>;
   if (session.state === "out") return <SignIn />;
-  return <Trips email={session.email} />;
+  return <Log key={session.id} userId={session.id} email={session.email} />;
 }
 
 function SignIn() {
@@ -82,7 +85,29 @@ function SignIn() {
   );
 }
 
-function Trips({ email }: { email: string | null }) {
+/** The signed-in angler's log: the trip under way if there is one, otherwise the trip list and a way to start. */
+function Log({ userId, email }: { userId: string; email: string | null }) {
+  const log = useLog(userId);
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [starting, setStarting] = useState(false);
+  useEffect(() => { setCatalog(cachedCatalog()); void fetchCatalog().then((c) => { if (c) setCatalog(c); }); }, []);
+
+  if (!log.state) return <p role="status" className="text-fg-secondary">Opening your log…</p>;
+  const trip = log.state.trip;
+  if (trip?.ended_at) return <TripSummary state={log.state} apply={log.apply} sync={log.sync} waiting={log.waiting} />;
+  if (trip) return <ActiveTrip trip={trip} catalog={catalog} apply={log.apply} sync={log.sync} waiting={log.waiting} />;
+  if (starting) return <StartTrip catalog={catalog} apply={(step) => { log.apply(step); setStarting(false); }} onCancel={() => setStarting(false)} />;
+  return (
+    <>
+      <Button variant="primary" size="touch" onClick={() => setStarting(true)}>Start a trip</Button>
+      {log.waiting ? <p role="status" className="text-small text-fg-secondary">{log.waiting === 1 ? "1 entry is" : `${log.waiting} entries are`} saved on this phone and will sync when there is a signal.</p> : null}
+      {log.state.refused.length ? <p role="alert" className="rounded-sm bg-warning-soft p-3 text-warning">{log.state.refused.length === 1 ? "1 entry was" : `${log.state.refused.length} entries were`} not accepted by the server and not saved.</p> : null}
+      <Trips email={email} reloadKey={log.sentAt} />
+    </>
+  );
+}
+
+function Trips({ email, reloadKey }: { email: string | null; reloadKey: number }) {
   const [trips, setTrips] = useState<TripSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -98,7 +123,7 @@ function Trips({ email }: { email: string | null }) {
       setError(navigator.onLine ? "Couldn't load your trips. Try again." : "You're offline. Your trips will load when you have a signal.");
     }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); }, [load, reloadKey]);
 
   return (
     <>
@@ -124,6 +149,7 @@ function Trips({ email }: { email: string | null }) {
       </Card>
       <div className="flex min-h-touch items-center justify-between gap-3">
         <span className="truncate text-small text-fg-secondary">{email ? `Signed in as ${email}` : "Signed in"}</span>
+        {/* Entries still on the phone are kept under this angler and sync after the next sign-in. */}
         <Button variant="ghost" size="touch" onClick={() => void supabase()?.auth.signOut()}>Sign out</Button>
       </div>
     </>

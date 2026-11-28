@@ -1,6 +1,6 @@
 /** The trip on the phone: what each tap does to the lines and which entries it queues for the server. */
 import { describe, expect, it } from "vitest";
-import { ackOps, emptyLog, endTrip, finishTrip, fishOn, pull, resolveHit, setLine, startTrip, summary, undoHit, UNDO_SECONDS, type LogState, type Setup } from "../src/lib/trip";
+import { ackOps, editTrip, emptyLog, endTrip, finishTrip, fishOn, pull, resolveHit, setLine, startTrip, summary, undoHit, UNDO_SECONDS, type LogState, type Setup } from "../src/lib/trip";
 import { syncInput, validOp } from "../src/server/log/sync";
 
 let n = 0;
@@ -67,6 +67,7 @@ describe("trip on the phone", () => {
     const undone = undoHit(s, 0, new Date(Date.parse(at("10:31")) + (UNDO_SECONDS - 1) * 1000).toISOString());
     expect(undone.trip!.lines[0]!.current).toEqual(before);
     expect(undone.trip!.lines[0]!.hit).toBeNull();
+    expect(undone.trip!.tally).toEqual({ passes: 0, hits: 0, landed: 0 });
     // The hit may already have reached the server, so its removal is queued behind it.
     expect(undone.outbox.at(-1)).toEqual({ type: "pass_delete", id: before.id });
     // After 30 seconds the hit stands.
@@ -84,6 +85,8 @@ describe("trip on the phone", () => {
     expect(passes(s).map((p) => [p.line_name, p.outcome, p.ended_at])).toEqual([["Starboard diver", "hit", at("11:00")], ["Port rigger", "no_hit", at("12:00")]]);
     expect(s.outbox.at(-1)).toMatchObject({ type: "trip", ended_at: at("12:00") });
     expect(summary(s)).toEqual({ passes: 2, hits: 1, landed: 0, hours: 2 });
+    // The count does not depend on the queue: synced entries leave it.
+    expect(summary({ ...s, outbox: [] })).toEqual({ passes: 2, hits: 1, landed: 0, hours: 2 });
     expect(finishTrip(s).trip).toBeNull();
     expect(finishTrip(s).outbox).toEqual(s.outbox);
   });
@@ -92,6 +95,14 @@ describe("trip on the phone", () => {
     let s = setLine(begin(), 0, { ...spoon, water_depth_ft: 140, break_depth_ft: 62 }, at("10:05"), ids);
     s = setLine(s, 1, spoon, at("10:06"), ids);
     expect(s.trip!.lines[1]!.current).toMatchObject({ water_depth_ft: 140, break_depth_ft: 62 });
+  });
+
+  it("clarity can be corrected mid-trip: the trip is re-sent and later passes carry the new answer", () => {
+    let s = editTrip(begin(), { clarity: "stained" });
+    expect(s.outbox.at(-1)).toMatchObject({ type: "trip", clarity: "stained", speed_source: "gps" });
+    expect(editTrip(s, { clarity: "stained" })).toBe(s);
+    s = pull(setLine(s, 0, spoon, at("10:05"), ids), 0, at("10:20"));
+    expect(passes(s)[0]).toMatchObject({ clarity: "stained" });
   });
 
   it("entries leave the queue only when the server says it has them, in order, and nothing after a failure is dropped", () => {
@@ -118,5 +129,39 @@ describe("trip on the phone", () => {
     // Each entry on its own, as the server reads them.
     for (const op of s.outbox) expect(validOp(op), JSON.stringify(op)).toBe(true);
     expect(s.outbox.length).toBeGreaterThan(5);
+  });
+});
+
+describe("trip screen helpers", async () => {
+  const { defaultSetup, downFor, setupLine, trollingSpeed, withType, luresFor } = await import("../src/lib/trip-view");
+  const catalog = { ports: [], lures: [{ id: "a", lure_type: "spoon", name: "Magnum spoon", finishes: [{ id: "f", name: "Green glow" }] }, { id: "b", lure_type: "fly", name: "Trolling fly", finishes: [] }, { id: "c", lure_type: "attractor", name: "8 inch flasher", finishes: [] }] };
+
+  it("a line's form opens with its own last setup, else another line's, else a plain spoon", () => {
+    expect(defaultSetup(null, [null, null])).toMatchObject({ lure_type: "spoon", lure_depth_ft: 50, speed_mph: 2.4 });
+    expect(defaultSetup(null, [null, { ...spoon, lure_depth_ft: 80 }])).toMatchObject({ lure_depth_ft: 80 });
+    expect(defaultSetup({ ...spoon, lure_depth_ft: 35, recommendation_id: "x" }, [{ ...spoon, lure_depth_ft: 80 }])).toMatchObject({ lure_depth_ft: 35, recommendation_id: null });
+  });
+
+  it("switching to a fly gives a leader and clears the spoon; switching back clears the attractor", () => {
+    const fly = withType({ ...spoon, lure_id: "a", finish_id: "f" }, "flasher_fly");
+    expect(fly).toMatchObject({ lure_type: "flasher_fly", lure_id: null, finish_id: null, leader_in: 24 });
+    expect(withType({ ...fly, attractor_id: "c", leader_in: 30 }, "meat_rig")).toMatchObject({ attractor_id: "c", leader_in: 30 });
+    expect(withType({ ...fly, attractor_id: "c" }, "plug")).toMatchObject({ attractor_id: null, leader_in: null });
+    expect(luresFor(catalog, "flasher_fly").map((l) => l.name)).toEqual(["Trolling fly"]);
+  });
+
+  it("names a setup from the catalog, and by its type when no lure was picked", () => {
+    expect(setupLine({ ...spoon, lure_id: "a", finish_id: "f" }, catalog)).toBe("Magnum spoon, Green glow");
+    expect(setupLine(spoon, catalog)).toBe("Spoon");
+    expect(setupLine({ ...spoon, lure_id: "gone" }, null)).toBe("Spoon");
+  });
+
+  it("time down and phone speed read plainly", () => {
+    expect(downFor(at("10:00"), Date.parse(at("10:42")))).toBe("42 min");
+    expect(downFor(at("10:00"), Date.parse(at("11:05")))).toBe("1 h 05 min");
+    expect(trollingSpeed(1.1)).toBe(2.5);
+    expect(trollingSpeed(0)).toBeNull();   // tied to the dock
+    expect(trollingSpeed(12)).toBeNull();  // running out
+    expect(trollingSpeed(null)).toBeNull();
   });
 });

@@ -1,0 +1,255 @@
+"use client";
+
+import { Check, CloudOff, CloudUpload, TriangleAlert } from "lucide-react";
+import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader, Panel } from "@/components/ui/card";
+import { Choice } from "@/components/ui/choice";
+import { Stepper } from "@/components/ui/stepper";
+import type { Catalog } from "@/lib/log-store";
+import { dismissHit, editTrip, endTrip, finishTrip, fishOn, pull, resolveHit, setLine, startTrip, summary, undoHit, UNDO_SECONDS, type Clarity, type LineState, type LogState, type Setup, type SpeedSource, type TripState } from "@/lib/trip";
+import { attractors, defaultSetup, depthAndSpeed, downFor, LINE_NAMES, LURE_TYPES, luresFor, setupLine, SPECIES, takesAttractor, trollingSpeed, withType } from "@/lib/trip-view";
+import { useNow, usePosition, useWakeLock } from "@/lib/use-boat";
+import type { SyncState } from "@/lib/use-log";
+
+type Apply = (step: (s: LogState) => LogState) => void;
+const inputClass = "h-touch w-full rounded-sm border border-border bg-surface-2 px-3 text-body text-fg hover:border-border-strong";
+const CLARITIES: { value: Clarity; label: string }[] = [{ value: "clear", label: "Clear" }, { value: "stained", label: "Stained" }, { value: "murky", label: "Murky" }, { value: "unknown", label: "Not sure" }];
+const SPEED_SOURCES: { value: SpeedSource; label: string }[] = [{ value: "gps", label: "Phone GPS" }, { value: "probe", label: "Probe at the ball" }];
+const newId = () => crypto.randomUUID();
+const stamp = () => new Date().toISOString();
+const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+const remember = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* not remembered */ } };
+const recall = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
+
+/** Says plainly where the log is: on the server, or only on this phone so far. */
+export function SyncBadge({ sync, waiting }: { sync: SyncState; waiting: number }) {
+  if (sync === "not_stored") return <Badge tone="danger" icon={TriangleAlert}>Not saved</Badge>;
+  if (sync === "synced") return <Badge tone="success" icon={Check}>Synced</Badge>;
+  const offline = typeof navigator !== "undefined" && !navigator.onLine;
+  return <Badge tone="warning" icon={offline ? CloudOff : CloudUpload}>Saved on this phone ({waiting})</Badge>;
+}
+
+function Select({ label, value, onChange, options, none }: { label: string; value: string | null; onChange: (v: string | null) => void; options: { id: string; name: string }[]; none: string }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-small text-fg-secondary">{label}</span>
+      <select value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} className={inputClass}>
+        <option value="">{none}</option>
+        {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+      </select>
+    </label>
+  );
+}
+
+export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | null; apply: Apply; onCancel: () => void }) {
+  const ports = catalog?.ports ?? [];
+  const [port, setPort] = useState(() => { const last = recall("last-port"); return last && ports.includes(last) ? last : ports[0] ?? ""; });
+  const [lines, setLines] = useState<string[]>(() => {
+    try { const saved = JSON.parse(recall("log-lines") ?? "null") as string[] | null; if (saved?.length) return saved.filter((n) => LINE_NAMES.includes(n)); } catch { /* use the default */ }
+    return LINE_NAMES.slice(0, 4);
+  });
+  const [clarity, setClarity] = useState<Clarity | null>(null);
+  const [speedSource, setSpeedSource] = useState<SpeedSource>("gps");
+  const toggle = (name: string) => setLines((now) => (now.includes(name) ? now.filter((n) => n !== name) : LINE_NAMES.filter((n) => n === name || now.includes(n))));
+  const begin = () => {
+    remember("log-lines", JSON.stringify(lines));
+    apply((s) => startTrip(s, { port, lines, clarity, speed_source: speedSource }, stamp(), newId));
+  };
+
+  if (!ports.length) return <Panel><p className="text-fg-secondary">The port list has not loaded on this phone yet. Connect once to start a trip.</p></Panel>;
+  return (
+    <Card>
+      <CardHeader title="Start a trip" level="h2" />
+      <div className="flex flex-col gap-5 p-4">
+        <label className="flex flex-col gap-1">
+          <span className="text-t3">Port</span>
+          <select value={port} onChange={(e) => setPort(e.target.value)} className={inputClass}>{ports.map((p) => <option key={p}>{p}</option>)}</select>
+        </label>
+        <fieldset className="flex flex-col gap-2" aria-label="Lines">
+          <span className="text-t3">Lines</span>
+          <p className="text-small text-fg-tertiary">The lines you will run today. Each gets its own Fish on button.</p>
+          <div className="grid grid-cols-2 gap-2">
+            {LINE_NAMES.map((name) => {
+              const on = lines.includes(name);
+              return (
+                <label key={name} className={`flex min-h-touch cursor-pointer items-center gap-2 rounded-sm border px-3 transition-colors duration-100 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${on ? "border-border-strong bg-accent-soft text-fg" : "border-border bg-surface-2 text-fg-secondary hover:border-border-strong"}`}>
+                  <input type="checkbox" checked={on} onChange={() => toggle(name)} className="sr-only" />
+                  <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-xs border ${on ? "border-accent bg-accent text-accent-on" : "border-border-strong"}`}>{on ? <Check size={12} strokeWidth={2.5} /> : null}</span>
+                  <span className={on ? "font-medium" : ""}>{name}</span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+        <Choice legend="Water clarity" hint="Asked once per trip. You can change it later." options={CLARITIES} value={clarity} onChange={setClarity} />
+        <Choice legend="Speed comes from" options={SPEED_SOURCES} value={speedSource} onChange={setSpeedSource} />
+        <div className="flex flex-col gap-2">
+          <Button variant="primary" size="touch" disabled={!lines.length} onClick={begin}>Start trip</Button>
+          <Button variant="ghost" size="touch" onClick={onCancel}>Cancel</Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function SetLineForm({ line, start, catalog, phoneSpeed, onSave, onCancel }: { line: LineState; start: Setup; catalog: Catalog | null; phoneSpeed: number | null; onSave: (s: Setup) => void; onCancel: () => void }) {
+  const [setup, setSetup] = useState<Setup>(start);
+  const set = (change: Partial<Setup>) => setSetup((s) => ({ ...s, ...change }));
+  const lures = luresFor(catalog, setup.lure_type), lure = lures.find((l) => l.id === setup.lure_id);
+  const flashers = attractors(catalog), flasher = flashers.find((l) => l.id === setup.attractor_id);
+  return (
+    <div className="flex flex-col gap-4 p-4">
+      <Choice legend="Lure type" options={LURE_TYPES} value={setup.lure_type} onChange={(type) => setSetup((s) => withType(s, type))} />
+      {lures.length ? <Select label="Lure" value={setup.lure_id} none="Not recorded" options={lures} onChange={(id) => set({ lure_id: id, finish_id: null })} /> : null}
+      {lure?.finishes.length ? <Select label="Finish" value={setup.finish_id} none="Not recorded" options={lure.finishes} onChange={(id) => set({ finish_id: id })} /> : null}
+      {takesAttractor(setup.lure_type) ? (
+        <>
+          {flashers.length ? <Select label="Attractor" value={setup.attractor_id} none="Not recorded" options={flashers} onChange={(id) => set({ attractor_id: id, attractor_finish_id: null })} /> : null}
+          {flasher?.finishes.length ? <Select label="Attractor finish" value={setup.attractor_finish_id} none="Not recorded" options={flasher.finishes} onChange={(id) => set({ attractor_finish_id: id })} /> : null}
+          <Stepper label="Leader" value={setup.leader_in} onChange={(v) => set({ leader_in: v })} step={2} min={6} max={120} unit="in" start={24} />
+        </>
+      ) : null}
+      <Stepper label="Depth" value={setup.lure_depth_ft} onChange={(v) => set({ lure_depth_ft: v })} step={5} min={0} max={400} unit="ft" />
+      <Stepper label="Speed" value={setup.speed_mph} onChange={(v) => set({ speed_mph: v })} step={0.1} min={0.5} max={6} unit="mph" digits={1} />
+      {phoneSpeed !== null && phoneSpeed !== setup.speed_mph ? <Button size="touch" onClick={() => set({ speed_mph: phoneSpeed })}>Use phone speed, {phoneSpeed.toFixed(1)} mph</Button> : null}
+      <Stepper label="Water depth" value={setup.water_depth_ft ?? null} onChange={(v) => set({ water_depth_ft: v })} step={10} min={10} max={1000} unit="ft" start={100} />
+      <Stepper label="Break depth" value={setup.break_depth_ft ?? null} onChange={(v) => set({ break_depth_ft: v })} step={5} min={5} max={400} unit="ft" start={50} />
+      <div className="flex flex-col gap-2">
+        <Button variant="primary" size="touch" onClick={() => onSave(setup)}>{line.current ? "Change it" : "Line down"}</Button>
+        <Button variant="ghost" size="touch" onClick={onCancel}>Cancel</Button>
+      </div>
+    </div>
+  );
+}
+
+function HitPrompt({ line, index, now, apply }: { line: LineState; index: number; now: number; apply: Apply }) {
+  const [species, setSpecies] = useState("chinook");
+  const hit = line.hit!;
+  const left = UNDO_SECONDS - Math.floor((now - Date.parse(hit.at)) / 1000);
+  return (
+    <div className="flex flex-col gap-3 border-b border-border-subtle p-4">
+      <p role="status" className="text-t3">Fish on at {clock(hit.at)}.</p>
+      <label className="flex flex-col gap-1">
+        <span className="text-small text-fg-secondary">Species</span>
+        <select value={species} onChange={(e) => setSpecies(e.target.value)} className={inputClass}>{SPECIES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select>
+      </label>
+      <div className="grid grid-cols-2 gap-2">
+        <Button size="touch" onClick={() => apply((s) => resolveHit(s, index, "landed", species))}>Landed</Button>
+        <Button size="touch" onClick={() => apply((s) => resolveHit(s, index, "lost", null))}>Lost</Button>
+      </div>
+      {left > 0 && !line.current
+        ? <Button variant="ghost" size="touch" onClick={() => apply((s) => undoHit(s, index, stamp()))}>Undo Fish on ({left} s)</Button>
+        : <Button variant="ghost" size="touch" onClick={() => apply((s) => dismissHit(s, index))}>Skip</Button>}
+    </div>
+  );
+}
+
+function LineCard({ trip, line, index, now, catalog, apply, position }: { trip: TripState; line: LineState; index: number; now: number; catalog: Catalog | null; apply: Apply; position: ReturnType<typeof usePosition> }) {
+  const [editing, setEditing] = useState(false);
+  const where = () => position.current?.where ?? null;
+  const phoneSpeed = trip.speed_source === "gps" ? trollingSpeed(position.current?.speed) : null;
+  const put = (setup: Setup) => { apply((s) => setLine(s, index, setup, stamp(), newId, where())); setEditing(false); };
+  const start = (): Setup => {
+    const base = defaultSetup(line.current ?? line.last, trip.lines.map((l) => l.current ?? l.last));
+    // A fresh line with no history starts at the speed the boat is making now.
+    return !line.current && !line.last && phoneSpeed !== null ? { ...base, speed_mph: phoneSpeed } : base;
+  };
+  const down = line.current;
+  return (
+    <Card>
+      <CardHeader title={line.name} right={down ? <span className="text-small text-fg-secondary tabular-nums">Down {downFor(down.started_at, now)}</span> : <span className="text-small text-fg-tertiary">Up</span>} />
+      {line.hit ? <HitPrompt line={line} index={index} now={now} apply={apply} /> : null}
+      {editing ? <SetLineForm line={line} start={start()} catalog={catalog} phoneSpeed={phoneSpeed} onSave={put} onCancel={() => setEditing(false)} />
+        : down ? (
+          <div className="flex flex-col gap-3 p-4">
+            <div>
+              <p className="text-t3">{setupLine(down, catalog)}</p>
+              <p className="text-fg-secondary tabular-nums">{depthAndSpeed(down)}</p>
+            </div>
+            {/* Every Fish on is accent-filled: it is the one action that cannot be missed. */}
+            <Button variant="primary" size="touch-lg" aria-label={`Fish on, ${line.name}`} onClick={() => apply((s) => fishOn(s, index, stamp(), where()))}>Fish on</Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button size="touch" onClick={() => setEditing(true)}>Change</Button>
+              <Button size="touch" onClick={() => apply((s) => pull(s, index, stamp()))}>Pull, no hit</Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2 p-4">
+            {line.last ? <Button size="touch" onClick={() => put(line.last!)}>Reset: {setupLine(line.last, catalog)}, {line.last.lure_depth_ft} ft</Button> : null}
+            <Button size="touch" onClick={() => setEditing(true)}>{line.last ? "Set something else" : "Set line"}</Button>
+          </div>
+        )}
+    </Card>
+  );
+}
+
+export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: TripState; catalog: Catalog | null; apply: Apply; sync: SyncState; waiting: number }) {
+  const now = useNow(true);
+  const position = usePosition(true);
+  useWakeLock(true);
+  const [ending, setEnding] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const down = trip.lines.filter((l) => l.current).length;
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="truncate text-t2">{trip.port}</h2>
+          <p className="text-small text-fg-secondary">Started {clock(trip.started_at)}</p>
+        </div>
+        <SyncBadge sync={sync} waiting={waiting} />
+      </div>
+      {sync === "not_stored" ? <p role="alert" className="rounded-sm bg-danger-soft p-3 text-danger">This phone would not store the log. Keep this page open until it shows Synced.</p> : null}
+      {trip.lines.map((line, i) => <LineCard key={line.name} trip={trip} line={line} index={i} now={now} catalog={catalog} apply={apply} position={position} />)}
+      <Card>
+        <CardHeader title="This trip" />
+        {editing ? (
+          <div className="flex flex-col gap-4 p-4">
+            <Choice legend="Water clarity" options={CLARITIES} value={trip.clarity} onChange={(clarity) => apply((s) => editTrip(s, { clarity }))} />
+            <Choice legend="Speed comes from" options={SPEED_SOURCES} value={trip.speed_source} onChange={(speed_source) => apply((s) => editTrip(s, { speed_source }))} />
+            <Button size="touch" onClick={() => setEditing(false)}>Done</Button>
+          </div>
+        ) : (
+          <div className="flex min-h-touch items-center justify-between gap-3 pl-4 pr-1">
+            <span className="text-fg-secondary">{trip.clarity ? `${CLARITIES.find((c) => c.value === trip.clarity)!.label} water` : "Clarity not set"} · {trip.speed_source === "probe" ? "probe speed" : "GPS speed"}</span>
+            <Button variant="ghost" size="touch" onClick={() => setEditing(true)}>Edit</Button>
+          </div>
+        )}
+      </Card>
+      {ending ? (
+        <Panel className="flex flex-col gap-3">
+          <p>End the trip?{down ? ` ${down === 1 ? "The line still down closes" : `The ${down} lines still down close`} with no hit.` : ""}</p>
+          <Button size="touch" variant="danger" onClick={() => apply((s) => endTrip(s, stamp()))}>End trip</Button>
+          <Button size="touch" variant="ghost" onClick={() => setEnding(false)}>Keep fishing</Button>
+        </Panel>
+      ) : <Button size="touch" onClick={() => setEnding(true)}>End trip</Button>}
+    </>
+  );
+}
+
+export function TripSummary({ state, apply, sync, waiting }: { state: LogState; apply: Apply; sync: SyncState; waiting: number }) {
+  const trip = state.trip!;
+  const s = summary(state);
+  const row = (label: string, value: string) => (
+    <li className="flex min-h-touch items-center justify-between gap-3 px-4"><span className="text-fg-secondary">{label}</span><span className="text-t3 tabular-nums">{value}</span></li>
+  );
+  return (
+    <>
+      <Card>
+        <CardHeader title="Trip ended" level="h2" right={<SyncBadge sync={sync} waiting={waiting} />} />
+        <ul className="divide-y divide-border-subtle">
+          {row("Port", trip.port)}
+          {row("On the water", `${clock(trip.started_at)} to ${clock(trip.ended_at!)}`)}
+          {row("Hours", s.hours.toFixed(1))}
+          {row("Passes", String(s.passes))}
+          {row("Hits", String(s.hits))}
+          {row("Landed", String(s.landed))}
+        </ul>
+      </Card>
+      {sync !== "synced" ? <p className="text-small text-fg-secondary">The trip is saved on this phone and will sync when there is a signal. You can close the app.</p> : null}
+      <Button variant="primary" size="touch" onClick={() => apply(finishTrip)}>Done</Button>
+    </>
+  );
+}
