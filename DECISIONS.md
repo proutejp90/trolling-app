@@ -400,7 +400,32 @@ Using the profiles: level 1m in the fallback ladder, forecast profiles for futur
 - **Second real run (prompt 2026-11-28.2, live, 2026-11-28).** The two rows the first run got wrong came out right: Leland, Aug. 19 now has 60 to 90 ft down and the 70 ft break, and Ludington, Aug. 19 holds the paragraph's own numbers. But the same model on the same text now returned nothing for Muskegon, July 15, reading "caught from the pier heads in 100 feet of water" as pier fishing, and dropped the lure from Grand Haven, Aug. 19. So the fast model's reading varies from run to run.
 - **Report reading gets its own model**, `ANTHROPIC_EXTRACT_MODEL`, defaulting to `claude-opus-5-5`. The spec says extraction uses the same model as the agent. It is separated because the agent's model is set for speed (`ANTHROPIC_MODEL=claude-haiku-5-5` on the live site), and a misread depth feeds recommendations for three weeks, while extraction runs a handful of times a week with nobody waiting.
 - **Prompt 2026-11-28.3** says a pier head named as a place is not pier fishing, and that a lure sentence in a salmon paragraph belongs on the salmon rows.
-- **Not yet re-run.** That needs a deploy, and the new model's time per report has to be checked against the host's request limit.
+- **Third real run (the stronger model, prompt 2026-11-28.3, live, 2026-11-28).** All five of the spec's expected rows came out exactly, on three runs in a row. One report takes about 7 seconds, well inside the host's request limit.
+
+## Phase 5, part one: sign-in and the log API
+
+Phase 5 is split into parts, one pull request each: sign-in and the log API (this part), the Active trip screen, the offline queue, probe readings and notes, then history, stats and My data.
+
+### Differs from the spec or the first schema
+- **`passes.outcome` gains `lost`.** The spec lists four outcomes; the first schema had three. A lost fish counts as a hit in `personal_results`.
+- **A pass is stored when it ends**, as the first schema already required (`ended_at` is not null). A line that is still down lives on the phone until it comes up or gets hit.
+
+### Choices
+- **Sign-in is Supabase's emailed link**, sent to `/log`. The link signs the angler in on whichever browser opens it, so it works when the email app opens a different browser from the one that asked.
+- **The server checks the sign-in token itself** (`src/server/auth.ts`): signature against the project's published keys, issuer, audience, expiry, and that it is a signed-in, non-anonymous user. The angler's id is read from the token and from nowhere else. A project that still signs with a shared secret publishes no keys; for those tokens the server asks the project who the token belongs to and remembers the answer for five minutes. **Which of the two this project uses could not be checked from the build machine**, so both paths exist.
+- **The log API writes with the server's database connection**, which row-level security does not hold back, so every statement names the angler's id. The row-level security policies stay as a second wall for anything that reads the tables with the angler's own token.
+- **One endpoint takes the phone's queue**: `POST /api/log/sync` with up to 200 entries, applied in order. An entry is a trip, a pass, or the removal of a pass (an undone Fish on). Each carries an id the phone made, and saving is insert-or-replace, so an entry sent twice leaves one copy.
+- **Each entry is judged on its own.** A bad entry is refused with a reason (`invalid`, `unknown_port`, `unknown_trip`, `taken`) and the rest are still saved. Another angler's trip answers exactly as a trip that does not exist.
+- **A lure or a recommendation the server does not know is dropped from the pass rather than the pass being refused.** The pass, with its depth, speed and outcome, is the data worth keeping.
+- **The trip names its port by name**, as the phone's cached port list has it.
+- **Conditions snapshot.** If the phone sends one it is stored as sent. Otherwise, when the pass started within 3 hours of the sync, the server copies wind, sky, surface temperature, the temperature source level and their sources from the cache. An older pass gets none: the cache no longer holds that morning. Once stored, a snapshot is never rewritten.
+- **A phone's clock can be wrong**: an entry dated more than a day ahead is refused.
+- **Not handled yet:** two phones editing the same trip. The queue is ordered on one phone, and the last entry to arrive wins.
+- **Tests.** The e2e run builds the app against a made-up Supabase project (`npm run build:e2e`) and makes a throwaway signing key pair at the start of each run. The public half is written as the fixture the server reads in replay mode; the private half signs the tests' tokens. No key is committed.
+
+### Needs the owner
+- In Supabase, under Authentication, URL Configuration: set **Site URL** to `https://evanstism.netlify.app` and add `https://evanstism.netlify.app/log` to **Redirect URLs**. Until then the emailed link points at `localhost`.
+- Supabase's built-in email sender allows only a few sign-in emails an hour. Fine for the owner's own testing; real anglers need a custom SMTP sender set in Supabase.
 
 ## Still open for later phases
 

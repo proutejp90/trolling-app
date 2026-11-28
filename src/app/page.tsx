@@ -1,6 +1,6 @@
-import { ConnectionBadge } from "@/components/connection-badge";
+import { NotebookPen } from "lucide-react";
+import { AppBar } from "@/components/app-bar";
 import { Quiz } from "@/components/quiz/quiz";
-import { ThemeToggle } from "@/components/theme-toggle";
 import type { PortOption } from "@/lib/home";
 import * as bundled from "@/lib/ruleset";
 import { db, hasDb } from "@/server/db";
@@ -24,16 +24,7 @@ async function portList(): Promise<PortOption[]> {
 export default async function Home() {
   return (
     <div className="on-water flex min-h-screen flex-col">
-      {/* The bar runs the full width of the window; its contents stay on the content column. */}
-      <header className="border-b border-border-subtle bg-surface-1">
-        <div className="mx-auto flex h-topbar max-w-md items-center justify-between gap-3 pl-4 pr-1">
-          <span className="text-t3">Conditions recommender</span>
-          <span className="flex items-center gap-1">
-            <ConnectionBadge />
-            <ThemeToggle />
-          </span>
-        </div>
-      </header>
+      <AppBar title="Conditions recommender" link={{ href: "/log", label: "Log", icon: NotebookPen }} />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col p-4">
         <Quiz ports={await portList()} />
       </main>
