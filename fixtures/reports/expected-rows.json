@@ -1,0 +1,14 @@
+{
+  "note": "Rows the build spec expects from the Michigan DNR reports of July 15 and Aug. 19, 2026. The owner should confirm them against the bulletins before they are treated as ground truth. Only the fields the spec states are listed; a field left out here is not checked.",
+  "reports": [
+    { "id": "MIDNR-425abbc", "report_date": "2026-08-19", "rows": [
+      { "port": "Muskegon", "species": "chinook", "water_depth_min_ft": 90, "water_depth_max_ft": 170, "lure_depth_min_ft": 50, "lure_depth_max_ft": 100, "lures": ["glow spoon", "glow plug"] },
+      { "port": "Grand Haven", "species": "salmon", "water_depth_min_ft": 90, "water_depth_max_ft": 120, "lure_depth_min_ft": 55, "lure_depth_max_ft": 100, "lures": ["glow plug"] },
+      { "port": "Leland", "water_depth_min_ft": 130, "water_depth_max_ft": 300, "lure_depth_min_ft": 60, "lure_depth_max_ft": 90, "break_depth_ft": 70 }
+    ] },
+    { "id": "MIDNR-420a592", "report_date": "2026-07-15", "rows": [
+      { "port": "Muskegon", "water_depth_min_ft": 100, "water_depth_max_ft": 100, "lure_depth_min_ft": 20, "lure_depth_max_ft": 80, "colors": ["green", "blue", "glow"] },
+      { "port": "Ludington", "species": "chinook", "water_depth_min_ft": 60, "water_depth_max_ft": 100, "lure_depth_min_ft": 25, "lure_depth_max_ft": 60 }
+    ] }
+  ]
+}

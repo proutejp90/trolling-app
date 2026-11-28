@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { agentWire } from "./schema";
 import type { ModelCall } from "./explain";
+import { extractedWire, type ExtractCall } from "../reports/extract";
 
 /** The model name lives in an env var, as the spec asks. Opus 5.5 is the default. */
 export const agentModel = () => process.env.ANTHROPIC_MODEL || "claude-opus-5-5";
@@ -35,6 +36,22 @@ export const callModel: ModelCall = async ({ system, user, retryNote, previous, 
     { signal },
   );
   // A refusal or a cut-off answer is treated like any other failure: the templated reasons are shown.
+  if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") return null;
+  return response.parsed_output;
+};
+
+/** The report extraction call: the same model, a different prompt and output shape. */
+export const callExtract: ExtractCall = async ({ system, user, signal }) => {
+  client ??= new Anthropic({ maxRetries: 0 });
+  const response = await client.messages.parse(
+    {
+      model: agentModel(), max_tokens: 2000, ...thinkingFor(agentModel()),
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+      messages: [{ role: "user", content: user }],
+      output_config: { effort: "low", format: zodOutputFormat(extractedWire) },
+    },
+    { signal },
+  );
   if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") return null;
   return response.parsed_output;
 };
