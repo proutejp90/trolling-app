@@ -666,6 +666,55 @@ test.describe("lake model", () => {
   });
 });
 
+test.describe("fishing reports", () => {
+  test.describe.configure({ mode: "serial" });
+  // South Haven gets a DNR report dated the day before the fixture clock, with a stated temperature break.
+  let db: pg.Client;
+  test.beforeAll(async () => {
+    db = new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/conditions" });
+    await db.connect();
+    const report = (await db.query(
+      `insert into public.reports (source_url, report_date, raw_text) values ('https://content.govdelivery.com/bulletins/gd/E2E-1', '2026-10-13', 'x')
+       on conflict (source_url) do update set raw_text = 'x' returning id`)).rows[0].id;
+    await db.query("delete from public.report_rows where report_id = $1", [report]);
+    await db.query(
+      `insert into public.report_rows (report_id, port_id, species, source_paragraph, water_depth_min_ft, water_depth_max_ft, lure_depth_min_ft, lure_depth_max_ft, lures, colors, break_depth_ft, passed_validation)
+       select $1, id, 'chinook', 'x', 80, 120, 55, 75, '{plug,spoon}', '{glow}', 60, true from public.ports where name = 'South Haven'`, [report]);
+  });
+  test.afterAll(async () => {
+    await db.query("delete from public.reports where source_url = 'https://content.govdelivery.com/bulletins/gd/E2E-1'");
+    await db.end();
+  });
+
+  test("a recent report sets the depth when nothing better does, and is noted with its date and the DNR's name", async ({ page }) => {
+    await open(page, "South Haven");
+    // October has no depth default. The report's break depth means depth is not asked.
+    await expect(page.getByText("There is no depth default for this month")).toHaveCount(0);
+    for (const [legend, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"]] as const) if (await group(page, legend).count()) await choose(page, legend, option);
+    await shown(page);
+    await expect(page.getByText("Depth · DNR report")).toBeVisible();
+    await expect(page.getByText(/^Depth comes from the temperature break in the October 13 Michigan DNR report for South Haven, not a measurement taken today\./)).toBeVisible();
+    await expect(page.getByText("60 to 80").first()).toBeVisible();
+    const notes = zone(page, "Recent reports");
+    await expect(notes.getByText("Agrees", { exact: true })).toBeVisible();
+    await expect(notes.getByText("Agrees", { exact: true }).locator("svg")).toHaveCount(1);
+    await expect(notes.getByText(/The October 13 South Haven report had fish 55 to 75 ft down in 80 to 120 ft of water on plug, spoon, which agrees with this spread\./)).toBeVisible();
+    await expect(notes.getByText("Michigan DNR, October 13.")).toBeVisible();
+    await page.getByRole("button", { name: "Change conditions" }).click();
+    await expect(page.getByRole("listitem").filter({ has: page.getByText("Depth", { exact: true }) })).toContainText("Report");
+  });
+
+  test("with no report in 21 days the result says so", async ({ page }) => {
+    await open(page, "Leland");
+    for (const [legend, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"]] as const) if (await group(page, legend).count()) await choose(page, legend, option);
+    await choose(page, "What you know", "I know the break");
+    await page.getByLabel("Break depth, in feet").fill("60");
+    await shown(page);
+    await expect(page.getByText("No Michigan DNR fishing report for this port or its neighbors in the last 21 days.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Recent reports" })).toHaveCount(0);
+  });
+});
+
 test.describe("port and location", () => {
   const portOrder = (page: Page) => page.getByLabel("Port").locator("option").allTextContents();
 
