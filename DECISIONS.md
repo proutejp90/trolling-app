@@ -427,6 +427,28 @@ Phase 5 is split into parts, one pull request each: sign-in and the log API (thi
 - In Supabase, under Authentication, URL Configuration: set **Site URL** to `https://evanstism.netlify.app` and add `https://evanstism.netlify.app/log` to **Redirect URLs**. Until then the emailed link points at `localhost`.
 - Supabase's built-in email sender allows only a few sign-in emails an hour. Fine for the owner's own testing; real anglers need a custom SMTP sender set in Supabase.
 
+## Phase 5, part two: the Active trip screen
+
+### Choices
+- **The trip lives on the phone first.** Every tap is stored in IndexedDB (one record per angler; localStorage if the browser refuses IndexedDB), then the queue is sent whenever there is a signal. Reloading or closing the page mid-trip loses nothing. So the offline queue the spec asks for is already here; what part three adds is opening the app itself with no signal (a service worker) and loading a recommendation's setups into a trip.
+- **Every step is a pure function** (`src/lib/trip.ts`): state in, state and queued entries out. The screens only call them.
+- **A line that is down is only on the phone.** Its pass is sent when it comes up or is hit. A phone lost overboard mid-pass loses that one pass.
+- **Fish on ends the pass** at that moment with outcome `hit`. The second tap sends the same pass again as `landed` (with the species) or `lost`. "Skip" leaves it as `hit`.
+- **Undo** is offered for 30 seconds. It puts the line back down with its original start time and queues the removal of the hit behind it.
+- **Changing anything on a line** (lure, depth, speed) ends the pass as a miss and starts a new one, as the spec says.
+- **Line names are picked from eight common ones**, so starting a trip needs no typing. The last choice is remembered. Custom names are not offered yet.
+- **Defaults.** A line's form opens with its own last setup, else the last on any line, else a spoon at 50 ft and 2.4 mph. With GPS speed chosen, a fresh line starts at the boat's current speed when it is between 1 and 4.5 mph. Leader starts at 24 in for a fly and 48 in for a meat rig. All of these are placeholders for the owner to correct.
+- **Steps.** Depth 5 ft, speed 0.1 mph, leader 2 in, water depth 10 ft, break depth 5 ft.
+- **Species list:** Chinook, coho, steelhead, lake trout, brown trout, other.
+- **Position** is read from the phone while a trip is active and stamped on a pass at the tap, rounded to five decimal places (about a meter). If location is refused, passes are stored without it.
+- **Sync state** is a badge: Synced, or Saved on this phone with the number waiting. An entry the server refuses is set aside and announced on every log screen, so Synced never hides it. The usual cause is a phone clock more than a day ahead.
+- **The summary's counts are kept on the trip itself**, because synced entries leave the queue.
+- **`GET /api/catalog`** serves ports, lures and finishes for the pickers and is kept on the phone.
+
+### Not in this part
+- Loading a recommendation's setups as the first passes, and Add to trip on a setup card.
+- Opening the app with no signal at all. Once the Log page is open, a trip can be logged without one.
+- Probe readings, notes, the hit map and stats.
 ## Build spec, third version (2026-11-28)
 
 The owner replaced the spec. `docs/BUILD-SPEC.md` now holds the third version. What it adds, and how it meets what is already built:

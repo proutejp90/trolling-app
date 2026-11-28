@@ -145,3 +145,147 @@ test.describe("the log", () => {
     await expect(page.getByRole("heading", { name: "Sign in to log" })).toBeVisible();
   });
 });
+
+test.describe("a trip on the water", () => {
+  let db: pg.Client;
+  const angler = { id: randomUUID(), email: "e2e-trip@example.com" };
+  test.beforeAll(async () => {
+    db = new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/conditions" });
+    await db.connect();
+    await db.query("delete from auth.users where email = $1", [angler.email]);
+    await db.query("insert into auth.users (id, email) values ($1, $2)", [angler.id, angler.email]);
+  });
+  test.afterAll(async () => { await db.query("delete from auth.users where email = $1", [angler.email]); await db.end(); });
+  const stored = async () => (await db.query(
+    `select p.line_name, p.outcome, p.species, p.lure_type, p.lure_depth_ft::float as depth, p.speed_mph::float as speed, p.lat, p.lon, p.clarity, p.speed_source, p.water_depth_ft::float as water,
+            (select name from public.lures l where l.id = p.lure_id) as lure, (select name from public.lure_finishes f where f.id = p.finish_id) as finish, p.leader_in::float as leader
+     from public.passes p join public.trips t on t.id = p.trip_id where t.user_id = $1 order by p.ended_at, p.line_name`, [angler.id])).rows;
+  const synced = (page: Page) => expect(page.getByText("Synced", { exact: true })).toBeVisible();
+  // The app's clock is pinned to the fixtures, so the phone's is too: an entry dated weeks ahead of the server is refused.
+  test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date(NOW)); });
+  const card = (page: Page, line: string) => page.locator("section").filter({ has: page.getByRole("heading", { name: line, exact: true }) });
+
+  test("start a trip, set lines, Fish on, undo, land one, pull one, end: every pass is stored once", async ({ page, context }) => {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: 43.95512, longitude: -86.55034 });
+    await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
+    await signIn(page, angler);
+    await page.addInitScript(() => localStorage.setItem("last-port", "Ludington"));
+    await page.goto("/log");
+
+    // Start: the last port, four lines by default; two are enough today.
+    await page.getByRole("button", { name: "Start a trip" }).click();
+    await expect(page.getByLabel("Port", { exact: true })).toHaveValue("Ludington");
+    const lines = page.getByRole("group", { name: "Lines" });
+    await expect(lines.getByRole("checkbox", { checked: true })).toHaveCount(4);
+    await lines.getByText("Port diver").click();
+    await lines.getByText("Starboard diver").click();
+    await page.getByRole("group", { name: "Water clarity" }).getByText("Clear", { exact: true }).click();
+    await page.getByRole("button", { name: "Start trip" }).click();
+    await expect(page.getByRole("heading", { name: "Ludington" })).toBeVisible();
+    await synced(page);
+
+    // Port rigger: a magnum spoon in green glow at 60 ft and 2.5 mph, over 140 ft. No typing.
+    const port = card(page, "Port rigger"), star = card(page, "Starboard rigger");
+    await port.getByRole("button", { name: "Set line" }).click();
+    await port.getByLabel("Lure", { exact: true }).selectOption({ label: "Magnum spoon" });
+    await port.getByLabel("Finish").selectOption({ label: "Green glow" });
+    await port.getByRole("button", { name: "More depth" }).click();
+    await port.getByRole("button", { name: "More depth" }).click();
+    await port.getByRole("button", { name: "More speed" }).click();
+    for (let i = 0; i < 5; i++) await port.getByRole("button", { name: "More water depth" }).click();
+    await port.getByRole("button", { name: "Line down" }).click();
+    await expect(port.getByText("Magnum spoon, Green glow")).toBeVisible();
+    await expect(port.getByText("60 ft down, 2.5 mph")).toBeVisible();
+    await expect(port.getByText(/^Down \d+ min$/)).toBeVisible();
+
+    // Starboard rigger opens with the other line's setup; make it a flasher and fly on a 26 inch leader.
+    await star.getByRole("button", { name: "Set line" }).click();
+    await star.getByRole("group", { name: "Lure type" }).getByText("Flasher and fly").click();
+    await star.getByLabel("Attractor", { exact: true }).selectOption({ label: "8 inch flasher" });
+    await star.getByRole("button", { name: "More leader" }).click();
+    await star.getByRole("button", { name: "Line down" }).click();
+    await expect(star.getByText("60 ft down, 2.5 mph")).toBeVisible();
+    // Nothing is stored for a line that is still down.
+    expect(await stored()).toEqual([]);
+
+    // A mistaken Fish on, undone: the line is down again and nothing remains on the server.
+    await port.getByRole("button", { name: "Fish on, Port rigger" }).click();
+    await expect(port.getByText(/^Fish on at /)).toBeVisible();
+    await port.getByRole("button", { name: /^Undo Fish on \(\d+ s\)$/ }).click();
+    await expect(port.getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
+    await synced(page);
+    expect(await stored()).toEqual([]);
+
+    // A real one: landed, a coho.
+    await port.getByRole("button", { name: "Fish on, Port rigger" }).click();
+    await port.getByLabel("Species").selectOption("coho");
+    await port.getByRole("button", { name: "Landed" }).click();
+    await expect(port.getByText(/^Fish on at /)).toHaveCount(0);
+    // One tap puts the same setup back down.
+    await port.getByRole("button", { name: /^Reset: Magnum spoon, Green glow, 60 ft$/ }).click();
+    await expect(port.getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
+
+    // The fly comes up with nothing.
+    await star.getByRole("button", { name: "Pull, no hit" }).click();
+    await expect(star.getByText("Up", { exact: true })).toBeVisible();
+
+    // Clarity is corrected mid-trip.
+    const tripCard = card(page, "This trip");
+    await tripCard.getByRole("button", { name: "Edit" }).click();
+    await tripCard.getByText("Stained").click();
+    await tripCard.getByRole("button", { name: "Done" }).click();
+    await expect(tripCard.getByText("Stained water · GPS speed")).toBeVisible();
+
+    // The page is closed and reopened: the trip is still under way, the line still down.
+    await page.reload();
+    await expect(card(page, "Port rigger").getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
+
+    // End: the line still down closes as a miss.
+    await page.getByRole("button", { name: "End trip" }).click();
+    await expect(page.getByText("End the trip? The line still down closes with no hit.")).toBeVisible();
+    await page.getByRole("button", { name: "End trip" }).click();
+    await expect(page.getByRole("heading", { name: "Trip ended" })).toBeVisible();
+    const summary = page.getByRole("list");
+    await expect(summary.getByRole("listitem").filter({ hasText: "Passes" })).toContainText("3");
+    await expect(summary.getByRole("listitem").filter({ hasText: "Hits" })).toContainText("1");
+    await expect(summary.getByRole("listitem").filter({ hasText: "Landed" })).toContainText("1");
+    await synced(page);
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(page.getByRole("listitem").filter({ hasText: "Ludington" })).toContainText("3 passes, 1 hit");
+
+    const rows = await stored();
+    expect(rows).toHaveLength(3);
+    expect(rows.find((r) => r.outcome === "landed")).toMatchObject({ line_name: "Port rigger", species: "coho", lure_type: "spoon", lure: "Magnum spoon", finish: "Green glow", depth: 60, speed: 2.5, water: 140, clarity: "clear", speed_source: "gps", lat: 43.95512, lon: -86.55034 });
+    expect(rows.find((r) => r.line_name === "Starboard rigger")).toMatchObject({ outcome: "no_hit", lure_type: "flasher_fly", leader: 26, depth: 60, water: 140 });
+    // The pass that closed at the end of the trip was fished after the correction.
+    expect(rows.filter((r) => r.line_name === "Port rigger" && r.outcome === "no_hit")).toMatchObject([{ clarity: "stained", lure: "Magnum spoon" }]);
+    const trip = (await db.query("select ended_at, clarity, lines from public.trips where user_id = $1", [angler.id])).rows;
+    expect(trip).toHaveLength(1);
+    expect(trip[0].ended_at).not.toBeNull();
+    expect(trip[0]).toMatchObject({ clarity: "stained", lines: ["Port rigger", "Starboard rigger"] });
+  });
+
+  test("with no signal the trip is saved on the phone, and it syncs once when the signal returns", async ({ page, context }) => {
+    await db.query("delete from public.trips where user_id = $1", [angler.id]);
+    await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
+    await signIn(page, angler);
+    await page.goto("/log");
+    await expect(page.getByRole("button", { name: "Start a trip" })).toBeVisible();
+    await context.setOffline(true);
+    await page.getByRole("button", { name: "Start a trip" }).click();
+    await page.getByRole("button", { name: "Start trip" }).click();
+    const port = card(page, "Port rigger");
+    await port.getByRole("button", { name: "Set line" }).click();
+    await port.getByRole("button", { name: "Line down" }).click();
+    await port.getByRole("button", { name: "Fish on, Port rigger" }).click();
+    await port.getByRole("button", { name: "Lost" }).click();
+    await expect(page.getByText("Saved on this phone (3)")).toBeVisible();
+    expect((await db.query("select 1 from public.trips where user_id = $1", [angler.id])).rowCount).toBe(0);
+    await context.setOffline(false);
+    await synced(page);
+    const rows = await stored();
+    expect(rows).toMatchObject([{ line_name: "Port rigger", outcome: "lost", species: null }]);
+    expect((await db.query("select 1 from public.trips where user_id = $1", [angler.id])).rowCount).toBe(1);
+  });
+});

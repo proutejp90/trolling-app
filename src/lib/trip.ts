@@ -1,0 +1,176 @@
+/**
+ * The trip as the phone holds it. Every tap is a pure step from one state to the next, and each
+ * step queues the entries the server needs. Nothing here touches the network, storage or the
+ * clock, so a whole day on the water can be replayed in a test.
+ *
+ * A line that is down is only on the phone. Its pass is queued when it comes up or gets hit,
+ * because a pass is stored with its outcome.
+ */
+
+export type LureType = "spoon" | "flasher_fly" | "meat_rig" | "plug";
+export type Clarity = "clear" | "stained" | "murky" | "unknown";
+export type SpeedSource = "gps" | "probe";
+export type Outcome = "no_hit" | "hit" | "landed" | "lost";
+export interface Position { lat: number; lon: number }
+
+/** What is on a line: the part the angler chooses. */
+export interface Setup {
+  lure_type: LureType;
+  lure_id: string | null; finish_id: string | null; attractor_id: string | null; attractor_finish_id: string | null;
+  leader_in: number | null; lure_depth_ft: number; speed_mph: number;
+  water_depth_ft?: number | null; break_depth_ft?: number | null;
+  recommendation_id?: string | null;
+}
+export interface ActivePass extends Setup { id: string; started_at: string; lat: number | null; lon: number | null }
+
+export interface TripOp { type: "trip"; id: string; port: string; started_at: string; ended_at: string | null; lines: string[]; clarity: Clarity | null; speed_source: SpeedSource | null }
+export interface PassOp extends Setup {
+  type: "pass"; id: string; trip_id: string; line_name: string; started_at: string; ended_at: string;
+  speed_source: SpeedSource | null; clarity: Clarity | null; lat: number | null; lon: number | null;
+  outcome: Outcome; hit_at: string | null; species: string | null;
+}
+export interface PassDeleteOp { type: "pass_delete"; id: string }
+export type Op = TripOp | PassOp | PassDeleteOp;
+
+export interface LineState {
+  name: string;
+  /** The pass in the water, if the line is down. */
+  current: ActivePass | null;
+  /** The last setup run on this line: the defaults for the next one. */
+  last: Setup | null;
+  /** A hit waiting for "landed or lost", with the pass as it was so the hit can be undone. */
+  hit: { at: string; pass: ActivePass; entry: PassOp } | null;
+}
+export interface TripState {
+  id: string; port: string; started_at: string; ended_at: string | null;
+  clarity: Clarity | null; speed_source: SpeedSource | null;
+  water_depth_ft: number | null; break_depth_ft: number | null;
+  /** Running counts for the summary, kept here because synced entries leave the queue. */
+  tally: { passes: number; hits: number; landed: number };
+  lines: LineState[];
+}
+export interface LogState {
+  trip: TripState | null;
+  /** Entries not yet confirmed by the server, oldest first. */
+  outbox: Op[];
+  /** Entries the server would not take, kept so they are not silently lost. */
+  refused: { op: Op; reason: string }[];
+}
+
+/** A mistaken Fish on can be reversed for this long. */
+export const UNDO_SECONDS = 30;
+export const emptyLog = (): LogState => ({ trip: null, outbox: [], refused: [] });
+
+const tripOp = (t: TripState): TripOp => ({ type: "trip", id: t.id, port: t.port, started_at: t.started_at, ended_at: t.ended_at, lines: t.lines.map((l) => l.name), clarity: t.clarity, speed_source: t.speed_source });
+const withLine = (t: TripState, index: number, line: LineState): TripState => ({ ...t, lines: t.lines.map((l, i) => (i === index ? line : l)) });
+const count = (t: TripState, passes: number, hits = 0, landed = 0): TripState => ({ ...t, tally: { passes: t.tally.passes + passes, hits: t.tally.hits + hits, landed: t.tally.landed + landed } });
+const setupOf = (p: Setup): Setup => ({
+  lure_type: p.lure_type, lure_id: p.lure_id, finish_id: p.finish_id, attractor_id: p.attractor_id, attractor_finish_id: p.attractor_finish_id, leader_in: p.leader_in,
+  lure_depth_ft: p.lure_depth_ft, speed_mph: p.speed_mph, water_depth_ft: p.water_depth_ft ?? null, break_depth_ft: p.break_depth_ft ?? null, recommendation_id: p.recommendation_id ?? null,
+});
+
+function entry(t: TripState, line: LineState, pass: ActivePass, endedAt: string, outcome: Outcome, where?: Position | null): PassOp {
+  return {
+    type: "pass", id: pass.id, trip_id: t.id, line_name: line.name, started_at: pass.started_at, ended_at: endedAt, ...setupOf(pass),
+    speed_source: t.speed_source, clarity: t.clarity, lat: where?.lat ?? pass.lat, lon: where?.lon ?? pass.lon,
+    outcome, hit_at: outcome === "no_hit" ? null : endedAt, species: null,
+  };
+}
+
+export function startTrip(s: LogState, input: { port: string; lines: string[]; clarity: Clarity | null; speed_source: SpeedSource | null }, at: string, newId: () => string): LogState {
+  const trip: TripState = {
+    id: newId(), port: input.port, started_at: at, ended_at: null, clarity: input.clarity, speed_source: input.speed_source, water_depth_ft: null, break_depth_ft: null, tally: { passes: 0, hits: 0, landed: 0 },
+    lines: input.lines.map((name) => ({ name, current: null, last: null, hit: null })),
+  };
+  return { ...s, trip, outbox: [...s.outbox, tripOp(trip)] };
+}
+
+/** Clarity and where speed is read from are asked once per trip and can be changed at any time. Later passes carry the new answer. */
+export function editTrip(s: LogState, change: { clarity?: Clarity | null; speed_source?: SpeedSource | null }): LogState {
+  const t = s.trip;
+  if (!t || t.ended_at) return s;
+  const next = { ...t, ...change };
+  if (next.clarity === t.clarity && next.speed_source === t.speed_source) return s;
+  return { ...s, trip: next, outbox: [...s.outbox, tripOp(next)] };
+}
+
+/** Puts a setup on a line. If the line was down, that pass ends as a miss first. */
+export function setLine(s: LogState, index: number, setup: Setup, at: string, newId: () => string, where?: Position | null): LogState {
+  const t = s.trip, line = t?.lines[index];
+  if (!t || !line || t.ended_at) return s;
+  const outbox = line.current ? [...s.outbox, entry(t, line, line.current, at, "no_hit")] : s.outbox;
+  // Water and break depth carry forward from the last value entered, on any line.
+  const water = setup.water_depth_ft ?? t.water_depth_ft, brk = setup.break_depth_ft ?? t.break_depth_ft;
+  const chosen = setupOf({ ...setup, water_depth_ft: water, break_depth_ft: brk });
+  const current: ActivePass = { ...chosen, id: newId(), started_at: at, lat: where?.lat ?? null, lon: where?.lon ?? null };
+  return { ...s, outbox, trip: { ...withLine(count(t, line.current ? 1 : 0), index, { ...line, current, last: chosen }), water_depth_ft: water, break_depth_ft: brk } };
+}
+
+/** Brings a line up with no hit. */
+export function pull(s: LogState, index: number, at: string): LogState {
+  const t = s.trip, line = t?.lines[index];
+  if (!t || !line?.current) return s;
+  return { ...s, outbox: [...s.outbox, entry(t, line, line.current, at, "no_hit")], trip: withLine(count(t, 1), index, { ...line, current: null }) };
+}
+
+export function fishOn(s: LogState, index: number, at: string, where?: Position | null): LogState {
+  const t = s.trip, line = t?.lines[index];
+  if (!t || !line?.current) return s;
+  const hit = entry(t, line, line.current, at, "hit", where);
+  return { ...s, outbox: [...s.outbox, hit], trip: withLine(count(t, 1, 1), index, { ...line, current: null, hit: { at, pass: line.current, entry: hit } }) };
+}
+
+/** Within 30 seconds of a Fish on: the hit is removed and the line is back down as it was. */
+export function undoHit(s: LogState, index: number, now: string): LogState {
+  const t = s.trip, line = t?.lines[index];
+  if (!t || !line?.hit || line.current) return s;
+  if (Date.parse(now) - Date.parse(line.hit.at) > UNDO_SECONDS * 1000) return s;
+  return { ...s, outbox: [...s.outbox, { type: "pass_delete", id: line.hit.pass.id }], trip: withLine(count(t, -1, -1), index, { ...line, current: line.hit.pass, hit: null }) };
+}
+
+/** The second tap after a Fish on. */
+export function resolveHit(s: LogState, index: number, outcome: "landed" | "lost", species: string | null): LogState {
+  const t = s.trip, line = t?.lines[index];
+  if (!t || !line?.hit) return s;
+  return { ...s, outbox: [...s.outbox, { ...line.hit.entry, outcome, species }], trip: withLine(count(t, 0, 0, outcome === "landed" ? 1 : 0), index, { ...line, hit: null }) };
+}
+
+/** Leaves the hit as a hit, with no word on whether the fish was landed. */
+export function dismissHit(s: LogState, index: number): LogState {
+  const t = s.trip, line = t?.lines[index];
+  return t && line?.hit ? { ...s, trip: withLine(t, index, { ...line, hit: null }) } : s;
+}
+
+/** Any line still down closes as a miss. The trip stays on screen for its summary until finishTrip. */
+export function endTrip(s: LogState, at: string): LogState {
+  const t = s.trip;
+  if (!t || t.ended_at) return s;
+  const closing = t.lines.filter((l) => l.current).map((l) => entry(t, l, l.current!, at, "no_hit"));
+  const ended: TripState = { ...count(t, closing.length), ended_at: at, lines: t.lines.map((l) => ({ ...l, current: null, hit: null })) };
+  return { ...s, trip: ended, outbox: [...s.outbox, ...closing, tripOp(ended)] };
+}
+
+export const finishTrip = (s: LogState): LogState => ({ ...s, trip: null });
+
+/** The one-screen summary. */
+export function summary(s: LogState): { passes: number; hits: number; landed: number; hours: number } {
+  const t = s.trip;
+  if (!t) return { passes: 0, hits: 0, landed: 0, hours: 0 };
+  const end = Date.parse(t.ended_at ?? t.started_at);
+  return { ...t.tally, hours: Math.round(((end - Date.parse(t.started_at)) / 3_600_000) * 10) / 10 };
+}
+
+/**
+ * Takes the server's answers for the entries that were sent. Saved entries leave the queue;
+ * refused ones are set aside. Entries queued while the request was out stay, in order.
+ */
+export function ackOps(s: LogState, sent: Op[], results: { status: string; reason?: string }[]): LogState {
+  const done = new Set<Op>(), refused = [...s.refused];
+  sent.forEach((op, i) => {
+    const r = results[i];
+    if (!r) return;
+    done.add(op);
+    if (r.status !== "saved") refused.push({ op, reason: r.reason ?? "refused" });
+  });
+  return { ...s, outbox: s.outbox.filter((op) => !done.has(op)), refused };
+}
