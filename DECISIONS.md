@@ -449,6 +449,20 @@ Phase 5 is split into parts, one pull request each: sign-in and the log API (thi
 - Loading a recommendation's setups as the first passes, and Add to trip on a setup card.
 - Opening the app with no signal at all. Once the Log page is open, a trip can be logged without one.
 - Probe readings, notes, the hit map and stats.
+## Build spec, third version (2026-11-28)
+
+The owner replaced the spec. `docs/BUILD-SPEC.md` now holds the third version. What it adds, and how it meets what is already built:
+
+- **Station discovery, wind direction and current.** Stations are found from Seagull's live list by the age of their data, not from a seeded list. The app today reads a seeded list through Seagull's v1 API, which is why Muskegon showed nothing once its summer buoy came out. The spec calls this a fix to Phase 1 that goes in first. The three calls it names are the ones the Seagull map makes; the spec says to confirm with GLOS that outside apps may use them. Not yet checked from the build machine.
+- **Time of day from the device** for today, with five named windows and three new thresholds.
+- **Lure catalog database.** Nine tables (makers, models, sizes, pattern families, patterns, aliases, colorways, skus, photos) replace `lures` and `lure_finishes`. `lure_id` comes to mean a size of a model and `finish_id` a colorway. The engine's catalog, the seed, the recommend step and the log's lure picker all read the two old tables and will move. Three more finish types: pearl, holographic, hammered.
+- **Spread builder** (Phase 3b), **shared catch reports** (Phase 6b) and the **lake map** (Phase 2c).
+
+### Blocked on the owner
+- **The approved seed file** for catalog steps A and B (makers, models, sizes, colorways, one photo link each). The spec says these are entered from a file the owner approves, not collected by a script. The schema and the name parser can be built without it.
+- **The dive tables.** The spec says a first set is in the seed folder. There is none in the repository.
+- **Photos of other makers' lures.** The spec records the owner's choice to show them before permission is on file.
+- **A basemap for the lake map**: the tile source, its terms and cost, to be proposed and confirmed before use.
 
 ## Still open for later phases
 
