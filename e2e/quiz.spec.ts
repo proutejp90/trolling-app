@@ -426,6 +426,7 @@ test.describe("conditions screen", () => {
     await expect(page.getByText(/hours from the north or east\. Not used for this trip: it is \d+ days away\.$/)).toBeVisible();
     await expect(page.getByText("No forecast covers that time.").first()).toBeVisible();
     await expect(page.getByText(/Waves, observed/)).toHaveCount(0); // G32
+    await expect(page.getByRole("columnheader", { name: "Waves" })).toHaveCount(0);
   });
 });
 
@@ -447,6 +448,14 @@ test.describe("prefilled conditions and the forecast panel", () => {
        on conflict (port_id, valid_at) do update set fetched_at = excluded.fetched_at, sky_cover_pct = excluded.sky_cover_pct, precip_pct = excluded.precip_pct, air_temp_c = excluded.air_temp_c, wind_dir_deg = excluded.wind_dir_deg, wind_speed_ms = excluded.wind_speed_ms`,
       [port, JSON.stringify(hours), "2026-10-14T10:00:00Z"], // fetched four hours before the test clock: stale
     );
+    // Forecast waves at a sample point off Ludington: 2 ft building by a tenth of a foot an hour.
+    const point = (await db.query(
+      `insert into public.model_points (port_id, label, lat, lon, node_index, bottom_depth_m) values ($1, 'mid', 43.95, -86.55, 300, 36.6)
+       on conflict (port_id, label) do update set bottom_depth_m = excluded.bottom_depth_m returning id`, [port])).rows[0].id;
+    await db.query(
+      `insert into public.wave_forecasts (model_point_id, run_at, valid_at, wave_height_m, peak_period_s, direction_deg, source)
+       select $1, '2026-10-14T13:00:00Z', timestamptz '2026-10-14T04:00:00Z' + (h || ' hours')::interval, 0.61 + h * 0.03, 5, 290, 'nws_grid' from generate_series(0, 23) h
+       on conflict (model_point_id, valid_at, source) do nothing`, [point]);
     const alert = { event: "Small Craft Advisory", headline, issued_at: "2026-10-14T03:30:00-04:00", starts_at: "2026-10-14T03:30:00-04:00", ends_at: "2026-10-14T19:00:00-04:00", url: "https://forecast.weather.gov/shmrn.php?mz=lmz849" };
     await db.query(
       `insert into public.marine_forecasts (port_id, zone, forecast_text, issued_at, text_fetched_at, alerts, alerts_fetched_at) values ($1, 'LMZ849', $2, $3, $3, $4, $5)
@@ -457,6 +466,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
   test.afterAll(async () => {
     await db.query("delete from public.forecasts where port_id = (select id from public.ports where name = 'Ludington')");
     await db.query("delete from public.marine_forecasts where port_id = (select id from public.ports where name = 'Ludington')");
+    await db.query("delete from public.model_points where port_id = (select id from public.ports where name = 'Ludington')");
     await db.end();
   });
 
@@ -544,7 +554,9 @@ test.describe("prefilled conditions and the forecast panel", () => {
     await expect(forecast.getByText(/National Weather Service\. Forecast fetched 4 hours ago\. Alerts checked 5 minutes ago\./)).toBeVisible();
     await expect(forecast.getByText(/^Sunrise \d+:\d\d AM\. Sunset \d+:\d\d PM\.$/)).toBeVisible();
     await expect(forecast.locator("tbody tr")).toHaveCount(24);
-    await expect(forecast.locator("tbody tr").first()).toHaveText(/12 AM.*9 mph SW.*20% cloud.*0%.*50 °F/);
+    await expect(forecast.locator("thead th")).toHaveText(["Time", "Wind", "Waves", "Cloud", "Rain", "Air"]);
+    await expect(forecast.locator("tbody tr").first()).toHaveText(/12 AM.*9 mph SW.*2 ft.*20%.*0%.*50 °F/);
+    await expect(forecast.getByText("Waves are the National Weather Service forecast at the mid point, over 120 ft of water. A forecast, not a measurement.")).toBeVisible();
     await expect(forecast.getByText(/Nearshore marine forecast, issued Oct 14, 9:06 AM/)).toBeVisible();
     await expect(forecast.getByText(".REST OF TODAY...Southwest winds 10 to 20 knots. Waves 1 to 3 feet.")).toBeVisible();
     await expect(forecast.getByText("Stale", { exact: true })).toBeVisible();

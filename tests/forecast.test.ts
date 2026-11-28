@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildForecastPanel, localDate, type MarineRow } from "../src/server/forecast-panel";
 import { marineParagraphs } from "../src/components/quiz/conditions-view";
-import { parseAlerts, parseGrid, parseNearshore, parsePoint, ugcZones } from "../src/server/sources/nws";
+import { parseAlerts, parseGrid, parseNearshore, parsePoint, parseWaves, ugcZones } from "../src/server/sources/nws";
 
 const fixture = (path: string) => JSON.parse(JSON.parse(readFileSync(`fixtures/november/nws/${path}.json`, "utf8")).body);
 
@@ -33,6 +33,18 @@ describe("NWS parsers for the panel", () => {
     });
     expect(alerts[0]!.headline).toBe("Small Craft Advisory issued November 28 at 3:30AM EST until November 28 at 7:00PM EST by NWS Grand Rapids MI");
     expect(parseAlerts({ features: [] }, "LMZ847")).toEqual([]);
+  });
+
+  it("reads forecast waves from the grid cell under a sample point, and none from a port's own cell", () => {
+    const offshore = parseWaves(fixture("grid/GRR-14-57")); // under Muskegon's mid point
+    expect(offshore.length).toBeGreaterThan(48);
+    for (const w of offshore) { expect(w.wave_height_m).toBeGreaterThanOrEqual(0); expect(w.wave_height_m).toBeLessThan(10); }
+    expect(offshore.some((w) => w.peak_period_s !== null && w.direction_deg !== null)).toBe(true);
+    expect(offshore[0]).toMatchObject({ wave_height_m: 0.91, peak_period_s: 5 });
+    // Hours an hour apart, in order.
+    expect(offshore[1]!.valid_at.getTime() - offshore[0]!.valid_at.getTime()).toBe(3_600_000);
+    expect(parseWaves({ properties: {} })).toEqual([]);
+    expect(parseWaves({ properties: { waveHeight: { values: [{ validTime: "2026-11-28T08:00:00+00:00/PT2H", value: null }] } } })).toEqual([]);
   });
 
   it("expands the zones a product section covers", () => {
@@ -104,7 +116,7 @@ describe("forecast panel", () => {
     const p = build();
     expect(p.marine?.text).toContain("West winds 10 to 20 knots.");
     expect(p.observed_waves).toBeNull();
-    expect(Object.keys(p).filter((k) => /wave/i.test(k))).toEqual(["observed_waves"]); // no forecast wave field to fill with a guess
+    expect(p.forecast_waves).toBeNull(); // no forecast value either: nothing is estimated from wind
   });
 
   it("shows observed waves from the nearest in-range buoy, today only", () => {
@@ -115,6 +127,22 @@ describe("forecast panel", () => {
     ];
     expect(build({ waves }).observed_waves).toEqual({ station: "Muskegon Buoy, MI", height_ft: 2.6, period_s: 4, age_minutes: 20 });
     expect(build({ waves, date: "2026-11-29" }).observed_waves).toBeNull();
+  });
+
+  it("shows forecast waves for the trip day at the point the angler fishes, and nothing when no source has them", () => {
+    const wave = (label: "near" | "mid" | "off", iso: string, m: number | null) => ({ label, bottom_depth_m: label === "mid" ? 35.4 : 61, valid_at: new Date(iso), wave_height_m: m, peak_period_s: 5, direction_deg: 290 });
+    const rows = [wave("mid", "2026-11-28T15:00:00Z", 0.91), wave("mid", "2026-11-28T16:00:00Z", 1.22), wave("off", "2026-11-28T15:00:00Z", 1.52), wave("mid", "2026-11-29T15:00:00Z", 2.13)];
+    expect(build({ waveForecasts: rows }).forecast_waves).toEqual({
+      point: "mid", water_depth_ft: 116,
+      hours: [{ valid_at: "2026-11-28T15:00:00.000Z", height_ft: 3, period_s: 5, direction_deg: 290 }, { valid_at: "2026-11-28T16:00:00.000Z", height_ft: 4, period_s: 5, direction_deg: 290 }],
+    });
+    expect(build({ waveForecasts: rows, waterPoint: "off" }).forecast_waves).toMatchObject({ point: "off", water_depth_ft: 200 });
+    expect(build({ waveForecasts: rows, waterPoint: "near" }).forecast_waves!.point).toBe("mid"); // nothing at the near point: the mid point stands in
+    expect(build({ waveForecasts: rows, date: "2026-11-29" }).forecast_waves!.hours).toHaveLength(1);
+    // G32: no rows, or only empty ones, and there is no wave value at all.
+    expect(build({ waveForecasts: [] }).forecast_waves).toBeNull();
+    expect(build({ waveForecasts: [wave("mid", "2026-11-28T15:00:00Z", null)] }).forecast_waves).toBeNull();
+    expect(build({ waveForecasts: rows, date: "2026-11-27" }).forecast_waves).toBeNull(); // not for a past day
   });
 
   it("drops the marine text for a date beyond what it covers, and for a past date", () => {

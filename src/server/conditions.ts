@@ -7,7 +7,7 @@ import type { EngineContext, Threshold } from "@recommender/engine";
 import type { Queryable } from "./db";
 import { distanceMi } from "../../seed/geo";
 import type { Wind48h } from "../lib/format";
-import { buildForecastPanel, localDate, type ForecastPanel, type MarineRow } from "./forecast-panel";
+import { buildForecastPanel, localDate, type ForecastPanel, type MarineRow, type WaveForecastRow } from "./forecast-panel";
 import { modelView, type ModelRow, type ModelView, type PointLabel } from "./model";
 import { sunTimes } from "./sun";
 import { cToF, msToMph, mToFt, round } from "./units";
@@ -139,6 +139,8 @@ export function buildConditions(input: {
   buoysInRange?: number;
   /** The port's marine forecast text and alerts, when the cache has them. */
   marine?: MarineRow | null;
+  /** Forecast waves at the port's sample points around the trip date. */
+  waveForecasts?: WaveForecastRow[];
   /** Lake model profiles near the trip time, now, and a day before the trip. */
   model?: ModelRow[];
   /** The sample point the angler fishes: near, mid or offshore. Mid unless they say. */
@@ -325,7 +327,7 @@ export function buildConditions(input: {
 
   const forecastPanel = buildForecastPanel({
     date, now, timeZone: port.time_zone ?? "America/Detroit", forecasts: input.forecasts, marine: input.marine ?? null,
-    waves: past.filter((o) => o.source !== "nws"),
+    waves: past.filter((o) => o.source !== "nws"), waveForecasts: input.waveForecasts, waterPoint: input.waterPoint,
     limits: { forecastStaleHours: num(thresholds, "forecast_stale_hours", 3), alertsStaleMinutes: num(thresholds, "alerts_stale_minutes", 30), maxMiles, maxAgeHours, marineTextDays: 6 },
   });
 
@@ -375,8 +377,15 @@ export async function loadConditions(q: Queryable, port: PortRow, date: string, 
      where mp.port_id = $1 and (pr.valid_at between $2 and $3 or pr.valid_at between $4 and $5 or pr.valid_at between $6 and $7)`,
     [port.id, ...moments],
   ) : { rows: [] };
+  const waves = await q.query(
+    `select mp.label, mp.bottom_depth_m, w.valid_at, w.wave_height_m, w.peak_period_s, w.direction_deg
+     from public.model_points mp join public.wave_forecasts w on w.model_point_id = mp.id
+     where mp.port_id = $1 and w.valid_at between $2 and $3`,
+    [port.id, new Date(noon.getTime() - 18 * 3_600_000), new Date(noon.getTime() + 18 * 3_600_000)],
+  );
   return buildConditions({
     port, date, timeOfDay, now, thresholds, connected: true, buoysInRange: linked.rows[0].n, marine: zone.rows[0] ?? null, waterPoint,
+    waveForecasts: waves.rows.map((r) => ({ ...r, bottom_depth_m: Number(r.bottom_depth_m), wave_height_m: n(r.wave_height_m), peak_period_s: n(r.peak_period_s), direction_deg: n(r.direction_deg) })),
     model: modelRows.rows.map((r) => ({ ...r, bottom_depth_m: Number(r.bottom_depth_m), surface_temp_c: n(r.surface_temp_c), break_depth_m: n(r.break_depth_m), band_depth_m: n(r.band_depth_m) })),
     observations: obs.rows.map((r) => ({ ...r, lat: Number(r.lat), lon: Number(r.lon), distance_mi: Number(r.distance_mi), wind_dir_deg: n(r.wind_dir_deg), wind_speed_ms: n(r.wind_speed_ms), wave_height_m: n(r.wave_height_m), wave_period_s: n(r.wave_period_s), air_temp_c: n(r.air_temp_c), water_temp_c: n(r.water_temp_c) })),
     forecasts: fc.rows.map((r) => ({ ...r, precip_pct: n(r.precip_pct), air_temp_c: n(r.air_temp_c), sky_cover_pct: n(r.sky_cover_pct), wind_dir_deg: n(r.wind_dir_deg), wind_speed_ms: n(r.wind_speed_ms) })),

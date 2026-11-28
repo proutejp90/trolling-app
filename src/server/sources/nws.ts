@@ -28,6 +28,8 @@ export interface ForecastHour {
 }
 /** One alert, kept word for word. Times are ISO strings as issued. */
 export interface Alert { event: string; headline: string; issued_at: string; starts_at: string; ends_at: string | null; url: string }
+/** One forecast hour of waves, in metric as received. */
+export interface WaveHour { valid_at: Date; wave_height_m: number | null; peak_period_s: number | null; direction_deg: number | null }
 export interface MarineText { zone: string; text: string; issued_at: string | null }
 
 const getJson = async (url: string, key: string) => {
@@ -79,6 +81,22 @@ export function parseGrid(json: unknown): ForecastHour[] {
     precip_pct: rain.get(t) ?? null,
     air_temp_c: air.get(t) == null ? null : Math.round(air.get(t)! * 100) / 100,
     hazards: (hazards.get(t) ?? []).map((h) => ({ phenomenon: h.phenomenon, significance: h.significance })),
+  }));
+}
+
+/**
+ * Forecast waves from a grid cell: waveHeight (metres), wavePeriod (seconds) and waveDirection (degrees).
+ * Checked 2026-11-28: a port's own cell holds a single zero, but the cells under the sample points
+ * a mile or more offshore are populated, on both the GRR and APX grids. Hours with no height are left out.
+ */
+export function parseWaves(json: unknown): WaveHour[] {
+  const p = (json as { properties: Record<string, Series<number | null>> }).properties;
+  const height = new Map<number, number | null>(), period = new Map<number, number | null>(), dir = new Map<number, number | null>();
+  expand(p.waveHeight, height);
+  expand(p.wavePeriod, period);
+  expand(p.waveDirection, dir);
+  return [...height.keys()].sort((a, b) => a - b).filter((t) => height.get(t) != null).map((t) => ({
+    valid_at: new Date(t), wave_height_m: Math.round(height.get(t)! * 100) / 100, peak_period_s: period.get(t) ?? null, direction_deg: dir.get(t) ?? null,
   }));
 }
 
@@ -147,6 +165,7 @@ export async function fetchNearshoreProduct(office: string): Promise<{ text: str
 
 export const fetchPoint = async (lat: number, lon: number) => parsePoint(await getJson(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, `nws/points/${lat.toFixed(4)},${lon.toFixed(4)}`));
 export const fetchGrid = async (p: Pick<NwsPoint, "grid_id" | "grid_x" | "grid_y" | "grid_url">) => parseGrid(await getJson(p.grid_url, `nws/grid/${p.grid_id}-${p.grid_x}-${p.grid_y}`));
+export const fetchWaves = async (p: Pick<NwsPoint, "grid_id" | "grid_x" | "grid_y" | "grid_url">) => parseWaves(await getJson(p.grid_url, `nws/grid/${p.grid_id}-${p.grid_x}-${p.grid_y}`));
 export const fetchStationList = async (p: NwsPoint) => parseStationList(await getJson(p.stations_url, `nws/stations/${p.grid_id}-${p.grid_x}-${p.grid_y}`));
 export const fetchStationObservations = async (stationId: string, since: Date) =>
   parseStationObservations(await getJson(`https://api.weather.gov/stations/${stationId}/observations?start=${since.toISOString().slice(0, 19)}Z&limit=500`, `nws/obs/${stationId}`));
