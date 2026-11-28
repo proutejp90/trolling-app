@@ -11,15 +11,20 @@ import type { Explanation, ReportRow } from "./agent/schema";
 import { evidenceFrom, judge, loadReportRows, onePerReport, reportBreak, type Verdict } from "./reports/use";
 import { templateExplanation } from "./agent/template";
 import { buildConditions, loadConditions, type Conditions, type DataSource, type DayKind, type TimeOfDay } from "./conditions";
+import { clockReading, type ClockReading } from "./clock";
 import { confidenceFor } from "./confidence";
 import type { Queryable } from "./db";
+import { localDate } from "./forecast-panel";
 import { bundledRuleset, loadRuleset, type Ruleset } from "./ruleset";
+import { sunTimes } from "./sun";
 
 export const recommendInput = z.object({
   port: z.string().min(1).max(80),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   /** Today is always "now". Any other day takes one of the four windows and defaults to first light. */
   time_window: z.enum(["now", "first_light", "morning", "midday", "evening"]).optional(),
+  /** The phone's own clock when it asked. For today it names the time window, if it agrees with the server's within a few minutes. */
+  device_time: z.string().datetime({ offset: true }).optional(),
   /** The first quiz's windows. Still accepted. */
   time_of_day: z.enum(["before_sunrise", "early", "day", "after_sunset"]).optional(),
   /** Answers the device remembered from an earlier visit, so they are labeled "Your last answer". */
@@ -46,7 +51,7 @@ export type QuestionField = "clarity" | "sky" | "wind" | "mode" | "depth";
 export interface Prefilled {
   field: "time_window" | "sky" | "wind" | "clarity" | "mode" | "lines" | "depth" | "water_point";
   value: string | number | null;
-  source: DataSource | "Report" | "Your answer" | "Your last answer" | null;
+  source: DataSource | "Report" | "Your phone" | "Your answer" | "Your last answer" | null;
   /** What the data gave before any answer. Null when no source has this value. */
   data_value: string | number | null;
   data_source: DataSource | null;
@@ -65,6 +70,8 @@ export interface Recommendation {
   day: { is_today: boolean; kind: DayKind; time_window: TimeOfDay | null; days_to_trip: number; updated_at: string | null };
   /** Every condition in use, with its source. */
   prefilled: Prefilled[];
+  /** Today only: what the clock said when this was worked out, and when the window next changes. */
+  clock: ClockReading | null;
   sources: { sky: "forecast" | "you" | "time of day" | null; wind: "forecast" | "buoy" | "you" | null; depth: string; depth_kind: "buoy" | "model" | "report" | "break" | "lure" | "default" | null };
   /** Michigan DNR report rows from the last 21 days, this port's and its neighbors', one per report, each with its verdict. */
   reports: (ReportRow & { verdict: Verdict; distance_mi: number })[];
@@ -107,8 +114,16 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     if (age > maxDays) delete a.clarity;
   }
 
-  // The time is never asked: today is now, and any other day starts at first light until the angler picks a window.
-  const window: TimeOfDay = input.time_window ?? input.time_of_day ?? "now";
+  // The time is never asked. Today it is read from the clock; any other day starts at first light until the angler picks a window.
+  const limit = (name: string, fallback: number) => { const v = Number(ruleset.thresholds.find((t) => t.name === name)?.value); return Number.isFinite(v) ? v : fallback; };
+  const todayAtPort = localDate(deps.now, port.time_zone ?? "America/Detroit") === input.date;
+  const clock = todayAtPort ? clockReading(sunTimes(input.date, port.lat, port.lon), deps.now, input.device_time ? new Date(input.device_time) : null, {
+    lowLightMinutes: limit("low_light_minutes", 45), firstLightEndH: limit("first_light_end_h", 1.5), middayStartH: limit("midday_start_h", 4),
+    eveningStartH: limit("evening_start_h", 2.5), maxSkewMinutes: limit("clock_max_skew_minutes", 10),
+  }) : null;
+  const picked = input.time_window && input.time_window !== "now" ? input.time_window : input.time_of_day;
+  // In the dark before sunrise the angler is planning the morning, so today's first light is used.
+  const window: TimeOfDay = picked ?? clock?.use ?? "now";
   const conditions = deps.db && port.id
     ? await loadConditions(deps.db, port, input.date, window, deps.now, ruleset.thresholds, a.water_point)
     : buildConditions({ port, date: input.date, timeOfDay: window, now: deps.now, observations: [], forecasts: [], thresholds: ruleset.thresholds, connected: false });
@@ -197,7 +212,10 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const depthKind = engine.depth_source === "angler" ? "lure" : engine.depth_source === "R05" ? (level === 1 ? "buoy" : level === "1m" ? "model" : level === 3 ? "report" : "break") : engine.depth_source ? "default" : null;
   const defaultLines = threshold("lines_default", 4);
   const prefilled: Prefilled[] = [
-    { field: "time_window", value: conditions.time_window, source: input.time_window && input.time_window !== "now" ? "Your answer" : "Default", data_value: conditions.is_today ? "now" : "first_light", data_source: "Default" },
+    // Today the clock names the window. "dark" before sunrise reads as first light, which is what was worked out.
+    { field: "time_window", value: picked ?? (clock ? (clock.use === "first_light" ? "first_light" : clock.window) : conditions.time_window),
+      source: picked ? "Your answer" : clock ? clock.source : "Default",
+      data_value: clock ? (clock.use === "first_light" ? "first_light" : clock.window) : conditions.is_today ? "now" : "first_light", data_source: "Default" },
     { field: "sky", value: sky ?? null, source: answered(a.sky, conditions.sky ?? null, conditions.sky_source), data_value: conditions.sky ?? null, data_source: conditions.sky_source },
     { field: "wind", value: windValue, source: answered(a.wind, dataWind, conditions.wind_source), data_value: dataWind, data_source: conditions.wind_source },
     { field: "clarity", value: a.clarity ?? null, source: a.clarity ? remembered("clarity") : null, data_value: null, data_source: null },
@@ -224,7 +242,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   return {
     status, questions, engine, conditions, temp_source_level: level,
     day: { is_today: conditions.is_today, kind: conditions.day_kind, time_window: conditions.time_window, days_to_trip: conditions.days_to_trip, updated_at: updated },
-    prefilled,
+    prefilled, clock,
     sources: {
       sky: a.sky ? "you" : conditions.sky === "low_light" ? "time of day" : conditions.sky ? "forecast" : null,
       wind: a.wind ? "you" : conditions.wind_source === "Measured" ? "buoy" : conditions.wind_calm !== null ? "forecast" : null,
