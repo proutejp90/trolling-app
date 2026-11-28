@@ -7,7 +7,8 @@ import { z } from "zod";
 import { evaluate, type EngineContext, type EngineResult } from "@recommender/engine";
 import { agentConfigured, agentModel, callModel } from "./agent/client";
 import { explain, type ModelCall } from "./agent/explain";
-import type { Explanation } from "./agent/schema";
+import type { Explanation, ReportRow } from "./agent/schema";
+import { evidenceFrom, judge, loadReportRows, onePerReport, reportBreak, type Verdict } from "./reports/use";
 import { templateExplanation } from "./agent/template";
 import { buildConditions, loadConditions, type Conditions, type DataSource, type DayKind, type TimeOfDay } from "./conditions";
 import { confidenceFor } from "./confidence";
@@ -45,7 +46,7 @@ export type QuestionField = "clarity" | "sky" | "wind" | "mode" | "depth";
 export interface Prefilled {
   field: "time_window" | "sky" | "wind" | "clarity" | "mode" | "lines" | "depth" | "water_point";
   value: string | number | null;
-  source: DataSource | "Your answer" | "Your last answer" | null;
+  source: DataSource | "Report" | "Your answer" | "Your last answer" | null;
   /** What the data gave before any answer. Null when no source has this value. */
   data_value: string | number | null;
   data_source: DataSource | null;
@@ -64,7 +65,11 @@ export interface Recommendation {
   day: { is_today: boolean; kind: DayKind; time_window: TimeOfDay | null; days_to_trip: number; updated_at: string | null };
   /** Every condition in use, with its source. */
   prefilled: Prefilled[];
-  sources: { sky: "forecast" | "you" | "time of day" | null; wind: "forecast" | "buoy" | "you" | null; depth: string; depth_kind: "buoy" | "model" | "break" | "lure" | "default" | null };
+  sources: { sky: "forecast" | "you" | "time of day" | null; wind: "forecast" | "buoy" | "you" | null; depth: string; depth_kind: "buoy" | "model" | "report" | "break" | "lure" | "default" | null };
+  /** Michigan DNR report rows from the last 21 days, this port's and its neighbors', one per report, each with its verdict. */
+  reports: (ReportRow & { verdict: Verdict; distance_mi: number })[];
+  /** False for a date the reports say nothing about: the past, or beyond the forecast horizon. */
+  reports_apply: boolean;
   /** The values the engine ran on, for the chips on the result screen. */
   inputs: { sky: "bright" | "overcast" | "low_light" | null; wind_calm: boolean | null; clarity: "clear" | "stained" | "murky" | "unknown" | null };
   /** What the catalog says about each finish in the spread, by finish id. */
@@ -113,7 +118,14 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const windCalm = a.wind ? a.wind === "calm" : conditions.wind_calm ?? undefined;
   // A break depth the angler gives beats the model and a surface reading, but not a buoy's measured profile.
   const useAnglerBreak = conditions.temp_source_level !== 1 && a.break_depth_ft !== undefined;
-  const level = conditions.temp_source_level === 1 ? 1 : useAnglerBreak ? 4 : conditions.temp_source_level;
+  // Recent DNR reports speak for today and the days just ahead, not for a date months off or in the past.
+  const reportsApply = conditions.day_kind === "today" || conditions.day_kind === "forecast";
+  const nearby = deps.db && reportsApply
+    ? await loadReportRows(deps.db, port, deps.now, Number(ruleset.thresholds.find((t) => t.name === "report_max_age_days")?.value ?? 21), Number(ruleset.thresholds.find((t) => t.name === "report_neighbor_miles")?.value ?? 30))
+    : [];
+  // Level 3: a temperature break stated in a recent report, used when no profile and no answer gives one.
+  const fromReport = !useAnglerBreak && (conditions.temp_source_level === 2 || conditions.temp_source_level === 5) ? reportBreak(nearby) : null;
+  const level = conditions.temp_source_level === 1 ? 1 : useAnglerBreak ? 4 : fromReport ? 3 : conditions.temp_source_level;
   const modeled = level === "1m" ? conditions.model : null;
   const modelPoint = conditions.model?.points.find((p) => p.label === conditions.model!.point) ?? null;
   // In August the water fished settles offshore or staging, when the model gives its depth. Otherwise it is asked.
@@ -126,7 +138,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     ...(modeled && modelPoint ? { profile_resolution_ft: modelPoint.layer_ft } : {}),
     // The model shows an upwelling directly. The wind rule is the fallback when it has nothing to compare.
     ...(modeled && modeled.upwelling !== null ? { upwelling_likely: modeled.upwelling } : {}),
-    ...(useAnglerBreak ? { break_depth_ft: a.break_depth_ft } : {}),
+    ...(useAnglerBreak ? { break_depth_ft: a.break_depth_ft } : fromReport ? { break_depth_ft: fromReport.break_depth_ft! } : {}),
     ...(a.lure_depth_ft !== undefined ? { lure_depth_ft: a.lure_depth_ft } : {}),
     ...(conditions.wind_history.length ? { wind_history: conditions.wind_history } : {}),
     ...(sky ? { sky } : {}), ...(windCalm !== undefined ? { wind_calm: windCalm } : {}),
@@ -159,24 +171,30 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const threshold = (name: string, fallback: number) => Number(ruleset.thresholds.find((t) => t.name === name)?.value ?? fallback);
   const freshHours = threshold("obs_fresh_hours", 3), staleHours = threshold("obs_stale_hours", 6);
   // A lure depth the angler typed is their answer, level 4 on the ladder, whatever the buoys say.
-  const confidenceLevel = engine.depth_source === "angler" ? 4 : (level as 1 | "1m" | 2 | 4 | 5);
-  // Reports arrive in Phase 4 and the angler's log in Phase 5b, so nothing raises or lowers a step for agreement yet.
-  const confidence = confidenceFor({ level: confidenceLevel, ageHours, freshHours, staleHours, dayKind: conditions.day_kind, evidence: null });
+  const confidenceLevel = engine.depth_source === "angler" ? 4 : (level as 1 | "1m" | 2 | 3 | 4 | 5);
+  // Whether a report agrees or conflicts is worked out in code. The angler's log joins in Phase 5b.
+  const reports = onePerReport(nearby).map((r) => ({ ...r, verdict: judge(r, engine) }));
+  const evidence = evidenceFrom(reports), judged = reports.find((r) => r.verdict !== null);
+  const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
+  const reportLine = judged ? (judged.verdict === "agrees" ? ` The ${day(judged.report_date)} Michigan DNR report for ${judged.port} agrees.` : ` The ${day(judged.report_date)} Michigan DNR report for ${judged.port} had fish at a different depth.`) : "";
+  const noReport = judged ? "" : " No recent fishing report to check it against.";
+  const confidence = confidenceFor({ level: confidenceLevel, ageHours, freshHours, staleHours, dayKind: conditions.day_kind, evidence });
   const old = ageHours !== null && ageHours > freshHours ? `, read ${Math.round(ageHours)} hours ago` : "";
   const confidence_reason =
-    engine.depth_source === "angler" ? "Depth is the lure depth you gave, not a measurement."
+    (engine.depth_source === "angler" ? "Depth is the lure depth you gave, not a measurement."
     : level === 4 ? `Depth comes from the break depth you gave. ${conditions.messages[0] ?? ""}`.trim()
+    : level === 3 ? `Depth comes from the temperature break in the ${day(fromReport!.report_date)} Michigan DNR report for ${fromReport!.port}, not a measurement taken today.`
     : level === 5 ? conditions.messages[0] ?? "Results use month defaults."
     : level === "1m" ? (conditions.model!.is_forecast ? "Depth comes from NOAA's lake model forecast for this time. It is modeled, not measured." : `Depth comes from NOAA's lake model, run ${Math.round(conditions.model!.age_hours)} hours ago. It is modeled, not measured.`)
-    : level === 1 ? `Depth comes from a buoy's temperature profile${old}.${confidence === "high" ? "" : " No recent fishing report to check it against."}`
-    : `A buoy gives the surface temperature only${old}. No recent fishing report to check it against.`;
+    : level === 1 ? `Depth comes from a buoy's temperature profile${old}.${confidence === "high" ? "" : noReport}`
+    : `A buoy gives the surface temperature only${old}.${noReport}`) + reportLine;
 
   // Every condition in use, with where it came from. An answer that differs from the data is an override.
   const windValue = windCalm === undefined ? null : windCalm ? "calm" : "breezy";
   const dataWind = conditions.wind_calm === null ? null : conditions.wind_calm ? "calm" : "breezy";
   const remembered = (f: "clarity" | "lines") => (input.remembered?.includes(f) ? "Your last answer" as const : "Your answer" as const);
   const answered = <T,>(answer: T | undefined, data: T | null, dataSource: DataSource | null) => (answer !== undefined && answer !== data ? "Your answer" as const : dataSource);
-  const depthKind = engine.depth_source === "angler" ? "lure" : engine.depth_source === "R05" ? (level === 1 ? "buoy" : level === "1m" ? "model" : "break") : engine.depth_source ? "default" : null;
+  const depthKind = engine.depth_source === "angler" ? "lure" : engine.depth_source === "R05" ? (level === 1 ? "buoy" : level === "1m" ? "model" : level === 3 ? "report" : "break") : engine.depth_source ? "default" : null;
   const defaultLines = threshold("lines_default", 4);
   const prefilled: Prefilled[] = [
     { field: "time_window", value: conditions.time_window, source: input.time_window && input.time_window !== "now" ? "Your answer" : "Default", data_value: conditions.is_today ? "now" : "first_light", data_source: "Default" },
@@ -185,7 +203,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     { field: "clarity", value: a.clarity ?? null, source: a.clarity ? remembered("clarity") : null, data_value: null, data_source: null },
     ...(engine.mode ? [{ field: "mode" as const, value: engine.mode, source: a.mode && month === 8 ? "Your answer" as const : "Default" as const, data_value: month === 8 ? null : engine.mode, data_source: month === 8 ? null : "Default" as const }] : []),
     { field: "lines", value: a.lines ?? defaultLines, source: a.lines && a.lines !== defaultLines ? remembered("lines") : "Default", data_value: defaultLines, data_source: "Default" },
-    { field: "depth", value: engine.depth_ft ? `${engine.depth_ft.min} to ${engine.depth_ft.max} ft down` : null, source: depthKind === "buoy" ? "Measured" : depthKind === "model" ? "Modeled" : depthKind === "default" ? "Default" : depthKind ? "Your answer" : null, data_value: null, data_source: null },
+    { field: "depth", value: engine.depth_ft ? `${engine.depth_ft.min} to ${engine.depth_ft.max} ft down` : null, source: depthKind === "buoy" ? "Measured" : depthKind === "model" ? "Modeled" : depthKind === "report" ? "Report" : depthKind === "default" ? "Default" : depthKind ? "Your answer" : null, data_value: null, data_source: null },
     // The water fished: one of the model's three sample points. Shown only when the model has them.
     ...(conditions.model ? [{ field: "water_point" as const, value: conditions.model.point, source: a.water_point && a.water_point !== "mid" ? "Your answer" as const : "Default" as const, data_value: "mid", data_source: "Default" as const }] : []),
   ];
@@ -211,7 +229,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
       sky: a.sky ? "you" : conditions.sky === "low_light" ? "time of day" : conditions.sky ? "forecast" : null,
       wind: a.wind ? "you" : conditions.wind_source === "Measured" ? "buoy" : conditions.wind_calm !== null ? "forecast" : null,
       depth_kind: depthKind,
-      depth: engine.depth_source === "angler" ? "the lure depth you gave" : engine.depth_source === "R05" ? (level === 1 ? `the ${conditions.temp_station?.name} temperature profile` : level === "1m" ? "NOAA's lake model" : "the break depth you gave") : engine.depth_source ? "month defaults" : "nothing yet",
+      depth: engine.depth_source === "angler" ? "the lure depth you gave" : engine.depth_source === "R05" ? (level === 1 ? `the ${conditions.temp_station?.name} temperature profile` : level === "1m" ? "NOAA's lake model" : level === 3 ? `the ${day(fromReport!.report_date)} Michigan DNR report` : "the break depth you gave") : engine.depth_source ? "month defaults" : "nothing yet",
     },
     inputs: { sky: sky ?? null, wind_calm: windCalm ?? null, clarity: a.clarity ?? null },
     traits: Object.fromEntries(engine.setups.map((x) => {
@@ -219,7 +237,8 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
       return [x.finish_id, { glow: Boolean(finish?.finish_types.includes("glow")), uv: Boolean(finish?.finish_types.includes("uv")), house_brand: Boolean(lure?.is_house_brand) }];
     })),
     confidence, confidence_reason, ruleset_source: ruleset.source, recommendation_id,
-    explanation: templateExplanation(engine, conditions, confidence_reason),
+    reports, reports_apply: reportsApply,
+    explanation: templateExplanation(engine, conditions, confidence_reason, reports),
     agent_available: status === "ok" && engine.setups.length > 0 && agentConfigured(),
   };
 }
@@ -254,7 +273,7 @@ export async function explainRecommendation(
   }
 
   const result = await explain(
-    { port: rec.conditions.port.name, date: input.date, engine: rec.engine, conditions: rec.conditions, confidence: rec.confidence, confidenceReason: rec.confidence_reason, depthSource: rec.sources.depth, reports: [] },
+    { port: rec.conditions.port.name, date: input.date, engine: rec.engine, conditions: rec.conditions, confidence: rec.confidence, confidenceReason: rec.confidence_reason, depthSource: rec.sources.depth, reports: rec.reports },
     { call, model },
   );
   const fromAgent = result.explanation.source === "agent";

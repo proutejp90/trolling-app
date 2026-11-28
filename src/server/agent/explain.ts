@@ -29,7 +29,7 @@ export interface ExplainResult {
 
 export async function explain(input: ExplainInput, deps: { call: ModelCall | null; model: string | null; timeoutMs?: number }): Promise<ExplainResult> {
   const started = Date.now();
-  const fallback = templateExplanation(input.engine, input.conditions, input.confidenceReason);
+  const fallback = templateExplanation(input.engine, input.conditions, input.confidenceReason, input.reports ?? []);
   const done = (explanation: Explanation, attempts: number, rejections: string[][], raw: AgentOutput | null): ExplainResult =>
     ({ explanation, attempts, rejections, latency_ms: Date.now() - started, raw });
   if (!deps.call || !deps.model || input.engine.status !== "ok" || input.engine.setups.length === 0) return done(fallback, 0, [], null);
@@ -48,7 +48,7 @@ export async function explain(input: ExplainInput, deps: { call: ModelCall | nul
         ? checkAgentOutput(parsed.data, input.engine, input.conditions, input.date, reports, [input.confidenceReason]).problems
         : parsed.error.issues.map((i) => `schema: ${i.path.join(".")} ${i.message}`);
       if (parsed.success && problems.length === 0) {
-        return done(assemble(parsed.data, input.engine, { prompt_version: PROMPT_VERSION, model: deps.model }), attempt, rejections, parsed.data);
+        return done(assemble(parsed.data, input.engine, { prompt_version: PROMPT_VERSION, model: deps.model }, reports), attempt, rejections, parsed.data);
       }
       rejections.push(problems);
       previous = JSON.stringify(raw ?? null);

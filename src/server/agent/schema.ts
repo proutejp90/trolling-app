@@ -57,4 +57,6 @@ export interface ReportRow {
   water_depth_min_ft: number | null; water_depth_max_ft: number | null;
   lure_depth_min_ft: number | null; lure_depth_max_ft: number | null;
   lures: string[]; colors: string[]; water_temp_f: number | null; break_depth_ft: number | null; notes: string | null;
+  /** Worked out in code: whether this report agrees with the spread, conflicts with its depth range, or neither. */
+  verdict?: "agrees" | "conflicts" | null;
 }

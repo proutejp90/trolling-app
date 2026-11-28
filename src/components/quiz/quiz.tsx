@@ -36,7 +36,7 @@ const VALUE_NAME: Record<string, string> = {
 };
 const valueName = (v: string | number | null) => (v === null ? "Not known" : typeof v === "number" ? String(v) : VALUE_NAME[v] ?? v);
 /** The dot beside a source label. A default is marked so it is never mistaken for a measurement. */
-const SOURCE_TONE: Record<string, BadgeTone> = { Measured: "info", Forecast: "accent", Modeled: "accent", Default: "warning", "Your answer": "neutral", "Your last answer": "neutral" };
+const SOURCE_TONE: Record<string, BadgeTone> = { Measured: "info", Forecast: "accent", Modeled: "accent", Default: "warning", Report: "warning", "Your answer": "neutral", "Your last answer": "neutral" };
 
 const LAST_PORT = "last-port", LAST_LINES = "last-lines", clarityKey = (port: string) => `clarity:${port}`;
 const read = (key: string): string | null => { try { return localStorage.getItem(key); } catch { return null; } };

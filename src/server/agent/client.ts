@@ -45,10 +45,11 @@ export const callExtract: ExtractCall = async ({ system, user, signal }) => {
   client ??= new Anthropic({ maxRetries: 0 });
   const response = await client.messages.parse(
     {
-      model: agentModel(), max_tokens: 2000, ...thinkingFor(agentModel()),
+      // Reading a report is done once a week with nobody waiting, so the model is left to think.
+      model: agentModel(), max_tokens: 4000,
       system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: user }],
-      output_config: { effort: "low", format: zodOutputFormat(extractedWire) },
+      output_config: { effort: "medium", format: zodOutputFormat(extractedWire) },
     },
     { signal },
   );

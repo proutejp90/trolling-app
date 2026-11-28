@@ -2,7 +2,8 @@
 import type { EngineResult, SetupLureType, Tag } from "@recommender/engine";
 import { REASONS, SPEED_CAVEAT, TYPE_SPEED_REASON } from "@/lib/reasons";
 import type { Conditions } from "../conditions";
-import type { Explanation, Reason } from "./schema";
+import { templateNote } from "../reports/use";
+import type { Explanation, Reason, ReportRow } from "./schema";
 
 export const groupsOf = (engine: EngineResult): SetupLureType[] => [...new Set(engine.setups.map((s) => s.lure_type))];
 export const codesFor = (engine: EngineResult, type: SetupLureType): string[] =>
@@ -18,7 +19,7 @@ export function conditionsSummary(engine: EngineResult): string {
   return REASONS[engine.fired.find((f) => f.stage === "location")?.code ?? ""] ?? "";
 }
 
-export function templateExplanation(engine: EngineResult, _conditions: Conditions, confidenceReason: string): Explanation {
+export function templateExplanation(engine: EngineResult, _conditions: Conditions, confidenceReason: string, reports: ReportRow[] = []): Explanation {
   return {
     source: "template", prompt_version: null, model: null,
     conditions_summary: conditionsSummary(engine),
@@ -32,7 +33,8 @@ export function templateExplanation(engine: EngineResult, _conditions: Condition
         ],
       };
     }),
-    report_notes: [],
+    // One note per report that agrees or conflicts, in the app's own words.
+    report_notes: reports.flatMap((r) => (r.verdict ? [{ text: templateNote({ ...r, verdict: r.verdict }), report_date: r.report_date, agrees: r.verdict === "agrees" }] : [])),
     confidence_reason: confidenceReason,
     caveats: [SPEED_CAVEAT],
   };
