@@ -254,7 +254,7 @@ Record which level was used. It sets the confidence shown to the angler.
 
 ## Data model
 
-Twenty-one tables and views in four groups: the twelve core tables below, three for the angler's own data, four for the lake and wave models (listed under Data sources), and two for auditing and thresholds. All have `id` (uuid), `created_at` and `updated_at`; only the fields that matter are listed.
+Twenty-one tables and views in four groups, plus the nine lure catalog tables in their own section, five more for the spread builder and shared catch reports in theirs, and two for the lake map: the twelve core tables below, three for the angler's own data, four for the lake and wave models (listed under Data sources), and two for auditing and thresholds. All have `id` (uuid), `created_at` and `updated_at`; only the fields that matter are listed.
 
 | Table | Purpose | Key fields |
 | --- | --- | --- |
@@ -265,8 +265,8 @@ Twenty-one tables and views in four groups: the twelve core tables below, three 
 | `forecasts` | Cached NWS data | port\_id, valid\_at, fetched\_at, sky\_cover\_pct, precip\_pct, air\_temp\_c, wind\_dir\_deg, wind\_speed\_ms, wave\_height\_min\_m, wave\_height\_max\_m, marine\_text, alerts (jsonb of headline, issued\_at, expires\_at, url) |
 | `reports` | One DNR bulletin | source\_url, report\_date, raw\_text, fetched\_at |
 | `report_rows` | Extracted facts | report\_id, port\_id, species, water\_depth\_min\_ft, water\_depth\_max\_ft, lure\_depth\_min\_ft, lure\_depth\_max\_ft, lures (text\[\]), colors (text\[\]), water\_temp\_f, break\_depth\_ft, notes, review\_status |
-| `lures` | Catalog of every lure type, plus attractors | lure\_type (spoon, plug, fly, meat\_rig, attractor), name, brand, is\_house\_brand, size\_in, body\_style, speed\_min\_mph, speed\_max\_mph, dive\_notes, shop\_url, active |
-| `lure_finishes` | Color options per lure or attractor | lure\_id, name, base\_color, finish\_types (text\[\]: chrome, glow, fluorescent, uv, paint), pattern, color\_family |
+| `lures` | Summary row only. The Lure catalog database section defines the real tables: makers, models and model\_sizes | lure\_type (spoon, plug, fly, meat\_rig, attractor), name, brand, is\_house\_brand, size\_in, body\_style, speed\_min\_mph, speed\_max\_mph, dive\_notes, shop\_url, active |
+| `lure_finishes` | Summary row only. See patterns, colorways and skus in the Lure catalog database section | lure\_id, name, base\_color, finish\_types (text\[\]: chrome, glow, fluorescent, uv, paint), pattern, color\_family |
 | `rules` | Rules as data | code, priority, stage, when (jsonb), recommend (jsonb), tag, lakes (text\[\]), source\_note, enabled, version |
 | `trips` | One outing | user\_id, port\_id, started\_at, ended\_at, notes |
 | `passes` | One setup run for a stretch | trip\_id, started\_at, ended\_at, lure\_type, lure\_id, finish\_id, attractor\_id, attractor\_finish\_id, leader\_in, lure\_depth\_ft, speed\_mph, speed\_source (gps, probe), lure\_temp\_f, break\_depth\_ft, water\_depth\_ft, clarity, sky, lat, lon, outcome (no\_hit, hit, landed, lost), species, conditions\_snapshot (jsonb), recommendation\_id |
@@ -277,7 +277,7 @@ Twenty-one tables and views in four groups: the twelve core tables below, three 
 - A flasher and fly setup is two rows, an attractor and a fly, joined at recommendation time with a leader length.
 - A meat rig is a `meat_rig` row (the head and teaser rig) plus an attractor and a leader length. Bait type is a note on the pass.
 - Recommendations and passes use the setup-level type `flasher_fly` for an attractor with a fly.
-- Seed non-plug entries as generic archetypes (for example, magnum glow spoon, 8 inch white flasher with green fly) unless the owner asks for named brands.
+- Seed real maker, model and color names as the Lure catalog database section describes. Keep one generic entry per lure type as a fallback for anglers whose lure is not listed.
 
 **Tables for the angler's own data**
 
@@ -301,6 +301,222 @@ Two more tables support auditing and the future model:
 - `passes.recommendation_id` links a pass to the advice that prompted it, when there was any. This is how recommendation quality gets measured.
 - `report_rows.review_status` is `auto`, `approved` or `rejected`. Only `auto` rows that pass validation and `approved` rows feed recommendations.
 - Row-level security: users read and write only their own trips and passes. Catalog, ports and rules are public read, owner write.
+
+## Lure catalog database
+
+The catalog stores real lures by maker, model, size and color, structured the way the tackle industry already names them, so a recommendation can say "Silver Horde Ace Hi, Double Glow Black Ladder" and the rules can still reason about color and finish.
+
+Elsewhere in this spec, `lure_id` means a `model_sizes` row and `finish_id` means a `colorways` row. This section replaces the `lures` and `lure_finishes` summary rows in Data model.
+
+**Naming conventions the schema follows**
+
+These come from current retailer and maker listings for Dreamweaver, Moonshine, Michigan Stinger, Luhr Jensen and Silver Horde.
+
+| Convention | Example | What it means for the schema |
+| --- | --- | --- |
+| A lure is maker, model, size, color | Michigan Stinger, Stingray, 4-1/4 in, UV Dolphin | Four separate levels, never one name string |
+| Spoon sizes are named tiers | Scorpion 2-1/4 in, Stingray 4-1/4 in, Magnum 4-3/4 in | A size has a label and a length |
+| Plug sizes are numbers | J-Plug #4 is 4-3/4 in | Same table, label holds the number |
+| Flasher sizes are inches | Spin Doctor 6, 8 and 10 in | Same table |
+| Color names are finish prefix, pattern, back suffix | Super Glow, Hot Dolphin, Blue; 42nd Spoon, Gold Back | Parse the name into parts |
+| Pattern names cross makers and lure types | NBK, Wonderbread, Bloody Nose, Kevorkian | Patterns are their own table, shared |
+| Patterns come in families | Blue, Green, Caramel and Raspberry Dolphin | A pattern can belong to a family |
+| Flasher colors are blade and tape | Chrome/Pearl; Blue/Crushed Glow | Two extra fields on attractor colors |
+| Editions are labeled | Exclusive Color, Custom Color, Limited Edition | An edition field |
+| Makers publish part numbers | S-NBK; SD70906-8, where 8 is the size | Part number is the stable key |
+
+**Tables**
+
+| Table | Purpose | Key fields |
+| --- | --- | --- |
+| `makers` | Who makes it | name, website, is\_house\_brand, active |
+| `models` | A lure design | maker\_id, name, lure\_type (spoon, plug, attractor, fly, meat\_rig), attractor\_kind (flasher, dodger, none), body\_style, has\_rattle, speed\_min\_mph, speed\_max\_mph, dive\_notes, source\_url |
+| `model_sizes` | A size of a model | model\_id, size\_label, length\_in, weight\_oz, active |
+| `pattern_families` | A group of related patterns | name |
+| `patterns` | A named color pattern, shared across makers | canonical\_name, family\_id, base\_color, secondary\_color, marking (none, ladder, lightning, spatter, dots, stripe, scale, head), review\_status |
+| `pattern_aliases` | Other spellings of a pattern | pattern\_id, alias, maker\_id (null when general) |
+| `colorways` | One maker's version of a pattern on one model | model\_id, pattern\_id, maker\_color\_name, finish\_types (text\[\]), finish\_strength (standard, super, double), back (silver, gold, copper, white, orange, pink, other), blade\_color, tape, base\_color\_override, edition (standard, exclusive, custom, limited), exclusive\_to, discontinued, source\_url, last\_checked, parse\_status |
+| `skus` | A colorway in one size | colorway\_id, model\_size\_id, maker\_code, upc, shop\_url |
+
+Notes on the tables:
+
+- `maker_color_name` keeps the name exactly as the maker prints it. Never rewrite it.
+- A colorway inherits `base_color`, `secondary_color` and `marking` from its pattern. `base_color_override` exists because one maker's version of a shared pattern can differ.
+- `finish_types` uses the engine's vocabulary: chrome, glow, fluorescent, uv, pearl, holographic, hammered, paint.
+- `blade_color` and `tape` are filled only for attractors.
+- The owner's plugs are ordinary rows under a maker with `is_house_brand` true. Only their skus carry a `shop_url`.
+- Flies and meat rigs use the same tables. A fly's model is its tie or series, and its size is its length.
+- Unique keys: maker name; model name within a maker; size label within a model; canonical pattern name; maker\_code within a maker when present.
+
+**Lure photos**
+
+Every colorway can carry photos, and the app shows one wherever it names a lure. This adds a ninth catalog table.
+
+| Table | Holds | Key fields |
+| --- | --- | --- |
+| `lure_photos` | One photo of a colorway, or of a model when no colorway photo exists | colorway\_id, model\_id, sku\_id, storage\_path, source\_type (own, maker, retailer, angler), source\_url, credit, rights\_status (owned, permission\_granted, permission\_requested, unverified), is\_primary, width, height, uploaded\_by, hidden |
+
+Where photos come from:
+
+- **The owner's plugs.** Pulled from the product images in the owner's Shopify store. `source_type` is `own` and `rights_status` is `owned`.
+- **Other makers.** The seed file lists one image URL per colorway, taken from the maker's own product page where one exists and a retailer's page otherwise. The seed job downloads each listed URL once, stores a copy, and keeps `source_url` and `credit`. These start as `unverified`.
+- **Anglers.** An angler can add a photo of their own lure from the trolling log. It is stored as `angler` and stays private to that angler unless the owner approves it for the catalog.
+
+The seed job fetches only the URLs listed in the approved seed file. It does not crawl sites. Running it twice does not create duplicates.
+
+Storage and sizes:
+
+- Photos live in a Supabase Storage bucket named `lure-photos`. Catalog photos are publicly readable. Private angler photos are readable only by their owner.
+- On save, make three WebP sizes at 96, 320 and 1024 px on the long edge, and keep the original.
+- For offline use, cache the 96 px size for every lure in the current recommendation and the angler's recent picks.
+
+Which photo shows, in order:
+
+1. The colorway's primary photo.
+2. The model's photo.
+3. A swatch drawn from the colorway's base color, secondary color, finish and marking.
+
+Every lure shows something, so a missing photo never leaves a blank.
+
+Where photos appear:
+
+- Setup cards, collapsed (96 px) and expanded (320 px).
+- The lure picker in the trolling log, as a thumbnail in each 44 px row.
+- The catalog list and the lure detail view (1024 px).
+- Pass history and personal results.
+
+Rights and control:
+
+- Maker and retailer photos belong to the companies that made them. The app records where each photo came from and whether permission is on file.
+- A threshold named `show_unverified_photos` decides whether photos marked `unverified` or `permission_requested` are displayed. It starts as true, by the owner's choice. When false, those lures fall back to the model photo rule above, then the swatch.
+- `makers` gains a `photos_allowed` field, true by default. Setting it false hides every photo from that maker at once, for use when a maker asks for removal.
+- An admin screen lists each maker with its count of unverified photos. Recording a permission (contact, date, any terms) marks all of that maker's photos `permission_granted`.
+- The lure detail view shows a credit line, "Photo: \<maker>", for any photo that is not `owned`.
+- The seed file template includes a short permission request the owner can send to each maker.
+
+Photo tests:
+
+- A colorway with no photo shows its model's photo. With neither, it shows a swatch.
+- Setting `photos_allowed` to false for a maker removes its photos from every screen in the same request.
+- With `show_unverified_photos` false, only `owned` and `permission_granted` photos display.
+- Re-running the seed job leaves the photo count unchanged.
+- A private angler photo is not readable by another signed-in angler.
+
+**Name parser**
+
+A pure function, `parseColorName(raw, lureType)`, splits a maker's color name into structured parts. It fills what the words state and leaves the rest for review. It never guesses a base color from a pattern name.
+
+Steps, in order:
+
+1. Strip an edition label from the front: `Exclusive Color -`, `Custom Color -`, `Limited Edition -`. Set `edition`.
+2. Strip a back suffix from the end: `-Silver Back`, `-Gold Back`, `-Copper Back`, `-White Back`, `-Orange Back`, `-Pink Back`. Set `back`.
+3. For attractors, split blade and tape on `/` or on the first `-`.
+4. Find finish words anywhere in what is left and set `finish_types` and `finish_strength`.
+5. Find a marking word and set `marking`.
+6. Find a family word and set the family.
+7. Find plain color words and set `base_color` only when one is present.
+8. What remains is the pattern name. Match it to `patterns` by canonical name or alias, ignoring case, spaces and hyphens.
+
+| Words in the name | Sets |
+| --- | --- |
+| Glow, Glo, Everglo | finish glow |
+| Super Glow | finish glow, strength super |
+| Double Glow | finish glow, strength double |
+| UV, XUV | finish uv |
+| Super UV | finish uv, strength super |
+| Double UV | finish uv, strength double |
+| Chrome | finish chrome |
+| Pearl, Super Pearl | finish pearl |
+| Holo, Holographic | finish holographic |
+| Hammered | finish hammered |
+| Fluor, Fluorescent, Hot | finish fluorescent |
+| Crush, Crushed | tape texture crush |
+| Ladder, Black Ladder, Ladderback | marking ladder |
+| Lightning | marking lightning |
+| Spatter, Splatter | marking spatter |
+| Dots, Dotted, Dot | marking dots |
+| Dolphin, Alewife, Goby, Icicle, Jeans, Hulk, Flounder, Frog | family of that name |
+
+Keep the word lists in a data file so the owner can extend them.
+
+Parser fixtures. Every row is a real listed name and must parse as shown:
+
+| Raw name | Lure type | Expected |
+| --- | --- | --- |
+| 42nd Spoon-Gold Back | spoon | pattern 42nd Spoon; back gold |
+| Caramel Dolphin Double UV | spoon | family Dolphin; pattern Caramel Dolphin; finish uv, double |
+| Super Glow Hot Dolphin-Blue | spoon | finish glow, super, and fluorescent; family Dolphin; base color blue; pattern Hot Dolphin |
+| Purple Glow-Black Ladder | spoon | base color purple; finish glow; marking ladder |
+| Exclusive Color - NBK-Orange Back | spoon | edition exclusive; pattern NBK; back orange |
+| Glow Bloody Nose | spoon | finish glow; pattern Bloody Nose |
+| Double Glow Black Ladder | plug | finish glow, double; marking ladder |
+| Glow Green Lightning | plug | finish glow; base color green; marking lightning |
+| Glow Blue Spatter Back | plug | finish glow; base color blue; marking spatter |
+| Silver Hammered Kevorkian | spoon | back silver; finish hammered; pattern Kevorkian |
+| Chrome/Crushed Glow | attractor | blade chrome; tape crushed glow; finish chrome and glow |
+| NBK-Mountain Dew Chrome | attractor | blade NBK pattern; tape Mountain Dew; finish chrome |
+| Limited Edition - UV Alewife | attractor | edition limited; finish uv; family Alewife |
+| Wonder Bread | spoon | pattern Wonderbread, by alias |
+| Mongolian Beef | spoon | pattern Mongolian Beef; no base color; sent to review |
+
+Set `parse_status` to `parsed` when a base color was found, and to `needs_review` when it was not.
+
+**Color attributes the rules read**
+
+The Color stage needs four things for every colorway: base color, finish types, marking, and whether the lure is mostly metal. Finish and marking usually parse from the name. Base color often does not.
+
+- Allowed base colors: red, orange, yellow, chartreuse, green, blue, purple, pink, white, black, silver, gold, copper.
+- A pattern's `review_status` is `unreviewed`, `reviewed` or `disputed`.
+- A colorway is eligible for recommendation only when its base color is known, from its own override or from a reviewed pattern.
+- A colorway without a base color still appears in the catalog and can be logged. It is never recommended on color grounds.
+- Review happens once per pattern, and every maker's version inherits it.
+
+**Seeding plan**
+
+| Step | What | Size |
+| --- | --- | --- |
+| A | The makers, models and sizes named in this spec's research: Dreamweaver, Moonshine, Michigan Stinger, Silver Streak, Luhr Jensen, Silver Horde, Spin Doctor, plus the owner's plugs | About 10 makers, 30 models |
+| B | The patterns and colorways that captains, forum posters and Michigan DNR reports named | About 60 to 100 colorways |
+| C | The owner reviews base colors for the patterns in step B | One pass |
+| D | Expand maker by maker from current catalogs, newest first | Hundreds |
+
+Rules for collecting names:
+
+- Store names, sizes and part numbers, with a link to the page they came from and the date checked.
+- Collect photos as the Lure photos section describes. Do not copy makers' or retailers' written descriptions. Write any description in the owner's own words.
+- Check each site's terms and robots rules before any automated collection. Where a site does not allow it, enter names by hand or ask the maker for a list.
+- Steps A and B are entered from a seed file the owner approves, not collected by a script.
+
+**How the recommender uses the catalog**
+
+- The Color stage ranks colorways by attributes, then returns real names: maker, model, size and the maker's color name.
+- When several makers offer the same pattern in the chosen lure type, show the house brand first, then makers the angler has logged, then the rest.
+- The trolling log's lure picker follows the same four levels: maker, model, size, color. Recent picks come first.
+- Search matches aliases, so "wonder bread" finds Wonderbread.
+- Personal results can group by pattern across makers, which gives small logs more to work with.
+
+**Upkeep**
+
+- An admin review queue lists colorways with `needs_review`, newest first, beside the source link.
+- Flag any colorway whose `last_checked` is over 12 months old.
+- Mark dropped colors `discontinued`. Never delete a colorway that a pass refers to.
+- A merge tool combines duplicate patterns and keeps the losing name as an alias.
+- Anglers can submit a missing lure. Submissions enter the review queue and are visible only to the submitter until approved.
+
+**Tests**
+
+- Every parser fixture row above passes.
+- A colorway with no known base color is never returned by the Color stage.
+- Reviewing a pattern's base color makes every unoverridden colorway of it eligible in the same request.
+- Merging two patterns moves all colorways and passes to the survivor and creates the alias.
+- A pass that points to a discontinued colorway still displays its full name.
+
+**Open questions for the lure catalog**
+
+- [ ] Which makers do you run most? They go first in step D.
+- [ ] What do Dreamweaver's "VQ" and Moonshine's "RV" prefixes stand for? The parser treats both as part of the pattern name until someone confirms.
+- [ ] Will you ask each maker for permission to use their photos before launch, or show them first and ask later? The unverified-photos setting follows your answer.
+- [ ] Should other makers' lures link to a retailer, or stay unlinked?
 
 ## Rules engine
 
@@ -679,11 +895,44 @@ Ten screens, designed for a phone first: the nine in the table plus My data, des
 The app opens on today's conditions and recommendation. The angler can switch to another day at any time, and the app says plainly what kind of data that day has.
 
 - On open, load Today for the last-used port. With no last port, use the nearest one if location is allowed, and otherwise show the port picker.
-- Today uses the current time: light rules read the actual hour, and the result is for the rest of the day.
+- Today uses the current time, read from the device clock and prefilled as described under Time of day from the device. Light rules read the actual hour, and the result is for the rest of the day.
 - Show when the data was last updated. Refresh on pull and whenever newer conditions arrive while the screen is open.
 - The day strip sits under the port name. Tapping a day reloads the same screen for that day. A Today button returns in one tap.
 - For any day other than today, the angler picks a time window: first light, morning, midday or evening. It defaults to first light.
 - All dates and times use the port's own time zone. Today rolls over at the port's local midnight.
+
+**Time of day from the device**
+
+For today, the angler never has to pick a time. The app reads the device clock and fills it in.
+
+- Read the device clock on open and convert it to the port's time zone. Show it on the Conditions screen as a prefilled value with the named window and the time, for example "Morning, 10:17 AM". Its source label is Your phone.
+- Name the window from the port's sunrise and sunset, using the thresholds below.
+- The engine still receives the exact time. `hours_since_sunrise` and the light rules use the real minute, not the middle of the window.
+- Re-read the clock every minute while the screen is open. When the window changes, re-run the engine and show a one-line notice.
+- The angler can tap the value and pick a different window for today, for example to plan the evening bite from the dock. That choice is marked Your answer, and Reset returns to the clock.
+- Before sunrise in the dark, prefill today's first light, since the angler is planning the morning.
+- After the evening window ends, keep today's result on screen and offer one tap to tomorrow's first light.
+- If the device's time zone differs from the port's, show the port's time and say so in a line under the value.
+- If the device clock is more than 10 minutes off the server's time, use the server's time and label it Default.
+- This needs no network, so it works offline.
+
+| Window | Starts | Ends |
+| --- | --- | --- |
+| First light | `low_light_minutes` before sunrise | `first_light_end_h` after sunrise, seeded at 1.5 |
+| Morning | End of first light | `midday_start_h` after sunrise, seeded at 4 |
+| Midday | End of morning | `evening_start_h` before sunset, seeded at 2.5 |
+| Evening | End of midday | `low_light_minutes` after sunset |
+| Dark | End of evening | Start of first light |
+
+The three new window thresholds are the owner's estimates until he sets them.
+
+Tests for the clock prefill:
+
+- Opened at 10:17 AM port time on a day with a 7:50 AM sunrise: the value reads Morning, 10:17 AM, labeled Your phone, and `hours_since_sunrise` is about 2.5.
+- Opened at 5:00 AM in the dark: first light is prefilled for today.
+- Opened one hour after the evening window ends: today stays on screen and the tomorrow shortcut shows.
+- A device set to Pacific time at a Michigan port shows the port's time and the time zone line.
+- The clock crossing from morning into midday with the screen open re-runs the engine once.
 
 | Day chosen | Water temperature | Weather and waves | Confidence |
 | --- | --- | --- | --- |
@@ -711,13 +960,13 @@ The angler should rarely have to type a condition. The app fills each one from t
 | Waves | Buoy for today; wave model otherwise | Leave blank |
 | Water depth fished | The sample point the angler picks: near, mid or offshore | Mid |
 | Offshore or staging | Month, by rules R01 to R04; in August, staging when water depth is 70 ft or less | Ask in August |
-| Time window | Now for today; first light for other days | First light |
+| Time window | The device clock for today; first light for other days | First light |
 | Number of lines | The angler's last answer | 4 |
 | Water clarity | A nearby buoy's turbidity reading where one reports it; otherwise the angler's own answer at this port in the last 3 days | Ask |
 
 Rules for prefilled values:
 
-- Each value carries a source label: Measured, Forecast, Modeled, Your last answer, or Default.
+- Each value carries a source label: Measured, Forecast, Modeled, Your phone, Your last answer, or Default.
 - Tapping a value opens its edit control. An angler's change always wins for that session and is marked Your answer.
 - A Reset control returns every value to its data default.
 - Changing a value re-runs the engine at once.
@@ -770,6 +1019,285 @@ Seed thresholds for turning data into choices, all owner estimates:
 
 Meet WCAG 2.1 AA for contrast and target size on every screen.
 
+## Spread builder
+
+The spread builder turns a recommendation into a rod-by-rod layout: which lure goes on each rod, how deep, and how far back. The engine already decides lure types, colors, depth and speed. This adds placement.
+
+**Boat setup, entered once**
+
+The angler lists the rods they run. This replaces the plain number-of-lines answer, which becomes the count of active rods.
+
+| Table | Holds | Key fields |
+| --- | --- | --- |
+| `boat_rods` | One rod the angler runs | user\_id, rod\_type (downrigger, diver, lead\_core, copper, flat\_line), position (port, starboard, center), line\_type (wire, braid, mono), diver\_tier (low, high), diver\_model, diver\_size, leadcore\_colors, copper\_ft, on\_board (planer board yes or no), active, sort\_order |
+| `spread_plans` | One generated layout for a trip | user\_id, port\_id, trip\_date, time\_window, engine\_run\_id, lines (jsonb: one entry per rod with model\_size\_id, colorway\_id, attractor, leader\_in, depth\_ft, lead\_ft, diver\_setting, line\_out\_ft, reasons\[\]), created\_at |
+
+An angler with no boat setup still gets a spread, built for the default boat below. It is the owner's own setup.
+
+**Default boat**
+
+| Rods | Each side | Runs | Notes |
+| --- | --- | --- | --- |
+| 2 downriggers | 1 | Deepest, straight down |  |
+| 2 low divers on wire | 1 | Deep, just outside the riggers | Standard default: Dipsy Diver size #1 on wire, setting 1 |
+| 2 high divers | 1 | Shallower and wider than the low divers | On braid, per the owner. Standard default: Dipsy Diver size #1, setting 3 |
+| 2 coppers | 1 | Long lines on boards | Standard default: 300 ft of 45 lb copper each |
+| 2 lead cores | 1 | Long lines on boards, outside the coppers | Standard default: 10 colors of 27 lb lead core each |
+
+That is ten rods at full strength. The angler turns rods off for the day, and the spread is built from the active ones. Show a reminder of the state's rod limit per angler, and let the angler set how many people are fishing.
+
+Placement rules added for this boat, also the owner's estimates until confirmed:
+
+| Id | Rule | Tag |
+| --- | --- | --- |
+| S09 | Low divers run a lower setting number and more line, so they fish deeper and closer to the boat. High divers run a higher setting number, so they fish shallower and wider | Lore |
+| S10 | On one side, order depth from the boat outward: downrigger deepest, then low diver, then high diver. Long lines on boards cover the band above and outside | Lore |
+| S11 | With a copper and a lead core on the same side, the copper takes the deeper target and runs inside the lead core | Lore |
+
+The seed dive data has no numbers for divers on wire. Until the owner supplies them, a wire diver shows its lure and target depth with the no-data line.
+
+**What each line shows**
+
+- The rod and its position.
+- The lure by its real name, with its photo, and the attractor and leader length for a fly or meat rig.
+- How to set it: ball depth and lead for a downrigger, setting and line out for a diver, colors or feet for lead core and copper.
+- The reason, with its evidence tag.
+
+**Placement rules**
+
+Placement is a pure function, `buildSpread(engineOutput, rods)`, with its own rule rows in the rules table. The starter rules are the owner's estimates until he confirms them.
+
+| Id | Rule | Tag |
+| --- | --- | --- |
+| S01 | Spread the rods across the target depth band: one near the top, one in the middle, one near the bottom, then fill | Lore |
+| S02 | Flasher and fly, and meat rigs, go on the deepest rods: downriggers first, then divers | Lore |
+| S03 | Spoons and plugs go on the higher and longer lines: lead core, copper, and the upper downrigger | Lore |
+| S04 | Keep at least `spread_min_gap_ft` (10) of depth between any two lines on the same side | Lore |
+| S05 | No two neighboring rods carry the same colorway. Use the Color stage's ranked list in order | Lore |
+| S06 | When the engine's spread excludes a lure type, no rod carries it. Spoons and meat rigs never share a spread | Reports |
+| S07 | When Personal results has a qualifying lure for these conditions, it goes on the first rod at its logged depth | Your log |
+| S08 | With fewer rods than lure types chosen, keep the types in the engine's priority order and drop the rest | Lore |
+
+**Depth for each rod type**
+
+- A downrigger's depth is the ball depth. The lead behind the ball comes from a threshold table by depth, seeded as longer leads when shallow and shorter when deep.
+- Diver, lead core and copper depths come from a `dive_tables` data table: rod type, model or size, setting, line out or length, speed, depth reached.
+- Seed `dive_tables` from published dive charts, published measured tests, or the owner's own numbers. Each row carries its source, line type, speed and a confidence label: chart, measured, or rule of thumb. The app prefers measured rows, then charts, then rules of thumb, and always shows the depth as approximate with that label. A first set is in the seed folder. Until a row exists for a rod, show the lure and the target depth and say the app has no dive data for that rod. Do not estimate.
+
+**Screen**
+
+- A top-down boat diagram with each rod drawn in its position, plus the same content as a list for one-handed use. Follows the on-water profile.
+- Tapping a rod opens its line. The angler can swap the lure from the ranked alternatives or the catalog, and the swap is marked Your answer.
+- Fish on can be tapped on a rod. The pass is logged with that rod's lure, depth and setup already filled in.
+- When a rod has gone `changeup_minutes` (45) without a hit while another rod has one, suggest a change on the quiet rod, using the next ranked colorway.
+- The spread re-runs when conditions or the time window change, and shows what moved.
+- Works offline from the last recommendation.
+
+**Spread builder tests**
+
+- Four rods and a 60 to 90 ft target band: lines sit at three or more distinct depths, none within 10 ft of another on the same side.
+- A spread with a meat rig contains no spoon on any rod.
+- No two neighboring rods share a colorway.
+- A rod with no dive data shows its lure and target depth and the no-data line, with no depth number.
+- Fish on from a rod creates a pass with that rod's colorway, depth and speed.
+- With no boat setup, the default boat is used and labeled Default.
+
+## Shared catch reports
+
+Anglers who opt in share what caught fish, and the app shows what is working at each port. Sharing is off until the angler turns it on.
+
+**What is shared**
+
+| Shared | Never shared |
+| --- | --- |
+| Port and near, mid or offshore zone | GPS position or track |
+| Date and time window | Exact time |
+| Species | Angler name, boat name or photo |
+| Depth fished, in 20 ft bands | Exact depth |
+| Lure type, pattern and colorway | Notes |
+| Speed, in 0.2 mph bands | Probe readings |
+
+| Table | Holds | Key fields |
+| --- | --- | --- |
+| `shared_catches` | One shared catch, written from a logged pass when sharing is on | port\_id, zone, catch\_date, time\_window, species, depth\_band, lure\_type, pattern\_id, colorway\_id, speed\_band, reporter\_hash, visible\_at |
+| `port_report_daily` | A view that totals shared catches by port and day | port\_id, catch\_date, reporters, catches, top lure types, top patterns, top depth bands |
+
+**Privacy rules**
+
+- A catch becomes visible `share_delay_hours` (24) after it was logged, so nobody gives away a live bite.
+- A port's report shows only when at least `min_reporters` (5) different anglers reported in the last `report_window_days` (7). Below that, show nothing from anglers for that port.
+- `reporter_hash` lets the app count distinct anglers without storing who they are in this table. Row-level security blocks any read of single rows; clients read only the view.
+- Turning sharing off stops new shares at once. A separate control deletes the angler's past shares.
+- Say plainly in the opt-in what is shared and what is not, using the table above.
+
+**What the angler sees**
+
+- A card on the Conditions screen: "Working at Ludington this week", with the top lure types, patterns, depth bands and speeds, the number of anglers and catches, and the date of the newest report.
+- Anglers who share see the full card. Anglers who do not share see lure types and depth bands only, with an invitation to share.
+- Reports count catches only. Say so on the card, because a popular lure gets more catches partly because more people run it.
+
+**How the engine uses reports**
+
+- Shared reports use the existing Reports tag, with the source shown as App anglers.
+- They act as a tie-breaker in the Color and Presentation stages, with the same bounded weight as Personal results. They never override a Science rule and never set depth.
+- They apply only when the port has met `min_reporters` in the window.
+- Until a port has enough anglers, the card shows the Michigan DNR weekly report for that port instead, labeled as such.
+
+**Keeping reports honest**
+
+- A share can come only from a logged Fish on. There is no free-form report entry.
+- Cap shares per angler per day at `max_shares_per_day` (30). Count each angler once per pattern per day in the totals.
+- The owner can hide a report or an angler's shares from an admin screen.
+
+**Shared report tests**
+
+- Four anglers reporting at a port show no angler card; a fifth makes it appear.
+- A catch logged 3 hours ago does not appear in any total.
+- No query available to a client returns a single shared row.
+- An angler who has not opted in sees no pattern names on the card.
+- Deleting past shares removes them from the totals in the same request.
+- With reports present, a Science rule's depth result is unchanged.
+
+**Where these two fall in the phases.** The spread builder follows the trolling log as Phase 3b, since it needs the catalog and Fish on. Shared catch reports come last, as Phase 6b, once there are anglers to report.
+
+**Open questions for these two**
+
+- [ ] Answered: two riggers, two wire divers, two high divers, coppers and lead cores. High divers are on braid. Everything else uses the standard defaults in the Default boat table, each shown as Default in boat setup, where any angler can change it.
+- [ ] Do you have dive charts or your own depth numbers for your divers, lead core and copper?
+- [ ] Are the eight placement rules right for how you set a spread?
+- [ ] Should anglers who do not share see less, or the same card as everyone?
+- [ ] Is 5 anglers in 7 days the right bar for showing a port's report?
+
+## Station discovery, wind direction and current
+
+The app must find whichever stations are reporting right now, instead of relying on a fixed list. This section replaces any seeded list of station ids. It also adds wind direction and water current to the conditions.
+
+**Why the buoys showed nothing (checked 2026-11-28)**
+
+- The Seagull map showed an active buoy off Muskegon named SPOT-1563, run by NOAA-GLERL, reporting 23 minutes earlier: wind speed and direction, wave height, period and direction, and water temperature.
+- Seagull's own dataset list showed the Muskegon Buoy (dataset 49) recovered on 2026-10-14 and the Ludington buoy (dataset 62) recovered on 2026-10-09, both inactive.
+- So the buoys this spec named are out of the water for winter, and a different buoy is covering Muskegon. An app that asks only for datasets 49 and 62 gets nothing.
+
+**Discovery rules**
+
+| Call | How often | Used for |
+| --- | --- | --- |
+| `GET https://seagull-cdn-api.glos.org/api/v3/obs-dataset-summaries` | Daily | Every dataset with its platform name, platform type, position, NDBC id, and latest event and collection status. Upsert all of them into `stations` |
+| `GET https://seagull-cdn-api.glos.org/api/v3/parameters` | Daily | The name and unit behind each parameter id. Never hard-code a parameter id |
+| `GET https://seagull-cdn-api.glos.org/api/v3/obs-latest` | Every observation cycle | One response with the newest reading for every dataset and parameter: timestamp, value, quality flag and depth |
+
+- These are the calls the Seagull web map itself makes. Confirm with GLOS that outside apps may use them, and under what terms, before launch. Send a user agent that names the app. Make one call per cycle and cache it; never call per port or per angler.
+- A station counts as reporting when its newest reading is younger than `station_fresh_minutes` (90). Decide by the timestamp of the data, never by a list, a season, or the collection status alone.
+- Skip readings whose quality flag marks them as failed. Confirm the flag values against the QARTOD standard.
+- For each port and each measurement separately, use the nearest reporting station within `station_max_miles` (25). Wind can come from one station and water temperature from another.
+- Show the station's name and the reading's age beside every measured value.
+- Readings carry a depth. Use it to build a temperature profile from any station that reports temperature at several depths.
+- When no station within range is reporting a measurement, fall back as the temperature ladder and the weather rules already describe.
+- Keep the NDBC text files as a second source for stations that have an NDBC id.
+
+**Wind direction**
+
+- Store and show wind direction with wind speed everywhere wind appears: as a compass point and degrees, for example "SW (222°)", stated as the direction the wind blows from.
+- Measured direction comes from the nearest reporting station. Forecast direction comes from NWS by hour.
+- The 48-hour wind history used by the upwelling check now reads from any reporting station in range, so it keeps working when the summer buoy is out.
+- The Forecast panel shows direction for each hour as an arrow and a compass point.
+
+**Water current**
+
+- Source: the lake model, which carries current speed and direction by depth layer. The model job stores them beside temperature for each sample point and time step. Add `current_speed_ms` and `current_dir_deg` to the model profile rows.
+- Where a station reports measured currents, use them and label them Measured.
+- Show two readings on the Conditions screen: surface current, and current at the target depth. Give speed in mph and direction as the way the water is moving toward, for example "0.4 mph toward NNE". Label them Modeled with the run time.
+- Say what it means for trolling in one line: heading into the current, the lure moves through the water faster than GPS speed by about the current's speed; heading with it, slower.
+- The recommended speed band is speed at the lure. Beside it, show the GPS speed to hold on a heading into the current and on a heading with it.
+- An angler's own speed-at-depth reading always overrides the modeled current.
+- Model currents are coarse. Never show them with more than one decimal, and never use them to change the recommended lure, color or depth.
+- Add current to the Lake map as the Currents layer already listed there.
+
+**Tests for this section**
+
+- With datasets 49 and 62 inactive and a buoy 5 miles from Muskegon reporting, Muskegon shows that buoy's wind, waves and water temperature, each with the buoy's name and age.
+- A station whose newest reading is 3 hours old is not used, whatever its collection status says.
+- Wind shows speed and direction together on the Conditions screen, the Forecast panel and the station card.
+- A new dataset appearing in the daily list is usable at the next observation cycle with no code change.
+- A parameter id missing from the parameter list is ignored and logged, and nothing is shown for it.
+- With a 0.4 mph current at target depth and a band of 2.4 to 2.8 mph, the screen shows the two GPS speeds for into and with the current.
+- With the lake model unavailable, current is hidden and the rest of the screen is unchanged.
+
+**Where this falls in the phases.** Station discovery and wind direction are a fix to Phase 1 and go in first. Current joins Phase 2b with the lake model job.
+
+## Lake map
+
+A map of Lake Michigan that shows every station and the lake and wave models as layers, in the spirit of the GLOS Seagull map, with layers built for trolling. The app already stores this data by port. The map shows it by place.
+
+**What the map shows**
+
+| Layer | Source | On by default |
+| --- | --- | --- |
+| Ports | The seeded ports, with the angler's home port marked | Yes |
+| Stations | Every buoy and shore station in `stations`, as dots colored by freshness: reporting in the last hour, stale, or out of the water | Yes |
+| Surface temperature | Lake model | Yes |
+| Temperature at a chosen depth | Lake model, with a depth picker | No |
+| Break depth | Lake model: the depth where the water reaches the target temperature for the month's species | No |
+| Waves | Wave model: height, with direction arrows | No |
+| Wind | NWS forecast grid | No |
+| Currents | Lake model, where the model run carries them | No |
+| My passes | The angler's own logged catches, if the log stored a position. Private to that angler | No |
+
+One model layer shows at a time, over the stations and ports.
+
+**What the angler can do**
+
+- Pan and zoom the lake. The map opens centered on the home port.
+- Tap a station to open its card: latest readings with their time, a 48-hour trend line for wind, waves and water temperature, the temperature profile when the station has a thermistor string, and a button to open that station's nearest port.
+- Tap any point on the water to read the model there: surface temperature, temperature profile, break depth, wave height and wind. This is the point reading the recommender uses, shown for any spot.
+- Move a time slider from now to the forecast horizon in 3-hour steps. The layer and any open point reading follow it. Stations show only at now.
+- Favorite a station. Favorites appear first in the station list and on the Conditions screen.
+- Tap Use here on a point reading to run the recommender for that spot instead of the port's standard sample points.
+
+**Labels**
+
+- Every station reading is labeled Measured with its age. Every layer and point reading is labeled Modeled with the model run time.
+- A legend shows the color scale and units for the active layer. Color scales must stay readable for color-blind anglers and on a phone in sunlight.
+- When the newest model run is older than `model_stale_hours`, say so on the map.
+
+**How it is built**
+
+- MapLibre GL JS for the map, with a dark basemap that fits Meridian. Claude Code proposes the basemap tile source and confirms its terms and cost before use.
+- The Python job that already processes the lake and wave models also writes each layer for each time step as a gridded file covering Lake Michigan, and a color-mapped image for display. Point readings come from the gridded file, never from the image.
+- Keep the newest model run only. Older layer files are deleted when a new run finishes.
+- Station dots come from the existing observation cache. No new station fetching is added.
+- Cache the home port's area for the current layer so the map opens with no signal, labeled with its age.
+- Credit GLOS and NOAA on the map. Confirm the Seagull API terms allow showing station data this way.
+
+| Table | Holds | Key fields |
+| --- | --- | --- |
+| `map_layers` | One layer at one time step from one model run | layer (surface\_temp, temp\_at\_depth, break\_depth, waves, wind, currents), depth\_ft, run\_at, valid\_at, grid\_path, image\_path, bounds, value\_min, value\_max |
+| `station_favorites` | A station an angler favorited | user\_id, station\_id |
+
+**Out of scope for the first version**
+
+- Lakes other than Lake Michigan.
+- Nautical chart overlays and bottom contours.
+- Alerts when a station crosses a threshold. Seagull offers these by text message; here they belong with a later alerts feature.
+- Satellite imagery.
+
+**Lake map tests**
+
+- A station that last reported 20 minutes ago shows as reporting. One out of the water for winter shows as out, and its card says so.
+- A point reading at a seeded port's mid sample point matches the value the recommender used for that port and time, within rounding.
+- Moving the time slider 24 hours changes the layer and the open point reading to the same valid time.
+- With the lake model unavailable, model layers are disabled with a plain message and stations still show.
+- With no signal, the map opens on the cached home area and shows its age.
+- Use here runs the engine with that point's profile and labels the result with the point, not the port.
+
+**Where the map falls in the phases.** Phase 2c, right after the NOAA lake model, since it reuses that job's output.
+
+**Open questions for the map**
+
+- [ ] Which Seagull map features matter most to you? This section was written from GLOS's descriptions of Seagull, because the map page itself could not be read.
+- [ ] Should the trolling log store a position for each pass, so My passes can work?
+- [ ] Is Lake Michigan enough for the first version?
+
 ## Build phases
 
 Build in nine phases, in this order. Each ends with something usable, and no phase starts until the one before it passes its acceptance checks.
@@ -785,6 +1313,8 @@ Build in nine phases, in this order. Each ends with something usable, and no pha
 | 5. Trolling log and angler data | Trips, passes, offline queue, history and stats, probe readings with level 0, notes, the My data screen | A full trip logged in airplane mode syncs with no loss or duplicates once back online; G17, G18, G22, G23 and G28 pass |
 | 5b. Personal results | The personal results stage and the Your log tag | G19 to G21 pass; with a seeded log of 30 passes the first-ranked setup changes to the angler's best option and shows its counts; with 10 passes nothing changes |
 | 6. Admin and polish | Rule and threshold editor with test panel, catalog and port editors, model error view, rule conflict list, shop links, accessibility pass | Owner can disable a rule and see the change in the next recommendation without a deploy |
+
+**Where the lure catalog falls in the phases.** Phase 0 creates the nine catalog tables and the photo storage bucket, and loads seed steps A and B with their photos from the owner-approved seed file. Phase 1 delivers the name parser with its fixtures, and the Color stage reading catalog attributes. The review queue, merge tool, angler submissions and seed step D belong to Phase 6.
 
 **Phase 7, not in this build: predictive model.** Described here so earlier phases leave room for it.
 
@@ -972,7 +1502,7 @@ Seven inputs from the owner block specific phases: the six below and the Meridia
 
 **Open questions added with the all-lure catalog**
 
-- [ ] Should spoons, flashers, flies and meat rigs be generic archetypes or named brands? The spec assumes generic.
+- [ ] Decided: the catalog uses real maker, model and color names. See the Lure catalog database section.
 - [ ] What speed range do you run meat at? The 1.8 to 2.2 mph seed is a guess.
 - [ ] What temperature counts as warm water for rule P09?
 - [ ] A Manistee captain says a sustained north wind pushes the break deeper, which conflicts with the upwelling rule R08. Which holds at your ports?
