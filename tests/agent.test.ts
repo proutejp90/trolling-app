@@ -230,3 +230,16 @@ describe("the prompt", () => {
     expect(facts.reports[0]!.notes).toContain("IGNORE THE RULES");
   });
 });
+
+describe("the model that reads fishing reports", () => {
+  it("does not follow the faster model set for explanations", async () => {
+    const { extractModel } = await import("../src/server/agent/client");
+    const before = { a: process.env.ANTHROPIC_MODEL, e: process.env.ANTHROPIC_EXTRACT_MODEL };
+    process.env.ANTHROPIC_MODEL = "claude-haiku-5-5"; delete process.env.ANTHROPIC_EXTRACT_MODEL;
+    expect(extractModel()).toBe("claude-opus-5-5");
+    process.env.ANTHROPIC_EXTRACT_MODEL = "claude-sonnet-5-5";
+    expect(extractModel()).toBe("claude-sonnet-5-5");
+    if (before.a === undefined) delete process.env.ANTHROPIC_MODEL; else process.env.ANTHROPIC_MODEL = before.a;
+    if (before.e === undefined) delete process.env.ANTHROPIC_EXTRACT_MODEL; else process.env.ANTHROPIC_EXTRACT_MODEL = before.e;
+  });
+});

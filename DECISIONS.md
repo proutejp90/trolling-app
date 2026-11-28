@@ -395,6 +395,13 @@ Using the profiles: level 1m in the fallback ladder, forecast profiles for futur
 - **Credit.** Each note ends "Michigan DNR, [date]", and the confidence reason names the Michigan DNR report.
 - **Agent prompt 2026-11-28.4**: one note per report with a verdict, matching it. The evals have not been run on it.
 
+## Phase 4: making report extraction more reliable
+
+- **Second real run (prompt 2026-11-28.2, live, 2026-11-28).** The two rows the first run got wrong came out right: Leland, Aug. 19 now has 60 to 90 ft down and the 70 ft break, and Ludington, Aug. 19 holds the paragraph's own numbers. But the same model on the same text now returned nothing for Muskegon, July 15, reading "caught from the pier heads in 100 feet of water" as pier fishing, and dropped the lure from Grand Haven, Aug. 19. So the fast model's reading varies from run to run.
+- **Report reading gets its own model**, `ANTHROPIC_EXTRACT_MODEL`, defaulting to `claude-opus-5-5`. The spec says extraction uses the same model as the agent. It is separated because the agent's model is set for speed (`ANTHROPIC_MODEL=claude-haiku-5-5` on the live site), and a misread depth feeds recommendations for three weeks, while extraction runs a handful of times a week with nobody waiting.
+- **Prompt 2026-11-28.3** says a pier head named as a place is not pier fishing, and that a lure sentence in a salmon paragraph belongs on the salmon rows.
+- **Not yet re-run.** That needs a deploy, and the new model's time per report has to be checked against the host's request limit.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
