@@ -54,6 +54,9 @@ const passDelete = z.object({ type: z.literal("pass_delete"), id }).strict();
 /** Each entry is checked on its own, so one bad entry cannot hold back the rest of a day's log. */
 export const syncInput = z.object({ ops: z.array(z.unknown()).min(1).max(200) }).strict();
 
+/** True when one entry is in a shape the server takes. For tests of what the phone queues. */
+export const validOp = (raw: unknown) => [tripOp, passOp, passDelete].some((schema) => schema.safeParse(raw).success);
+
 type TripOp = z.infer<typeof tripOp>;
 type PassOp = z.infer<typeof passOp>;
 export type Reason = "invalid" | "unknown_port" | "unknown_trip" | "taken";
