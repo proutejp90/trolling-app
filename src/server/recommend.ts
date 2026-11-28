@@ -54,7 +54,7 @@ export interface Prefilled {
   source: DataSource | "Report" | "Your phone" | "Your answer" | "Your last answer" | null;
   /** What the data gave before any answer. Null when no source has this value. */
   data_value: string | number | null;
-  data_source: DataSource | null;
+  data_source: DataSource | "Your phone" | null;
 }
 
 export interface Recommendation {
@@ -215,7 +215,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     // Today the clock names the window. "dark" before sunrise reads as first light, which is what was worked out.
     { field: "time_window", value: picked ?? (clock ? (clock.use === "first_light" ? "first_light" : clock.window) : conditions.time_window),
       source: picked ? "Your answer" : clock ? clock.source : "Default",
-      data_value: clock ? (clock.use === "first_light" ? "first_light" : clock.window) : conditions.is_today ? "now" : "first_light", data_source: "Default" },
+      data_value: clock ? (clock.use === "first_light" ? "first_light" : clock.window) : conditions.is_today ? "now" : "first_light", data_source: clock ? clock.source : "Default" },
     { field: "sky", value: sky ?? null, source: answered(a.sky, conditions.sky ?? null, conditions.sky_source), data_value: conditions.sky ?? null, data_source: conditions.sky_source },
     { field: "wind", value: windValue, source: answered(a.wind, dataWind, conditions.wind_source), data_value: dataWind, data_source: conditions.wind_source },
     { field: "clarity", value: a.clarity ?? null, source: a.clarity ? remembered("clarity") : null, data_value: null, data_source: null },
