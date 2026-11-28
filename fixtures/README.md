@@ -8,5 +8,8 @@ Recorded responses from NDBC, GLOS Seagull and the National Weather Service. Tes
 | `autumn` | 2026-10-14T14:00Z | The same recording, cut to the 72 hours before the Muskegon buoy stopped reporting wind. |
 | `winter` | 2026-04-10T14:00Z | Every buoy answers the way a pulled buoy did on 2026-11-27. |
 | `ludington-july-2026.json` | 2026-07-15T16:00Z | Three days of real Ludington buoy readings from the GLOS archive, written in the shape of the `/api/v1/obs` response. The live API cannot serve July any more, so this one is assembled, not recorded. |
+| `discovery` | 2026-11-28T23:13Z | Seagull's dataset, parameter and latest-readings lists as recorded, cut to Lake Michigan and to the measurements the app reads, with a few hours of history for two Muskegon stations. The summer buoys are out and another buoy is covering Muskegon. |
+
+The three older sets carry empty Seagull lists, so discovery finds nothing in them and the seeded stations are read as before.
 
 To record again: `FIXTURES=record:live npm run job:refresh`, then `node scripts/derive-fixtures.mjs`. The live recording is large and is not committed.

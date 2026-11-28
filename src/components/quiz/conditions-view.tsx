@@ -1,12 +1,12 @@
 "use client";
 
-import { Check, ChevronRight, Clock } from "lucide-react";
+import { ArrowUp, Check, ChevronRight, Clock } from "lucide-react";
 import type { Conditions, StationReading } from "@/server/conditions";
 import type { ForecastPanel as Panel_ } from "@/server/forecast-panel";
 import { Badge } from "@/components/ui/badge";
 import { Card, Panel, Zone } from "@/components/ui/card";
 import { capBadges, isStale } from "@/lib/chips";
-import { ago, compass, windHistoryLine } from "@/lib/format";
+import { ago, compassPoint, windFrom, windHistoryLine } from "@/lib/format";
 import { ModelProfile } from "./profile-chart";
 
 const hasWater = (r: StationReading) => r.water_temp_f !== null || r.wave_height_ft !== null || Boolean(r.temp_profile?.length);
@@ -21,7 +21,7 @@ function StationRow({ r, staleHours, farther }: { r: StationReading; staleHours:
   const values = [
     r.water_temp_f !== null ? `Water ${r.water_temp_f} °F` : null,
     r.wave_height_ft !== null ? `Waves ${r.wave_height_ft} ft` : null,
-    r.wind_speed_mph !== null ? `Wind ${r.wind_speed_mph} mph${r.wind_dir_deg !== null ? ` from the ${compass(r.wind_dir_deg)}` : ""}` : null,
+    r.wind_speed_mph !== null ? `Wind ${r.wind_speed_mph} mph${r.wind_dir_deg !== null ? ` from ${windFrom(r.wind_dir_deg)}` : ""}` : null,
     r.air_temp_f !== null ? `Air ${r.air_temp_f} °F` : null,
   ].filter(Boolean);
   return (
@@ -114,7 +114,15 @@ function ForecastPanel({ c }: { c: Conditions }) {
               {p.hours.map((h) => (
                 <tr key={h.valid_at} className="border-t border-border-subtle">
                   <th scope="row" className="py-2 pl-4 text-left font-normal">{hourOf(h.valid_at, tz)}</th>
-                  <td className="py-2">{h.wind_speed_mph === null ? "" : `${Math.round(h.wind_speed_mph)} mph${h.wind_dir_deg === null ? "" : ` ${COMPASS_SHORT[Math.round(h.wind_dir_deg / 45) % 8]}`}`}</td>
+                  <td className="py-2">
+                    {h.wind_speed_mph === null ? "" : (
+                      <span className="inline-flex items-center gap-1">
+                        {Math.round(h.wind_speed_mph)} mph
+                        {/* The arrow points the way the wind is going; the letters say where it comes from. */}
+                        {h.wind_dir_deg === null ? null : <><ArrowUp size={12} aria-hidden style={{ transform: `rotate(${(Number(h.wind_dir_deg) + 180) % 360}deg)` }} /><span title={`Wind from ${windFrom(Number(h.wind_dir_deg))}`}>{compassPoint(Number(h.wind_dir_deg))}</span></>}
+                      </span>
+                    )}
+                  </td>
                   {p.forecast_waves ? <td className="py-2">{waveAt.has(h.valid_at) ? `${waveAt.get(h.valid_at)!.height_ft} ft` : ""}</td> : null}
                   <td className="py-2">{h.sky_cover_pct === null ? "" : `${Math.round(h.sky_cover_pct)}%`}</td>
                   <td className="py-2">{h.precip_pct === null ? "" : `${Math.round(h.precip_pct)}%`}</td>
@@ -162,7 +170,6 @@ export function marineParagraphs(text: string): string[] {
   }
   return out;
 }
-const COMPASS_SHORT = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
 /** The raw inputs, grouped by what was measured: water, wind, forecast. */
 export function ConditionsView({ c }: { c: Conditions }) {

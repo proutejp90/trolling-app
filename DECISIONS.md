@@ -464,6 +464,23 @@ The owner replaced the spec. `docs/BUILD-SPEC.md` now holds the third version. W
 - **Photos of other makers' lures.** The spec records the owner's choice to show them before permission is on file.
 - **A basemap for the lake map**: the tile source, its terms and cost, to be proposed and confirmed before use.
 
+## Station discovery and wind direction (build spec, third version)
+
+### What was found (checked 2026-11-28)
+- **The app was already reading the buoy covering Muskegon.** The station list was generated from Seagull's live list on 2026-11-27 and held that buoy (dataset 274) and its NDBC twin. On the live site Muskegon showed its wind, waves and 42.6 °F water, 55 minutes old.
+- **Why the owner saw no buoys:** November is out of season, and the out-of-season card had no way to the Conditions screen. It now has one.
+- **The three Seagull calls the spec names answer as described**, with these differences: the parameter list carries no unit (values follow the standard names' own units: kelvin, meters, meters per second, degrees), and a reading's depth is on its parameter, not on the reading.
+- **Whether GLOS permits outside apps to use these calls is still unconfirmed.** They are the web map's own. The owner should ask GLOS before launch. The app sends a user agent that names it and makes one call per cycle.
+
+### Choices
+- **Discovery runs once a day inside the conditions refresh.** It stores every Lake Michigan dataset that measures wind, waves, air or water temperature, with which of its parameters is which measurement worked out from the parameter names, and links each to the ports within `station_max_miles`. The seeded stations stay, so a failed discovery costs nothing.
+- **Lake Michigan is a box on the map** (41.5 to 46.2 north, 84.7 to 88.3 west). The list's own lake field is empty. A station only matters within range of a port, so the box can be loose.
+- **Readings still come from Seagull's history call**, which gives the 72 hours the wind rule needs. The latest-readings call is used for two things: its quality flags (a failed or missing reading is left out, the rest of that moment stands) and to ask history only of stations that reported inside the window.
+- **`station_fresh_minutes`, seeded at 90.** A station is read only while its newest reading is younger than this, whatever the station list says of it. This replaces the 24-hour limit. A quiet buoy now gets its own message, apart from the winter one. **For the owner:** NDBC posts hourly and about half an hour late, so at 90 minutes an NDBC station can drop out for a few minutes each hour. 120 would be steadier.
+- **Each measurement comes from the nearest station reporting it**: wind from one, water from another. That was already so.
+- **Wind direction** shows as a sixteen-point compass point with degrees, "SW (222°)", the direction the wind blows from. In the hourly forecast each hour has an arrow pointing the way the wind is going and the compass point it comes from.
+- **Not in this part:** water current (it joins the lake model job), and time of day from the phone.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
