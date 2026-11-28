@@ -93,15 +93,17 @@ function Log({ userId, email }: { userId: string; email: string | null }) {
   useEffect(() => { setCatalog(cachedCatalog()); void fetchCatalog().then((c) => { if (c) setCatalog(c); }); }, []);
 
   if (!log.state) return <p role="status" className="text-fg-secondary">Opening your log…</p>;
-  const trip = log.state.trip;
-  if (trip?.ended_at) return <TripSummary state={log.state} apply={log.apply} sync={log.sync} waiting={log.waiting} />;
-  if (trip) return <ActiveTrip trip={trip} catalog={catalog} apply={log.apply} sync={log.sync} waiting={log.waiting} />;
+  const trip = log.state.trip, bad = log.state.refused.length;
+  // Shown on every screen: "Synced" must never hide an entry the server turned away.
+  const refused = bad ? <p role="alert" className="rounded-sm bg-warning-soft p-3 text-warning">{bad === 1 ? "1 entry was" : `${bad} entries were`} not accepted by the server and not saved. Check this phone's date and time.</p> : null;
+  if (trip?.ended_at) return <>{refused}<TripSummary state={log.state} apply={log.apply} sync={log.sync} waiting={log.waiting} /></>;
+  if (trip) return <>{refused}<ActiveTrip trip={trip} catalog={catalog} apply={log.apply} sync={log.sync} waiting={log.waiting} /></>;
   if (starting) return <StartTrip catalog={catalog} apply={(step) => { log.apply(step); setStarting(false); }} onCancel={() => setStarting(false)} />;
   return (
     <>
       <Button variant="primary" size="touch" onClick={() => setStarting(true)}>Start a trip</Button>
       {log.waiting ? <p role="status" className="text-small text-fg-secondary">{log.waiting === 1 ? "1 entry is" : `${log.waiting} entries are`} saved on this phone and will sync when there is a signal.</p> : null}
-      {log.state.refused.length ? <p role="alert" className="rounded-sm bg-warning-soft p-3 text-warning">{log.state.refused.length === 1 ? "1 entry was" : `${log.state.refused.length} entries were`} not accepted by the server and not saved.</p> : null}
+      {refused}
       <Trips email={email} reloadKey={log.sentAt} />
     </>
   );

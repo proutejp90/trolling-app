@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, CloudOff, CloudUpload, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, Panel } from "@/components/ui/card";
@@ -31,21 +31,26 @@ export function SyncBadge({ sync, waiting }: { sync: SyncState; waiting: number 
   return <Badge tone="warning" icon={offline ? CloudOff : CloudUpload}>Saved on this phone ({waiting})</Badge>;
 }
 
-function Select({ label, value, onChange, options, none }: { label: string; value: string | null; onChange: (v: string | null) => void; options: { id: string; name: string }[]; none: string }) {
+/** A labeled picker. The label is tied by id, so its name is the label alone and not the options inside it. */
+function Select({ label, value, onChange, options, none, strong }: { label: string; value: string | null; onChange: (v: string | null) => void; options: { id: string; name: string }[]; none?: string; strong?: boolean }) {
+  const id = useId();
   return (
-    <label className="flex flex-col gap-1">
-      <span className="text-small text-fg-secondary">{label}</span>
-      <select value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} className={inputClass}>
-        <option value="">{none}</option>
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className={strong ? "text-t3" : "text-small text-fg-secondary"}>{label}</label>
+      <select id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} className={inputClass}>
+        {none ? <option value="">{none}</option> : null}
         {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
       </select>
-    </label>
+    </div>
   );
 }
 
 export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | null; apply: Apply; onCancel: () => void }) {
   const ports = catalog?.ports ?? [];
-  const [port, setPort] = useState(() => { const last = recall("last-port"); return last && ports.includes(last) ? last : ports[0] ?? ""; });
+  // The port list can arrive after this form opens, so the default is worked out on every render, not once.
+  const [pickedPort, setPort] = useState<string | null>(null);
+  const [lastPort] = useState(() => recall("last-port"));
+  const port = pickedPort ?? (lastPort && ports.includes(lastPort) ? lastPort : ports[0] ?? "");
   const [lines, setLines] = useState<string[]>(() => {
     try { const saved = JSON.parse(recall("log-lines") ?? "null") as string[] | null; if (saved?.length) return saved.filter((n) => LINE_NAMES.includes(n)); } catch { /* use the default */ }
     return LINE_NAMES.slice(0, 4);
@@ -63,10 +68,7 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
     <Card>
       <CardHeader title="Start a trip" level="h2" />
       <div className="flex flex-col gap-5 p-4">
-        <label className="flex flex-col gap-1">
-          <span className="text-t3">Port</span>
-          <select value={port} onChange={(e) => setPort(e.target.value)} className={inputClass}>{ports.map((p) => <option key={p}>{p}</option>)}</select>
-        </label>
+        <Select strong label="Port" value={port} onChange={(v) => setPort(v ?? port)} options={ports.map((p) => ({ id: p, name: p }))} />
         <fieldset className="flex flex-col gap-2" aria-label="Lines">
           <span className="text-t3">Lines</span>
           <p className="text-small text-fg-tertiary">The lines you will run today. Each gets its own Fish on button.</p>
@@ -131,10 +133,7 @@ function HitPrompt({ line, index, now, apply }: { line: LineState; index: number
   return (
     <div className="flex flex-col gap-3 border-b border-border-subtle p-4">
       <p role="status" className="text-t3">Fish on at {clock(hit.at)}.</p>
-      <label className="flex flex-col gap-1">
-        <span className="text-small text-fg-secondary">Species</span>
-        <select value={species} onChange={(e) => setSpecies(e.target.value)} className={inputClass}>{SPECIES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select>
-      </label>
+      <Select label="Species" value={species} onChange={(v) => setSpecies(v ?? species)} options={SPECIES.map((x) => ({ id: x.value, name: x.label }))} />
       <div className="grid grid-cols-2 gap-2">
         <Button size="touch" onClick={() => apply((s) => resolveHit(s, index, "landed", species))}>Landed</Button>
         <Button size="touch" onClick={() => apply((s) => resolveHit(s, index, "lost", null))}>Lost</Button>
