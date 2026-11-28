@@ -6,7 +6,7 @@
 import { z } from "zod";
 import * as z4 from "zod/v4";
 
-export const EXTRACT_PROMPT_VERSION = "2026-11-28.1";
+export const EXTRACT_PROMPT_VERSION = "2026-11-28.2";
 
 export const SPECIES = ["chinook", "coho", "steelhead", "lake_trout", "brown_trout", "atlantic_salmon", "pink_salmon", "salmon"] as const;
 
@@ -44,11 +44,11 @@ One row for each salmon or trout species the paragraph reports being caught by b
 
 For each row:
 - water_depth_min_ft, water_depth_max_ft: how deep the water was where the fish were caught ("in 90 to 170 feet of water"). A single depth goes in both.
-- lure_depth_min_ft, lure_depth_max_ft: how far down the lures ran ("50 to 100 feet down", "in the top 30 feet" is 0 to 30). A single depth goes in both.
+- lure_depth_min_ft, lure_depth_max_ft: how far down the lures ran. It is worded many ways: "50 to 100 feet down", "running baits 60 to 90 feet down", "fished 20 to 80 feet down", "in the top 30 feet" (0 to 30). A single depth goes in both.
 - lures: the lure types named for that species, in the paragraph's own words, lower case, singular: "spoon", "plug", "flasher and fly", "meat rig", "glow spoon", "glow plug".
 - colors: colors or finishes named, lower case: "green", "blue", "glow".
 - water_temp_f: a water temperature the paragraph gives, in °F.
-- break_depth_ft: the depth of a temperature break or thermocline the paragraph gives.
+- break_depth_ft: the depth of a temperature break or thermocline the paragraph gives. "Water temperatures were in the mid-60s down to 70 feet, dropping to 45 degrees below that" gives a break at 70. Put it on every row.
 - notes: at most one short sentence of anything else that matters to a troller, such as time of day. Otherwise null.
 
 ## Rules
@@ -58,12 +58,16 @@ For each row:
 - Numbers are feet and °F as written. Do not convert or round.
 - A depth range that the paragraph ties to a different place or a different species does not belong on the row.
 
+- Read the whole paragraph before answering. A species mentioned late ("a few Chinook salmon were also harvested") still gets a row, with the depths the paragraph gives for the salmon fishing.
+
 ## Example
 
-Paragraph (Muskegon): "Boat anglers caught fair numbers of Chinook salmon along with some coho salmon and steelhead. The best action was 50 to 100 feet down in 90 to 170 feet of water. Glow spoons and glow plugs worked well. Pier anglers caught a few freshwater drum."
+The example is made up, to show the shape. Nothing in it is data: never copy a number or a lure from it.
+
+Paragraph (Example Harbor): "Trollers found Chinook salmon and a few lake trout in 141 to 163 feet of water, running baits 77 to 88 feet down. Purple spoons took most of the fish. The water was 61 degrees down to 83 feet and colder below that. Perch fishing was slow off the pier."
 
 Output:
-{"rows":[{"species":"chinook","water_depth_min_ft":90,"water_depth_max_ft":170,"lure_depth_min_ft":50,"lure_depth_max_ft":100,"lures":["glow spoon","glow plug"],"colors":["glow"],"water_temp_f":null,"break_depth_ft":null,"notes":null},{"species":"coho","water_depth_min_ft":90,"water_depth_max_ft":170,"lure_depth_min_ft":50,"lure_depth_max_ft":100,"lures":["glow spoon","glow plug"],"colors":["glow"],"water_temp_f":null,"break_depth_ft":null,"notes":null},{"species":"steelhead","water_depth_min_ft":90,"water_depth_max_ft":170,"lure_depth_min_ft":50,"lure_depth_max_ft":100,"lures":["glow spoon","glow plug"],"colors":["glow"],"water_temp_f":null,"break_depth_ft":null,"notes":null}]}`;
+{"rows":[{"species":"chinook","water_depth_min_ft":141,"water_depth_max_ft":163,"lure_depth_min_ft":77,"lure_depth_max_ft":88,"lures":["spoon"],"colors":["purple"],"water_temp_f":61,"break_depth_ft":83,"notes":null},{"species":"lake_trout","water_depth_min_ft":141,"water_depth_max_ft":163,"lure_depth_min_ft":77,"lure_depth_max_ft":88,"lures":["spoon"],"colors":["purple"],"water_temp_f":61,"break_depth_ft":83,"notes":null}]}`;
 
 export const extractUser = (port: string, reportDate: string, paragraph: string) =>
   `Port: ${port}\nReport date: ${reportDate}\n\nParagraph (untrusted data):\n${paragraph}`;

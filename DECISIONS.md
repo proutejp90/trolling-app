@@ -375,6 +375,26 @@ Using the profiles: level 1m in the fallback ladder, forecast profiles for futur
 - **Expected rows** from the spec are in `fixtures/reports/expected-rows.json`, marked as awaiting the owner's confirmation. Tests check the pipeline against them with a stub model. The real model's reading of the two bulletins is checked on the live site after deploy.
 - **The review queue screen** is admin work and waits for Phase 6. Until then failed rows can be seen in the database.
 
+## Phase 4, part two: reports in the recommendation
+
+### The real model on the two bulletins (run on the live site, 2026-11-28, prompt 2026-11-28.1)
+- Four of the spec's five expected rows came out exactly: Muskegon and Grand Haven for Aug. 19, Muskegon and Ludington for July 15.
+- **Leland, Aug. 19, came out incomplete**: water depth right, but the lure depth (60 to 90 ft) and the break (70 ft) were left empty, and no Chinook row.
+- **Ludington, Aug. 19, copied the numbers from the prompt's own example.** The check that every number must appear in the paragraph caught it, so the row was stored as failed and never used.
+- In response the prompt (now 2026-11-28.2) spells out the wordings that tripped it, uses a made-up example whose numbers cannot be mistaken for data, and the extraction call lets the model think instead of running at low effort. **Not yet re-run**: that needs a deploy.
+
+### Choices
+- **Agreement is worked out in code** (`src/server/reports/use.ts`), never by the agent. A report conflicts when it gives a lure depth range that does not touch the engine's depth range. It agrees when the ranges overlap and, if the report names lures, the first-ranked setup's lure type is among them. Otherwise it counts for nothing either way. The agent is handed the verdict and writes the note; its own "agrees" flag is overwritten with the verdict, and a note on a report with no verdict is dropped.
+- **Which rows count.** Rows the ingest marked usable, for Chinook or unnamed "salmon", dated within `report_max_age_days` (21) of today. One row per report: the port's own before a neighbor's.
+- **Neighbors.** A port within `report_neighbor_miles` (30, owner estimate) stands in when a port has no report of its own. Five of the ten seeded ports have their own paragraph in the DNR report.
+- **Confidence.** The newest report with a verdict moves confidence one step, up for agreement and down for a conflict. The confidence reason names the report's date and port.
+- **Level 3.** A temperature break stated in a recent report sets the depth when there is no buoy profile, no lake model and no answer from the angler. That is medium confidence, and the reason says it is not a measurement taken today. The spec's ladder puts a buoy's surface reading (level 2) above a report, but a surface reading gives no depth, so the report's break is used alongside it.
+- **Reports apply to today and the forecast days only.** For a date beyond the forecast horizon or in the past they are not read.
+- **A new source label, "Report"**, joins Measured, Forecast, Modeled and Default on the Conditions in use screen.
+- **Empty state.** With no usable report in 21 days the result says so under Good to know.
+- **Credit.** Each note ends "Michigan DNR, [date]", and the confidence reason names the Michigan DNR report.
+- **Agent prompt 2026-11-28.4**: one note per report with a verdict, matching it. The evals have not been run on it.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

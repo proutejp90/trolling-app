@@ -116,7 +116,7 @@ export function checkAgentOutput(out: AgentOutput, engine: EngineResult, conditi
 }
 
 /** Attaches the engine's tags and the server's own lines to checked agent prose. */
-export function assemble(out: AgentOutput, engine: EngineResult, meta: { prompt_version: string; model: string }): Explanation {
+export function assemble(out: AgentOutput, engine: EngineResult, meta: { prompt_version: string; model: string }, reports: ReportRow[] = []): Explanation {
   return {
     source: "agent", ...meta,
     conditions_summary: out.conditions_summary,
@@ -128,7 +128,11 @@ export function assemble(out: AgentOutput, engine: EngineResult, meta: { prompt_
         reasons: [...g.reasons.map((r) => ({ text: r.text, rule_codes: r.rule_codes, tags: tagsOf(engine, r.rule_codes[0]!) })), ...(speed ? [speed] : [])],
       };
     }),
-    report_notes: out.report_notes,
+    // Whether a report agrees is the app's finding, not the agent's: the flag is set from the verdict worked out
+    // in code, and a note on a report with no verdict either way is dropped.
+    report_notes: reports.some((r) => r.verdict !== undefined)
+      ? out.report_notes.flatMap((n) => { const v = reports.find((r) => r.report_date === n.report_date)?.verdict; return v ? [{ ...n, agrees: v === "agrees" }] : []; })
+      : out.report_notes,
     confidence_reason: out.confidence_reason,
     // The fixed line about speed at the lure is always present, whatever the agent wrote.
     caveats: [SPEED_CAVEAT, ...out.caveats.filter((c) => c !== SPEED_CAVEAT)],

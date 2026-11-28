@@ -245,7 +245,7 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
       <Zone label="Good to know">
         <Panel className="text-small text-fg-secondary">
           <ul className="flex list-disc flex-col gap-1 pl-5">
-            {[...caveatsToShow(explanation.caveats, rec.sources.depth), ...KNOWN_LIMITS].map((line) => <li key={line}>{line}</li>)}
+            {[...caveatsToShow(explanation.caveats, rec.sources.depth), ...(rec.reports_apply && rec.reports.length === 0 ? ["No Michigan DNR fishing report for this port or its neighbors in the last 21 days."] : []), ...KNOWN_LIMITS].map((line) => <li key={line}>{line}</li>)}
           </ul>
           <p className="mt-3 border-t border-border-subtle pt-3">{FOOTER}</p>
         </Panel>
