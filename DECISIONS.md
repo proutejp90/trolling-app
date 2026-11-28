@@ -350,6 +350,31 @@ Using the profiles: level 1m in the fallback ladder, forecast profiles for futur
 - **"Sky" in the hourly table is now headed "Cloud"** and shows the bare percentage, to make room for the Waves column at phone width.
 - **Never estimated.** With no forecast row and no buoy reading there is no wave value anywhere (G32).
 
+## Phase 4, part one: reading the DNR fishing report
+
+### What the spec asked to be checked (2026-11-28)
+
+- **Where the reports are.** The DNR's page on michigan.gov lists them through a GovDelivery widget. The list is a public JSON feed at `content.govdelivery.com/accounts/MIDNR/widgets/MIDNR_WIDGET_2/0.json` (about the last 50 reports), and each report is a bulletin at `content.govdelivery.com/bulletins/gd/MIDNR-<id>`. The July 15 and Aug. 19, 2026 bulletins the spec names are both there, and their text matches the rows the spec expects.
+- **Robots rules.** michigan.gov's robots.txt does not disallow the DNR pages. content.govdelivery.com has no robots.txt.
+- **Terms of use.** michigan.gov's Terms of Use Policy says visitors agree not to access the website "through any automated means (including, but not limited to, use of scripts, web crawlers or screen scrapers)", and not to use data from it for commercial purposes without a written agreement with the State. So a script reading michigan.gov is against its stated terms. Whether those terms reach the bulletins on GovDelivery, a separate service the DNR publishes through, is not settled by the text.
+- **The owner's decision.** Told of the terms and offered a paste-in flow, the owner chose to automate. This is recorded as the owner's call, not a finding that it is permitted. Asking the DNR for written permission would settle it and is still recommended.
+- **The report is seasonal.** The DNR's page says the report is suspended after Nov. 4, 2026 and resumes when reports come in again. Nothing is ingested over winter, since no report is under 28 days old.
+
+### How the job keeps its footprint small
+- It reads only content.govdelivery.com, never michigan.gov: one list request and one request per new bulletin.
+- It runs twice a week (Thursday and Monday, 13:10 UTC), reads at most two bulletins a run, and never one it has already stored.
+- It sends an identifying User-Agent.
+- Michigan DNR is credited, with the report date, wherever report data is shown.
+
+### Choices
+- **One row per species** the paragraph reports from boats, as the spec's "one row per port and species". "salmon" is a species value for paragraphs that do not name the kind (Grand Haven, Aug. 19).
+- **Ports are matched by name**: the paragraph whose heading, up to any "/", is the port's name. "Frankfort/Lake Michigan" is Frankfort; "Muskegon River" is not Muskegon. Five of the ten seeded ports have their own paragraph in the two fixture reports; the others will draw on neighbors in part two.
+- **Checks on every row**, beyond the spec's three (depths 0 to 400 ft, lures not deeper than the water, temperature 32 to 85 °F): a range may not run backwards or have one end missing, and **every number in a row must appear in the paragraph**. A number that is not there was invented.
+- **A row that fails is stored** with `passed_validation = false` and the reason in its notes, for the review queue. The existing `usable_report_rows` view keeps it out of recommendations.
+- **No model, no ingest.** Without an API key nothing is stored, since a report stored with no rows would never be read again.
+- **Expected rows** from the spec are in `fixtures/reports/expected-rows.json`, marked as awaiting the owner's confirmation. Tests check the pipeline against them with a stub model. The real model's reading of the two bulletins is checked on the live site after deploy.
+- **The review queue screen** is admin work and waits for Phase 6. Until then failed rows can be seen in the database.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

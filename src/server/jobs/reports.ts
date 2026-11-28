@@ -30,10 +30,11 @@ export async function ingestReports(q: Queryable, now: Date, opts: { call: Extra
   if (!list.length) { summary.skipped = "The DNR lists no reports. It suspends them over winter."; return summary; }
 
   const stored = new Set((await q.query("select source_url from public.reports")).rows.map((r) => r.source_url as string));
+  const today = now.toISOString().slice(0, 10);
   const oldest = new Date(now.getTime() - (opts.maxAgeDays ?? 28) * 86_400_000).toISOString().slice(0, 10);
   const wanted = opts.ids
     ? list.filter((l) => opts.ids!.includes(l.id))
-    : list.filter((l) => l.report_date >= oldest && (opts.reextract || !stored.has(l.url))).slice(0, opts.limit ?? 2);
+    : list.filter((l) => l.report_date >= oldest && l.report_date <= today && (opts.reextract || !stored.has(l.url))).slice(0, opts.limit ?? 2);
   if (!wanted.length) { summary.skipped = "No new report since the last one stored."; return summary; }
 
   const ports = (await q.query("select id, name from public.ports where active order by lat")).rows as { id: string; name: string }[];
