@@ -12,6 +12,7 @@
     "setup": "npm install && npm run tokens && npm run db:migrate && npm run db:seed && npm run build",
     "dev": "next dev",
     "build": "next build",
+    "build:e2e": "NEXT_PUBLIC_SUPABASE_URL=https://e2e.supabase.test NEXT_PUBLIC_SUPABASE_ANON_KEY=e2e-public-key next build",
     "start": "next start",
     "tokens": "node scripts/gen-tokens.mjs",
     "tokens:check": "node scripts/gen-tokens.mjs --check",
@@ -29,6 +30,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
     "@recommender/engine": "*",
+    "@supabase/supabase-js": "^2.119.2",
     "lucide-react": "^0.469.0",
     "next": "^16.0.0",
     "pg": "^8.13.0",

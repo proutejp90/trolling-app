@@ -32,7 +32,8 @@ jobs:
       - run: npm run db:migrate
       - run: npm run db:seed
       - run: npm test
-      - run: npm run build
+      # Built against a made-up Supabase project; the e2e run supplies its signing keys as a fixture.
+      - run: npm run build:e2e
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
 
