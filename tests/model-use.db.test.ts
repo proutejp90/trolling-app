@@ -249,4 +249,33 @@ describe.skipIf(!url)("lake model in the recommendation", () => {
       await db.query("delete from auth.users where id = $1", [user]);
     }
   });
+
+  it("with a buoy reporting, the surface temperature shown is the buoy's measurement, even when the model sets the depth", async () => {
+    const now = new Date("2026-05-10T14:00:00Z");
+    const muskegonPort = (await loadRuleset(db)).ports.find((p) => p.name === "Muskegon")!;
+    await model(muskegon, new Date("2026-05-10T11:00:00Z"), [{ at: now, breakFt: 40, surfaceC: 9.3 }]);
+    const modeledOnly = await loadConditions(db, muskegonPort, "2026-05-10", "now", now, (await loadRuleset(db)).thresholds);
+    expect(modeledOnly).toMatchObject({ temp_source_level: "1m", surface_source: "Modeled", surface_station: null });
+    expect(modeledOnly.water_temp_surface_f).toBeCloseTo(48.7, 0);
+
+    // The buoy off Muskegon reports 5.6 °C (42.1 °F) at the surface, 80 minutes ago. No thermistor string, so no depth from it.
+    const buoy = (await db.query("select s.id, s.name from public.stations s join public.port_stations ps on ps.station_id = s.id where ps.port_id = $1 and s.source = 'ndbc' and ps.distance_mi between 1 and 10 order by ps.distance_mi limit 1", [muskegon])).rows[0];
+    await storeReadings(db, buoy.id, [{ observed_at: new Date(now.getTime() - 80 * 60_000), wind_dir_deg: 217, wind_speed_ms: 4.8, wave_height_m: 0.6, air_temp_c: 6, water_temp_c: 5.6, temp_profile: null }]);
+    const c = await loadConditions(db, muskegonPort, "2026-05-10", "now", now, (await loadRuleset(db)).thresholds);
+    expect(c.temp_source_level).toBe("1m");                    // depth is still the model's
+    expect(c.water_temp_surface_f).toBe(42.1);                 // the water's temperature is the buoy's
+    expect(c).toMatchObject({ surface_source: "Measured", surface_station: { name: buoy.name, age_minutes: 80 } });
+    expect(c.readings.find((r) => r.station === buoy.name)!.used_for).toContain("water");
+    expect(c.messages).toContain("No buoy nearby reports temperature at depth, so depth comes from NOAA's lake model. It is modeled, not measured.");
+
+    // Past the limit for a station to count as reporting, the model's surface temperature is shown again, and labeled.
+    const later = new Date(now.getTime() + 45 * 60_000);
+    await model(muskegon, new Date("2026-05-10T11:00:00Z"), [{ at: later, breakFt: 40, surfaceC: 9.3 }]);
+    expect(await loadConditions(db, muskegonPort, "2026-05-10", "now", later, (await loadRuleset(db)).thresholds)).toMatchObject({ surface_source: "Modeled", surface_station: null });
+
+    // Tomorrow is a forecast day: a buoy reading says nothing about it.
+    const tomorrow = tripMoment(muskegonPort, "2026-05-11", "midday", now)!;
+    await model(muskegon, new Date("2026-05-10T11:00:00Z"), [{ at: now, breakFt: 40, surfaceC: 9.3 }, { at: tomorrow, breakFt: 40, surfaceC: 9.3 }]);
+    expect(await loadConditions(db, muskegonPort, "2026-05-11", "midday", now, (await loadRuleset(db)).thresholds)).toMatchObject({ surface_source: "Modeled" });
+  });
 });

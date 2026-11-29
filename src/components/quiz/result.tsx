@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, Panel, Zone } from "@/components/ui/card";
 import { LurePicture } from "@/components/ui/lure-picture";
 import { capBadges, conditionChips, dataAge } from "@/lib/chips";
-import { monthName } from "@/lib/format";
+import { measuredNow, monthName } from "@/lib/format";
 import { nextSeasonStart } from "@/lib/home";
 import { AlertNotice } from "./conditions-view";
 import { caveatsToShow, FOOTER, KNOWN_LIMITS, TAG_EXPLAINER, TYPE_NAME } from "@/lib/reasons";
@@ -146,12 +146,20 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
   const result: EngineResult = rec.engine;
   if (rec.status === "out_of_season") {
     const opening = nextSeasonStart(date);
+    const measured = rec.day.is_today ? measuredNow(rec.conditions) : [];
     return (
       <Card className="flex flex-col gap-3 p-4">
         <h1 className="text-t3" tabIndex={-1} data-screen-heading>Out of season</h1>
         <p className="text-fg-secondary">
           {monthName(date)} is outside the season. The rules cover April through October. Pick a date in that range, or see the setup for opening day.
         </p>
+        {/* No setup to give, but what the stations in range are measuring is still worth a glance. */}
+        {measured.length ? (
+          <div className="rounded-sm bg-surface-1 p-3">
+            <p className="text-small text-fg-tertiary">Measured near {portName} now</p>
+            <ul className="mt-1 flex flex-col gap-1 text-fg-secondary">{measured.map((line) => <li key={line}>{line}</li>)}</ul>
+          </div>
+        ) : null}
         <Button variant="primary" size="touch" onClick={() => onTryDate(opening)}>Show {monthName(opening)}</Button>
         {/* The buoys, wind and forecast are still worth seeing with no setup to give. */}
         <Button size="touch" onClick={onConditions}>See conditions at {portName}</Button>
@@ -168,7 +176,8 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
   const modeled = c.temp_source_level === "1m";
   const age = dataAge(c.age_minutes, c.limits.fresh_hours, modeled ? { forecast: Boolean(c.model?.is_forecast) } : null);
   const chips = conditionChips({
-    water: { temp_f: c.water_temp_surface_f, has_station: Boolean(c.temp_station), modeled }, inputs: rec.inputs, sources: rec.sources, upwelling: Boolean(result.upwelling_likely),
+    // The chip says whose number it is: a buoy's when one is reporting, the model's otherwise.
+    water: { temp_f: c.water_temp_surface_f, has_station: c.surface_source === "Measured", modeled: c.surface_source === "Modeled" }, inputs: rec.inputs, sources: rec.sources, upwelling: Boolean(result.upwelling_likely),
   });
   const lines = result.setups.length;
   const leftOut = [...result.dropped_types.map((d) => d.reason), ...result.dropped_lures.map((d) => `${d.name}: ${d.reason}`), ...result.notes];
