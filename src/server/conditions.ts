@@ -8,7 +8,7 @@ import type { Queryable } from "./db";
 import { distanceMi } from "../../seed/geo";
 import type { Wind48h } from "../lib/format";
 import { buildForecastPanel, localDate, type ForecastPanel, type MarineRow, type WaveForecastRow } from "./forecast-panel";
-import { modelView, type ModelRow, type ModelView, type PointLabel } from "./model";
+import { modelView, type BreakRow, type ModelRow, type ModelView, type PointLabel } from "./model";
 import { sunTimes } from "./sun";
 import { cToF, msToMph, mToFt, round } from "./units";
 
@@ -31,7 +31,11 @@ export interface StationReading {
   used_for: ("water" | "wind")[];
   water_temp_f: number | null; wind_dir_deg: number | null; wind_speed_mph: number | null; wave_height_ft: number | null; air_temp_f: number | null;
   temp_profile: { depth_ft: number; temp_f: number }[] | null;
+  /** The last 48 hours by the hour, oldest first, for the sparkline and the station card. An hour with no reading is left out. */
+  trend: TrendHour[];
 }
+/** One hour of a station's history, in display units. A field the station did not report that hour is null. */
+export interface TrendHour { hours_ago: number; at: string; water_temp_f: number | null; wind_speed_mph: number | null; wind_dir_deg: number | null; wave_height_ft: number | null }
 
 export interface Conditions {
   port: { id: string | null; name: string; shore: "east" | "west"; lat: number; lon: number };
@@ -55,6 +59,8 @@ export interface Conditions {
   wind_station: string | null;
   /** The last 48 hours of wind as the Conditions screen describes them, whether or not the engine used them. */
   wind_48h: Wind48h;
+  /** The hours behind the 48-hour wind line, with speed, for the strip on the Conditions screen. Present whether or not the wind rule used them. */
+  wind_strip: { station: string | null; hours: { hours_ago: number; dir_deg: number; speed_mph: number | null }[] };
   /** Whole days from today at the port to the trip date. Negative for a past date. */
   days_to_trip: number;
   /** True when the trip date is today at the port. Buoy and probe readings apply to today only. */
@@ -147,6 +153,8 @@ export function buildConditions(input: {
   waveForecasts?: WaveForecastRow[];
   /** Lake model profiles near the trip time, now, and a day before the trip. */
   model?: ModelRow[];
+  /** Breaks at the port's sample points over the coming days, for the trend chart. */
+  breakRows?: BreakRow[];
   /** The sample point the angler fishes: near, mid or offshore. Mid unless they say. */
   waterPoint?: PointLabel;
 }): Conditions {
@@ -204,6 +212,24 @@ export function buildConditions(input: {
     const same = places.find((g) => g.some((m) => o.lat !== undefined && o.lon !== undefined && m.lat !== undefined && m.lon !== undefined && distanceMi(o.lat, o.lon, m.lat, m.lon) <= 0.1));
     if (same) same.push(o); else places.push([o]);
   }
+  // Each place's last 48 hours, by the hour. Every feed for the place is read; the newest reading in an hour wins, field by field.
+  const TREND_HOURS = 48;
+  const trendOf = (keys: Set<string>): TrendHour[] => {
+    const hours = new Map<number, ObservationRow[]>();
+    for (const o of past) {
+      if (!keys.has(`${o.source}/${o.station_name}`)) continue;
+      const h = Math.max(1, Math.ceil(ageMin(o.observed_at) / 60));
+      if (h <= TREND_HOURS) hours.set(h, [...(hours.get(h) ?? []), o]); // past is newest first, so each list is too
+    }
+    return [...hours.entries()].sort((a, b) => b[0] - a[0]).map(([hours_ago, rows]) => {
+      const pick = <K extends "water_temp_c" | "wave_height_m">(f: K) => rows.find((r) => r[f] !== null && r[f] !== undefined)?.[f] ?? null;
+      const wind = rows.find((r) => r.wind_speed_ms !== null), water = pick("water_temp_c"), waves = pick("wave_height_m");
+      return {
+        hours_ago, at: rows[0]!.observed_at.toISOString(), water_temp_f: water === null ? null : round(cToF(water)),
+        wind_speed_mph: wind ? round(msToMph(wind.wind_speed_ms!)) : null, wind_dir_deg: wind?.wind_dir_deg ?? null, wave_height_ft: waves === null ? null : round(mToFt(waves)),
+      };
+    });
+  };
   const readings: StationReading[] = places.map((group) => {
     const bySource = [...group].sort((a, b) => SOURCE_ORDER.indexOf(a.source) - SOURCE_ORDER.indexOf(b.source));
     const newestFirst = [...group].sort((a, b) => b.observed_at.getTime() - a.observed_at.getTime());
@@ -220,6 +246,7 @@ export function buildConditions(input: {
       wind_dir_deg: windFrom?.wind_dir_deg ?? null, wind_speed_mph: windFrom?.wind_speed_ms == null ? null : round(msToMph(windFrom.wind_speed_ms)),
       wave_height_ft: waves === null ? null : round(mToFt(waves)), air_temp_f: air === null ? null : round(cToF(air)),
       temp_profile: toFeet(newestFirst.find((m) => (m.temp_profile?.length ?? 0) >= 3)?.temp_profile ?? null),
+      trend: trendOf(new Set(group.map((m) => `${m.source}/${m.station_name}`))),
     };
   });
 
@@ -235,6 +262,7 @@ export function buildConditions(input: {
   const { view: model, stale_hours: modelStaleHours } = modelView({
     rows: input.model ?? [], tripTime, now, point: input.waterPoint ?? "mid",
     maxAgeHours: num(thresholds, "model_max_age_h", 12), upwellingDropF: num(thresholds, "model_upwelling_drop_f", 2),
+    trend: { rows: input.breakRows ?? [], tripDate: date, timeZone, horizonDays },
   });
   const modelPoint = model?.points.find((p) => p.label === model.point) ?? null;
   const profileBuoy = isToday && usable.length ? pick((o) => (o.temp_profile?.length ?? 0) >= 3) : undefined;
@@ -277,12 +305,15 @@ export function buildConditions(input: {
   const byStation = new Map<string, ObservationRow[]>();
   for (const o of past) if (o.wind_dir_deg !== null && ageMin(o.observed_at) <= 48 * 60) byStation.set(`${o.source}/${o.station_name}`, [...(byStation.get(`${o.source}/${o.station_name}`) ?? []), o]);
   const histories = [...byStation.entries()].map(([, rows]) => {
-    const hours = new Map<number, number[]>();
+    const hours = new Map<number, number[]>(), speeds = new Map<number, number[]>();
     for (const r of rows) {
       const h = Math.max(1, Math.ceil(ageMin(r.observed_at) / 60));
       hours.set(h, [...(hours.get(h) ?? []), Number(r.wind_dir_deg)]);
+      if (r.wind_speed_ms !== null) speeds.set(h, [...(speeds.get(h) ?? []), Number(r.wind_speed_ms)]);
     }
-    return { key: `${rows[0]!.source}/${rows[0]!.station_name}`, name: rows[0]!.station_name, distance: Number(rows[0]!.distance_mi), history: [...hours.entries()].map(([hours_ago, d]) => ({ hours_ago, dir_deg: meanDirection(d) })).sort((a, b) => a.hours_ago - b.hours_ago) };
+    const mean = (v: number[] | undefined) => (v?.length ? round(msToMph(v.reduce((a, b) => a + b, 0) / v.length)) : null);
+    const history = [...hours.entries()].map(([hours_ago, d]) => ({ hours_ago, dir_deg: meanDirection(d) })).sort((a, b) => a.hours_ago - b.hours_ago);
+    return { key: `${rows[0]!.source}/${rows[0]!.station_name}`, name: rows[0]!.station_name, distance: Number(rows[0]!.distance_mi), history, strip: history.map((h) => ({ ...h, speed_mph: mean(speeds.get(h.hours_ago)) })) };
   });
   // Nearest station with most of the window covered; failing that, the best coverage there is.
   const chosen = histories.filter((h) => h.history.length >= 36).sort((a, b) => a.distance - b.distance)[0] ?? histories.filter((h) => h.history.length >= 24).sort((a, b) => b.history.length - a.history.length)[0];
@@ -353,7 +384,7 @@ export function buildConditions(input: {
     temp_station: source ? { name: source.station_name, source: source.source, distance_mi: Number(source.distance_mi) } : null,
     observations_at: source?.observed_at.toISOString() ?? null, age_minutes: source ? ageMin(source.observed_at) : level === "1m" ? Math.round(model!.age_hours * 60) : null,
     stale: source ? !fresh(source) : false,
-    wind_history: windHistory, wind_station: windStation, wind_48h: wind48h, days_to_trip: daysToTrip, is_today: isToday, day_kind: dayKind, time_window: window, sky_source: skySource, wind_source: windSource, limits: { fresh_hours: num(thresholds, "obs_fresh_hours", 3), stale_hours: staleHours, max_miles: maxMiles }, forecast, forecast_covers_date: forecastCoversDate, sky, wind_calm: windCalm,
+    wind_history: windHistory, wind_station: windStation, wind_48h: wind48h, wind_strip: { station: (chosen ?? best)?.name ?? null, hours: (chosen ?? best)?.strip ?? [] }, days_to_trip: daysToTrip, is_today: isToday, day_kind: dayKind, time_window: window, sky_source: skySource, wind_source: windSource, limits: { fresh_hours: num(thresholds, "obs_fresh_hours", 3), stale_hours: staleHours, max_miles: maxMiles }, forecast, forecast_covers_date: forecastCoversDate, sky, wind_calm: windCalm,
     light_period: light, hours_after_sunrise: hoursAfterSunrise, sunrise: sun?.sunrise.toISOString() ?? null, sunset: sun?.sunset.toISOString() ?? null,
     messages, readings,
   };
@@ -390,6 +421,13 @@ export async function loadConditions(q: Queryable, port: PortRow, date: string, 
      where mp.port_id = $1 and (pr.valid_at between $2 and $3 or pr.valid_at between $4 and $5 or pr.valid_at between $6 and $7)`,
     [port.id, ...moments],
   ) : { rows: [] };
+  // The break alone, without the profiles, for today and the days the forecast reaches: the trend chart's line.
+  const breaks = trip ? await q.query(
+    `select mp.label, mp.bottom_depth_m, pr.valid_at, pr.break_depth_m
+     from public.model_points mp join public.model_profiles pr on pr.model_point_id = mp.id
+     where mp.port_id = $1 and pr.valid_at between $2 and $3`,
+    [port.id, new Date(now.getTime() - 24 * 3_600_000), new Date(now.getTime() + (Number(thresholds.find((t) => t.name === "forecast_horizon_days")?.value ?? 5) + 1) * 86_400_000)],
+  ) : { rows: [] };
   const waves = await q.query(
     `select mp.label, mp.bottom_depth_m, w.valid_at, w.wave_height_m, w.peak_period_s, w.direction_deg
      from public.model_points mp join public.wave_forecasts w on w.model_point_id = mp.id
@@ -399,6 +437,7 @@ export async function loadConditions(q: Queryable, port: PortRow, date: string, 
   return buildConditions({
     port, date, timeOfDay, now, thresholds, connected: true, buoysInRange: linked.rows[0].n, marine: zone.rows[0] ?? null, waterPoint,
     waveForecasts: waves.rows.map((r) => ({ ...r, bottom_depth_m: Number(r.bottom_depth_m), wave_height_m: n(r.wave_height_m), peak_period_s: n(r.peak_period_s), direction_deg: n(r.direction_deg) })),
+    breakRows: breaks.rows.map((r) => ({ label: r.label, bottom_depth_m: Number(r.bottom_depth_m), valid_at: r.valid_at, break_depth_m: n(r.break_depth_m) })),
     model: modelRows.rows.map((r) => ({ ...r, bottom_depth_m: Number(r.bottom_depth_m), surface_temp_c: n(r.surface_temp_c), break_depth_m: n(r.break_depth_m), band_depth_m: n(r.band_depth_m) })),
     observations: obs.rows.map((r) => ({ ...r, lat: Number(r.lat), lon: Number(r.lon), distance_mi: Number(r.distance_mi), wind_dir_deg: n(r.wind_dir_deg), wind_speed_ms: n(r.wind_speed_ms), wave_height_m: n(r.wave_height_m), wave_period_s: n(r.wave_period_s), air_temp_c: n(r.air_temp_c), water_temp_c: n(r.water_temp_c) })),
     forecasts: fc.rows.map((r) => ({ ...r, precip_pct: n(r.precip_pct), air_temp_c: n(r.air_temp_c), sky_cover_pct: n(r.sky_cover_pct), wind_dir_deg: n(r.wind_dir_deg), wind_speed_ms: n(r.wind_speed_ms) })),

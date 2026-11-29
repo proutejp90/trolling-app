@@ -339,3 +339,54 @@ describe("day selection and time windows", () => {
     expect(build([], { timeOfDay: "now" })).toMatchObject({ sky: null, sky_source: null, wind_calm: null, wind_source: null });
   });
 });
+
+describe("48 hours of history for the charts", () => {
+  const hourlyRows = (count: number, field: (i: number) => Partial<ObservationRow>) => Array.from({ length: count }, (_, i) => obs({ observed_at: hoursAgo(i + 0.5), ...field(i) }));
+  it("gives each station shown its last 48 hours by the hour, newest reading in each hour, in display units", () => {
+    const c = build([
+      ...hourlyRows(60, (i) => ({ water_temp_c: 20 - i * 0.1, wind_speed_ms: 5, wind_dir_deg: 90, wave_height_m: 0.5 })),
+      obs({ observed_at: hoursAgo(0.25), water_temp_c: 21 }), // a second, newer reading in the latest hour
+    ]);
+    const trend = c.readings[0]!.trend;
+    expect(trend).toHaveLength(48); // 60 hours are cached; 48 are charted
+    expect(trend[0]).toEqual({ hours_ago: 48, at: hoursAgo(47.5).toISOString(), water_temp_f: 59.5, wind_speed_mph: 11.2, wind_dir_deg: 90, wave_height_ft: 1.6 });
+    expect(trend.at(-1)).toMatchObject({ hours_ago: 1, at: hoursAgo(0.25).toISOString(), water_temp_f: 69.8, wind_speed_mph: 11.2 }); // the newer reading's water, the older one's wind
+    expect(trend.map((t) => t.hours_ago)).toEqual(Array.from({ length: 48 }, (_, i) => 48 - i)); // oldest first
+  });
+  it("leaves out an hour with no reading, so a chart can show the gap", () => {
+    const rows = hourlyRows(48, () => ({ water_temp_c: 15 })).filter((_, i) => i < 10 || i >= 14);
+    const hours = build(rows).readings[0]!.trend.map((t) => t.hours_ago);
+    expect(hours).toHaveLength(44);
+    for (const missing of [11, 12, 13, 14]) expect(hours).not.toContain(missing);
+  });
+  it("keeps each field's own gaps: a station that stops reporting waves still charts its water", () => {
+    const trend = build(hourlyRows(6, (i) => ({ water_temp_c: 15, wave_height_m: i < 3 ? null : 0.3 }))).readings[0]!.trend;
+    expect(trend.map((t) => t.wave_height_ft)).toEqual([1, 1, 1, null, null, null]);
+    expect(trend.every((t) => t.water_temp_f === 59)).toBe(true);
+  });
+  it("merges two feeds for the same place into one trend", () => {
+    const at = { lat: 43.2, lon: -86.3 };
+    const c = build([
+      obs({ observed_at: hoursAgo(0.5), water_temp_c: 15, source: "ndbc", station_name: "Muskegon Buoy", ...at }),
+      obs({ observed_at: hoursAgo(1.5), wind_speed_ms: 4, wind_dir_deg: 10, source: "seagull", station_name: "Muskegon GLOS", ...at }),
+    ]);
+    expect(c.readings).toHaveLength(1);
+    expect(c.readings[0]!.trend.map((t) => [t.hours_ago, t.water_temp_f, t.wind_speed_mph])).toEqual([[2, null, 8.9], [1, 59, null]]);
+  });
+  it("gives the wind strip its hours with direction and speed, from the station the 48-hour line names, even for a trip days away", () => {
+    const rows = [...windRows("Muskegon CG Station", "nws", 2.1, 47, 45).filter((_, i) => i !== 20), ...windRows("Far Buoy", "ndbc", 20, 10, 200)];
+    const c = build(rows);
+    expect(c.wind_strip.station).toBe("Muskegon CG Station");
+    expect(c.wind_strip.hours).toHaveLength(46);
+    expect(c.wind_strip.hours[0]).toEqual({ hours_ago: 1, dir_deg: 45, speed_mph: 11.2 });
+    expect(c.wind_strip.hours.map((h) => h.hours_ago)).not.toContain(21);
+    expect(c.wind_48h).toMatchObject({ station: "Muskegon CG Station", hours: 46, north_east_hours: 46 });
+    // The same strip on a day the wind rule does not use it: it is still what the stations measured.
+    const later = build(rows, { date: "2026-07-25" });
+    expect(later.wind_history).toEqual([]);
+    expect(later.wind_strip.hours).toHaveLength(46);
+  });
+  it("has an empty strip when no station reported wind", () => {
+    expect(build([obs({ observed_at: hoursAgo(1), water_temp_c: 15 })]).wind_strip).toEqual({ station: null, hours: [] });
+  });
+});

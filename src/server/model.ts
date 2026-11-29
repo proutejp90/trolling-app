@@ -34,6 +34,8 @@ export interface ModelView {
   points: ModelPoint[];
   /** For a later day: today's break at the same point, to show the trend. */
   break_today_ft: Range | null;
+  /** The break at the chosen point for today and each forecast day the cache holds. Empty when there is nothing to chart. */
+  break_trend: BreakDay[];
   /** The near-shore water is colder and its cold layer shallower than a day earlier. Null when there is nothing to compare. */
   upwelling: boolean | null;
 }
@@ -81,6 +83,8 @@ export function modelView(input: {
   rows: ModelRow[]; tripTime: Date | null; now: Date; point: PointLabel; maxAgeHours: number;
   /** How much colder the near-shore surface must be than a day earlier to call an upwelling, in °F. */
   upwellingDropF: number;
+  /** For the break trend: the chosen point's breaks over the coming days, the trip's date, and how far forecasts are used. */
+  trend?: { rows: BreakRow[]; tripDate: string; timeZone: string; horizonDays: number };
 }): { view: ModelView | null; stale_hours: number | null } {
   const { rows, tripTime, now } = input;
   if (!rows.length || !tripTime) return { view: null, stale_hours: null };
@@ -111,6 +115,39 @@ export function modelView(input: {
       point: chosen.label, points: points.map(toPoint),
       break_today_ft: later && todayRow && todayRow.break_depth_m !== null ? asRange(Number(todayRow.break_depth_m), Number(todayRow.bottom_depth_m)) : null,
       upwelling,
+      break_trend: input.trend ? breakTrend({ ...input.trend, now, tripTime, point: chosen.label }) : [],
     },
   };
+}
+
+export interface BreakRow { label: PointLabel; bottom_depth_m: number; valid_at: Date; break_depth_m: number | null }
+export interface BreakDay {
+  date: string; /** True for a day after today: the model's forecast, not its picture of now. */ is_forecast: boolean; is_trip: boolean;
+  /** The break as a range one model layer thick. Null on a day the water does not cool with depth. */ break_ft: Range | null; mid_ft: number | null;
+}
+const dateAt = (d: Date, timeZone: string) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+
+/**
+ * The break at one sample point for today and each day the cache holds, up to the forecast
+ * horizon. Each day is read at the trip's time of day, so the days compare like with like.
+ * A day with no profile within three hours of that time is left out, not guessed.
+ */
+export function breakTrend(input: { rows: BreakRow[]; now: Date; tripDate: string; tripTime: Date | null; point: PointLabel; timeZone: string; horizonDays: number }): BreakDay[] {
+  const { now, timeZone } = input;
+  const rows = input.rows.filter((r) => r.label === input.point);
+  if (!rows.length) return [];
+  const today = dateAt(now, timeZone);
+  // The trip's clock time, carried to each day. With no trip time, the present hour.
+  const anchor = input.tripTime ?? now, DAY = 86_400_000;
+  const base = anchor.getTime() - Math.round((new Date(`${dateAt(anchor, timeZone)}T12:00:00Z`).getTime() - new Date(`${today}T12:00:00Z`).getTime()) / DAY) * DAY;
+  const out: BreakDay[] = [];
+  for (let d = 0; d <= input.horizonDays; d++) {
+    const at = new Date(base + d * DAY);
+    const row = nearest(rows as unknown as ModelRow[], at, 3 * 3_600_000) as unknown as BreakRow | null;
+    if (!row) continue;
+    const date = dateAt(at, timeZone);
+    const range = row.break_depth_m === null ? null : asRange(Number(row.break_depth_m), Number(row.bottom_depth_m));
+    out.push({ date, is_forecast: d > 0, is_trip: date === input.tripDate, break_ft: range, mid_ft: range ? Math.round((range.min + range.max) / 2) : null });
+  }
+  return out;
 }
