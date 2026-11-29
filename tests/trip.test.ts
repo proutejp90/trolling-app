@@ -165,3 +165,48 @@ describe("trip screen helpers", async () => {
     expect(trollingSpeed(null)).toBeNull();
   });
 });
+
+describe("a recommendation's setups on a new trip", async () => {
+  const { presetLines } = await import("../src/lib/trip");
+  const { setupsForTrip } = await import("../src/lib/last-rec");
+  const range = (min: number, max: number) => ({ min, max });
+  const rec = {
+    recommendation_id: "11111111-1111-4111-8111-111111111111",
+    engine: {
+      spread_speed_mph: range(2.0, 2.2),
+      setups: [
+        { rank: 1, lure_type: "flasher_fly", lure_id: "00000000-0000-4000-9000-000000000001", finish_id: "00000000-0000-4000-9000-000000000002", attractor_id: "00000000-0000-4000-9000-000000000003", attractor_finish_id: "00000000-0000-4000-9000-000000000004", leader_in: 23, depth_ft: range(50, 90), speed_mph: range(2.0, 2.5) },
+        { rank: 2, lure_type: "meat_rig", lure_id: "00000000-0000-4000-9000-000000000005", finish_id: "00000000-0000-4000-9000-000000000006", attractor_id: "00000000-0000-4000-9000-000000000007", attractor_finish_id: null, leader_in: 48, depth_ft: range(70, 90), speed_mph: range(1.8, 2.2) },
+        { rank: 3, lure_type: "spoon", lure_id: "00000000-0000-4000-9000-000000000008", finish_id: "00000000-0000-4000-9000-000000000009", attractor_id: null, attractor_finish_id: null, leader_in: null, depth_ft: range(52, 61), speed_mph: range(2.4, 3.0) },
+      ],
+    },
+  };
+
+  it("each setup becomes a line's starting point: the middle of its depth range, the spread's shared speed, and the advice it came from", () => {
+    const setups = setupsForTrip(rec as never);
+    expect(setups).toEqual([
+      { lure_type: "flasher_fly", lure_id: "00000000-0000-4000-9000-000000000001", finish_id: "00000000-0000-4000-9000-000000000002", attractor_id: "00000000-0000-4000-9000-000000000003", attractor_finish_id: "00000000-0000-4000-9000-000000000004", leader_in: 23, lure_depth_ft: 70, speed_mph: 2.1, recommendation_id: rec.recommendation_id },
+      { lure_type: "meat_rig", lure_id: "00000000-0000-4000-9000-000000000005", finish_id: "00000000-0000-4000-9000-000000000006", attractor_id: "00000000-0000-4000-9000-000000000007", attractor_finish_id: null, leader_in: 48, lure_depth_ft: 80, speed_mph: 2.1, recommendation_id: rec.recommendation_id },
+      { lure_type: "spoon", lure_id: "00000000-0000-4000-9000-000000000008", finish_id: "00000000-0000-4000-9000-000000000009", attractor_id: null, attractor_finish_id: null, leader_in: null, lure_depth_ft: 55, speed_mph: 2.1, recommendation_id: rec.recommendation_id },
+    ]);
+    // With no shared speed, each setup's own range is used.
+    expect(setupsForTrip({ ...rec, engine: { ...rec.engine, spread_speed_mph: null } } as never)[2]!.speed_mph).toBe(2.7);
+  });
+
+  it("the setups wait on the lines, one tap from going down; nothing is in the water and nothing is queued", () => {
+    const started = begin();
+    const s = presetLines(started, setupsForTrip(rec as never));
+    expect(s.trip!.lines.map((l) => [l.current, l.last?.lure_type])).toEqual([[null, "flasher_fly"], [null, "meat_rig"]]); // two lines, so the third setup is left over
+    expect(s.outbox).toEqual(started.outbox);
+    // Put down as offered, the pass carries the recommendation that prompted it.
+    const down = pull(setLine(s, 0, s.trip!.lines[0]!.last!, at("10:05"), ids), 0, at("10:40"));
+    expect(passes(down)[0]).toMatchObject({ lure_type: "flasher_fly", lure_depth_ft: 70, leader_in: 23, recommendation_id: rec.recommendation_id });
+    expect(validOp(passes(down)[0])).toBe(true);
+  });
+
+  it("a line that already has a setup keeps it", () => {
+    const s = presetLines(setLine(begin(), 0, spoon, at("10:05"), ids), setupsForTrip(rec as never));
+    expect(s.trip!.lines[0]!.last!.lure_type).toBe("spoon");
+    expect(s.trip!.lines[1]!.last!.lure_type).toBe("flasher_fly"); // the first-ranked setup goes to the first free line
+  });
+});
