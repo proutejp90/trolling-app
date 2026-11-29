@@ -8,6 +8,11 @@ import { Chip } from "@/components/ui/chip";
 import { Button } from "@/components/ui/button";
 import { Collapsible } from "@/components/ui/collapsible";
 import { ForecastChart } from "@/components/ui/forecast-chart";
+import { ChartFrame } from "@/components/charts/frame";
+import { Line } from "@/components/charts/line";
+import { Sparkline } from "@/components/charts/sparkline";
+import { fromNorthOrEast, WindStrip } from "@/components/charts/wind-strip";
+import { StationCard } from "./station-card";
 import { HourStrip } from "@/components/ui/hour-strip";
 import { DataField, FieldGrid } from "@/components/ui/data-field";
 import { List, ListRow, TrailValue } from "@/components/ui/list-row";
@@ -23,7 +28,7 @@ const hasWater = (r: StationReading) => r.water_temp_f !== null || r.wave_height
 const hasWind = (r: StationReading) => r.wind_speed_mph !== null;
 
 /** One station: name and age on the left, its main reading on the right, and the rest beneath. */
-function StationRow({ r, staleHours, farther }: { r: StationReading; staleHours: number; farther: boolean }) {
+function StationRow({ r, staleHours, farther, onOpen }: { r: StationReading; staleHours: number; farther: boolean; onOpen: () => void }) {
   const badges = capBadges([
     ...(farther ? [<Chip key="unused" kind="source">Not used</Chip>] : r.used_for.map((u) => <Chip key={u} tone="lume" icon={Check}>Used for {u}</Chip>)),
     ...(isStale(r.age_minutes, staleHours) ? [<Chip key="stale" tone="warn" icon={Clock}>Stale</Chip>] : []),
@@ -49,10 +54,22 @@ function StationRow({ r, staleHours, farther }: { r: StationReading; staleHours:
           <span className="wl-chiprow mt-2">{badges.shown}{badges.more ? <Chip>+{badges.more}</Chip> : null}</span>
         </>
       }
+      onOpen={onOpen} openLabel={`${r.station}: the last 48 hours`}
       trail={
-        main === "water" ? <TrailValue value={r.water_temp_f!} unit="°F" sub="Water" />
-        : main === "wind" ? <TrailValue value={r.wind_speed_mph!} unit="mph" sub="Wind" />
-        : main === "waves" ? <TrailValue value={r.wave_height_ft!} unit="ft" sub="Waves" /> : undefined
+        <span className="flex items-center gap-2">
+          {/* The shape of the last 48 hours of the main reading; the figure beside it is the latest. */}
+          {main === "water" || main === "wind" ? (
+            <Sparkline
+              points={r.trend.map((t) => ({ x: -t.hours_ago, y: main === "water" ? t.water_temp_f : t.wind_speed_mph }))}
+              label={`${main === "water" ? "Water temperature" : "Wind speed"} over the last 48 hours. Latest ${main === "water" ? `${r.water_temp_f} °F` : `${r.wind_speed_mph} mph`}`}
+            />
+          ) : null}
+          <span>
+            {main === "water" ? <TrailValue value={r.water_temp_f!} unit="°F" sub="Water" />
+              : main === "wind" ? <TrailValue value={r.wind_speed_mph!} unit="mph" sub="Wind" />
+              : main === "waves" ? <TrailValue value={r.wave_height_ft!} unit="ft" sub="Waves" /> : null}
+          </span>
+        </span>
       }
     />
   );
@@ -231,12 +248,14 @@ type Section = keyof typeof SECTIONS;
 /** The raw inputs, folded into sections. Each closed section still says its key reading. */
 export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: ProbeStatus | null }) {
   const { open, toggle, setAll } = useSections<Section>("conditions-sections", SECTIONS);
+  // A station row opens that station's card: its last 48 hours, charted.
+  const [station, setStation] = useState<string | null>(null);
   const p = c.forecast_panel, tz = p.time_zone;
   const near = c.readings.filter((r) => r.in_range), far = c.readings.filter((r) => !r.in_range);
   // A station that reports both is listed under Water, with its wind on the same row.
   const water = near.filter(hasWater), wind = near.filter((r) => !hasWater(r) && hasWind(r));
   const rows = (list: StationReading[], farther = false) => (
-    <List>{list.map((r) => <StationRow key={`${r.source}/${r.station}`} r={r} staleHours={c.limits.stale_hours} farther={farther} />)}</List>
+    <List>{list.map((r) => <StationRow key={`${r.source}/${r.station}`} r={r} staleHours={c.limits.stale_hours} farther={farther} onOpen={() => setStation(`${r.source}/${r.station}`)} />)}</List>
   );
   // The station the engine read, or failing that the nearest one, with its reading.
   const pick = (list: StationReading[], use: string) => list.find((r) => r.used_for.some((u) => u === use)) ?? [...list].sort((a, b) => a.distance_mi - b.distance_mi)[0];
@@ -254,6 +273,16 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
   const shown: Section[] = ["forecast", "depth", ...(water.length ? ["water" as const] : []), ...(wind.length ? ["wind" as const] : []), "wind48", ...(p.marine ? ["marine" as const] : []), ...(far.length ? ["far" as const] : [])];
   const anyOpen = shown.some((k) => open[k]);
   const section = (id: Section) => ({ open: open[id], onToggle: () => toggle(id) });
+  const opened = station ? c.readings.find((r) => `${r.source}/${r.station}` === station) : undefined;
+  if (opened) return <StationCard r={opened} timeZone={tz} onBack={() => setStation(null)} />;
+  // The 48 hours behind the wind sentence, as a strip: which hours came from the north or east.
+  const strip = c.wind_strip, stripMissing = strip.hours.length ? 48 - strip.hours.length : 0;
+  const stripCounted = strip.hours.filter((h) => fromNorthOrEast(h.dir_deg)).length;
+  const hourAt = (hoursAgo: number) => new Date(Date.parse(c.now) - (hoursAgo - 0.5) * 3_600_000).toLocaleString("en-US", { weekday: "short", hour: "numeric", timeZone: tz });
+  // The break at the chosen sample point for today and the forecast days the cache holds.
+  const trend = c.model?.break_trend ?? [], trendDays = trend.filter((d) => d.mid_ft !== null);
+  const dayName = (date: string, i: number) => (i === 0 && !trend[0]!.is_forecast ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }));
+  const pointWord = { near: "near-shore", mid: "mid", off: "offshore" } as const;
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3">
@@ -275,12 +304,43 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
         ) : null}
         {c.temp_profile && c.temp_station ? <MeasuredProfile bare source="Measured" who={`${c.temp_station.name}, ${c.temp_station.distance_mi} miles away`} minutesAgo={c.age_minutes} profile={c.temp_profile} breakFt={null} /> : null}
         {c.model ? <ModelProfile bare model={c.model} now={c.now} timeZone={tz} /> : null}
+        {c.model && trendDays.length >= 2 ? (
+          <div className="border-t border-border p-4">
+            <ChartFrame
+              title="Break depth, coming days" hint="Tap to read"
+              source={`NOAA lake model, ${pointWord[c.model.point]} point.${trend.some((d) => !d.is_forecast) ? " Today is modeled;" : ""} ${trend.some((d) => !d.is_forecast) ? "later" : "These"} days are forecast. Not measured.`}
+              table={{ caption: "Break depth by day", head: ["Day", "From", "To"], rows: trend.map((d, i) => [`${dayName(d.date, i)}${d.is_trip ? " (your trip)" : ""}${d.is_forecast ? ", forecast" : ""}`, d.break_ft ? `${d.break_ft.min} ft` : "No break", d.break_ft ? `${d.break_ft.max} ft` : ""]) }}
+            >
+              <Line
+                label={`Break depth for ${trend.length} days, deeper is lower${trend.some((d) => d.is_trip) ? ", with your trip day marked" : ""}`} invert unit="FT" endLabel={false} maxGap={1.5}
+                mark={trend.findIndex((d) => d.is_trip && d.mid_ft !== null) >= 0 ? trend.findIndex((d) => d.is_trip) : null} format={(v) => `${Math.round(v)}`}
+                points={trend.map((d, i) => ({ x: i, y: d.mid_ft, lo: d.break_ft?.min ?? null, hi: d.break_ft?.max ?? null, tap: d.break_ft ? `${dayName(d.date, i)}: break ${d.break_ft.min} to ${d.break_ft.max} ft${d.is_forecast ? ", forecast" : ", modeled"}` : "" }))}
+                xTicks={trend.map((d, i) => ({ x: i, label: dayName(d.date, i) }))}
+              />
+            </ChartFrame>
+          </div>
+        ) : null}
         {!probe && !c.temp_profile && !c.model ? <p className="p-4 text-ink-2">No source has temperature at depth for this port and day.</p> : null}
         {!water.length && !c.model ? <p className="border-t border-border p-4 text-ink-2">No station within {c.limits.max_miles} miles has reported water temperature or waves in the last three days.</p> : null}
       </Collapsible>
       {water.length ? <Collapsible title="Water stations" summary={waterLine} {...section("water")}>{rows(water)}</Collapsible> : null}
       {wind.length ? <Collapsible title="Wind stations" summary={windLine} {...section("wind")}>{rows(wind)}</Collapsible> : null}
-      <Collapsible title="Wind, last 48 hours" summary={windSentence} {...section("wind48")}><p className="p-4 text-ink-2">{windSentence}</p></Collapsible>
+      <Collapsible title="Wind, last 48 hours" summary={windSentence} {...section("wind48")}>
+        {strip.hours.length ? (
+          <div className="p-4">
+            <ChartFrame
+              title="Wind direction by hour" hint="Tap an hour" source={`${strip.station}, measured. Filled hours had wind from the north or east.`}
+              table={{ caption: "Wind direction and speed by hour", head: ["Hour", "From", "Speed"], rows: strip.hours.map((h) => [hourAt(h.hours_ago), windFrom(h.dir_deg), h.speed_mph === null ? null : `${h.speed_mph} mph`]) }}
+            >
+              <WindStrip
+                hours={strip.hours} label={`Wind direction over the last 48 hours at ${strip.station}: ${stripCounted} of ${strip.hours.length} hours from the north or east`}
+                describe={(h) => `${hourAt(h.hours_ago)}: from ${windFrom(h.dir_deg)}${h.speed_mph === null ? "" : `, ${h.speed_mph} mph`}`}
+              />
+              <p className="text-ink-2">{stripCounted} of {strip.hours.length} hours from the north or east{stripMissing ? `. ${stripMissing} ${stripMissing === 1 ? "hour" : "hours"} missing` : ""}.</p>
+            </ChartFrame>
+          </div>
+        ) : <p className="p-4 text-ink-2">{windSentence}</p>}
+      </Collapsible>
       {p.marine ? (
         <Collapsible title="Nearshore marine forecast" summary={[p.marine.issued_at ? `Issued ${dayAndTime(p.marine.issued_at, tz)}` : null, `${marinePeriods(p.marine.text).periods.length} periods`].filter(Boolean).join(" · ")} {...section("marine")}>
           <Marine marine={p.marine} timeZone={tz} />

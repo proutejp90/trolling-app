@@ -1,6 +1,6 @@
 /** How the recommendation reads the lake model (G24 to G27). Hand-built rows in the job's shape. */
 import { describe, expect, it } from "vitest";
-import { asRange, modelView, toPoint, type ModelRow } from "../src/server/model";
+import { asRange, breakTrend, modelView, toPoint, type ModelRow } from "../src/server/model";
 
 const now = new Date("2026-05-10T14:00:00Z");
 const hours = (h: number) => new Date(now.getTime() + h * 3_600_000);
@@ -73,5 +73,31 @@ describe("lake model view", () => {
 
   it("gives no break where the water does not cool with depth", () => {
     expect(toPoint({ ...row("mid", now), break_depth_m: null }).break_ft).toBeNull();
+  });
+});
+
+describe("break depth across the coming days", () => {
+  // 10 a.m. at the port on May 10 (14:00 UTC). A profile every six hours for five days at the mid point, the break sinking 1 m a day.
+  const rows = (label: ModelRow["label"] = "mid") => Array.from({ length: 21 }, (_, i) => ({ label, bottom_depth_m: 60.96, valid_at: hours(-2 + i * 6), break_depth_m: 12.2 + Math.floor((i * 6 - 2 + 10) / 24) }));
+  const trend = (over: Partial<Parameters<typeof breakTrend>[0]> = {}) => breakTrend({ rows: rows(), now, tripDate: "2026-05-12", tripTime: hours(46), point: "mid", timeZone: "America/Detroit", horizonDays: 5, ...over });
+
+  it("gives one break a day from today to the horizon, read near the trip's time of day, as the model's range", () => {
+    const t = trend();
+    expect(t.map((d) => d.date)).toEqual(["2026-05-10", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15"]); // today and five forecast days
+    expect(t[0]).toEqual({ date: "2026-05-10", is_forecast: false, is_trip: false, break_ft: { min: 35, max: 45 }, mid_ft: 40 });
+    expect(t[2]).toMatchObject({ date: "2026-05-12", is_forecast: true, is_trip: true });
+    expect(t.map((d) => d.mid_ft)).toEqual([40, 43, 47, 50, 53, 56]);
+  });
+  it("uses only the chosen sample point, and skips a day with no profile near that hour", () => {
+    expect(trend({ rows: [...rows(), ...rows("near").map((r) => ({ ...r, break_depth_m: 3 }))] }).map((d) => d.mid_ft)).toEqual([40, 43, 47, 50, 53, 56]);
+    expect(trend({ rows: rows().filter((r) => r.valid_at.toISOString().slice(0, 10) !== "2026-05-11") }).map((d) => d.date)).not.toContain("2026-05-11");
+  });
+  it("keeps a day whose water does not cool with depth as a day with no break", () => {
+    const flat = rows().map((r, i) => (i >= 4 && i < 8 ? { ...r, break_depth_m: null } : r));
+    expect(trend({ rows: flat })[1]).toEqual({ date: "2026-05-11", is_forecast: true, is_trip: false, break_ft: null, mid_ft: null });
+  });
+  it("stops at the horizon, and is empty with nothing cached", () => {
+    expect(trend({ horizonDays: 2 }).map((d) => d.date)).toEqual(["2026-05-10", "2026-05-11", "2026-05-12"]);
+    expect(trend({ rows: [] })).toEqual([]);
   });
 });

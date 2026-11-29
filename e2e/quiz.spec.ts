@@ -59,6 +59,17 @@ async function shots(page: Page, name: string) {
   }
   await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t ?? "night"), now);
 }
+/** With SHOT_DIR set, saves one part of the page in Night, Day and Red light. */
+async function themed(page: Page, name: string, part: Locator) {
+  const dir = process.env.SHOT_DIR;
+  if (!dir) return;
+  const now = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+  for (const theme of ["night", "day", "red"]) {
+    await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+    await part.screenshot({ path: `${dir}/${name}-${theme}.png` });
+  }
+  await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t ?? "night"), now);
+}
 const shown = (page: Page) => expect(page.getByText("Run the whole spread", { exact: true })).toBeVisible();
 /** A folding section of the Conditions screen, by its title. Its header is a button holding the title and a summary line. */
 const zone = (page: Page, title: string) => page.locator("section", { has: page.getByRole("heading", { name: new RegExp(`^${title}`), level: 2 }) });
@@ -496,6 +507,61 @@ test.describe("conditions screen", () => {
     await expect(farther.getByText(/Used for/)).toHaveCount(0);
   });
 
+  test("station rows carry a 48-hour sparkline and open the station's card; the wind strip shows every hour", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    await answer(page, { break: "60" });
+    await shown(page);
+    await page.getByRole("button", { name: "View conditions" }).click();
+    await unfold(page, "Water stations");
+    await unfold(page, "Wind stations");
+    // Every station in range shows the shape of its main reading, with the latest value in words beside it.
+    for (const title of ["Water stations", "Wind stations"]) {
+      const rows = zone(page, title).locator("li");
+      for (const row of await rows.all()) await expect(row.getByRole("img", { name: /^(Water temperature|Wind speed) over the last 48 hours\. Latest [\d.]+ (°F|mph)$/ })).toHaveCount(1);
+    }
+    const spark = zone(page, "Water stations").getByRole("img", { name: "Water temperature over the last 48 hours. Latest 60.3 °F" });
+    expect(await spark.evaluate((svg) => [svg.getBoundingClientRect().width, svg.getBoundingClientRect().height])).toEqual([96, 28]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+    // The row opens the station's card: one chart per reading, each with its own axis and table.
+    await page.getByRole("button", { name: "Muskegon Buoy, MI: the last 48 hours" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Muskegon Buoy, MI");
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+    const water = page.getByRole("group", { name: /^Water temperature over the last 48 hours, latest 60\.3 °F/ });
+    await expect(water).toBeVisible();
+    await expect(page.getByRole("group", { name: /^Wind speed over the last 48 hours, latest [\d.]+ mph/ })).toBeVisible();
+    await expect(page.getByText(/^Muskegon Buoy, MI, NDBC · measured · updated 20 minutes ago$/).first()).toBeVisible();
+    expect(await page.locator("figure svg").count()).toBe(await page.locator("figure").count()); // one plot a chart: never two readings on one axis
+    for (const surface of await page.locator("[data-tap]").all()) { const b = (await surface.boundingBox())!; expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(48); }
+    await water.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(water.getByRole("status")).toHaveText(/^60\.3 °F, Wed \d+ [AP]M$/);
+    expect(await page.locator("figure details").evaluateAll((all) => all.filter((d) => (d as HTMLDetailsElement).open).length)).toBe(0);
+    await themed(page, "station-card", page.locator("main"));
+    await page.getByRole("button", { name: "All conditions" }).click();
+    await expect(header(page, "Water stations")).toHaveAttribute("aria-expanded", "true"); // back where it was
+    await themed(page, "station-rows", zone(page, "Water stations"));
+
+    // The wind strip: 48 cells, the filled ones being the hours the sentence counts.
+    const summary = await header(page, "Wind, last 48 hours").innerText();
+    const [, counted, hours] = /(\d+) of (\d+) hours from the north or east/.exec(summary)!.map(Number);
+    await unfold(page, "Wind, last 48 hours");
+    const wind = zone(page, "Wind, last 48 hours");
+    await expect(wind.locator(".wind-cell")).toHaveCount(48);
+    await expect(wind.locator('.wind-cell[data-state="counted"]')).toHaveCount(counted!);
+    await expect(wind.locator('.wind-cell[data-state="missing"]')).toHaveCount(48 - hours!);
+    await expect(wind.locator(".wind-cell svg")).toHaveCount(hours!); // every hour with a reading carries its arrow
+    await expect(wind.getByText(new RegExp(`^${counted} of ${hours} hours from the north or east${hours! < 48 ? `\\. ${48 - hours!} hours? missing` : ""}\\.$`))).toBeVisible();
+    const strip = (await wind.locator("[data-tap]").boundingBox())!;
+    expect(strip.height).toBeGreaterThanOrEqual(48);
+    await wind.locator('.wind-cell:not([data-state="missing"])').last().click();
+    await expect(wind.getByRole("status")).toHaveText(/^\w{3} \d+ [AP]M: from [NSEW]{1,3} \(\d+°\)(, [\d.]+ mph)?$/);
+    await wind.locator('.wind-cell:not([data-state="missing"])').last().click();
+    await expect(wind.getByRole("status")).toHaveCount(0);
+    await themed(page, "wind-strip", wind);
+  });
+
   test("the wind line says when the trip is too far off to use it, and no wave value shows without a source", async ({ page }) => {
     await start(page, "2027-07-15");
     await answer(page);
@@ -820,6 +886,15 @@ test.describe("lake model", () => {
          on conflict (model_point_id, valid_at) do update set run_at = excluded.run_at, profile = excluded.profile, break_depth_m = excluded.break_depth_m, band_depth_m = excluded.band_depth_m`,
         [point, JSON.stringify(profile), mid],
       );
+      // The model's forecast for the next three days at the same hour: the break sinks about 3 ft a day at the mid point.
+      for (const day of [1, 2, 3]) {
+        await db.query(
+          `insert into public.model_profiles (model_point_id, run_at, valid_at, is_forecast, profile, surface_temp_c, break_depth_m, band_depth_m)
+           values ($1, '2026-10-14T11:00:00Z', timestamptz '2026-10-14T14:00:00Z' + ($4 || ' days')::interval, true, $2, 19.56, $3, $3)
+           on conflict (model_point_id, valid_at) do update set run_at = excluded.run_at, profile = excluded.profile, break_depth_m = excluded.break_depth_m, band_depth_m = excluded.band_depth_m`,
+          [point, JSON.stringify(profile), Math.min(mid + day, bottom * 0.9), day],
+        );
+      }
     }
   });
   test.afterAll(async () => {
@@ -860,6 +935,27 @@ test.describe("lake model", () => {
     await shots(page, "modeled-profile");
   });
 
+  test("the break is charted for today and the forecast days the cache holds", async ({ page }) => {
+    await toResult(page);
+    await page.getByRole("button", { name: "View conditions" }).click();
+    const chart = page.getByRole("group", { name: /^Break depth for 4 days, deeper is lower, with your trip day marked/ });
+    await expect(chart).toBeVisible();
+    await expect(page.getByText("NOAA lake model, mid point. Today is modeled; later days are forecast. Not measured.", { exact: true })).toBeVisible();
+    // Today is the trip day: it is the marked point, with its value. Deeper days sit lower on the chart.
+    const table = chart.locator("xpath=ancestor::figure").locator("tbody tr");
+    await expect(table).toHaveText([/^Today \(your trip\)35 ft45 ft$/, /^Thu, forecast\d+ ft\d+ ft$/, /^Fri, forecast\d+ ft\d+ ft$/, /^Sat, forecast\d+ ft\d+ ft$/]);
+    await chart.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(chart.getByRole("status")).toHaveText("Today: break 35 to 45 ft, modeled");
+    await page.keyboard.press("ArrowRight");
+    await expect(chart.getByRole("status")).toHaveText(/^Thu: break \d+ to \d+ ft, forecast$/);
+    const box = (await chart.locator("[data-tap]").boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(48);
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await themed(page, "break-trend", chart.locator("xpath=ancestor::figure"));
+  });
+
   test("the Conditions screen charts the profile at each sample point, with the break as a range", async ({ page }) => {
     await toResult(page);
     await page.getByRole("button", { name: "View conditions" }).click();
@@ -877,8 +973,8 @@ test.describe("lake model", () => {
     await expect(card.getByText(/^Break \d+ to \d+ ft down\. Surface 67\.2 °F\.$/)).toBeVisible();
     await expect(card.getByText("The model resolves about 3 ft here, so the break is a range.")).toBeVisible();
     // The same numbers as a table, for anyone who cannot use the chart.
-    await card.getByText("Show as a table").click();
-    await expect(card.locator("tbody tr")).toHaveCount(20);
+    await card.getByText("Show as a table").first().click();
+    await expect(card.locator("table").first().locator("tbody tr")).toHaveCount(20);
   });
 
   test("the angler can say which water they fish, and the depth follows", async ({ page }) => {
