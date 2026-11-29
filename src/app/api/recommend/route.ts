@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { userFrom } from "@/server/auth";
 import { db, hasDb } from "@/server/db";
 import { currentTime } from "@/server/fetcher";
 import { recommend, recommendInput, UnknownPortError } from "@/server/recommend";
@@ -12,8 +13,10 @@ export async function POST(request: Request) {
     if (parsed.error.issues.some((i) => i.path[0] === "date")) return NextResponse.json({ error: "Enter a date like 07/15/2027.", field: "date" }, { status: 400 });
     return NextResponse.json({ error: "Check the port, date and answers and try again." }, { status: 400 });
   }
+  // Signed in or not, anyone gets a setup. A signed-in angler's own probe reading is read for them alone.
+  const user = request.headers.has("authorization") ? await userFrom(request) : null;
   try {
-    return NextResponse.json(await recommend(parsed.data, { db: hasDb() ? db() : null, now: currentTime() }));
+    return NextResponse.json(await recommend(parsed.data, { db: hasDb() ? db() : null, now: currentTime(), user }), user ? { headers: { "Cache-Control": "private, no-store" } } : undefined);
   } catch (err) {
     if (err instanceof UnknownPortError) return NextResponse.json({ error: "That port is not in the list." }, { status: 404 });
     console.error("recommend failed", err);

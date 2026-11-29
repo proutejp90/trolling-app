@@ -17,6 +17,8 @@ export type ModelCall = (args: { system: string; user: string; retryNote?: strin
 export interface ExplainInput {
   port: string; date: string; engine: EngineResult; conditions: Conditions;
   confidence: "low" | "medium" | "high"; confidenceReason: string; depthSource: string; reports?: ReportRow[];
+  /** True when the depth came from the angler's own probe reading. The explanation must say so. */
+  ownReading?: boolean;
 }
 export interface ExplainResult {
   explanation: Explanation;
@@ -45,7 +47,7 @@ export async function explain(input: ExplainInput, deps: { call: ModelCall | nul
       const raw = await deps.call({ system: SYSTEM_PROMPT, user, retryNote, previous, signal: controller.signal });
       const parsed = agentOutput.safeParse(raw);
       const problems = parsed.success
-        ? checkAgentOutput(parsed.data, input.engine, input.conditions, input.date, reports, [input.confidenceReason]).problems
+        ? checkAgentOutput(parsed.data, input.engine, input.conditions, input.date, reports, [input.confidenceReason], { ownReading: input.ownReading }).problems
         : parsed.error.issues.map((i) => `schema: ${i.path.join(".")} ${i.message}`);
       if (parsed.success && problems.length === 0) {
         return done(assemble(parsed.data, input.engine, { prompt_version: PROMPT_VERSION, model: deps.model }, reports), attempt, rejections, parsed.data);

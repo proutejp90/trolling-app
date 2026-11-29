@@ -12,7 +12,8 @@ export function Stepper({ label, value, onChange, step, min, max, unit, digits =
 }) {
   const move = (dir: 1 | -1) => {
     const from = value ?? (start !== undefined ? start - dir * step : min);
-    onChange(Math.min(max, Math.max(min, Math.round((from + dir * step) / step) * step)));
+    // Steps of a tenth do not add up exactly in binary, so the result is trimmed back to a clean number.
+    onChange(Math.min(max, Math.max(min, Math.round(Math.round((from + dir * step) / step) * step * 1e4) / 1e4)));
   };
   const button = "flex h-touch min-w-touch shrink-0 items-center justify-center rounded-sm border border-border bg-surface-3 text-fg hover:border-border-strong hover:bg-surface-4 disabled:cursor-not-allowed disabled:border-border-subtle disabled:bg-surface-1 disabled:text-fg-disabled";
   const shown = value === null ? empty : `${value.toFixed(digits)} ${unit}`;

@@ -216,4 +216,37 @@ describe.skipIf(!url)("lake model in the recommendation", () => {
     expect(r.engine.fired.find((f) => f.code === "R08")?.note).toMatch(/modeled profile/);
     expect(r.engine.depth_ft).toEqual({ min: 15, max: 45 }); // the model's own break, not shifted again
   });
+
+  it("G28: model break 50 ft, the angler's probe 48 ft: the probe is level 0, confidence is high, and the check is stored", async () => {
+    const { applyOps, syncInput } = await import("../src/server/log/sync");
+    const { randomUUID } = await import("node:crypto");
+    const now = new Date("2026-05-10T14:00:00Z"), user = randomUUID();
+    await db.query("delete from auth.users where email = 'model-probe-test@example.com'");
+    await db.query("insert into auth.users (id, email) values ($1, 'model-probe-test@example.com')", [user]);
+    try {
+      const where = { lat: 43.2, lon: -86.42 };
+      await model(muskegon, new Date("2026-05-10T11:00:00Z"), [{ at: now, breakFt: 50 }], where);
+      const takenAt = new Date(now.getTime() - 20 * 60_000).toISOString();
+      const sent = await applyOps(db, user, syncInput.parse({ ops: [{ type: "probe", id: randomUUID(), taken_at: takenAt, lat: where.lat, lon: where.lon - 0.03, break_depth_ft: 48 }] }).ops, now);
+      expect(sent.results[0]).toMatchObject({ status: "saved" });
+
+      const r = await recommend({ port: "Muskegon", date: "2026-05-10", position: where, answers }, { db, now, store: false, user: { id: user } });
+      expect(r.temp_source_level).toBe(0);
+      expect(r.engine.depth_ft).toEqual({ min: 48, max: 68 });
+      expect(r.confidence).toBe("high");
+      expect(r.sources.depth_kind).toBe("probe");
+      // Without the reading the same request is the model's, at medium.
+      const plain = await recommend({ port: "Muskegon", date: "2026-05-10", answers }, { db, now, store: false });
+      expect(plain.temp_source_level).toBe("1m");
+      expect(plain.confidence).toBe("medium");
+
+      const checks = (await db.query("select measured_source, measured_break_m::float as measured, modeled_break_m::float as modeled from public.model_checks where measured_source = 'probe'")).rows;
+      expect(checks.length).toBeGreaterThanOrEqual(1);
+      expect(checks[0]!.measured * FT).toBeCloseTo(48, 0);
+      // The model's break is a layer's midpoint, so it is near 50 ft, not on it.
+      expect(Math.abs(checks[0]!.modeled * FT - 50)).toBeLessThan(8);
+    } finally {
+      await db.query("delete from auth.users where id = $1", [user]);
+    }
+  });
 });

@@ -9,7 +9,7 @@ import { Choice } from "@/components/ui/choice";
 import { Stepper } from "@/components/ui/stepper";
 import { setupsForTrip, todaysRecFor } from "@/lib/last-rec";
 import type { Catalog } from "@/lib/log-store";
-import { dismissHit, editTrip, endTrip, finishTrip, fishOn, presetLines, pull, resolveHit, setLine, startTrip, summary, undoHit, UNDO_SECONDS, type Clarity, type LineState, type LogState, type Setup, type SpeedSource, type TripState } from "@/lib/trip";
+import { addProbe, dismissHit, editTrip, endTrip, finishTrip, fishOn, presetLines, pull, resolveHit, setLine, startTrip, summary, undoHit, UNDO_SECONDS, type Clarity, type LineState, type LogState, type ProbeReading, type Setup, type SpeedSource, type TripState } from "@/lib/trip";
 import { attractors, defaultSetup, depthAndSpeed, downFor, LINE_NAMES, LURE_TYPES, luresFor, setupLine, SPECIES, takesAttractor, trollingSpeed, withType } from "@/lib/trip-view";
 import { useNow, usePosition, useWakeLock } from "@/lib/use-boat";
 import type { SyncState } from "@/lib/use-log";
@@ -198,13 +198,66 @@ function LineCard({ trip, line, index, now, catalog, apply, position }: { trip: 
   );
 }
 
+/**
+ * One screen for what the probe says: the break, or temperature at up to six depths, with speed
+ * and depth at the ball. Surface speed and position come from the phone. Nothing is typed.
+ */
+function ProbeForm({ trip, phoneSpeed, onSave, onCancel }: { trip: TripState; phoneSpeed: number | null; onSave: (r: ProbeReading) => void; onCancel: () => void }) {
+  const [breakFt, setBreakFt] = useState<number | null>(trip.probe?.break_depth_ft ?? trip.break_depth_ft ?? null);
+  const [rows, setRows] = useState<{ depth_ft: number; temp_f: number }[]>([]);
+  const [ballSpeed, setBallSpeed] = useState<number | null>(trip.probe?.speed_at_ball_mph ?? null);
+  const [ballDepth, setBallDepth] = useState<number | null>(trip.probe?.ball_depth_ft ?? null);
+  const setRow = (i: number, change: Partial<{ depth_ft: number; temp_f: number }>) => setRows((now) => now.map((r, k) => (k === i ? { ...r, ...change } : r)));
+  // A new row starts 20 ft below the last and a little colder, so most readings are a few taps away.
+  const addRow = () => setRows((now) => [...now, now.length ? { depth_ft: Math.min(400, now.at(-1)!.depth_ft + 20), temp_f: Math.max(32, now.at(-1)!.temp_f - 2) } : { depth_ft: 20, temp_f: 60 }]);
+  const ready = breakFt !== null || rows.length > 0;
+  return (
+    <Card>
+      <CardHeader title="Probe reading" />
+      <div className="flex flex-col gap-4 p-4">
+        <p className="text-fg-secondary">Enter what the probe shows. The break depth alone is enough.</p>
+        <Stepper label="Break depth" value={breakFt} onChange={setBreakFt} step={5} min={5} max={400} unit="ft" start={50} />
+        {rows.map((r, i) => (
+          <fieldset key={i} aria-label={`Temperature ${i + 1}`} className="flex flex-col gap-2 border-t border-border-subtle pt-4">
+            <Stepper label={`Depth ${i + 1}`} value={r.depth_ft} onChange={(v) => setRow(i, { depth_ft: v })} step={5} min={0} max={400} unit="ft" />
+            <Stepper label={`Temperature ${i + 1}`} value={r.temp_f} onChange={(v) => setRow(i, { temp_f: v })} step={1} min={32} max={85} unit="°F" />
+            <Button variant="ghost" size="touch" onClick={() => setRows((now) => now.filter((_, k) => k !== i))}>Remove temperature {i + 1}</Button>
+          </fieldset>
+        ))}
+        {rows.length < 6 ? <Button size="touch" onClick={addRow}>Add a temperature at depth</Button> : <p className="text-small text-fg-tertiary">Six depths is the most a reading holds.</p>}
+        <div className="flex flex-col gap-4 border-t border-border-subtle pt-4">
+          <Stepper label="Speed at the ball" value={ballSpeed} onChange={setBallSpeed} step={0.1} min={0.5} max={6} unit="mph" digits={1} start={phoneSpeed ?? 2.4} />
+          <Stepper label="Ball depth" value={ballDepth} onChange={setBallDepth} step={5} min={5} max={400} unit="ft" start={breakFt ?? 50} />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Button variant="primary" size="touch" disabled={!ready} onClick={() => onSave({ break_depth_ft: breakFt, profile: rows.length ? rows : null, speed_at_ball_mph: ballSpeed, ball_depth_ft: ballDepth, surface_speed_mph: phoneSpeed })}>Save reading</Button>
+          <Button variant="ghost" size="touch" onClick={onCancel}>Cancel</Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/** "Break 62 ft, 10:14 AM" for the reading in use on this trip. */
+const probeLine = (p: NonNullable<TripState["probe"]>) =>
+  `${p.break_depth_ft !== null ? `Break ${p.break_depth_ft} ft` : `${p.profile?.length ?? 0} temperatures`}${p.speed_at_ball_mph !== null ? `, ${p.speed_at_ball_mph.toFixed(1)} mph at the ball` : ""}, ${clock(p.taken_at)}`;
+
 export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: TripState; catalog: Catalog | null; apply: Apply; sync: SyncState; waiting: number }) {
   const now = useNow(true);
   const position = usePosition(true);
   useWakeLock(true);
   const [ending, setEnding] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [probing, setProbing] = useState(false);
   const down = trip.lines.filter((l) => l.current).length;
+  if (probing) {
+    return (
+      <ProbeForm
+        trip={trip} phoneSpeed={trollingSpeed(position.current?.speed)} onCancel={() => setProbing(false)}
+        onSave={(reading) => { apply((s) => addProbe(s, reading, stamp(), newId, position.current?.where ?? null)); setProbing(false); }}
+      />
+    );
+  }
   return (
     <>
       <div className="flex items-center justify-between gap-3">
@@ -215,6 +268,9 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
         <SyncBadge sync={sync} waiting={waiting} />
       </div>
       {sync === "not_stored" ? <p role="alert" className="rounded-sm bg-danger-soft p-3 text-danger">This phone would not store the log. Keep this page open until it shows Synced.</p> : null}
+      {/* Probe is one of the two 56px controls. It is not accent-filled: on this screen that is Fish on alone. */}
+      <Button size="touch-lg" onClick={() => setProbing(true)}>Probe</Button>
+      {trip.probe ? <p role="status" className="text-small text-fg-secondary">Your probe: {probeLine(trip.probe)}. New lines carry it, and your next setup uses it.</p> : null}
       {trip.lines.map((line, i) => <LineCard key={line.name} trip={trip} line={line} index={i} now={now} catalog={catalog} apply={apply} position={position} />)}
       <Card>
         <CardHeader title="This trip" />
