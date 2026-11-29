@@ -10,6 +10,7 @@ import { looksLikeEmail, signInError, tripCounts, tripDay } from "@/lib/sign-in"
 import { cachedCatalog, fetchCatalog, type Catalog } from "@/lib/log-store";
 import { accessToken, storedUser, supabase } from "@/lib/supabase";
 import { useLog } from "@/lib/use-log";
+import { DataView, StatsView, TripView, useLogData } from "./history";
 import { ActiveTrip, NoteForm, StartTrip, TripSummary, type NoteAbout } from "./trip-screens";
 
 interface TripSummary { id: string; port: string; started_at: string; ended_at: string | null; passes: number; hits: number }
@@ -100,6 +101,12 @@ function Log({ userId, email }: { userId: string; email: string | null }) {
   const [starting, setStarting] = useState(false);
   const [noting, setNoting] = useState(false);
   const [noteSaved, setNoteSaved] = useState(false);
+  // History, stats and My data read the server's copy, refreshed each time the queue is sent.
+  const [view, setView] = useState<{ kind: "home" } | { kind: "stats" } | { kind: "data" } | { kind: "trip"; id: string; from: "home" | "data" }>({ kind: "home" });
+  const history = useLogData(log.sentAt);
+  // A new screen opens at its top, with its heading focused for a screen reader.
+  const viewKey = view.kind === "trip" ? `trip:${view.id}` : view.kind;
+  useEffect(() => { if (viewKey !== "home") { window.scrollTo(0, 0); document.querySelector<HTMLElement>("main h2[tabindex]")?.focus({ preventScroll: true }); } }, [viewKey, history.data === null]);
   useEffect(() => { setCatalog(cachedCatalog()); void fetchCatalog().then((c) => { if (c) setCatalog(c); }); }, []);
 
   // The top bar's light says Sync failed while this phone cannot keep the log, or the server turned an entry away.
@@ -112,6 +119,20 @@ function Log({ userId, email }: { userId: string; email: string | null }) {
   const refused = bad ? <p role="alert" className="rounded-md bg-warn-soft p-3 text-warn">{bad === 1 ? "1 entry was" : `${bad} entries were`} not accepted by the server and not saved. Check this phone's date and time.</p> : null;
   if (trip?.ended_at) return <>{refused}<TripSummary state={log.state} apply={log.apply} sync={log.sync} waiting={log.waiting} /></>;
   if (trip) return <>{refused}<ActiveTrip trip={trip} catalog={catalog} apply={log.apply} sync={log.sync} waiting={log.waiting} /></>;
+  if (view.kind !== "home") {
+    if (!history.data) {
+      return (
+        <>
+          <Button variant="quiet" className="self-start" onClick={() => setView({ kind: "home" })}>Back</Button>
+          {history.error ? <><p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">{history.error}</p><Button onClick={() => void history.load()}>Try again</Button></> : <p role="status" className="text-ink-2">Loading your log…</p>}
+        </>
+      );
+    }
+    const home = () => setView({ kind: "home" });
+    if (view.kind === "stats") return <>{refused}<StatsView data={history.data} onBack={home} /></>;
+    if (view.kind === "data") return <>{refused}<DataView data={history.data} apply={log.apply} patch={history.patch} onBack={home} onTrip={(id) => setView({ kind: "trip", id, from: "data" })} /></>;
+    return <>{refused}<TripView data={history.data} tripId={view.id} apply={log.apply} patch={history.patch} onBack={() => setView(view.from === "data" ? { kind: "data" } : { kind: "home" })} /></>;
+  }
   if (starting) return <StartTrip catalog={catalog} apply={(step) => { log.apply(step); setStarting(false); }} onCancel={() => setStarting(false)} />;
   return (
     <>
@@ -125,12 +146,16 @@ function Log({ userId, email }: { userId: string; email: string | null }) {
       {noteSaved ? <p role="status" className="text-small text-ink-2">Note saved.</p> : null}
       {log.waiting ? <p role="status" className="text-small text-ink-2">{log.waiting === 1 ? "1 entry is" : `${log.waiting} entries are`} saved on this phone and will sync when there is a signal.</p> : null}
       {refused}
-      <Trips email={email} reloadKey={log.sentAt} />
+      <div className="grid grid-cols-2 gap-2">
+        <Button onClick={() => setView({ kind: "stats" })}>Stats</Button>
+        <Button onClick={() => setView({ kind: "data" })}>My data</Button>
+      </div>
+      <Trips email={email} reloadKey={log.sentAt} onOpen={(id) => setView({ kind: "trip", id, from: "home" })} />
     </>
   );
 }
 
-function Trips({ email, reloadKey }: { email: string | null; reloadKey: number }) {
+function Trips({ email, reloadKey, onOpen }: { email: string | null; reloadKey: number; onOpen: (id: string) => void }) {
   const [trips, setTrips] = useState<TripSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -162,7 +187,7 @@ function Trips({ email, reloadKey }: { email: string | null; reloadKey: number }
           : (
             <List>
               {trips.map((t) => (
-                <ListRow key={t.id} title={<span>{t.port}</span>} sub={<>{tripDay(t.started_at)} · {tripCounts(t.passes, t.hits)}</>} trail={<TrailValue value={t.hits} sub={t.hits === 1 ? "hit" : "hits"} />} />
+                <ListRow key={t.id} title={<span>{t.port}</span>} sub={<>{tripDay(t.started_at)} · {tripCounts(t.passes, t.hits)}</>} trail={<TrailValue value={t.hits} sub={t.hits === 1 ? "hit" : "hits"} />} onOpen={() => onOpen(t.id)} openLabel={`Trip at ${t.port}, ${tripDay(t.started_at)}, ${tripCounts(t.passes, t.hits)}`} />
               ))}
             </List>
           )}

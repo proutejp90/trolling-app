@@ -529,3 +529,144 @@ test.describe("airplane mode", () => {
     await context.close();
   });
 });
+
+test.describe("history, stats and My data", () => {
+  let db: pg.Client;
+  const keeper = { id: randomUUID(), email: "e2e-keeper@example.com" }, stranger = { id: randomUUID(), email: "e2e-stranger@example.com" };
+  const trip = { type: "trip", id: randomUUID(), port: "Ludington", started_at: "2026-10-14T10:00:00Z", ended_at: "2026-10-14T13:30:00Z", lines: ["Port rigger", "Starboard rigger"], clarity: "clear", speed_source: "gps" };
+  const pass = (over: object) => ({ type: "pass", id: randomUUID(), trip_id: trip.id, line_name: "Port rigger", lure_type: "spoon", lure_depth_ft: 62, speed_mph: 2.5, outcome: "no_hit", lat: 43.95, lon: -86.55, ...over });
+  const passes = [
+    pass({ started_at: "2026-10-14T10:10:00Z", ended_at: "2026-10-14T10:40:00Z", outcome: "landed", hit_at: "2026-10-14T10:38:00Z", species: "chinook" }),
+    pass({ started_at: "2026-10-14T10:40:00Z", ended_at: "2026-10-14T11:10:00Z", outcome: "lost", hit_at: "2026-10-14T11:08:00Z", lure_depth_ft: 65, lat: 43.9645, lon: -86.55 }),
+    pass({ started_at: "2026-10-14T11:10:00Z", ended_at: "2026-10-14T12:10:00Z", lure_type: "plug", lure_depth_ft: 40, speed_mph: 2.1, line_name: "Starboard rigger" }),
+  ];
+  const probe = { type: "probe", id: randomUUID(), trip_id: trip.id, taken_at: "2026-10-14T10:05:00Z", lat: 43.95, lon: -86.55, break_depth_ft: 60, speed_at_ball_mph: 2.4, ball_depth_ft: 60 };
+  const note = { type: "note", id: randomUUID(), subject_type: "port", port: "Ludington", body: "Fish came after the wind went north.", pinned: true, written_at: "2026-10-14T13:40:00Z" };
+  let token = "";
+  test.beforeAll(async ({ request }) => {
+    db = new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/conditions" });
+    await db.connect();
+    await db.query("delete from auth.users where email in ($1, $2)", [keeper.email, stranger.email]);
+    await db.query("insert into auth.users (id, email) values ($1, $2), ($3, $4)", [keeper.id, keeper.email, stranger.id, stranger.email]);
+    token = tokenFor(keeper).token;
+    const res = await request.post("/api/log/sync", { headers: { authorization: `Bearer ${token}` }, data: { ops: [trip, ...passes, probe, note] } });
+    expect(((await res.json()) as { results: { status: string }[] }).results.map((r) => r.status)).toEqual(Array(6).fill("saved"));
+  });
+  test.afterAll(async () => { await db.query("delete from auth.users where email in ($1, $2)", [keeper.email, stranger.email]); await db.end(); });
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(new Date(NOW));
+    await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
+    await signIn(page, keeper);
+    await page.goto("/log");
+  });
+  const panel = (page: Page, title: string) => page.locator("section").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+  const small = (page: Page) => page.evaluate(() => [...document.querySelectorAll("button, a[href], select, textarea, summary, label:has(input)")]
+    .map((el) => ({ what: (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40), box: el.getBoundingClientRect() }))
+    .filter((t) => t.box.width > 0 && t.box.height > 0 && t.box.height < 48).map((t) => `${t.what}: ${t.box.height}px`));
+
+  test("a trip from history shows its numbers, where the hits were and every pass", async ({ page }) => {
+    await page.getByRole("button", { name: /^Trip at Ludington, Oct 14, 2026, 3 passes, 2 hits$/ }).click();
+    await expect(page.getByRole("heading", { name: "Ludington, Oct 14, 2026" })).toBeFocused();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    for (const [label, value] of [["Hours", "3.5"], ["Passes", "3"], ["Hits", "2"], ["Landed", "1"]] as const) await expect(page.locator(".wl-field", { hasText: label }).first()).toContainText(value);
+    // Two hits a mile apart, plotted; the list under the plot says the same in words.
+    const hits = panel(page, "Where the hits were");
+    await expect(hits.getByRole("img", { name: "2 hits plotted by position, across about 2 miles. North is up." })).toBeVisible();
+    await expect(hits.getByRole("listitem")).toHaveText([/^1\. Landed, .*: Spoon, 62 ft$/, /^2\. Lost, .*: Spoon, 65 ft$/]);
+    await expect(hits.getByText("Not for navigation.", { exact: false })).toBeVisible();
+    await expect(panel(page, "Passes").getByRole("listitem")).toHaveCount(3);
+    await expect(panel(page, "Passes").getByText("Landed, chinook", { exact: true })).toBeVisible();
+    expect(await small(page)).toEqual([]);
+    expect(await page.locator(".wl-btn-primary:visible").count()).toBe(0);
+  });
+
+  test("stats count by lure type and by lure, and the port view waits for 20 passes", async ({ page }) => {
+    await page.getByRole("button", { name: "Stats" }).click();
+    await expect(page.getByRole("heading", { name: "Stats", exact: true })).toBeFocused();
+    const byType = panel(page, "By lure type").getByRole("listitem");
+    await expect(byType).toHaveCount(2);
+    await expect(byType.first()).toContainText("Spoon");
+    await expect(byType.first()).toContainText("2 passes · 1.0 h fished · 2.00 hits per hour");
+    await expect(byType.first()).toContainText("Most hits at 60 to 70 ft and 2.4 to 2.6 mph");
+    await expect(byType.nth(1)).toContainText("No hits yet, so no best depth or speed");
+    await expect(panel(page, "By lure").getByRole("listitem").first()).toContainText("Spoon, lure not recorded");
+    await expect(panel(page, "What has worked at Ludington")).toContainText("17 more passes at Ludington before this shows.");
+    expect(await small(page)).toEqual([]);
+  });
+
+  test("My data: a pass, a reading and a note can each be changed or removed, with an undo, and everything exports", async ({ page }) => {
+    await page.getByRole("button", { name: "My data" }).click();
+    await expect(page.getByRole("heading", { name: "My data" })).toBeFocused();
+    // What the log shows, by port and month, and what is still missing.
+    const learned = panel(page, "What your log shows");
+    await expect(learned.getByRole("heading", { name: "Ludington, October" })).toBeVisible();
+    await expect(learned).toContainText("17 more passes here before your own results can count.");
+    await expect(learned).toContainText("Your own results do not change your setups yet");
+    await expect(learned.locator(".wl-field", { hasText: "Depth band" })).toContainText("60 to 70ft2 hits in 2 passes");
+    expect(await small(page)).toEqual([]);
+
+    // A note: change the words; it is still the angler's own text, shown as text.
+    const notes = panel(page, "Notes");
+    await notes.getByRole("button", { name: /Ludington/ }).click();
+    await notes.getByLabel("Your note").fill("<b>North wind</b>, then fish.");
+    expect(await page.locator(".wl-btn-primary:visible").allTextContents()).toEqual(["Save changes"]);
+    await notes.getByRole("button", { name: "Save changes" }).click();
+    await expect(notes.getByText("<b>North wind</b>, then fish.")).toBeVisible();
+    await expect.poll(async () => (await db.query("select body, pinned from public.notes where id = $1", [note.id])).rows[0]).toEqual({ body: "<b>North wind</b>, then fish.", pinned: true });
+
+    // A reading: move the break 5 ft.
+    const readings = panel(page, "Probe readings");
+    await readings.getByRole("button", { name: /Break 60 ft/ }).click();
+    await readings.getByRole("button", { name: "More break depth" }).click();
+    await readings.getByRole("button", { name: "Save changes" }).click();
+    await expect(readings.getByText(/Break 65 ft/)).toBeVisible();
+    await expect.poll(async () => Number((await db.query("select break_depth_ft from public.probe_readings where id = $1", [probe.id])).rows[0].break_depth_ft)).toBe(65);
+
+    // Removing asks nothing, but it can be undone, and nothing leaves the server while it can.
+    await readings.getByRole("button", { name: /Break 65 ft/ }).click();
+    await readings.getByRole("button", { name: "Remove this reading" }).click();
+    await expect(page.getByText("Reading removed.")).toBeVisible();
+    await expect(readings.getByText("No probe readings yet.")).toBeVisible();
+    expect((await db.query("select 1 from public.probe_readings where id = $1", [probe.id])).rowCount).toBe(1);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(readings.getByText(/Break 65 ft/)).toBeVisible();
+
+    // A pass, from its trip: deeper, and the lost fish was landed after all.
+    await panel(page, "Passes").getByRole("button", { name: /^Passes on the trip at Ludington/ }).click();
+    const list = panel(page, "Passes");
+    await list.getByRole("button", { name: /Lost/ }).click();
+    await list.getByRole("button", { name: "More depth" }).click();
+    await list.getByRole("group", { name: "How it ended" }).getByText("Landed", { exact: true }).click();
+    await list.getByLabel("Species").selectOption("coho");
+    await list.getByRole("button", { name: "Save changes" }).click();
+    await expect(list.getByText("Landed, coho", { exact: true })).toBeVisible();
+    await expect.poll(async () => (await db.query("select lure_depth_ft::float as depth, outcome, species, lat from public.passes where id = $1", [passes[1]!.id])).rows[0]).toEqual({ depth: 70, outcome: "landed", species: "coho", lat: 43.9645 });
+    await expect(page.locator(".wl-field", { hasText: "Landed" }).first()).toContainText("2");
+
+    // Remove the plug pass, then leave: leaving settles the removal.
+    await list.getByRole("button", { name: /Plug/ }).click();
+    await list.getByRole("button", { name: "Remove this pass" }).click();
+    await expect(page.getByText("Pass removed.")).toBeVisible();
+    await expect(list.getByRole("listitem")).toHaveCount(2);
+    expect((await db.query("select 1 from public.passes where id = $1", [passes[2]!.id])).rowCount).toBe(1);
+    await page.getByRole("button", { name: "All trips" }).click();
+    await expect.poll(async () => (await db.query("select 1 from public.passes where id = $1", [passes[2]!.id])).rowCount).toBe(0);
+
+    // Everything, as one CSV: this angler's rows and nobody else's.
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Export everything as CSV" }).click();
+    const file = await (await download).path();
+    const csv = readFileSync(file, "utf8");
+    expect((await download).suggestedFilename()).toBe("trolling-log.csv");
+    expect(csv.split("\r\n").filter((l) => /^(trip|pass|probe|note),/.test(l)).map((l) => l.split(",")[0])).toEqual(["trip", "pass", "pass", "probe", "note"]);
+    expect(csv).toContain("<b>North wind</b>");
+  });
+
+  test("another angler's data and export hold none of it", async ({ request }) => {
+    const theirs = { authorization: `Bearer ${tokenFor(stranger).token}` };
+    expect(await (await request.get("/api/log/data", { headers: theirs })).json()).toMatchObject({ trips: [], passes: [], probes: [], notes: [], min_personal_passes: 20 });
+    expect((await (await request.get("/api/log/export", { headers: theirs })).text()).split("\r\n").filter(Boolean)).toHaveLength(1); // the header alone
+    expect((await request.get("/api/log/data")).status()).toBe(401);
+    expect((await request.get("/api/log/export")).status()).toBe(401);
+  });
+});
