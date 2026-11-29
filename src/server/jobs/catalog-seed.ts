@@ -285,6 +285,8 @@ export async function sizePhoto(bytes: Uint8Array): Promise<SizedPhoto> {
   return { width: turned ? meta.height : meta.width, height: turned ? meta.width : meta.height, files };
 }
 
+/** Storage itself said no. Every later photo would get the same answer, so the job stops asking. */
+export class PhotoStoreError extends Error {}
 export interface PhotoStore { put(path: string, bytes: Uint8Array, contentType: string): Promise<void> }
 export interface PhotoDeps {
   store: PhotoStore;
@@ -293,7 +295,7 @@ export interface PhotoDeps {
   /** Reads one of the owner's own photos, by its path beside the catalog file. */
   readFile(path: string): Promise<Uint8Array>;
 }
-export interface PhotoResult { stored: number; /** Of those stored, how many came from the larger link. */ larger: number; already: number; failed: { photo: string; why: string }[] }
+export interface PhotoResult { stored: number; /** Of those stored, how many came from the larger link. */ larger: number; already: number; /** Left alone because storage refused an earlier photo. */ not_tried: number; failed: { photo: string; why: string }[] }
 
 /**
  * Stores each photo in the plan that is not stored yet. A photo already on file, by where it is
@@ -301,8 +303,8 @@ export interface PhotoResult { stored: number; /** Of those stored, how many cam
  */
 export async function seedPhotos(q: Queryable, plan: CatalogPlan, deps: PhotoDeps): Promise<PhotoResult> {
   if (plan.problems.length || !plan.approved) throw new Error("The catalog file is not ready: it has problems or is not approved. No photo was fetched.");
-  const out: PhotoResult = { stored: 0, larger: 0, already: 0, failed: [] };
-  for (const p of plan.photos) {
+  const out: PhotoResult = { stored: 0, larger: 0, already: 0, not_tried: 0, failed: [] };
+  for (const [at, p] of plan.photos.entries()) {
     const name = `${p.maker}, ${p.model}${p.colorway ? `, ${p.colorway}` : ""}`;
     try {
       const have = await q.query("select 1 from public.lure_photos where storage_path = $1 or ($2::text is not null and source_url = $2)", [p.storage_path, p.url]);
@@ -315,7 +317,7 @@ export async function seedPhotos(q: Queryable, plan: CatalogPlan, deps: PhotoDep
       // The larger copy is tried once. Anything wrong with it, and the link as given is used.
       let sized: SizedPhoto | null = null;
       if (p.larger_url) sized = await deps.download(p.larger_url, `${p.storage_path}.larger`).then(sizePhoto).catch(() => null);
-      if (sized) out.larger++;
+      const fromLarger = sized !== null;
       sized ??= await sizePhoto(p.url ? await deps.download(p.url, p.storage_path) : await deps.readFile(p.file!));
       for (const f of sized.files) await deps.store.put(`${p.storage_path}/${f.px}.webp`, f.bytes, "image/webp");
       // The row is written last, so a photo is on file only once all three sizes are stored.
@@ -325,8 +327,11 @@ export async function seedPhotos(q: Queryable, plan: CatalogPlan, deps: PhotoDep
            $1::uuid is not null and not exists (select 1 from public.lure_photos where colorway_id = $1 and is_primary))`,
         [p.colorway ? ids.colorway_id : null, p.colorway ? null : ids.model_id, p.storage_path, p.source_type, p.url, p.credit, p.rights_status, sized.width, sized.height]);
       out.stored++;
+      if (fromLarger) out.larger++;
     } catch (err) {
       out.failed.push({ photo: name, why: err instanceof Error ? err.message : String(err) });
+      // Storage refusing is not about this photo. Stop, so the photo sites are not asked again for nothing.
+      if (err instanceof PhotoStoreError) { out.not_tried = plan.photos.length - at - 1; break; }
     }
   }
   return out;
