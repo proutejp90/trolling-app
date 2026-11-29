@@ -1,14 +1,21 @@
 "use client";
 
-import { ArrowUp, Check, ChevronRight, Clock } from "lucide-react";
+import { ArrowUp, Check, Clock, TriangleAlert } from "lucide-react";
+import { useState } from "react";
 import type { Conditions, StationReading } from "@/server/conditions";
 import type { ForecastPanel as Panel_ } from "@/server/forecast-panel";
 import { Chip } from "@/components/ui/chip";
-import { MutedPanel, Panel, PanelBody, PanelHeader, Zone } from "@/components/ui/panel";
+import { Button } from "@/components/ui/button";
+import { Collapsible } from "@/components/ui/collapsible";
+import { ForecastChart } from "@/components/ui/forecast-chart";
+import { HourStrip } from "@/components/ui/hour-strip";
 import { DataField, FieldGrid } from "@/components/ui/data-field";
 import { List, ListRow, TrailValue } from "@/components/ui/list-row";
 import { capBadges, isStale } from "@/lib/chips";
+import { chartLabel, chartScale, focusIndex, forecastSummary, hourLabel, hourRows, summaryLine, timeWindow, waveRange } from "@/lib/forecast-view";
 import { ago, compassPoint, windFrom, windHistoryLine } from "@/lib/format";
+import { alertOffice, marinePeriods } from "@/lib/marine";
+import { useSections } from "@/lib/use-sections";
 import type { ProbeStatus } from "@/server/log/probe";
 import { MeasuredProfile, ModelProfile } from "./profile-chart";
 
@@ -52,183 +59,236 @@ function StationRow({ r, staleHours, farther }: { r: StationReading; staleHours:
 }
 
 const clock = (iso: string, timeZone: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone });
-const hourOf = (iso: string, timeZone: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", timeZone });
 const dayAndTime = (iso: string, timeZone: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone });
+const weekdayAndTime = (iso: string, timeZone: string) => new Date(iso).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone }).replace(",", "");
 const minutesSince = (iso: string, now: string) => Math.max(0, Math.round((new Date(now).getTime() - new Date(iso).getTime()) / 60_000));
 
-/** An alert exactly as the National Weather Service issued it. No color here says safe or unsafe. */
+/**
+ * An advisory exactly as the National Weather Service issued it: the event, when it ends and who
+ * issued it. The alert colour and triangle mark it as the Weather Service's alert. Nothing else
+ * on the screen is styled this way, and the app adds no word of its own about the day.
+ */
 export function AlertNotice({ alert, timeZone }: { alert: Panel_["alerts"][number]; timeZone: string }) {
+  const office = alertOffice(alert.headline);
   return (
-    <div className="rounded-lg border border-border-strong bg-surface-1 p-4">
-      <p className="font-medium text-ink">{alert.headline}</p>
-      <p className="mt-1 text-small text-ink-3">
-        Issued {dayAndTime(alert.issued_at, timeZone)}{alert.ends_at ? `. In effect until ${dayAndTime(alert.ends_at, timeZone)}` : ""}. National Weather Service.
-      </p>
-      <a href={alert.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex min-h-touch items-center text-lume-text underline underline-offset-2">Read the full text at weather.gov</a>
-    </div>
+    <section aria-label={alert.headline} className="rounded-lg border border-border-strong bg-alert-soft p-4 text-ink">
+      <div className="flex items-start gap-3">
+        <TriangleAlert size={20} strokeWidth={2.5} aria-hidden="true" className="mt-0.5 shrink-0" />
+        <div className="min-w-0">
+          <p className="text-title-2">{alert.event}</p>
+          <p className="font-data text-data-sm">{alert.ends_at ? `Until ${weekdayAndTime(alert.ends_at, timeZone)}` : "No end time given"}</p>
+          <p className="text-small">Issued by {office ?? "the National Weather Service"}, {dayAndTime(alert.issued_at, timeZone)}</p>
+        </div>
+      </div>
+      <a href={alert.url} target="_blank" rel="noreferrer" className="wl-btn wl-btn-ghost -mb-2 mt-1 px-0 text-ink underline underline-offset-2">Read the full text at weather.gov</a>
+    </section>
   );
 }
 
-/** The trip day's weather as stored. It gives no advice and no rating of the day. */
-function ForecastPanel({ c }: { c: Conditions }) {
+/** The trip day's weather as stored, drawn. It gives no advice and no rating of the day. */
+function Forecast({ c }: { c: Conditions }) {
   const p = c.forecast_panel, tz = p.time_zone;
   const stale = p.stale || p.alerts_stale;
-  // Forecast waves by the hour they are for. A column shows only when a source gave them.
-  const waveAt = new Map((p.forecast_waves?.hours ?? []).map((w) => [w.valid_at, w]));
+  const window = p.is_today ? null : timeWindow(c.time_window, c.sunrise, c.sunset);
+  const now = p.is_today ? c.now : null;
+  const rows = hourRows(p.hours, p.forecast_waves?.hours ?? null, c.sunrise, c.sunset, tz);
+  const s = forecastSummary(p.hours, p.forecast_waves?.hours ?? null, p.observed_waves, now, window);
+  const focus = focusIndex(p.hours, now, window);
   const pointName = { near: "near-shore", mid: "mid", off: "offshore" } as const;
+  const dir = (deg: number | null) => (deg === null ? "" : ` ${compassPoint(deg)}`);
+  const measured = s.observed ? `Now ${s.observed.height_ft} ft${p.observed_waves?.period_s != null ? `, ${p.observed_waves.period_s} second period` : ""} · ${s.observed.station}, ${ago(s.observed.age_minutes)}, measured` : null;
   return (
     <>
-      {p.alerts.map((a) => <AlertNotice key={a.headline} alert={a} timeZone={tz} />)}
-      <Panel>
-        <PanelHeader title="By the hour" right={stale ? <Chip tone="warn" icon={Clock}>Stale</Chip> : undefined} />
-        {c.sunrise && c.sunset ? (
-          <div className="border-b border-border">
+      {p.hours.length ? (
+        <>
+          <FieldGrid>
+            <DataField
+              label={s.wind?.basis === "now" ? "Wind now" : s.wind?.basis === "your time" ? "Wind, your time" : "Wind"} value={s.wind ? Math.round(s.wind.mph) : null} unit="mph"
+              sub={s.wind ? `${dir(s.wind.dir_deg).trim()} · forecast for ${hourLabel(s.wind.valid_at, tz)}` : "No wind in the forecast"}
+            />
+            <DataField label="Peak wind" value={s.peak ? Math.round(s.peak.mph) : null} unit="mph" sub={s.peak ? `${hourLabel(s.peak.valid_at, tz)}${dir(s.peak.dir_deg)} · forecast` : "No wind in the forecast"} />
+          </FieldGrid>
+          <div className="border-t border-border">
             <FieldGrid>
-              <DataField label="Sunrise" value={clock(c.sunrise, tz)} />
-              <DataField label="Sunset" value={clock(c.sunset, tz)} />
+              <DataField
+                label="Waves" value={s.waves ? waveRange(s.waves).replace(" ft", "") : s.observed ? s.observed.height_ft : null} unit="ft"
+                sub={<>{s.waves ? "Forecast for the day" : s.observed ? null : "No source has waves"}{measured ? <span className="block">{measured}</span> : null}</>}
+              />
+              <DataField label="Rain" value={s.rain ? Math.round(s.rain.pct) : null} unit="%" sub={s.rain ? `${hourLabel(s.rain.valid_at, tz)} · highest chance, forecast` : "No rain chance in the forecast"} />
             </FieldGrid>
           </div>
-        ) : null}
-        <div className="flex flex-col gap-2 border-b border-border px-4 py-3">
-          <p className="text-small text-ink-3">
-            National Weather Service.
-            {p.fetched_at ? ` Forecast fetched ${ago(minutesSince(p.fetched_at, c.now))}.` : ""}
-            {p.is_today && p.alerts_fetched_at ? ` Alerts checked ${ago(minutesSince(p.alerts_fetched_at, c.now))}.` : ""}
-          </p>
-          {stale ? <a href={p.more_url} target="_blank" rel="noreferrer" className="inline-flex min-h-touch items-center text-lume-text underline underline-offset-2">See the current forecast at weather.gov</a> : null}
+        </>
+      ) : <p className="p-4 text-ink-2">No forecast covers that time.</p>}
+      {!p.hours.length && measured ? <p className="border-t border-border px-4 py-3 text-ink-2">Waves: {measured}.</p> : null}
+      {c.sunrise && c.sunset ? (
+        <div className="border-t border-border">
+          <FieldGrid>
+            <DataField label="Sunrise" size="sm" value={clock(c.sunrise, tz)} />
+            <DataField label="Sunset" size="sm" value={clock(c.sunset, tz)} />
+          </FieldGrid>
         </div>
-        {p.hours.length ? (
-          <table className="w-full text-small tabular-nums text-ink-2">
-            <caption className="sr-only">Forecast by hour</caption>
-            <thead>
-              <tr className="text-left text-ink-3">
-                <th scope="col" className="py-2 pl-4 font-medium">Time</th>
-                <th scope="col" className="py-2 font-medium">Wind</th>
-                {p.forecast_waves ? <th scope="col" className="py-2 font-medium">Waves</th> : null}
-                <th scope="col" className="py-2 font-medium">Cloud</th>
-                <th scope="col" className="py-2 font-medium">Rain</th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium">Air</th>
-              </tr>
-            </thead>
-            <tbody>
-              {p.hours.map((h) => (
-                <tr key={h.valid_at} className="border-t border-border">
-                  <th scope="row" className="py-2 pl-4 text-left font-normal">{hourOf(h.valid_at, tz)}</th>
-                  <td className="py-2">
-                    {h.wind_speed_mph === null ? "" : (
-                      <span className="inline-flex items-center gap-1">
-                        {Math.round(h.wind_speed_mph)} mph
-                        {/* The arrow points the way the wind is going; the letters say where it comes from. */}
-                        {h.wind_dir_deg === null ? null : <><ArrowUp size={12} aria-hidden style={{ transform: `rotate(${(Number(h.wind_dir_deg) + 180) % 360}deg)` }} /><span title={`Wind from ${windFrom(Number(h.wind_dir_deg))}`}>{compassPoint(Number(h.wind_dir_deg))}</span></>}
-                      </span>
-                    )}
-                  </td>
-                  {p.forecast_waves ? <td className="py-2">{waveAt.has(h.valid_at) ? `${waveAt.get(h.valid_at)!.height_ft} ft` : ""}</td> : null}
-                  <td className="py-2">{h.sky_cover_pct === null ? "" : `${Math.round(h.sky_cover_pct)}%`}</td>
-                  <td className="py-2">{h.precip_pct === null ? "" : `${Math.round(h.precip_pct)}%`}</td>
-                  <td className="py-2 pr-4 text-right">{h.air_temp_f === null ? "" : `${h.air_temp_f} °F`}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : <p className="p-4 text-ink-2">No forecast covers that time.</p>}
+      ) : null}
+      {p.hours.length ? (
+        <>
+          <div className="border-t border-border px-4 pb-2 pt-3">
+            <ForecastChart rows={rows} top={chartScale(p.hours)} now={now ? Date.parse(now) : null} window={window} label={chartLabel(p.hours, s, tz)} />
+          </div>
+          <div className="px-4 pb-3">
+            <HourStrip rows={rows} focus={focus} focusLabel={now ? "the current hour" : window ? "the start of your time" : "the first hour"} />
+          </div>
+          <details className="border-t border-border px-4">
+            <summary className="flex min-h-touch cursor-pointer items-center text-ink-2">Show as a table</summary>
+            <div className="-mx-4 overflow-x-auto">
+              <table className="w-full text-small tabular-nums text-ink-2">
+                <caption className="sr-only">Forecast by hour</caption>
+                <thead>
+                  <tr className="text-left text-ink-3">
+                    <th scope="col" className="py-2 pl-4 font-medium">Time</th>
+                    <th scope="col" className="py-2 font-medium">Wind</th>
+                    {p.forecast_waves ? <th scope="col" className="py-2 font-medium">Waves</th> : null}
+                    <th scope="col" className="py-2 font-medium">Cloud</th>
+                    <th scope="col" className="py-2 font-medium">Rain</th>
+                    <th scope="col" className="py-2 pr-4 text-right font-medium">Air</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((h) => (
+                    <tr key={h.valid_at} className="border-t border-border" data-hour={h.hour}>
+                      <th scope="row" className="py-2 pl-4 text-left font-normal">{h.hour}</th>
+                      <td className="py-2">
+                        {h.wind_mph === null ? "" : (
+                          <span className="inline-flex items-center gap-1">
+                            <span data-field="wind">{h.wind_mph}</span> mph
+                            {/* The arrow points the way the wind is going; the letters say where it comes from. */}
+                            {h.wind_dir_deg === null ? null : <><ArrowUp size={12} aria-hidden style={{ transform: `rotate(${(h.wind_dir_deg + 180) % 360}deg)` }} /><span title={`Wind from ${windFrom(h.wind_dir_deg)}`}>{compassPoint(h.wind_dir_deg)}</span></>}
+                          </span>
+                        )}
+                      </td>
+                      {p.forecast_waves ? <td className="py-2">{h.wave_ft === null ? "" : <><span data-field="waves">{h.wave_ft}</span> ft</>}</td> : null}
+                      <td className="py-2">{h.cloud_pct === null ? "" : `${h.cloud_pct}%`}</td>
+                      <td className="py-2" data-field="rain">{h.rain_pct === null ? "" : `${h.rain_pct}%`}</td>
+                      <td className="py-2 pr-4 text-right">{h.air_f === null ? "" : `${h.air_f} °F`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </>
+      ) : null}
+      <div className="flex flex-col gap-2 border-t border-border px-4 py-3">
+        <p className="text-small text-ink-3">
+          National Weather Service.
+          {p.fetched_at ? ` Forecast fetched ${ago(minutesSince(p.fetched_at, c.now))}.` : ""}
+          {p.is_today && p.alerts_fetched_at ? ` Alerts checked ${ago(minutesSince(p.alerts_fetched_at, c.now))}.` : ""}
+        </p>
+        {stale ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Chip tone="warn" icon={Clock}>Stale</Chip>
+            <a href={p.more_url} target="_blank" rel="noreferrer" className="inline-flex min-h-touch items-center text-lume-text underline underline-offset-2">See the current forecast at weather.gov</a>
+          </div>
+        ) : null}
         {p.forecast_waves && p.hours.length ? (
-          <p className="border-t border-border p-4 text-small text-ink-3">
+          <p className="text-small text-ink-3">
             Waves are the National Weather Service forecast at the {pointName[p.forecast_waves.point]} point, over {p.forecast_waves.water_depth_ft} ft of water. A forecast, not a measurement.
           </p>
         ) : null}
-      </Panel>
-      {p.observed_waves ? (
-        <Panel>
-          <PanelHeader title="Waves, observed" right={<Chip kind="source" tone="sonar">Measured</Chip>} />
-          <FieldGrid>
-            <DataField label="Height" value={p.observed_waves.height_ft} unit="ft" sub={`${p.observed_waves.station}, ${ago(p.observed_waves.age_minutes)}`} />
-            <DataField label="Period" value={p.observed_waves.period_s} unit="s" sub={p.observed_waves.period_s === null ? "Not reported" : undefined} />
-          </FieldGrid>
-        </Panel>
-      ) : null}
-      {p.marine ? (
-        <Panel>
-          <PanelHeader title="Nearshore marine forecast" />
-          <PanelBody className="flex flex-col gap-2 text-ink-2">
-            {p.marine.issued_at ? <p className="text-small text-ink-3">Issued {dayAndTime(p.marine.issued_at, tz)}. National Weather Service.</p> : null}
-            {marineParagraphs(p.marine.text).map((para) => <p key={para}>{para}</p>)}
-          </PanelBody>
-        </Panel>
-      ) : null}
+      </div>
     </>
   );
 }
-/**
- * The product is typed in 69-column lines, which wrap badly on a phone. The words are left
- * exactly as issued; only the line breaks inside a paragraph are removed. A new paragraph
- * starts at a blank line or at a line that opens with a period (".TONIGHT...").
- */
-export function marineParagraphs(text: string): string[] {
-  const out: string[] = [];
-  let fresh = true;
-  for (const line of text.split("\n").map((l) => l.trim())) {
-    if (!line) { fresh = true; continue; }
-    if (fresh || line.startsWith(".")) out.push(line); else out[out.length - 1] += ` ${line}`;
-    fresh = false;
-  }
-  return out;
-}
 
-/** The raw inputs, grouped by what was measured: water, wind, forecast. */
+/** The nearshore marine forecast, word for word, laid out by the product's own period names. */
+function Marine({ marine, timeZone }: { marine: NonNullable<Panel_["marine"]>; timeZone: string }) {
+  const [all, setAll] = useState(false);
+  const m = marinePeriods(marine.text);
+  const shown = all ? m.periods : m.periods.slice(0, 2);
+  return (
+    <div className="flex flex-col gap-3 p-4">
+      <p className="text-small text-ink-3">
+        {[m.zone, marine.issued_at ? `issued ${dayAndTime(marine.issued_at, timeZone)}` : null].filter(Boolean).join(" · ") || "National Weather Service"}
+        {/* The product's own first line, for anyone who wants it as typed. */}
+        {m.lead.length ? <span className="sr-only"> {m.lead.join(" ")}</span> : null}
+      </p>
+      {m.headlines.map((h) => <p key={h} className="rounded-md bg-warn-soft p-3 text-ink">{h}</p>)}
+      <dl className="flex flex-col">
+        {shown.map((period, i) => period.name ? (
+          <div key={`${period.name}${i}`} className="flex flex-col gap-1 border-t border-border py-3 first:border-t-0 min-[360px]:flex-row min-[360px]:gap-3">
+            <dt className="wl-label shrink-0 min-[360px]:w-24">{period.name}</dt>
+            <dd className="m-0 text-ink-2">{period.text}</dd>
+          </div>
+        ) : <p key={`${period.text.slice(0, 24)}${i}`} className="border-t border-border py-3 text-ink-2 first:border-t-0">{period.text}</p>)}
+      </dl>
+      {m.periods.length > 2 ? <Button variant="quiet" className="self-start px-0" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show the first 2 periods" : `Show all ${m.periods.length} periods`}</Button> : null}
+    </div>
+  );
+}
+export { marineParagraphs } from "@/lib/marine";
+
+const SECTIONS = { forecast: true, depth: true, water: false, wind: false, wind48: false, marine: false, far: false };
+type Section = keyof typeof SECTIONS;
+
+/** The raw inputs, folded into sections. Each closed section still says its key reading. */
 export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: ProbeStatus | null }) {
+  const { open, toggle, setAll } = useSections<Section>("conditions-sections", SECTIONS);
+  const p = c.forecast_panel, tz = p.time_zone;
   const near = c.readings.filter((r) => r.in_range), far = c.readings.filter((r) => !r.in_range);
   // A station that reports both is listed under Water, with its wind on the same row.
   const water = near.filter(hasWater), wind = near.filter((r) => !hasWater(r) && hasWind(r));
-  const rows = (list: StationReading[], title: string, farther = false) => (
-    <Panel>
-      <PanelHeader title={title} right={<Chip>{list.length}</Chip>} />
-      <List>{list.map((r) => <StationRow key={`${r.source}/${r.station}`} r={r} staleHours={c.limits.stale_hours} farther={farther} />)}</List>
-    </Panel>
+  const rows = (list: StationReading[], farther = false) => (
+    <List>{list.map((r) => <StationRow key={`${r.source}/${r.station}`} r={r} staleHours={c.limits.stale_hours} farther={farther} />)}</List>
   );
+  // The station the engine read, or failing that the nearest one, with its reading.
+  const pick = (list: StationReading[], use: string) => list.find((r) => r.used_for.some((u) => u === use)) ?? [...list].sort((a, b) => a.distance_mi - b.distance_mi)[0];
+  const waterOne = pick(water, "water"), windOne = pick(wind, "wind");
+  const waterLine = waterOne ? [waterOne.station, waterOne.water_temp_f !== null ? `${waterOne.water_temp_f} °F` : waterOne.wave_height_ft !== null ? `waves ${waterOne.wave_height_ft} ft` : null, waterOne.used_for.includes("water") ? "used for water" : "nearest, not used"].filter(Boolean).join(" · ") : null;
+  const windLine = windOne ? [windOne.station, `${windOne.wind_speed_mph} mph${windOne.wind_dir_deg !== null ? ` ${compassPoint(windOne.wind_dir_deg)}` : ""}`, windOne.used_for.includes("wind") ? "used for wind" : "nearest, not used"].join(" · ") : null;
+  const point = c.model?.points.find((x) => x.label === c.model!.point) ?? c.model?.points[0] ?? null;
+  const depthLine = probe?.used ? [probe.break_depth_ft !== null ? `Break ${probe.break_depth_ft} ft` : "Your temperatures", "your probe"].join(" · ")
+    : c.temp_profile && c.temp_station ? `${c.temp_station.name} · measured`
+    : point ? [point.break_ft ? `Break ${point.break_ft.min}–${point.break_ft.max} ft` : "No break", point.surface_temp_f !== null ? `surface ${point.surface_temp_f} °F` : null, "modeled"].filter(Boolean).join(" · ")
+    : "No source has temperature at depth";
+  const now = p.is_today ? c.now : null;
+  const forecastLine = summaryLine(forecastSummary(p.hours, p.forecast_waves?.hours ?? null, p.observed_waves, now, p.is_today ? null : timeWindow(c.time_window, c.sunrise, c.sunset)), tz);
+  const windSentence = windHistoryLine(c.wind_48h, c.days_to_trip);
+  const shown: Section[] = ["forecast", "depth", ...(water.length ? ["water" as const] : []), ...(wind.length ? ["wind" as const] : []), "wind48", ...(p.marine ? ["marine" as const] : []), ...(far.length ? ["far" as const] : [])];
+  const anyOpen = shown.some((k) => open[k]);
+  const section = (id: Section) => ({ open: open[id], onToggle: () => toggle(id) });
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
         <h1 className="text-title-2" tabIndex={-1} data-screen-heading>Conditions at {c.port.name}</h1>
-        {c.messages.length ? (
-          <MutedPanel><ul className="flex list-disc flex-col gap-2 pl-5 text-ink-2">{c.messages.map((m) => <li key={m}>{m}</li>)}</ul></MutedPanel>
-        ) : null}
+        <Button variant="quiet" className="-mr-4" onClick={() => setAll(!anyOpen)}>{anyOpen ? "Close all" : "Open all"}</Button>
       </div>
-      <Zone label="Water">
+      {/* 1. Advisories: always shown, never folded. */}
+      {p.alerts.map((a) => <AlertNotice key={a.headline} alert={a} timeZone={tz} />)}
+      <Collapsible title="Forecast" summary={forecastLine} {...section("forecast")}><Forecast c={c} /></Collapsible>
+      <Collapsible title="Temperature at depth" summary={depthLine} {...section("depth")}>
+        {/* Where the depth came from, and what the app does not know, ahead of the profiles. */}
+        {c.messages.length ? <ul className="flex list-disc flex-col gap-2 border-b border-border py-3 pl-9 pr-4 text-ink-2">{c.messages.map((m) => <li key={m}>{m}</li>)}</ul> : null}
         {/* Best source first: the angler's own probe, then a buoy's measured profile, then the model. Each names its source and age. */}
         {probe ? (
           <MeasuredProfile
-            source="Your probe" who="Your probe reading" minutesAgo={probe.minutes_ago} profile={probe.profile} breakFt={probe.break_depth_ft}
+            bare source="Your probe" who="Your probe reading" minutesAgo={probe.minutes_ago} profile={probe.profile} breakFt={probe.break_depth_ft}
             note={probe.used ? "It sets the depth of your setup." : c.messages.find((m) => m.startsWith("Your probe reading")) ?? "It was not used for your setup."}
           />
         ) : null}
-        {c.temp_profile && c.temp_station ? <MeasuredProfile source="Measured" who={`${c.temp_station.name}, ${c.temp_station.distance_mi} miles away`} minutesAgo={c.age_minutes} profile={c.temp_profile} breakFt={null} /> : null}
-        {c.model ? <ModelProfile model={c.model} now={c.now} timeZone={c.forecast_panel.time_zone} /> : null}
-        {water.length ? rows(water, "Water stations") : c.model ? null : <p className="text-ink-2">No station within {c.limits.max_miles} miles has reported water temperature or waves in the last three days.</p>}
-      </Zone>
-      <Zone label="Wind">
-        {wind.length ? rows(wind, "Wind stations") : null}
-        <Panel>
-          <PanelHeader title="Last 48 hours" />
-          <PanelBody><p className="text-ink-2">{windHistoryLine(c.wind_48h, c.days_to_trip)}</p></PanelBody>
-        </Panel>
-      </Zone>
-      <Zone label="Forecast">
-        <ForecastPanel c={c} />
-      </Zone>
-      <div className="flex flex-col gap-3">
-        {far.length ? (
-          <details>
-            <summary className="flex min-h-touch cursor-pointer list-none items-center gap-2 rounded-md text-ink [&::-webkit-details-marker]:hidden">
-              <ChevronRight size={20} strokeWidth={2.5} aria-hidden="true" className="chevron shrink-0 text-ink-3 transition-transform duration-150" />
-              Farther stations, not used
-            </summary>
-            {rows(far, "Farther stations", true)}
-          </details>
-        ) : null}
-        {/* The data credit is the screen's footer line. */}
-        <footer className="border-t border-border pt-3 text-small text-ink-3">Buoy data from NOAA NDBC and GLOS. Forecast from the National Weather Service. This app gives no navigation or safety guidance.</footer>
-      </div>
+        {c.temp_profile && c.temp_station ? <MeasuredProfile bare source="Measured" who={`${c.temp_station.name}, ${c.temp_station.distance_mi} miles away`} minutesAgo={c.age_minutes} profile={c.temp_profile} breakFt={null} /> : null}
+        {c.model ? <ModelProfile bare model={c.model} now={c.now} timeZone={tz} /> : null}
+        {!probe && !c.temp_profile && !c.model ? <p className="p-4 text-ink-2">No source has temperature at depth for this port and day.</p> : null}
+        {!water.length && !c.model ? <p className="border-t border-border p-4 text-ink-2">No station within {c.limits.max_miles} miles has reported water temperature or waves in the last three days.</p> : null}
+      </Collapsible>
+      {water.length ? <Collapsible title="Water stations" summary={waterLine} {...section("water")}>{rows(water)}</Collapsible> : null}
+      {wind.length ? <Collapsible title="Wind stations" summary={windLine} {...section("wind")}>{rows(wind)}</Collapsible> : null}
+      <Collapsible title="Wind, last 48 hours" summary={windSentence} {...section("wind48")}><p className="p-4 text-ink-2">{windSentence}</p></Collapsible>
+      {p.marine ? (
+        <Collapsible title="Nearshore marine forecast" summary={[p.marine.issued_at ? `Issued ${dayAndTime(p.marine.issued_at, tz)}` : null, `${marinePeriods(p.marine.text).periods.length} periods`].filter(Boolean).join(" · ")} {...section("marine")}>
+          <Marine marine={p.marine} timeZone={tz} />
+        </Collapsible>
+      ) : null}
+      {far.length ? <Collapsible title="Farther stations, not used" summary={`${far.length} ${far.length === 1 ? "station" : "stations"}`} {...section("far")}>{rows(far, true)}</Collapsible> : null}
+      {/* The data credit is the screen's footer line. */}
+      <footer className="border-t border-border pt-3 text-small text-ink-3">Buoy data from NOAA NDBC and GLOS. Forecast from the National Weather Service. This app gives no navigation or safety guidance.</footer>
     </div>
   );
 }

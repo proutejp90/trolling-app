@@ -1,0 +1,46 @@
+"use client";
+
+import { ArrowUp, Cloud, CloudRain, CloudSun, Moon, Sun } from "lucide-react";
+import { useEffect, useRef } from "react";
+import type { HourRow, SkyIcon } from "@/lib/forecast-view";
+import { compassPoint } from "@/lib/format";
+
+const ICON: Record<SkyIcon, typeof Sun> = { sun: Sun, moon: Moon, partly: CloudSun, cloud: Cloud, rain: CloudRain };
+
+/**
+ * An addition to Waterline: the forecast hours as a sideways row of cards, in the style of the
+ * DayStrip. Each card prints every number for its hour, so the sky icon never carries a meaning
+ * alone. The focus card (the current hour, or the first hour of the angler's time) has a
+ * lume-text edge and is scrolled into view when the strip appears.
+ */
+export function HourStrip({ rows, focus, focusLabel, label = "Forecast by hour" }: { rows: HourRow[]; focus: number; focusLabel: string; label?: string }) {
+  const strip = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const el = strip.current, card = el?.querySelector<HTMLElement>("[data-focus]");
+    // Moved sideways only, so the page itself never jumps.
+    if (el && card && el.clientWidth) el.scrollLeft = Math.max(0, card.offsetLeft - el.offsetLeft - 16);
+  }, [focus, rows.length]);
+  return (
+    <ul ref={strip} className="wl-days wl-hours" aria-label={label}>
+      {rows.map((r, i) => {
+        const Icon = ICON[r.sky.icon];
+        return (
+          <li key={r.valid_at} className="wl-hour" data-focus={i === focus ? "" : undefined} data-hour={r.hour}>
+            <span className="font-data text-label-sm text-ink-2">{r.hour}{i === focus ? <span className="sr-only">, {focusLabel}</span> : null}</span>
+            <Icon size={24} strokeWidth={2} role="img" aria-label={r.sky.label} className="text-ink-2" />
+            <span className="flex items-baseline gap-1">
+              <span className="wl-num text-data-sm" data-field="wind">{r.wind_mph ?? "—"}</span>
+              <span className="wl-unit" style={{ margin: 0 }}>mph</span>
+            </span>
+            <span className="flex h-[18px] items-center gap-1 text-small text-ink-2">
+              {r.wind_dir_deg !== null ? <><ArrowUp size={12} strokeWidth={2.5} aria-hidden="true" style={{ transform: `rotate(${(r.wind_dir_deg + 180) % 360}deg)` }} /><span><span className="sr-only">from </span>{compassPoint(r.wind_dir_deg)}</span></> : null}
+            </span>
+            {r.wave_ft !== null ? <span className="text-small text-ink-2"><span data-field="waves">{r.wave_ft}</span> ft<span className="sr-only"> waves</span></span> : null}
+            <span className="text-small text-ink-2"><span data-field="rain">{r.rain_pct === null ? "—" : `${r.rain_pct}%`}</span><span className="sr-only"> chance of rain</span></span>
+            <span className="text-small text-ink-2"><span data-field="air">{r.air_f === null ? "—" : `${Math.round(r.air_f)}°`}</span><span className="sr-only"> air</span></span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

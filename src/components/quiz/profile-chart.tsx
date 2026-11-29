@@ -1,10 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { ModelView } from "@/server/model";
 import { Chip } from "@/components/ui/chip";
 import { DataField } from "@/components/ui/data-field";
 import { Panel, PanelHeader } from "@/components/ui/panel";
+
+/** A profile's frame: its own panel, or, inside a section that is already a panel, just a headed block. */
+function Shell({ bare, title, chip, children }: { bare?: boolean; title: string; chip: ReactNode; children: ReactNode }) {
+  if (!bare) return <Panel><PanelHeader title={title} right={chip} />{children}</Panel>;
+  return (
+    <div className="border-b border-border last:border-b-0">
+      <div className="flex items-center justify-between gap-2 px-4 pt-3"><h3 className="wl-label">{title}</h3>{chip}</div>
+      {children}
+    </div>
+  );
+}
 
 const POINT_NAME = { near: "Near shore", mid: "Mid", off: "Offshore" } as const;
 type Point = ModelView["points"][number];
@@ -49,14 +60,13 @@ function DepthChart({ point, label }: { point: Pick<Point, "profile" | "water_de
 }
 
 /** NOAA's lake model at the three sample points. Everything here is modeled, and says so. */
-export function ModelProfile({ model, now, timeZone }: { model: ModelView; now: string; timeZone: string }) {
+export function ModelProfile({ model, now, timeZone, bare }: { model: ModelView; now: string; timeZone: string; bare?: boolean }) {
   const [label, setLabel] = useState(model.point);
   const point = model.points.find((p) => p.label === label) ?? model.points[0]!;
   const when = new Date(point.valid_at).toLocaleString("en-US", { weekday: "short", hour: "numeric", timeZone });
   const age = Math.round((new Date(now).getTime() - new Date(model.run_at).getTime()) / 3_600_000);
   return (
-    <Panel>
-      <PanelHeader title="Temperature at depth" right={<Chip kind="source" tone="lume">{model.is_forecast ? "Modeled forecast" : "Modeled"}</Chip>} />
+    <Shell bare={bare} title={bare ? "NOAA lake model" : "Temperature at depth"} chip={<Chip kind="source" tone="lume">{model.is_forecast ? "Modeled forecast" : "Modeled"}</Chip>}>
       <div className="flex flex-col gap-2 border-b border-border p-4">
         <p className="text-small text-ink-3">
           NOAA lake model{model.is_forecast ? `, forecast for ${when}` : ""}, run {age <= 0 ? "under an hour" : `${age} ${age === 1 ? "hour" : "hours"}`} ago. Modeled, not measured, and it can be wrong near shore.
@@ -96,7 +106,7 @@ export function ModelProfile({ model, now, timeZone }: { model: ModelView; now: 
           </table>
         </details>
       </div>
-    </Panel>
+    </Shell>
   );
 }
 
@@ -119,15 +129,14 @@ const minutes = (m: number) => (m < 60 ? `${m} ${m === 1 ? "minute" : "minutes"}
  * string. The source is named and its age said. With only a break depth there is no line to
  * draw, so the break is stated in words.
  */
-export function MeasuredProfile({ source, who, minutesAgo, profile, breakFt, note }: {
-  source: "Your probe" | "Measured"; who: string; minutesAgo: number | null; profile: { depth_ft: number; temp_f: number }[] | null; breakFt: number | null; note?: string | null;
+export function MeasuredProfile({ source, who, minutesAgo, profile, breakFt, note, bare }: {
+  source: "Your probe" | "Measured"; who: string; minutesAgo: number | null; profile: { depth_ft: number; temp_f: number }[] | null; breakFt: number | null; note?: string | null; bare?: boolean;
 }) {
   const points = [...(profile ?? [])].sort((a, b) => a.depth_ft - b.depth_ft);
   const at = breakFt ?? (points.length >= 2 ? steepest(points) : null);
   const deepest = Math.max(at ?? 0, ...points.map((p) => p.depth_ft));
   return (
-    <Panel>
-      <PanelHeader title="Temperature at depth" right={<Chip kind="source" tone="sonar">{source}</Chip>} />
+    <Shell bare={bare} title={bare ? who : "Temperature at depth"} chip={<Chip kind="source" tone="sonar">{source}</Chip>}>
       <div className="border-b border-border">
         <DataField label="Break" value={at} unit="ft down" sub={at === null ? "No break in this reading" : undefined} />
       </div>
@@ -153,6 +162,6 @@ export function MeasuredProfile({ source, who, minutesAgo, profile, breakFt, not
           </>
         ) : null}
       </div>
-    </Panel>
+    </Shell>
   );
 }

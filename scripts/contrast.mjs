@@ -26,6 +26,8 @@ const text = [
   ["lume-ink", "lume"],
   ...["bg", "surface-1", "surface-2", "lume-soft"].map((g) => ["lume-text", g]),
   ["sonar", "sonar-soft"], ["warn", "warn-soft"], ["alert", "alert-soft"],
+  // The advisory panel, the marine headline box and the chart's "Your time" band carry ordinary text.
+  ["ink", "alert-soft"], ["ink", "warn-soft"], ["ink", "lume-soft"],
   ["sonar", "surface-2"], ["warn", "surface-2"], ["alert", "surface-2"],
 ];
 // Edges of controls, which need 3:1 against what they sit on.
