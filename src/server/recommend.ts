@@ -16,6 +16,8 @@ import { confidenceFor } from "./confidence";
 import type { Queryable } from "./db";
 import { localDate } from "./forecast-panel";
 import { latestProbe, probeMessage, type ProbeStatus } from "./log/probe";
+import { lurePhotos, type LurePhoto } from "./lure-photos";
+import type { Look } from "@/lib/swatch";
 import { bundledRuleset, loadRuleset, type Ruleset } from "./ruleset";
 import { sunTimes } from "./sun";
 
@@ -85,7 +87,8 @@ export interface Recommendation {
   /** The values the engine ran on, for the chips on the result screen. */
   inputs: { sky: "bright" | "overcast" | "low_light" | null; wind_calm: boolean | null; clarity: "clear" | "stained" | "murky" | "unknown" | null };
   /** What the catalog says about each finish in the spread, by finish id. */
-  traits: Record<string, { glow: boolean; uv: boolean; house_brand: boolean }>;
+  /** Per colorway shown, lure or attractor: its badges, what it looks like, and its photo where one may be shown. */
+  traits: Record<string, { glow: boolean; uv: boolean; house_brand: boolean; look: Look; photo: LurePhoto | null }>;
   confidence: "low" | "medium" | "high";
   confidence_reason: string;
   ruleset_source: Ruleset["source"];
@@ -244,6 +247,22 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     .map((p) => ({ field: p.field, answer: p.value, replaced: p.data_value, replaced_source: p.data_source }));
   const updated = [conditions.observations_at, conditions.forecast_panel.fetched_at].filter((t): t is string => Boolean(t)).sort().at(-1) ?? null;
 
+  // What each recommended colorway, and each attractor's, looks like: a photo where one may be shown, and always enough to draw a swatch.
+  const finishOf = (lureId: string | null, finishId: string | null) => ruleset.catalog.lures.find((l) => l.id === lureId)?.finishes.find((f) => f.id === finishId) ?? null;
+  const shown = engine.setups.flatMap((x) => [{ lure: x.lure_id, finish: x.finish_id }, ...(x.attractor_finish_id ? [{ lure: x.attractor_id, finish: x.attractor_finish_id }] : [])]);
+  let photos = new Map<string, LurePhoto>();
+  if (deps.db && port.id && shown.length) {
+    try { photos = await lurePhotos(deps.db, shown.map((x) => x.finish), limit("show_unverified_photos", 1) !== 0); } catch (err) { console.error("lure photos could not be read; swatches are drawn instead", err); }
+  }
+  const traits: Recommendation["traits"] = Object.fromEntries(shown.map((x) => {
+    const lure = ruleset.catalog.lures.find((l) => l.id === x.lure), finish = finishOf(x.lure, x.finish);
+    return [x.finish, {
+      glow: Boolean(finish?.finish_types.includes("glow")), uv: Boolean(finish?.finish_types.includes("uv")), house_brand: Boolean(lure?.is_house_brand),
+      look: { base_color: finish?.color_family ?? null, secondary_color: finish?.secondary_color ?? null, marking: finish?.marking ?? null, finish_types: finish?.finish_types ?? [] },
+      photo: photos.get(x.finish) ?? null,
+    }];
+  }));
+
   let recommendation_id: string | null = null;
   if (deps.db && port.id && status === "ok" && deps.store !== false) {
     const { rows } = await deps.db.query(
@@ -266,10 +285,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
       depth: engine.depth_source === "angler" ? "the lure depth you gave" : engine.depth_source === "R05" ? (level === 0 ? "your own probe reading" : level === 1 ? `the ${conditions.temp_station?.name} temperature profile` : level === "1m" ? "NOAA's lake model" : level === 3 ? `the ${day(fromReport!.report_date)} Michigan DNR report` : "the break depth you gave") : engine.depth_source ? "month defaults" : "nothing yet",
     },
     inputs: { sky: sky ?? null, wind_calm: windCalm ?? null, clarity: a.clarity ?? null },
-    traits: Object.fromEntries(engine.setups.map((x) => {
-      const lure = ruleset.catalog.lures.find((l) => l.id === x.lure_id), finish = lure?.finishes.find((f) => f.id === x.finish_id);
-      return [x.finish_id, { glow: Boolean(finish?.finish_types.includes("glow")), uv: Boolean(finish?.finish_types.includes("uv")), house_brand: Boolean(lure?.is_house_brand) }];
-    })),
+    traits,
     confidence, confidence_reason, ruleset_source: ruleset.source, recommendation_id,
     reports, reports_apply: reportsApply,
     explanation: templateExplanation(engine, conditions, confidence_reason, reports),

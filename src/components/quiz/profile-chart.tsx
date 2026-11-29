@@ -12,7 +12,7 @@ type Point = ModelView["points"][number];
  * Temperature against depth for one sample point: one line, depth running down the page.
  * The break is a shaded band with its range written beside it, so it never depends on color.
  */
-function DepthChart({ point }: { point: Point }) {
+function DepthChart({ point, label }: { point: Pick<Point, "profile" | "water_depth_ft" | "break_ft">; label: string }) {
   const W = 320, H = 240, left = 44, right = 12, top = 24, bottom = 12;
   const temps = point.profile.map((p) => p.temp_f);
   const lo = Math.floor(Math.min(...temps)) - 1, hi = Math.ceil(Math.max(...temps)) + 1;
@@ -21,12 +21,12 @@ function DepthChart({ point }: { point: Point }) {
   const line = point.profile.map((p, i) => `${i ? "L" : "M"}${x(p.temp_f).toFixed(1)},${y(p.depth_ft).toFixed(1)}`).join(" ");
   const depthTicks = [0, Math.round(point.water_depth_ft / 2), point.water_depth_ft];
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Modeled water temperature by depth, ${POINT_NAME[point.label].toLowerCase()} point, over ${point.water_depth_ft} feet of water`} className="w-full">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="w-full">
       {point.break_ft ? (
         <>
           <rect x={left} y={y(point.break_ft.min)} width={W - left - right} height={Math.max(2, y(point.break_ft.max) - y(point.break_ft.min))} fill="var(--surface-3)" />
           {/* Above the break the water is warm, so the line is on the right and the label sits clear of it on the left. */}
-          <text x={left + 6} y={y(point.break_ft.min) - 4} fontSize="11" fill="var(--text-secondary)">Break {point.break_ft.min} to {point.break_ft.max} ft</text>
+          <text x={left + 6} y={y(point.break_ft.min) - 4} fontSize="11" fill="var(--text-secondary)">{point.break_ft.min === point.break_ft.max ? `Break ${point.break_ft.min} ft` : `Break ${point.break_ft.min} to ${point.break_ft.max} ft`}</text>
         </>
       ) : null}
       {/* Recessive frame: the surface line, depth ticks and the temperature range. */}
@@ -83,7 +83,7 @@ export function ModelProfile({ model, now, timeZone }: { model: ModelView; now: 
           {model.is_forecast && label === model.point && model.break_today_ft ? ` Today's break: ${model.break_today_ft.min} to ${model.break_today_ft.max} ft.` : ""}
         </p>
         <p className="text-small text-fg-tertiary">The model resolves about {point.layer_ft} ft here, so the break is a range.</p>
-        <div className="mt-2"><DepthChart point={point} /></div>
+        <div className="mt-2"><DepthChart point={point} label={`Modeled water temperature by depth, ${POINT_NAME[point.label].toLowerCase()} point, over ${point.water_depth_ft} feet of water`} /></div>
         <details className="mt-2">
           <summary className="flex min-h-touch cursor-pointer items-center text-fg-secondary">Show as a table</summary>
           <table className="w-full text-small tabular-nums text-fg-secondary">
@@ -98,6 +98,66 @@ export function ModelProfile({ model, now, timeZone }: { model: ModelView; now: 
             </tbody>
           </table>
         </details>
+      </div>
+    </Card>
+  );
+}
+
+/** The steepest drop in a measured profile, as the depth halfway between the two readings either side of it. */
+function steepest(profile: { depth_ft: number; temp_f: number }[]): number | null {
+  let best: { rate: number; depth: number } | null = null;
+  for (let i = 1; i < profile.length; i++) {
+    const a = profile[i - 1]!, b = profile[i]!;
+    if (b.depth_ft <= a.depth_ft) continue;
+    const rate = (a.temp_f - b.temp_f) / (b.depth_ft - a.depth_ft);
+    if (rate > 0 && (!best || rate > best.rate)) best = { rate, depth: Math.round((a.depth_ft + b.depth_ft) / 2) };
+  }
+  return best?.depth ?? null;
+}
+
+const minutes = (m: number) => (m < 60 ? `${m} ${m === 1 ? "minute" : "minutes"} ago` : `${Math.round(m / 60)} ${Math.round(m / 60) === 1 ? "hour" : "hours"} ago`);
+
+/**
+ * Temperature at depth as someone measured it: the angler's own probe, or a buoy's thermistor
+ * string. The source is named and its age said. With only a break depth there is no line to
+ * draw, so the break is stated in words.
+ */
+export function MeasuredProfile({ source, who, minutesAgo, profile, breakFt, note }: {
+  source: "Your probe" | "Measured"; who: string; minutesAgo: number | null; profile: { depth_ft: number; temp_f: number }[] | null; breakFt: number | null; note?: string | null;
+}) {
+  const points = [...(profile ?? [])].sort((a, b) => a.depth_ft - b.depth_ft);
+  const at = breakFt ?? (points.length >= 2 ? steepest(points) : null);
+  const deepest = Math.max(at ?? 0, ...points.map((p) => p.depth_ft));
+  return (
+    <Card>
+      <div className="flex flex-col gap-2 border-b border-border-subtle p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-t3">Temperature at depth</h3>
+          <Badge kind="label" tone="info">{source}</Badge>
+        </div>
+        <p className="text-small text-fg-tertiary">{who}{minutesAgo !== null ? `, ${minutes(minutesAgo)}` : ""}.{note ? ` ${note}` : ""}</p>
+      </div>
+      <div className="p-4">
+        <p className="text-fg-secondary tabular-nums">{at !== null ? `Break ${at} ft down.` : "No break in this reading."}</p>
+        {points.length >= 2 ? (
+          <>
+            <div className="mt-2"><DepthChart point={{ profile: points, water_depth_ft: Math.ceil((deepest + 10) / 10) * 10, break_ft: at !== null ? { min: at, max: at } : null }} label={`${who}: water temperature by depth, ${points.length} readings down to ${deepest} feet`} /></div>
+            <details className="mt-2">
+              <summary className="flex min-h-touch cursor-pointer items-center text-fg-secondary">Show as a table</summary>
+              <table className="w-full text-small tabular-nums text-fg-secondary">
+                <caption className="sr-only">Measured temperature by depth</caption>
+                <tbody>
+                  {points.map((p) => (
+                    <tr key={p.depth_ft} className="border-t border-border-subtle">
+                      <th scope="row" className="py-1 text-left font-normal">{p.depth_ft} ft</th>
+                      <td className="py-1 text-right">{p.temp_f} °F</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          </>
+        ) : null}
       </div>
     </Card>
   );
