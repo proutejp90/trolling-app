@@ -39,6 +39,35 @@ export interface EngineContext {
   hours_after_sunrise?: number;
   lure_types_available?: SetupLureType[];
   lines_available?: number;
+  /**
+   * The signed-in angler's own passes, already chosen by place and time of year: this port and
+   * its neighbours, within a month either side of the trip date. Given, the personal results
+   * stage runs last. Left out, it does not run and the result is the rules' alone.
+   */
+  personal_passes?: PersonalPass[];
+}
+
+/** One pass from the angler's log, as the personal results stage reads it. */
+export interface PersonalPass { lure_type: SetupLureType; lure_id: string | null; finish_id: string | null; depth_ft: number | null; speed_mph: number | null; hours: number; hit: boolean }
+
+/** What the personal results stage did. Every figure it used is here, so nothing about it has to be worked out again. */
+export interface PersonalOutcome {
+  /** too_few: fewer passes than the stage needs, nothing done. kept: it ran and the rules' order stands. applied: the angler's best option moved to rank 1. */
+  status: "too_few" | "kept" | "applied";
+  /** Passes in the set: the angler's, near here, around this time of year, in the setup's depth band. */
+  passes: number;
+  /** How many more the stage needs before it runs. */
+  needed: number;
+  best: { level: "finish" | "lure_type"; lure_type: SetupLureType; finish_id: string | null; name: string; hits: number; passes: number; hours: number; rate: number } | null;
+  /** The rules' first choice, as the log has it. */
+  first: { name: string; hits: number; passes: number; hours: number; rate: number } | null;
+  /** The spread speed narrowed to the angler's best band, and what it was narrowed from. */
+  speed: { band: Range; from: Range; hits: number; passes: number } | null;
+  /** Finishes a rule excluded that the log has hits on. They stay excluded; the owner reviews the rule. */
+  conflicts: { finish_id: string; name: string; rule_code: string; hits: number; passes: number }[];
+  /** The Your log reason, with its counts. Null when there is nothing to say. */
+  reason: string | null;
+  speed_reason: string | null;
 }
 
 export interface CatalogFinish {
@@ -104,4 +133,6 @@ export interface EngineResult {
   notes: string[];
   fired: FiredRule[];
   skipped: SkippedRule[];
+  /** The personal results stage. Null when it did not run: no signed-in angler, or no setup. */
+  personal: PersonalOutcome | null;
 }

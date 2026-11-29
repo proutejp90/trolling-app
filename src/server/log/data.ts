@@ -1,6 +1,7 @@
 import type { PersonalRow } from "@/lib/log-charts";
 import type { DataNote, DataPass, DataProbe, DataTrip, LogData } from "@/lib/log-stats";
 import { lureName } from "../ruleset";
+import { PERSONAL_SELECTION } from "./personal";
 
 interface Queryable { query: (text: string, values?: unknown[]) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number | null }> }
 const iso = (v: unknown) => (v === null || v === undefined ? null : new Date(v as string).toISOString());
@@ -83,16 +84,15 @@ export async function loadPersonalResults(q: Queryable, userId: string): Promise
 export interface PortProgress { port: string; passes: number }
 /**
  * For each port the angler has fished: the passes the personal results stage would select there
- * today. That is the port and its neighbours, within one month either side of now. The stage
- * also narrows by depth band once it has a setup; this is the count before that.
+ * today: the port and its neighbours, within a month either side of today's date in any year.
+ * The stage also narrows by depth band once it has a setup; this is the count before that.
  */
 export async function loadProgress(q: Queryable, userId: string, now: Date, neighborMiles: number): Promise<PortProgress[]> {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Detroit", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
   const { rows } = await q.query(
     `with fished as (select distinct t.port_id from public.trips t where t.user_id = $1)
      select home.name as port,
-       (select count(*)::int from public.passes x join public.trips t on t.id = x.trip_id join public.ports near on near.id = t.port_id
-         where t.user_id = $1 and x.started_at between $2::timestamptz - interval '1 month' and $2::timestamptz + interval '1 month'
-           and 3958.8 * 2 * asin(sqrt(power(sin(radians(near.lat - home.lat) / 2), 2) + cos(radians(home.lat)) * cos(radians(near.lat)) * power(sin(radians(near.lon - home.lon) / 2), 2))) <= $3) as passes
-     from fished f join public.ports home on home.id = f.port_id order by home.name`, [userId, now, neighborMiles]);
+       (select count(*)::int from public.passes x join public.trips t on t.id = x.trip_id join public.ports near on near.id = t.port_id where ${PERSONAL_SELECTION}) as passes
+     from fished f join public.ports home on home.id = f.port_id order by home.name`, [userId, today, neighborMiles]);
   return rows.map((r) => ({ port: r.port as string, passes: Number(r.passes) }));
 }

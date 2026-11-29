@@ -6,13 +6,15 @@
  * Location, Depth, Presentation, Speed, then Color per line.
  */
 import type { Rule, Threshold } from "./schema";
+import { applyPersonal } from "./personal";
 import { evalCondition, readRange, readThreshold, referencesField, thresholdMap, type Fields, type ThresholdMap } from "./conditions";
 import type {
   Catalog, CatalogFinish, CatalogLure, EngineContext, EngineResult, FiredRule, Mode, Range,
   RankedFinish, SetupLureType, SkippedRule, Tag,
 } from "./types";
 
-const TAG_WEIGHT: Record<Tag, number> = { science: 100, reports: 10, lore: 1 };
+// A rule never carries your_log; it is here only so the map covers every tag.
+const TAG_WEIGHT: Record<Tag, number> = { science: 100, reports: 10, lore: 1, your_log: 0 };
 const TAG_ORDER: Tag[] = ["science", "reports", "lore"];
 /** Used only when no rule ranks a lure type the angler has. */
 const FALLBACK_ORDER: SetupLureType[] = ["spoon", "plug", "flasher_fly", "meat_rig"];
@@ -186,7 +188,7 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
     water_depth_ft: null, upwelling_likely: upwelling, spread_speed_mph: null,
     lines: context.lines_available ?? readThreshold(t, "default_lines") ?? 4,
     setups: [], finish_ranking: {}, excluded_finishes: [], dropped_types: [], dropped_lures: [],
-    attractor_size_in: null, color_band_factor: 1, tips: [], notes, fired, skipped,
+    attractor_size_in: null, color_band_factor: 1, tips: [], notes, fired, skipped, personal: null,
   };
 
   const live = rules.filter((r) => {
@@ -555,6 +557,10 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
         breaks_rule: breaks,
       });
     }
+  }
+  // --- Personal results: last, and only for an angler whose own passes were given ---
+  if (context.personal_passes) {
+    applyPersonal(result, context.personal_passes, { minPersonal: readThreshold(t, "min_personal_passes") ?? 20, minOption: readThreshold(t, "min_option_passes") ?? 5 });
   }
   return result;
 }

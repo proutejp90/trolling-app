@@ -172,6 +172,7 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
     water: { temp_f: c.water_temp_surface_f, has_station: c.surface_source === "Measured", modeled: c.surface_source === "Modeled" }, inputs: rec.inputs, sources: rec.sources, upwelling: Boolean(result.upwelling_likely),
   });
   const lines = result.setups.length;
+  const own = result.personal ?? null;
   // The water column draws the same profile the depth came from: the angler's probe, a buoy, or the lake model.
   const point = c.model?.points.find((x) => x.label === c.model!.point) ?? null;
   const probed = rec.probe?.used ? rec.probe : null;
@@ -240,6 +241,20 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
           <PanelBody className="flex flex-col gap-3">
             {/* The one place that says where depth came from and why confidence is what it is. */}
             <p className="text-ink-2">{explanation.confidence_reason}</p>
+            {/* The angler's own log: what it did to this spread, or how far it is from being used. Shown only to them. */}
+            {own && (own.status !== "too_few" || own.passes > 0) ? (
+              <div data-your-log className="flex flex-col items-start gap-1 rounded-md bg-surface-1 p-3">
+                <Chip tone="lume">Your log</Chip>
+                <p className="text-small text-ink-2">
+                  {own.status === "too_few"
+                    ? `${own.passes} of ${own.passes + own.needed} passes at this depth, near here, around this time of year. ${own.needed} more before your own results are used.`
+                    : own.status === "applied"
+                      ? `Your own results moved ${own.best!.level === "finish" ? own.best!.name : own.best!.name.toLowerCase()} to the top. The counts are under Why this setup.`
+                      : `${own.passes} passes at this depth, near here, around this time of year. The rules' order stands.`}
+                  {own.speed ? ` Speed narrowed to ${own.speed.band.min.toFixed(1)} to ${own.speed.band.max.toFixed(1)} mph, inside the rules' ${own.speed.from.min.toFixed(1)} to ${own.speed.from.max.toFixed(1)}.` : ""}
+                </p>
+              </div>
+            ) : null}
             {writing ? (
               <p role="status" aria-live="polite" className="flex items-center gap-2 text-small text-ink-3">
                 <span aria-hidden="true" className="pulse h-2 w-2 rounded-full bg-lume" />Writing reasons…

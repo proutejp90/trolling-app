@@ -2,6 +2,8 @@
  * Builds a recommendation: conditions from the cache, then the rules engine.
  * The agent joins in Phase 3; everything here works without it.
  */
+import { personalChanged, personalPasses, recordConflicts, withPersonal } from "./log/personal";
+import type { PersonalPass } from "@recommender/engine";
 import { tempBands, type TempBand } from "@/lib/temp-bands";
 import { createHash } from "node:crypto";
 import { z } from "zod";
@@ -202,7 +204,14 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     ...(a.mode && month === 8 ? { mode: a.mode } : modeFromWater ? { mode: modeFromWater } : {}),
     ...(a.lines ? { lines_available: a.lines } : {}),
   };
-  const engine = evaluate(context, ruleset.rules, ruleset.thresholds, ruleset.catalog);
+  // The signed-in angler's own passes near here around this time of year. With them, the engine's last stage can
+  // re-order what the rules allow. They are read for this angler alone and are never stored with the recommendation.
+  let own: PersonalPass[] | null = null;
+  if (deps.db && deps.user && port.id) {
+    try { own = await personalPasses(deps.db, deps.user.id, port.id, input.date, limit("report_neighbor_miles", 30)); } catch (err) { console.error("the angler's passes could not be read; the rules stand alone", err); }
+  }
+  const engine = evaluate(own?.length ? { ...context, personal_passes: own } : context, ruleset.rules, ruleset.thresholds, ruleset.catalog);
+  if (deps.db && deps.user && port.id && engine.personal?.conflicts.length && deps.store !== false) await recordConflicts(deps.db, deps.user.id, port.id, engine);
 
   // Clarity is asked only when it would change the spread: the engine is run once per answer and compared.
   const spreadOf = (e: EngineResult) => JSON.stringify(e.setups.map((x) => [x.lure_id, x.finish_id, x.attractor_finish_id]));
@@ -291,7 +300,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
       `insert into public.recommendations (port_id, requested_for, cache_key, context, engine_output, temp_source_level, confidence, used_fallback, user_id)
        values ($1, $2, $3, $4, $5, $6, $7, true, $8) returning id`,
       // A result that used the angler's own reading is theirs: it is keyed to them and never served to anyone else.
-      [port.id, input.date, cacheKey(input, deps.now, probe ? deps.user!.id : null), JSON.stringify({ input: { ...input, position: undefined }, context, overrides, conditions: { ...conditions, readings: undefined } }), JSON.stringify(engine), String(level), confidence, probe ? deps.user!.id : null],
+      [port.id, input.date, cacheKey(input, deps.now, probe || personalChanged(engine) ? deps.user!.id : null), JSON.stringify({ input: { ...input, position: undefined }, context, overrides, conditions: { ...conditions, readings: undefined } }), JSON.stringify(engine), String(level), confidence, probe ? deps.user!.id : null],
     );
     recommendation_id = rows[0].id;
   }
@@ -317,7 +326,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     traits,
     confidence, confidence_reason, ruleset_source: ruleset.source, recommendation_id,
     reports, reports_apply: reportsApply,
-    explanation: templateExplanation(engine, conditions, confidence_reason, reports),
+    explanation: withPersonal(templateExplanation(engine, conditions, confidence_reason, reports), engine),
     agent_available: status === "ok" && engine.setups.length > 0 && agentConfigured(),
   };
 }
@@ -341,7 +350,8 @@ export async function explainRecommendation(
   if (rec.status !== "ok" || !call) return { explanation: rec.explanation, cached: false, attempts: 0, rejections: [] };
 
   const ownReading = rec.temp_source_level === 0;
-  const key = cacheKey(input, deps.now, ownReading ? deps.user!.id : null);
+  // A result the angler's own reading or own log shaped is theirs alone: its words are never shared from the cache.
+  const key = cacheKey(input, deps.now, ownReading || personalChanged(rec.engine) ? deps.user!.id : null);
   if (deps.db) {
     const hit = await deps.db.query(
       `select agent_output from public.recommendations
@@ -349,7 +359,7 @@ export async function explainRecommendation(
        order by created_at desc limit 1`,
       [key, new Date(deps.now.getTime() - 30 * 60_000)],
     );
-    if (hit.rows[0]) return { explanation: hit.rows[0].agent_output as Explanation, cached: true, attempts: 0, rejections: [] };
+    if (hit.rows[0]) return { explanation: withPersonal(hit.rows[0].agent_output as Explanation, rec.engine), cached: true, attempts: 0, rejections: [] };
   }
 
   const result = await explain(
@@ -366,5 +376,6 @@ export async function explainRecommendation(
     );
   }
   // Why answers were rejected is returned for diagnosis. It holds check messages only, never the model's text.
-  return { explanation: result.explanation, cached: false, attempts: result.attempts, rejections: result.rejections };
+  // The Your log reasons are the engine's, attached after the model's words were checked and stored.
+  return { explanation: withPersonal(result.explanation, rec.engine), cached: false, attempts: result.attempts, rejections: result.rejections };
 }
