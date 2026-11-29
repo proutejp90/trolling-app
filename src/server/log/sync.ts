@@ -62,11 +62,28 @@ const probeOp = z.object({
 }).strict().refine((p) => Boolean(p.profile?.length) || (p.break_depth_ft !== null && p.break_depth_ft !== undefined));
 const probeDelete = z.object({ type: z.literal("probe_delete"), id }).strict();
 
+/**
+ * A free-form note on a port, a lure, a trip, or standing alone as a pattern. Its text is the
+ * angler's own words: stored and shown back to them, never read as an instruction by anything.
+ */
+const noteOp = z.object({
+  type: z.literal("note"), id,
+  subject_type: z.enum(["port", "lure", "trip", "pattern"]),
+  /** For a port note: the port's name. */
+  port: text(80).nullish(),
+  /** For a lure note, the lure's id; for a trip note, the trip's. */
+  subject_id: id.nullish(),
+  body: z.string().trim().min(1).max(4000),
+  pinned: z.boolean().default(false),
+  written_at: when.nullish(),
+}).strict().refine((n) => (n.subject_type === "port" ? Boolean(n.port) : n.subject_type === "pattern" ? true : Boolean(n.subject_id)));
+const noteDelete = z.object({ type: z.literal("note_delete"), id }).strict();
+
 /** Each entry is checked on its own, so one bad entry cannot hold back the rest of a day's log. */
 export const syncInput = z.object({ ops: z.array(z.unknown()).min(1).max(200) }).strict();
 
 /** True when one entry is in a shape the server takes. For tests of what the phone queues. */
-export const validOp = (raw: unknown) => [tripOp, passOp, passDelete, probeOp, probeDelete].some((schema) => schema.safeParse(raw).success);
+export const validOp = (raw: unknown) => [tripOp, passOp, passDelete, probeOp, probeDelete, noteOp, noteDelete].some((schema) => schema.safeParse(raw).success);
 
 type TripOp = z.infer<typeof tripOp>;
 type PassOp = z.infer<typeof passOp>;
@@ -119,6 +136,16 @@ export async function applyOps(q: Queryable, userId: string, ops: unknown[], now
       if (!op.success) { refuse("invalid"); continue; }
       await q.query("delete from public.probe_readings where id = $1 and user_id = $2", [op.data.id, userId]);
       results.push({ ...base, status: "saved" });
+    } else if (base.type === "note") {
+      const op = noteOp.safeParse(raw);
+      if (!op.success || tooLate(op.data.written_at)) { refuse("invalid"); continue; }
+      const outcome = await saveNote(q, userId, op.data, now);
+      if (outcome === "saved") results.push({ ...base, status: "saved" }); else refuse(outcome);
+    } else if (base.type === "note_delete") {
+      const op = noteDelete.safeParse(raw);
+      if (!op.success) { refuse("invalid"); continue; }
+      await q.query("delete from public.notes where id = $1 and user_id = $2", [op.data.id, userId]);
+      results.push({ ...base, status: "saved" });
     } else refuse("invalid");
   }
   return { results };
@@ -140,6 +167,26 @@ async function saveTrip(q: Queryable, userId: string, t: TripOp): Promise<"saved
     [t.id, userId, port.id, t.started_at, t.ended_at ?? null, JSON.stringify(t.lines), t.clarity ?? null, t.speed_source ?? null, t.notes ?? null]);
   // No row changed: the id belongs to another angler's trip. The answer does not say so.
   return rowCount ? "saved" : "unknown_trip";
+}
+
+async function saveNote(q: Queryable, userId: string, n: z.infer<typeof noteOp>, now: Date): Promise<"saved" | Reason> {
+  let subject: string | null = null;
+  if (n.subject_type === "port") {
+    subject = (await q.query("select id from public.ports where name = $1 and active", [n.port])).rows[0]?.id ?? null;
+    if (!subject) return "unknown_port";
+  } else if (n.subject_type === "trip") {
+    if (!(await q.query("select 1 from public.trips where id = $1 and user_id = $2", [n.subject_id, userId])).rowCount) return "unknown_trip";
+    subject = n.subject_id!;
+  } else if (n.subject_type === "lure") {
+    if (!(await q.query("select 1 from public.model_sizes where id = $1", [n.subject_id])).rowCount) return "invalid";
+    subject = n.subject_id!;
+  }
+  const { rowCount } = await q.query(
+    `insert into public.notes (id, user_id, subject_type, subject_id, body, pinned, created_at) values ($1, $2, $3, $4, $5, $6, $7)
+     on conflict (id) do update set subject_type = excluded.subject_type, subject_id = excluded.subject_id, body = excluded.body, pinned = excluded.pinned
+     where notes.user_id = $2`,
+    [n.id, userId, n.subject_type, subject, n.body, n.pinned, n.written_at ?? now]);
+  return rowCount ? "saved" : "taken";
 }
 
 async function saveProbe(q: Queryable, userId: string, p: z.infer<typeof probeOp>): Promise<"saved" | Reason> {
