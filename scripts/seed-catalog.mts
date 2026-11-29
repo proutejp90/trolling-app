@@ -13,7 +13,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import pg from "pg";
 import { fetchBytes, putBytes } from "../src/server/fetcher";
-import { applyCatalog, MAX_PHOTO_BYTES, PhotoStoreError, planCatalog, seedPhotos } from "../src/server/jobs/catalog-seed";
+import { applyCatalog, MAX_PHOTO_BYTES, PhotoStoreError, planCatalog, seedPhotos, storageAuth } from "../src/server/jobs/catalog-seed";
 
 const args = process.argv.slice(2);
 const apply = args.includes("--apply");
@@ -71,7 +71,7 @@ try {
     const out = await seedPhotos(db, plan, {
       store: {
         put: async (to, bytes, contentType) => {
-          const res = await putBytes(`${base}/storage/v1/object/lure-photos/${to.split("/").map(encodeURIComponent).join("/")}`, bytes, { contentType, bearer: key, headers: { apikey: key, "x-upsert": "true", "cache-control": "max-age=31536000" } });
+          const res = await putBytes(`${base}/storage/v1/object/lure-photos/${to.split("/").map(encodeURIComponent).join("/")}`, bytes, { contentType, bearer: storageAuth(key).bearer, headers: { apikey: key, "x-upsert": "true", "cache-control": "max-age=31536000" } });
           // Storage's own words say why: a wrong key, a missing bucket, a file type it will not take. They carry no secret.
           if (res.status >= 300) throw new PhotoStoreError(`storage answered ${res.status}: ${res.body.replace(/\s+/g, " ").slice(0, 300)}`);
         },
