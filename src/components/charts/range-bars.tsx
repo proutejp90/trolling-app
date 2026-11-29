@@ -17,7 +17,10 @@ export function RangeBars({ rows, label, band, bandLabel, digits = 1, unit, step
   const tap = useTap(rows.length);
   const ROW = 48, M = { left: 4, right: 12, top: band ? 22 : 4, bottom: 22 };
   const height = M.top + rows.length * ROW + M.bottom;
-  const ticks = niceTicks(Math.min(...rows.map((r) => r.min)), Math.max(...rows.map((r) => r.max)), 5);
+  const lo = Math.min(...rows.map((r) => r.min)), hi = Math.max(...rows.map((r) => r.max));
+  let ticks = niceTicks(lo, hi, 5);
+  // Never two ticks that print the same: a step finer than the digits shown is widened to the digits.
+  if (new Set(ticks.map((t) => t.toFixed(digits))).size < ticks.length) { let step = 10 ** -digits; ticks = niceTicks(lo, hi, 99, step); while (ticks.length > 5) { step *= 2; ticks = niceTicks(lo, hi, 99, step); } }
   const x = scale([ticks[0]!, ticks.at(-1)!], [M.left, width - M.right]);
   return (
     <div ref={(el) => { ref.current = el; tap.root.current = el; }} className="viz-plot" role="group" tabIndex={0} aria-label={`${label}. ${TAP_HINT}`} onKeyDown={tap.onKeyDown}>

@@ -11,8 +11,10 @@ import { MutedPanel, Panel, PanelBody, PanelHeader, Zone } from "@/components/ui
 import { DataField, FieldGrid } from "@/components/ui/data-field";
 import { Gauge } from "@/components/ui/gauge";
 import { List, ListRow } from "@/components/ui/list-row";
-import { ZoneBar } from "@/components/ui/zone-bar";
-import type { TempBand } from "@/lib/temp-bands";
+import { ChartFrame } from "@/components/charts/frame";
+import { RangeBars } from "@/components/charts/range-bars";
+import { WaterColumnChart } from "@/components/charts/water-column";
+import { evidenceShare, speedRows, steepest, waterColumn, type ProfileSource } from "@/lib/water-column";
 import { LurePicture } from "@/components/ui/lure-picture";
 import { capBadges, conditionChips, dataAge } from "@/lib/chips";
 import { measuredNow, monthName } from "@/lib/format";
@@ -48,12 +50,29 @@ function ReasonRow({ tags, text }: { tags: Tag[]; text: string }) {
   );
 }
 
-function SetupCard({ type, setups, reasons, traits, bands, startOpen }: { type: SetupLureType; setups: Setup[]; reasons: Reason[]; traits: Recommendation["traits"]; bands: TempBand[] | null; startOpen: boolean }) {
-  const first = setups[0]!;
-  const [open, setOpen] = useState(startOpen);
-  const mid = Math.round((first.depth_ft.min + first.depth_ft.max) / 2);
+/** How much of a setup's reasoning rests on each kind of evidence: one row per tag, all one colour, each with its words. */
+function EvidenceMeter({ reasons }: { reasons: Reason[] }) {
+  const share = evidenceShare(reasons);
+  if (!share.total) return null;
   return (
-    <Panel>
+    <div className="mb-3 border-t border-border pt-3">
+      <p className="wl-label">What these reasons rest on</p>
+      <ul className="mt-2 flex list-none flex-col gap-2 p-0">
+        {share.rows.map((r) => (
+          <li key={r.tag} className="grid grid-cols-[minmax(0,1fr)_96px] items-center gap-3">
+            <span className="text-small text-ink-2"><span className="font-semibold text-ink">{r.label}</span> · {r.count ? `${r.count} of ${share.total} ${share.total === 1 ? "reason" : "reasons"}` : "0"}</span>
+            {r.count ? <span className="viz-track" aria-hidden="true"><span className="block h-full rounded-full bg-viz-3" style={{ width: `${(r.count / share.total) * 100}%` }} /></span> : <span />}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function SetupCard({ type, setups, reasons, traits, open, onToggle }: { type: SetupLureType; setups: Setup[]; reasons: Reason[]; traits: Recommendation["traits"]; open: boolean; onToggle: (open: boolean) => void }) {
+  const first = setups[0]!;
+  return (
+    <Panel id={`setup-${type}`}>
       <PanelHeader
         title={TYPE_NAME[type]}
         right={
@@ -67,15 +86,6 @@ function SetupCard({ type, setups, reasons, traits, bands, startOpen }: { type: 
         <DataField label="Depth" size="lg" value={span(first.depth_ft)} unit="ft down" />
         <DataField label="Speed at the lure" size="lg" value={span(first.speed_mph, 1)} unit="mph" />
       </FieldGrid>
-      {/* Drawn only from a measured profile. The marker is the middle of the depth above. */}
-      {bands ? (
-        <div className="border-t border-border px-4 py-3">
-          <ZoneBar
-            label="Water by depth, measured" bands={bands} marker={mid}
-            describe={`Measured water by depth. ${bands.map((b) => b.label).join(". ")}. The lure runs at ${span(first.depth_ft)} ft.`}
-          />
-        </div>
-      ) : null}
       <div className="border-t border-border">
         <List>
           {setups.map((s, i) => {
@@ -104,7 +114,7 @@ function SetupCard({ type, setups, reasons, traits, bands, startOpen }: { type: 
           })}
         </List>
       </div>
-      <details className="border-t border-border px-4" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <details className="border-t border-border px-4" open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>
         <summary className="flex min-h-touch cursor-pointer list-none items-center gap-2 rounded-md text-ink [&::-webkit-details-marker]:hidden">
           <ChevronRight size={20} strokeWidth={2.5} aria-hidden="true" className={`shrink-0 text-ink-3 transition-transform duration-150 ${open ? "rotate-90" : ""}`} />
           Why this setup
@@ -112,6 +122,7 @@ function SetupCard({ type, setups, reasons, traits, bands, startOpen }: { type: 
         <ul className="flex flex-col pb-2">
           {reasons.map((r) => <ReasonRow key={r.text} tags={r.tags} text={r.text} />)}
         </ul>
+        <EvidenceMeter reasons={reasons} />
       </details>
     </Panel>
   );
@@ -122,6 +133,7 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
   onConditions: () => void; onEdit: () => void; onTryDate: (date: string) => void;
 }) {
   const result: EngineResult = rec.engine;
+  const [openType, setOpenType] = useState<Record<string, boolean>>({});
   if (rec.status === "out_of_season") {
     const opening = nextSeasonStart(date);
     const measured = rec.day.is_today ? measuredNow(rec.conditions) : [];
@@ -160,6 +172,24 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
     water: { temp_f: c.water_temp_surface_f, has_station: c.surface_source === "Measured", modeled: c.surface_source === "Modeled" }, inputs: rec.inputs, sources: rec.sources, upwelling: Boolean(result.upwelling_likely),
   });
   const lines = result.setups.length;
+  // The water column draws the same profile the depth came from: the angler's probe, a buoy, or the lake model.
+  const point = c.model?.points.find((x) => x.label === c.model!.point) ?? null;
+  const probed = rec.probe?.used ? rec.probe : null;
+  const measured = !probed && rec.temp_source_level === 1 && c.temp_profile ? c.temp_profile : null;
+  const modelPt = !probed && rec.temp_source_level === "1m" && c.model && point ? point : null;
+  const source: ProfileSource | null = probed ? { kind: "probe", minutes_ago: probed.minutes_ago }
+    : measured ? { kind: "buoy", station: c.temp_station?.name ?? "A buoy", age_minutes: c.age_minutes }
+    : modelPt ? { kind: "model", point: c.model!.point, age_hours: c.model!.age_hours, forecast: c.model!.is_forecast } : null;
+  const one = (d: number | null) => (d === null ? null : { min: d, max: d });
+  const column = waterColumn({
+    setups: result.setups, profile: probed ? probed.profile : measured ?? modelPt?.profile ?? null,
+    break_ft: probed ? one(probed.break_depth_ft) : measured ? one(steepest(measured)) : modelPt?.break_ft ?? null,
+    source, depth_kind: rec.sources.depth_kind,
+  });
+  const speeds = speedRows(result.setups);
+  // Which "Why this setup" is open. Tapping a lure in the water column goes to its card.
+  const isOpen = (type: string, i: number) => openType[type] ?? i === 0;
+  const toLure = (type: string) => document.getElementById(`setup-${type}`)?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   const leftOut = [...result.dropped_types.map((d) => d.reason), ...result.dropped_lures.map((d) => `${d.name}: ${d.reason}`), ...result.notes];
   return (
     <div className="flex flex-col gap-8">
@@ -227,8 +257,27 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
       </div>
 
       <Zone label={`Your spread · ${lines} ${lines === 1 ? "line" : "lines"}`}>
+        {lines ? (
+          <Panel>
+            <PanelBody className="flex flex-col gap-6">
+              <WaterColumnChart column={column} onLure={toLure} />
+              {/* With one lure type the gauge already says the speed. */}
+              {speeds ? (
+                <ChartFrame
+                  title="Speed by lure type" source="At the lure, from the rules for this spread."
+                  table={{ caption: "Speed at the lure by lure type", head: ["Lure type", "From", "To"], rows: [...speeds.map((r) => [r.label, `${r.min.toFixed(1)} mph`, `${r.max.toFixed(1)} mph`]), ...(result.spread_speed_mph ? [["Whole spread", `${result.spread_speed_mph.min.toFixed(1)} mph`, `${result.spread_speed_mph.max.toFixed(1)} mph`]] : [])] }}
+                >
+                  <RangeBars
+                    label="Speed at the lure by lure type" unit="mph" band={result.spread_speed_mph} bandLabel={result.spread_speed_mph ? `Whole spread ${span(result.spread_speed_mph, 1).replace(" to ", "–")} mph` : undefined}
+                    rows={speeds.map((r) => ({ ...r, tap: `${r.label}: ${r.min.toFixed(1)} to ${r.max.toFixed(1)} mph at the lure` }))}
+                  />
+                </ChartFrame>
+              ) : null}
+            </PanelBody>
+          </Panel>
+        ) : null}
         {groups.map((g, i) => (
-          <SetupCard key={g.type} type={g.type} setups={g.setups} traits={rec.traits} bands={rec.temp_bands ?? null} startOpen={i === 0} reasons={explanation.groups.find((x) => x.lure_type === g.type)?.reasons ?? []} />
+          <SetupCard key={g.type} type={g.type} setups={g.setups} traits={rec.traits} open={isOpen(g.type, i)} onToggle={(o) => setOpenType((now) => ({ ...now, [g.type]: o }))} reasons={explanation.groups.find((x) => x.lure_type === g.type)?.reasons ?? []} />
         ))}
         {lines === 0 ? (
           <Panel>

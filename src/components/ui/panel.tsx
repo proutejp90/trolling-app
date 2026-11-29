@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 /** Waterline's Panel: the bezel. A rounded face on surface-2 with a hairline edge and no shadow. It groups one thing. */
-export function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`wl-panel ${className}`}>{children}</section>;
+export function Panel({ children, className = "", id }: { children: ReactNode; className?: string; id?: string }) {
+  return <section id={id} className={`wl-panel scroll-mt-2 ${className}`}>{children}</section>;
 }
 
 /** The 48px strip at the top of a panel: its title on the left, a chip or status on the right. */
