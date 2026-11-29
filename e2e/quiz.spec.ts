@@ -47,7 +47,10 @@ async function answer(page: Page, opts: { where?: string; break?: string } = {})
   }
 }
 const shown = (page: Page) => expect(page.getByText("Run the whole spread", { exact: true })).toBeVisible();
-const zone = (page: Page, label: string) => page.locator("section", { has: page.getByRole("heading", { name: label, exact: true, level: 2 }) });
+/** A folding section of the Conditions screen, by its title. Its header is a button holding the title and a summary line. */
+const zone = (page: Page, title: string) => page.locator("section", { has: page.getByRole("heading", { name: new RegExp(`^${title}`), level: 2 }) });
+const header = (page: Page, title: string) => zone(page, title).getByRole("button").first();
+const unfold = async (page: Page, title: string) => { if ((await header(page, title).getAttribute("aria-expanded")) === "false") await header(page, title).click(); };
 const miles = async (rows: Locator) => (await rows.allTextContents()).map((t) => Number(/([\d.]+) mi/.exec(t)![1]));
 
 test.describe("recommendation flow", () => {
@@ -99,13 +102,16 @@ test.describe("recommendation flow", () => {
 
     await page.getByRole("button", { name: "View conditions" }).click();
     await expect(page.getByRole("heading", { name: "Conditions at Muskegon" })).toBeVisible();
+    // Closed, the section still names the station the engine read and its reading.
+    await expect(header(page, "Water stations")).toContainText("Muskegon Buoy, MI · 60.3 °F · used for water");
+    await unfold(page, "Water stations");
     await expect(page.getByText("Muskegon Buoy, MI", { exact: true })).toBeVisible();
     // The station's row: its main reading is the trailing value, the rest is the line beneath.
     const buoy = page.getByRole("listitem").filter({ hasText: "Muskegon Buoy, MI" });
     await expect(buoy.getByText("60.3", { exact: true })).toBeVisible();
     await expect(buoy.getByText(/(Waves [\d.]+ ft · )?Wind [\d.]+ mph from [NSEW]{1,3} \(\d+°\)/)).toBeVisible();
-    await expect(page.getByText("Used for water")).toBeVisible();
-    await expect(page.getByText(/of \d+ hours from the north or east\.$/)).toBeVisible();
+    await expect(page.getByText("Used for water", { exact: true })).toBeVisible();
+    await expect(page.getByText(/of \d+ hours from the north or east\.$/).first()).toBeVisible();
     await expect(page.getByText("No forecast covers that time.").first()).toBeVisible();
   });
 
@@ -132,7 +138,7 @@ test.describe("recommendation flow", () => {
     await expect(page.getByText("November 27 is outside the season.")).toBeVisible();
     // No setup to give, but the buoys, wind and forecast can still be seen.
     await page.getByRole("button", { name: "See conditions at Muskegon" }).click();
-    await expect(page.getByRole("heading", { name: "Wind", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Wind, last 48 hours/ })).toBeVisible();
     await page.getByRole("button", { name: /^Back/ }).first().click();
     await expect(page.getByRole("heading", { name: "Out of season" })).toBeVisible();
     await page.getByRole("button", { name: "Show April 1" }).click();
@@ -205,7 +211,7 @@ test.describe("day selection", () => {
     await shown(page);
     await expect(page.getByText(/This date has passed\. It is shown for review, not as advice\./)).toBeVisible();
     await page.getByRole("button", { name: "View conditions" }).click();
-    await expect(page.getByText(/Not used: this date has passed\.$/)).toBeVisible();
+    await expect(page.getByText(/Not used: this date has passed\.$/).first()).toBeVisible();
   });
 
   test("a bad date shows its error at the field and changes nothing", async ({ page }) => {
@@ -257,7 +263,7 @@ test.describe("screens", () => {
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     await page.getByRole("button", { name: "View conditions" }).click();
     await atTop("Conditions at Muskegon");
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Water", "Wind", "Forecast"]);
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^Forecast/, /^Temperature at depth/, /^Water stations/, /^Wind stations/, /^Wind, last 48 hours/, /^Farther stations, not used/]);
     await page.getByRole("button", { name: "Back" }).click();
     await atTop("Muskegon, October 14");
     await page.getByRole("button", { name: "Change conditions" }).click();
@@ -412,18 +418,24 @@ test.describe("conditions screen", () => {
     await answer(page, { break: "60" });
     await shown(page);
     await page.getByRole("button", { name: "View conditions" }).click();
-    const water = await miles(zone(page, "Water").locator("li")), wind = await miles(zone(page, "Wind").locator("li"));
+    // Both station sections start closed, with the station in use in the summary.
+    await expect(header(page, "Water stations")).toHaveAttribute("aria-expanded", "false");
+    await expect(header(page, "Wind stations")).toContainText(/ mph [NSEW]{1,3} · used for wind$/);
+    await unfold(page, "Water stations");
+    await unfold(page, "Wind stations");
+    const water = await miles(zone(page, "Water stations").locator("li")), wind = await miles(zone(page, "Wind stations").locator("li"));
     expect(water.length).toBeGreaterThan(0);
     expect(wind.length).toBeGreaterThan(0);
     for (const d of [...water, ...wind]) expect(d).toBeLessThanOrEqual(25);
     expect(new Set(water).size).toBe(water.length); // no place is listed twice
-    for (const row of await zone(page, "Water").locator("li").allTextContents()) expect(row).toMatch(/Water|Waves/);
-    for (const row of await zone(page, "Wind").locator("li").allTextContents()) { expect(row).toMatch(/Wind/); expect(row).not.toMatch(/Water|Waves/); }
-    await expect(zone(page, "Water").locator("li").first()).toContainText(/NDBC|GLOS|NWS/);
-    await expect(zone(page, "Wind").getByText("Used for wind")).toHaveCount(1);
-    const farther = page.locator("details", { hasText: "Farther stations, not used" });
-    expect(await farther.evaluate((d) => (d as HTMLDetailsElement).open)).toBe(false);
-    await farther.locator("summary").click();
+    for (const row of await zone(page, "Water stations").locator("li").allTextContents()) expect(row).toMatch(/Water|Waves/);
+    for (const row of await zone(page, "Wind stations").locator("li").allTextContents()) { expect(row).toMatch(/Wind/); expect(row).not.toMatch(/Water|Waves/); }
+    await expect(zone(page, "Water stations").locator("li").first()).toContainText(/NDBC|GLOS|NWS/);
+    await expect(zone(page, "Wind stations").getByText("Used for wind", { exact: true })).toHaveCount(1);
+    const farther = zone(page, "Farther stations, not used");
+    await expect(header(page, "Farther stations, not used")).toHaveAttribute("aria-expanded", "false");
+    await expect(header(page, "Farther stations, not used")).toContainText(/\d+ stations?$/);
+    await unfold(page, "Farther stations, not used");
     const far = await miles(farther.locator("li"));
     expect(far.length).toBeGreaterThan(0);
     for (const d of far) expect(d).toBeGreaterThan(25);
@@ -436,7 +448,7 @@ test.describe("conditions screen", () => {
     await answer(page);
     await shown(page);
     await page.getByRole("button", { name: "View conditions" }).click();
-    await expect(page.getByText(/hours from the north or east\. Not used for this trip: it is \d+ days away\.$/)).toBeVisible();
+    await expect(page.getByText(/hours from the north or east\. Not used for this trip: it is \d+ days away\.$/).first()).toBeVisible();
     await expect(page.getByText("No forecast covers that time.").first()).toBeVisible();
     await expect(page.getByText(/Waves, observed/)).toHaveCount(0); // G32
     await expect(page.getByRole("columnheader", { name: "Waves" })).toHaveCount(0);
@@ -596,15 +608,19 @@ test.describe("prefilled conditions and the forecast panel", () => {
 
   test("G30: an active alert shows word for word on the result and on the panel, with its times and link", async ({ page }) => {
     await toResult(page);
-    const banner = page.getByText(headline, { exact: true });
+    // The alert is a region named by the Weather Service's own headline; its lines are the event, its end and who issued it.
+    const banner = page.getByRole("region", { name: headline });
     await expect(banner).toHaveCount(1);
     expect((await banner.boundingBox())!.y).toBeLessThan((await page.getByRole("heading", { level: 1 }).boundingBox())!.y);
     await page.getByRole("button", { name: "View conditions" }).click();
-    await expect(page.getByText(headline, { exact: true })).toHaveCount(1);
-    await expect(page.getByText(/Issued Oct 14, 3:30 AM\. In effect until Oct 14, 7:00 PM\. National Weather Service\./)).toBeVisible();
+    await expect(banner).toHaveCount(1);
+    await expect(banner.getByText("Small Craft Advisory", { exact: true })).toBeVisible();
+    await expect(banner.getByText("Until Wed 7:00 PM", { exact: true })).toBeVisible();
+    await expect(banner.getByText("Issued by NWS Grand Rapids, Oct 14, 3:30 AM", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Read the full text at weather.gov" })).toHaveAttribute("href", "https://forecast.weather.gov/shmrn.php?mz=lmz849");
-    // The alert carries no warning or danger color: it is not the app's place to rate the day.
-    expect(await page.getByText(headline, { exact: true }).locator("xpath=..").getAttribute("class")).not.toMatch(/warning|danger|success/);
+    // The advisory is the only thing on the screen in the alert colour, and it sits above every section.
+    expect(await page.locator(".bg-alert-soft").count()).toBe(1);
+    expect((await banner.boundingBox())!.y).toBeLessThan((await header(page, "Forecast").boundingBox())!.y);
   });
 
   test("G31: the panel shows the day by hour and the marine text, and marks a four-hour-old forecast stale", async ({ page }) => {
@@ -620,11 +636,95 @@ test.describe("prefilled conditions and the forecast panel", () => {
     await expect(forecast.locator("thead th")).toHaveText(["Time", "Wind", "Waves", "Cloud", "Rain", "Air"]);
     await expect(forecast.locator("tbody tr").first()).toHaveText(/12 AM.*9 mph.*SW.*2 ft.*20%.*0%.*50 °F/);
     await expect(forecast.getByText("Waves are the National Weather Service forecast at the mid point, over 120 ft of water. A forecast, not a measurement.")).toBeVisible();
-    await expect(forecast.getByRole("heading", { name: "Nearshore marine forecast" })).toBeVisible();
-    await expect(forecast.getByText(/^Issued Oct 14, 9:06 AM\./)).toBeVisible();
-    await expect(forecast.getByText(".REST OF TODAY...Southwest winds 10 to 20 knots. Waves 1 to 3 feet.")).toBeVisible();
+    // The marine text is its own section, closed, laid out by the product's own period names.
+    const marine = zone(page, "Nearshore marine forecast");
+    await expect(header(page, "Nearshore marine forecast")).toContainText("Issued Oct 14, 9:06 AM · 1 periods");
+    await unfold(page, "Nearshore marine forecast");
+    await expect(marine.getByText("Pentwater to Manistee MI · issued Oct 14, 9:06 AM")).toBeVisible();
+    await expect(marine.getByText("REST OF TODAY", { exact: true })).toBeVisible();
+    await expect(marine.getByText("Southwest winds 10 to 20 knots. Waves 1 to 3 feet.", { exact: true })).toBeVisible();
     await expect(forecast.getByText("Stale", { exact: true })).toBeVisible();
     await expect(forecast.getByRole("link", { name: "See the current forecast at weather.gov" })).toHaveAttribute("href", "https://forecast.weather.gov/shmrn.php?mz=lmz849");
+  });
+
+  test("the forecast leads the screen: summary fields, the chart and the hour strip, all from the same hours", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await toResult(page);
+    await page.getByRole("button", { name: "View conditions" }).click();
+    const forecast = zone(page, "Forecast");
+    // Closed or open, the header carries the glance: wind now, the peak to come, the wave range.
+    await expect(header(page, "Forecast")).toContainText(/^ForecastWind \d+ mph SW now, \d+ mph SW by 11 PM · waves 2–4 ft$/);
+    for (const label of ["Wind now", "Peak wind", "Waves", "Rain", "Sunrise", "Sunset"]) await expect(forecast.getByText(label, { exact: true }).first()).toBeVisible();
+    await expect(forecast.locator(".wl-field", { hasText: "Wind now" })).toContainText(/SW · forecast for 10 AM/);
+    await expect(forecast.locator(".wl-field", { hasText: "Rain" })).toContainText(/23%11 PM · highest chance, forecast/);
+    // The advisory, the summary fields and the top of the chart are inside the first two screens.
+    const chart = forecast.getByRole("img", { name: /^Wind \d+ mph from the SW at 12 AM, peak \d+ mph from the SW at 11 PM\. Waves 2 to 4 ft\./ });
+    await expect(chart).toBeVisible();
+    for (const part of [page.getByRole("region", { name: headline }), forecast.locator(".wl-field").first(), chart]) expect((await part.boundingBox())!.y).toBeLessThan(2 * 844);
+    await expect(chart.getByText("Now", { exact: true })).toHaveCount(1);
+    // The hour strip opens on the current hour.
+    const focus = forecast.locator(".wl-hour[data-focus]");
+    await expect(focus).toHaveAttribute("data-hour", "10 AM");
+    // It was scrolled sideways into the strip's window, without moving the page.
+    expect(await focus.evaluate((card) => { const strip = card.parentElement!, a = card.getBoundingClientRect(), b = strip.getBoundingClientRect(); return strip.scrollLeft > 0 && a.left >= b.left && a.right <= b.right; })).toBe(true);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    // Only the strip scrolls sideways, never the page.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await expect(forecast.locator(".wl-hour").first().getByRole("img")).toHaveAttribute("aria-label", /^(Clear, day|Clear, night|Partly cloudy|Cloudy|Rain likely)$/);
+    // The chart, the strip and the table say the same thing for every hour.
+    const numbers = await forecast.evaluate((el) => {
+      const text = (n: Element | null | undefined) => n?.textContent?.trim() ?? "";
+      const by = (sel: string, read: (n: Element) => string) => Object.fromEntries([...el.querySelectorAll(sel)].map((n) => [n.getAttribute("data-hour"), read(n)]));
+      return {
+        chart: by("svg rect[data-hour]", (n) => n.getAttribute("data-mph") ?? ""),
+        strip: by(".wl-hour", (n) => text(n.querySelector('[data-field="wind"]'))),
+        table: by("tbody tr", (n) => text(n.querySelector('[data-field="wind"]'))),
+        stripWaves: by(".wl-hour", (n) => text(n.querySelector('[data-field="waves"]'))), tableWaves: by("tbody tr", (n) => text(n.querySelector('[data-field="waves"]'))),
+        stripRain: by(".wl-hour", (n) => text(n.querySelector('[data-field="rain"]'))), tableRain: by("tbody tr", (n) => text(n.querySelector('[data-field="rain"]'))),
+      };
+    });
+    expect(Object.keys(numbers.chart)).toHaveLength(24);
+    expect(numbers.strip).toEqual(numbers.chart);
+    expect(numbers.table).toEqual(numbers.chart);
+    expect(numbers.stripWaves).toEqual(numbers.tableWaves);
+    expect(numbers.stripRain).toEqual(numbers.tableRain);
+    // Nothing on the screen rates the day. (The Weather Service's own words are in the advisory and the marine text.)
+    const words = await page.locator("main").evaluate((el) => { const copy = el.cloneNode(true) as HTMLElement; copy.querySelectorAll(".bg-alert-soft, .bg-warn-soft, dl").forEach((n) => n.remove()); return copy.textContent ?? ""; });
+    expect(words).not.toMatch(/\b(calm|rough|safe|unsafe|dangerous|hazardous|good|bad|poor|ideal|fishable)\b/i);
+  });
+
+  test("sections fold by tap and by keyboard, say so, and stay as they were left", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await toResult(page);
+    await page.getByRole("button", { name: "View conditions" }).click();
+    const titles = ["Forecast", "Temperature at depth", "Water stations", "Wind stations", "Wind, last 48 hours", "Nearshore marine forecast", "Farther stations, not used"];
+    const states = async () => Object.fromEntries(await Promise.all(titles.filter((t) => t).map(async (t) => [t, (await header(page, t).count()) ? await header(page, t).getAttribute("aria-expanded") : "absent"])));
+    const start = await states();
+    expect(start).toMatchObject({ Forecast: "true", "Temperature at depth": "true", "Wind, last 48 hours": "false", "Nearshore marine forecast": "false" });
+    // By keyboard: the header is a button named by its title and summary, and it controls its body.
+    const wind = header(page, "Wind, last 48 hours");
+    await wind.focus();
+    await page.keyboard.press("Enter");
+    await expect(wind).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator(`[id="${await wind.getAttribute("aria-controls")}"]`)).toBeVisible();
+    await page.keyboard.press("Space");
+    await expect(wind).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator(`[id="${await wind.getAttribute("aria-controls")}"]`)).toBeHidden();
+    expect((await wind.boundingBox())!.height).toBeGreaterThanOrEqual(56);
+    // By tap, then away and back: the marine forecast stays open and the forecast stays closed.
+    await header(page, "Nearshore marine forecast").click();
+    await header(page, "Forecast").click();
+    await page.getByRole("button", { name: /^Back/ }).first().click();
+    await shown(page);
+    await page.getByRole("button", { name: "View conditions" }).click();
+    await expect(header(page, "Nearshore marine forecast")).toHaveAttribute("aria-expanded", "true");
+    await expect(header(page, "Forecast")).toHaveAttribute("aria-expanded", "false");
+    // Close all: every section still shows its title and summary, in under 1,200px.
+    await page.getByRole("button", { name: "Close all" }).click();
+    for (const t of titles) if (await header(page, t).count()) { await expect(header(page, t)).toHaveAttribute("aria-expanded", "false"); expect((await header(page, t).innerText()).split("\n").filter(Boolean).length).toBeGreaterThanOrEqual(2); }
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(1200);
+    await page.getByRole("button", { name: "Open all" }).click();
+    for (const t of titles) if (await header(page, t).count()) await expect(header(page, t)).toHaveAttribute("aria-expanded", "true");
   });
 
   test("G38: today's alert does not show on another day", async ({ page }) => {

@@ -133,7 +133,7 @@ function Forecast({ c }: { c: Conditions }) {
           <div className="border-t border-border px-4 pb-2 pt-3">
             <ForecastChart rows={rows} top={chartScale(p.hours)} now={now ? Date.parse(now) : null} window={window} label={chartLabel(p.hours, s, tz)} />
           </div>
-          <div className="px-4 pb-3">
+          <div className="min-w-0 px-4 pb-3">
             <HourStrip rows={rows} focus={focus} focusLabel={now ? "the current hour" : window ? "the start of your time" : "the first hour"} />
           </div>
           <details className="border-t border-border px-4">
@@ -255,7 +255,7 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
   const anyOpen = shown.some((k) => open[k]);
   const section = (id: Section) => ({ open: open[id], onToggle: () => toggle(id) });
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <h1 className="text-title-2" tabIndex={-1} data-screen-heading>Conditions at {c.port.name}</h1>
         <Button variant="quiet" className="-mr-4" onClick={() => setAll(!anyOpen)}>{anyOpen ? "Close all" : "Open all"}</Button>

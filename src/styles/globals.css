@@ -85,6 +85,7 @@ details[open] > summary .chevron {
 .wl-collapse-head[aria-expanded="true"] .chev { transform: rotate(90deg); }
 @media (prefers-reduced-motion: no-preference) { .wl-collapse-head .chev { transition: transform 150ms; } }
 /* Hour strip, an addition to Waterline: hour cards in the DayStrip's row. */
-.wl-hours { list-style: none; margin: 0; padding: 0 0 2px; }
-.wl-hour { flex: none; width: 72px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--space-2) var(--space-1); border-radius: var(--radius-md); border: var(--stroke-control) solid var(--border); background: var(--surface-2); }
+.wl-hours { position: relative; list-style: none; margin: 0; padding: 0 0 2px; }
+/* Positioned, so the screen-reader-only words inside a card stay inside the strip and cannot widen the page. */
+.wl-hour { position: relative; flex: none; width: 72px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--space-2) var(--space-1); border-radius: var(--radius-md); border: var(--stroke-control) solid var(--border); background: var(--surface-2); }
 .wl-hour[data-focus] { border-color: var(--lume-text); }

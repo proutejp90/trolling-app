@@ -429,7 +429,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
 
   if (step === "conditions" && rec) {
     return (
-      <div className="flex flex-1 flex-col gap-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
         {back("home")}
         <ConditionsView c={rec.conditions} probe={rec.probe} />
       </div>

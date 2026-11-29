@@ -33,14 +33,14 @@ Mobile web app that gives a Lake Michigan salmon troller a starting spread: whic
 - `src/server/auth.ts` checks the sign-in token; `src/server/log` is the log API. Every log statement names the angler's id from the token, because the server's connection bypasses row-level security
 - `src/lib/trip.ts` is the trip on the phone as pure steps; `src/lib/log-store.ts` keeps it in IndexedDB; `src/lib/use-log.ts` sends the queue. Screens in `src/components/log`
 - `jobs/lake_model`: the one Python program. It reads NOAA's lake model on GitHub Actions and posts profiles to `/api/jobs/model`. Tests: `python -m pytest` in that folder
-- `src/components/ui`: Waterline's components (Panel, DataField, Gauge, ZoneBar, Button, Choice, DayStrip, Chip, ListRow) built on the `.wl-*` classes. `/dev/components` shows them all in a development build
+- `src/components/ui`: Waterline's components (Panel, DataField, Gauge, ZoneBar, Button, Choice, DayStrip, Chip, ListRow) built on the `.wl-*` classes. Collapsible, ForecastChart and HourStrip are the app's own additions in Waterline's style. `/dev/components` shows them all in a development build
 - `fixtures/`: recorded responses. `FIXTURES=replay:<set>` replays them; see `fixtures/README.md`
 - `seed/`: starter rules, thresholds, ports, stations, placeholder lures. The catalog proper is nine tables (makers, models, model_sizes, patterns, colorways and so on); a `lure_id` is a `model_sizes` row and a `finish_id` a `colorways` row. `loadRuleset` maps them to the engine's shapes
 - `supabase/migrations`: schema. `supabase/local-shim.sql` is for plain Postgres only
 - `design-system/`: `waterline/` for the angler screens and `meridian/` for admin screens, both copied from the owner's design system artifacts. Do not edit here
 
 ## Design system
-- Angler screens follow `design-system/waterline/README.md` and its tokens. Read a component's README there before building or changing it. `docs/WATERLINE.md` says how Waterline is applied to each screen.
+- Angler screens follow `design-system/waterline/README.md` and its tokens. Read a component's README there before building or changing it. `docs/WATERLINE.md` says how Waterline is applied to each screen; `docs/CONDITIONS-VIEW.md` replaces its section on the Conditions screen.
 - Admin screens follow `design-system/meridian/`. None exists yet.
 - No hex values and no Tailwind default palette. Colors are Waterline's tokens: bg, surface-*, border, ink, lume, sonar, warn, alert, zone-*.
 - Status is never shown by colour alone: every status has a word and an icon or shape.

@@ -15,7 +15,7 @@ export function Collapsible({ title, summary, open, onToggle, children, level = 
   const body = useId();
   const Heading = level;
   return (
-    <section className="wl-panel">
+    <section className="wl-panel min-w-0 max-w-full">
       <Heading className="m-0">
         <button type="button" className="wl-collapse-head" aria-expanded={open} aria-controls={body} onClick={onToggle}>
           <span className="min-w-0 flex-1">
@@ -25,7 +25,7 @@ export function Collapsible({ title, summary, open, onToggle, children, level = 
           <ChevronRight size={20} strokeWidth={2.5} aria-hidden="true" className="chev shrink-0 text-ink-3" />
         </button>
       </Heading>
-      <div id={body} hidden={!open} className="border-t border-border">{children}</div>
+      <div id={body} hidden={!open} className="min-w-0 border-t border-border">{children}</div>
     </section>
   );
 }

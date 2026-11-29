@@ -658,6 +658,38 @@ The owner replaced Meridian with Waterline on every angler screen (`docs/WATERLI
 - **Status light.** Home reports Live data while today's newest reading is inside the stale limit and Stale after it; a day other than today reports nothing. The log reports Sync failed when the phone cannot store the log or the server turned an entry away.
 - **Log.** A line in the water shows depth and speed as two DataFields. The probe in use is a panel with break and speed at the ball. The ended trip's numbers are DataFields. Trips are ListRows with hits as the trailing value. Checkboxes (lines, pin a note) are the choice tile with a square mark.
 
+## Conditions screen: folding sections and a visual forecast (2026-11-29)
+
+Built from `docs/CONDITIONS-VIEW.md`, which replaces WATERLINE C4. No server code or API changed.
+
+### Three additions to Waterline, for the owner to add to the design system
+- **Collapsible** (`src/components/ui/collapsible.tsx`, class `.wl-collapse-head`): a panel whose header is a button, 56px or taller, with the title in `title-2` and a summary line in `small` `ink-2` that wraps. A 20px chevron turns 90° when open. The button sits inside the section's heading, so the heading's name is the title and its summary.
+- **Forecast chart** (`forecast-chart.tsx`): wind bars in `ink-3`, night hours on `surface-1`, day hours on `surface-2`, a `lume-soft` band for the angler's hours, a 4px `lume` tick for now.
+- **Hour strip** (`hour-strip.tsx`, classes `.wl-hours`, `.wl-hour`): 72px hour cards in the DayStrip's row, the focus card with a `lume-text` edge.
+
+### Where the doc and the app pulled apart
+- **The advisory is now in the alert colour, with a triangle.** The build spec's earlier rule, and a browser test, said an alert carries no warning colour. This doc asks for `alert-soft` and the icon, so the owner's newer instruction is followed. It is still the only thing on the screen styled as an alert, its words are the Weather Service's, and the app adds none of its own. Its text is `ink`, not the alert colour, so it passes AA in all three themes. The same panel is used above the heading on Home.
+- **"Issued by NWS Grand Rapids"** is not stored on its own. It is read off the end of the Weather Service's headline ("... by NWS Grand Rapids MI"), without the state. A headline that does not end that way shows "Issued by the National Weather Service".
+- **The chart is an SVG for the bars only.** Arrows, the peak value, wave heights and hour labels are text laid on the same 24-column grid. Inside one stretched SVG they would shrink to about 7px on a phone. The whole chart is one `role="img"` with the summary as its name.
+- **The marine fixture has no "MONDAY NIGHT".** The recorded product (Nov 28) has "SUNDAY NIGHT". The test reads two-word names from the recording and checks "MONDAY NIGHT" on a line written for the test.
+- **Zone name in the marine section.** The doc says to parse only the period markers, and also shows the zone's name on the first line. The name is taken from the product's own first line, up to its hyphen; nothing else is read from it.
+- **The heading's notes.** The doc keeps "the note about where depth comes from" at the top of Temperature at depth. All the screen's notes (what the app does not know) now sit there, since they could not be told apart reliably and the top of the screen is the advisory and forecast.
+
+### Choices the doc left open
+- **Sky icon thresholds** (`src/lib/forecast-view.ts`): `RAIN_PCT` 50, `CLOUD_PCT` 70, `PARTLY_PCT` 30. An hour is daylight when its middle falls between sunrise and sunset. Labels: Clear, day; Clear, night; Partly cloudy; Cloudy; Rain likely.
+- **Wind scale floor:** `SCALE_FLOOR_MPH` 25.
+- **The angler's hours:** `WINDOW_HOURS` 3, starting at the top of the hour the chosen time falls in. The time is placed the way the server places it (first light half an hour before sunrise, morning two hours after, midday halfway, evening half an hour before sunset). Shown on days other than today; today the tick marks now instead.
+- **"Wind now"** is the forecast for the current hour, and says so. On another day the field is "Wind, your time"; with neither, "Wind" for the first hour.
+- **Peak wind and highest rain chance:** the earliest hour wins a tie.
+- **Closed summary for the forecast:** "by 10 PM" when the peak is still to come, "peak … at 3 AM" when it has passed, and nothing when now is the peak.
+- **Observed waves** moved under the Waves field with the buoy's name, age and period, and the word "measured". With no forecast waves the measured height is the field's value.
+- **One set of rows.** `hourRows` rounds each hour once; the chart, the strip and the table all draw from it, and a browser test compares the three.
+- **Station summaries:** the station the engine read, else the nearest, marked "nearest, not used".
+- **Section memory:** one `sessionStorage` entry, `conditions-sections`. "Close all" shows while any section is open.
+- **Temperature at depth** holds every profile there is (probe, buoy, model), best first, each under a small heading with its source chip.
+- **Farther stations** is a Collapsible like the rest, not a `details` row.
+- **`marineParagraphs` moved** to `src/lib/marine.ts`, beside `marinePeriods` and `alertOffice`.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
