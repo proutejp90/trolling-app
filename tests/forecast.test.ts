@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildForecastPanel, localDate, type MarineRow } from "../src/server/forecast-panel";
-import { marineParagraphs } from "../src/components/quiz/conditions-view";
+import { marineParagraphs } from "../src/lib/marine";
 import { parseAlerts, parseGrid, parseNearshore, parsePoint, parseWaves, ugcZones } from "../src/server/sources/nws";
 
 const fixture = (path: string) => JSON.parse(JSON.parse(readFileSync(`fixtures/november/nws/${path}.json`, "utf8")).body);
