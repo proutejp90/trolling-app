@@ -9,7 +9,7 @@ import { Choice } from "@/components/ui/choice";
 import { Stepper } from "@/components/ui/stepper";
 import { setupsForTrip, todaysRecFor } from "@/lib/last-rec";
 import type { Catalog } from "@/lib/log-store";
-import { addProbe, dismissHit, editTrip, endTrip, finishTrip, fishOn, presetLines, pull, resolveHit, setLine, startTrip, summary, undoHit, UNDO_SECONDS, type Clarity, type LineState, type LogState, type ProbeReading, type Setup, type SpeedSource, type TripState } from "@/lib/trip";
+import { addNote, addProbe, dismissHit, editTrip, endTrip, finishTrip, fishOn, presetLines, pull, resolveHit, setLine, startTrip, summary, undoHit, UNDO_SECONDS, type Clarity, type LineState, type LogState, type ProbeReading, type Setup, type SpeedSource, type TripState } from "@/lib/trip";
 import { attractors, defaultSetup, depthAndSpeed, downFor, LINE_NAMES, LURE_TYPES, luresFor, setupLine, SPECIES, takesAttractor, trollingSpeed, withType } from "@/lib/trip-view";
 import { useNow, usePosition, useWakeLock } from "@/lib/use-boat";
 import type { SyncState } from "@/lib/use-log";
@@ -238,6 +238,45 @@ function ProbeForm({ trip, phoneSpeed, onSave, onCancel }: { trip: TripState; ph
   );
 }
 
+export interface NoteAbout { key: string; label: string; about: Parameters<typeof addNote>[1]["about"]; pinnable: boolean }
+
+/**
+ * A note in the angler's own words, typed or dictated with the phone's keyboard. It sits beside
+ * whatever else is on screen: nothing is closed, ended or pulled to write one.
+ */
+export function NoteForm({ options, apply, onDone }: { options: NoteAbout[]; apply: Apply; onDone: (saved: boolean) => void }) {
+  const [body, setBody] = useState("");
+  const [key, setKey] = useState(options[0]!.key);
+  const [pinned, setPinned] = useState(false);
+  const field = useId();
+  const chosen = options.find((o) => o.key === key) ?? options[0]!;
+  const save = () => { apply((s) => addNote(s, { about: chosen.about, body, pinned: pinned && chosen.pinnable }, stamp(), newId)); onDone(true); };
+  return (
+    <Card>
+      <CardHeader title="Note" />
+      <div className="flex flex-col gap-4 p-4">
+        <div className="flex flex-col gap-1">
+          <label htmlFor={field} className="text-small text-fg-secondary">Your note</label>
+          <textarea id={field} value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={4000} className="w-full rounded-sm border border-border bg-surface-2 p-3 text-body text-fg hover:border-border-strong" />
+          <p className="text-small text-fg-tertiary">Type it, or use the microphone on the keyboard.</p>
+        </div>
+        <Select label="About" value={key} onChange={(v) => setKey(v ?? key)} options={options.map((o) => ({ id: o.key, name: o.label }))} />
+        {chosen.pinnable ? (
+          <label className={`flex min-h-touch cursor-pointer items-center gap-2 rounded-sm border px-3 transition-colors duration-100 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${pinned ? "border-border-strong bg-accent-soft text-fg" : "border-border bg-surface-2 text-fg-secondary hover:border-border-strong"}`}>
+            <input type="checkbox" checked={pinned} onChange={() => setPinned(!pinned)} className="sr-only" />
+            <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-xs border ${pinned ? "border-accent bg-accent text-accent-on" : "border-border-strong"}`}>{pinned ? <Check size={12} strokeWidth={2.5} /> : null}</span>
+            <span className={pinned ? "font-medium" : ""}>Pin it: show it with my setups</span>
+          </label>
+        ) : null}
+        <div className="flex flex-col gap-2">
+          <Button variant="primary" size="touch" disabled={!body.trim()} onClick={save}>Save note</Button>
+          <Button variant="ghost" size="touch" onClick={() => onDone(false)}>Cancel</Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 /** "Break 62 ft, 10:14 AM" for the reading in use on this trip. */
 const probeLine = (p: NonNullable<TripState["probe"]>) =>
   `${p.break_depth_ft !== null ? `Break ${p.break_depth_ft} ft` : `${p.profile?.length ?? 0} temperatures`}${p.speed_at_ball_mph !== null ? `, ${p.speed_at_ball_mph.toFixed(1)} mph at the ball` : ""}, ${clock(p.taken_at)}`;
@@ -249,7 +288,17 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
   const [ending, setEnding] = useState(false);
   const [editing, setEditing] = useState(false);
   const [probing, setProbing] = useState(false);
+  const [noting, setNoting] = useState(false);
+  const [noteSaved, setNoteSaved] = useState(false);
   const down = trip.lines.filter((l) => l.current).length;
+  // What a note can be about, here: this trip, its port, any lure in the water, or nothing in particular.
+  const lureIds = [...new Set(trip.lines.flatMap((l) => (l.current?.lure_id ? [l.current.lure_id] : [])))];
+  const noteOptions: NoteAbout[] = [
+    { key: "trip", label: "This trip", about: { kind: "trip", trip_id: trip.id }, pinnable: false },
+    { key: "port", label: trip.port, about: { kind: "port", port: trip.port }, pinnable: true },
+    ...lureIds.map((lure_id) => ({ key: `lure:${lure_id}`, label: catalog?.lures.find((l) => l.id === lure_id)?.name ?? "A lure in the water", about: { kind: "lure" as const, lure_id }, pinnable: true })),
+    { key: "pattern", label: "A pattern, on its own", about: { kind: "pattern" }, pinnable: false },
+  ];
   if (probing) {
     return (
       <ProbeForm
@@ -270,6 +319,10 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
       {sync === "not_stored" ? <p role="alert" className="rounded-sm bg-danger-soft p-3 text-danger">This phone would not store the log. Keep this page open until it shows Synced.</p> : null}
       {/* Probe is one of the two 56px controls. It is not accent-filled: on this screen that is Fish on alone. */}
       <Button size="touch-lg" onClick={() => setProbing(true)}>Probe</Button>
+      {/* The note form opens in place. Every line below stays as it is, Fish on included. */}
+      {noting ? <NoteForm options={noteOptions} apply={apply} onDone={(saved) => { setNoting(false); setNoteSaved(saved); }} />
+        : <Button size="touch" onClick={() => { setNoting(true); setNoteSaved(false); }}>Add a note</Button>}
+      {noteSaved ? <p role="status" className="text-small text-fg-secondary">Note saved.</p> : null}
       {trip.probe ? <p role="status" className="text-small text-fg-secondary">Your probe: {probeLine(trip.probe)}. New lines carry it, and your next setup uses it.</p> : null}
       {trip.lines.map((line, i) => <LineCard key={line.name} trip={trip} line={line} index={i} now={now} catalog={catalog} apply={apply} position={position} />)}
       <Card>
