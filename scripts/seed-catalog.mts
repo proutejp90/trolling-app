@@ -41,6 +41,12 @@ if (review.length) {
   console.log(`${review.length} color name${review.length === 1 ? "" : "s"} the reader could not place. They load, but are not recommended on color until reviewed:`);
   for (const c of review) console.log(`  - ${c.maker}, ${c.model}, ${c.maker_color_name}`);
 }
+if (plan.unverified.length) {
+  console.log(`Marked unverified in the file (${plan.unverified.length}):`);
+  for (const u of plan.unverified) console.log(`  - ${u}`);
+}
+const bigger = plan.photos.filter((p) => p.larger_url).length;
+if (bigger) console.log(`${bigger} photo${bigger === 1 ? " has" : "s have"} a larger copy to try first; the link as given is used if it does not load.`);
 const links = plan.photos.filter((p) => p.url);
 if (links.length) {
   console.log(`Photo links that would be fetched, once each (${links.length}):`);
@@ -72,11 +78,12 @@ try {
       download: async (url, k) => {
         const res = await fetchBytes(url, { key: k, maxBytes: MAX_PHOTO_BYTES });
         if (res.status !== 200) throw new Error(`the link answered ${res.status}`);
+        if (!res.contentType.startsWith("image/")) throw new Error("the link did not give a picture");
         return res.bytes;
       },
       readFile: async (file) => new Uint8Array(await readFile(join(dirname(path), file))),
     });
-    console.log(`Photos: ${out.stored} stored, ${out.already} already on file, ${out.failed.length} failed.`);
+    console.log(`Photos: ${out.stored} stored (${out.larger} from the larger copy), ${out.already} already on file, ${out.failed.length} failed.`);
     for (const f of out.failed) console.log(`  - ${f.photo}: ${f.why}`);
     if (out.failed.length) process.exitCode = 1;
   }

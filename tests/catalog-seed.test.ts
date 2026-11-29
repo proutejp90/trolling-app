@@ -26,8 +26,8 @@ describe("planCatalog", () => {
   });
   it("lists one photo a colorway and one for the model, each with where it is stored and its rights", () => {
     expect(plan.photos).toEqual([
-      { maker: "Example Lure Co.", model: "Example Spoon", colorway: null, url: "https://example.com/img/spoon.jpg", file: null, source_type: "maker", credit: "Example Lure Co.", rights_status: "unverified", storage_path: "catalog/example-lure-co/example-spoon/_model" },
-      { maker: "Example Lure Co.", model: "Example Spoon", colorway: "Example Frog UV", url: "https://example.com/img/example-frog.jpg", file: null, source_type: "maker", credit: "Example Lure Co.", rights_status: "unverified", storage_path: "catalog/example-lure-co/example-spoon/example-frog-uv" },
+      { maker: "Example Lure Co.", model: "Example Spoon", colorway: null, url: "https://example.com/img/spoon.jpg", larger_url: null, file: null, source_type: "maker", credit: "Example Lure Co.", rights_status: "unverified", storage_path: "catalog/example-lure-co/example-spoon/_model" },
+      { maker: "Example Lure Co.", model: "Example Spoon", colorway: "Example Frog UV", url: "https://example.com/img/example-frog.jpg", larger_url: null, file: null, source_type: "maker", credit: "Example Lure Co.", rights_status: "unverified", storage_path: "catalog/example-lure-co/example-spoon/example-frog-uv" },
     ]);
     const own = clone(); own.makers[0].is_house_brand = true; own.makers[0].models[0].colorways[0].photo = { file: "photos/frog.jpg", source_type: "own" };
     expect(planCatalog(own).photos[1]).toMatchObject({ url: null, file: "photos/frog.jpg", source_type: "own", rights_status: "owned", credit: null });
@@ -65,6 +65,25 @@ describe("planCatalog", () => {
       "Example Lure Co., Example Spoon, Example Frog UV: the photo needs a link or a file.",
       "Example Lure Co., Example Spoon, Green Glow: only your own photos can come from a file. Give a maker's or retailer's photo as a link.",
     ]);
+  });
+  it("lists what the file says is unverified: a size, and whether every color comes in every size", () => {
+    const f = clone();
+    f.makers[0].models[0].sizes[1].verified = false;
+    f.makers[0].models[0].colors_in_every_size_verified = false;
+    const plan = planCatalog(f);
+    expect(plan.problems).toEqual([]);
+    expect(plan.unverified).toEqual([
+      "Example Lure Co., Example Spoon: the size Magnum is not verified.",
+      "Example Lure Co., Example Spoon: nobody has confirmed that every color comes in every one of its 2 sizes.",
+    ]);
+    expect(planCatalog(example).unverified).toEqual([]);
+  });
+  it("a larger photo link rides beside the ordinary one, never alone", () => {
+    const f = clone();
+    f.makers[0].models[0].colorways[0].photo.larger_url = "https://example.com/img/big/example-frog.jpg";
+    expect(planCatalog(f).photos[1]).toMatchObject({ url: "https://example.com/img/example-frog.jpg", larger_url: "https://example.com/img/big/example-frog.jpg" });
+    f.makers[0].models[0].colorways[0].photo = { larger_url: "https://example.com/img/big/example-frog.jpg", file: "photos/a.jpg", source_type: "own" };
+    expect(planCatalog(f).problems).toEqual(["Example Lure Co., Example Spoon, Example Frog UV: a larger photo link needs the ordinary link beside it, to fall back on."]);
   });
   it("records who approved the file and when", () => {
     const ok = clone(); ok.approved = { by: "Owner", on: "2026-12-01" };

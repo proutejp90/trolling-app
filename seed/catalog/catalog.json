@@ -106,7 +106,13 @@
      "name": "Magnum",
      "lure_type": "spoon",
      "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
-     "sizes": [],
+     "sizes": [
+      {
+       "label": "Magnum",
+       "length_in": 4.75,
+       "verified": false
+      }
+     ],
      "colorways": [
       {
        "name": "42nd Spoon-Gold Back",
@@ -115,7 +121,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12557_source_1667173207.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12557_source_1667173207.jpg"
        }
       },
       {
@@ -125,7 +132,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12257_source_1667173200.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12257_source_1667173200.jpg"
        }
       },
       {
@@ -135,7 +143,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12460_source_1667173205.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12460_source_1667173205.jpg"
        }
       },
       {
@@ -145,7 +154,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12483_source_1667173206.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12483_source_1667173206.jpg"
        }
       },
       {
@@ -155,7 +165,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12463_source_1667173205.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12463_source_1667173205.jpg"
        }
       },
       {
@@ -165,7 +176,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12565_source_1760559989.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12565_source_1760559989.jpg"
        }
       },
       {
@@ -175,7 +187,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12561_source_1763478398.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12561_source_1763478398.jpg"
        }
       },
       {
@@ -185,7 +198,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12273_source_1667173201.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12273_source_1667173201.jpg"
        }
       },
       {
@@ -195,7 +209,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107399_source_1674487305.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107399_source_1674487305.jpg"
        }
       },
       {
@@ -205,7 +220,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107395_source_1674487304.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107395_source_1674487304.jpg"
        }
       },
       {
@@ -215,7 +231,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107396_source_1674487304.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107396_source_1674487304.jpg"
        }
       },
       {
@@ -225,7 +242,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107398_source_1762205921.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107398_source_1762205921.jpg"
        }
       },
       {
@@ -235,7 +253,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/131351_source_1707235974.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/131351_source_1707235974.jpg"
        }
       },
       {
@@ -245,7 +264,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/131350_source_1707235974.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/131350_source_1707235974.jpg"
        }
       },
       {
@@ -255,7 +275,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12475_source_1667173206.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12475_source_1667173206.jpg"
        }
       },
       {
@@ -265,7 +286,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107402_source_1762205921.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107402_source_1762205921.jpg"
        }
       },
       {
@@ -275,7 +297,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/131349_source_1717598658.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/131349_source_1717598658.jpg"
        }
       },
       {
@@ -285,7 +308,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12569_source_1667173208.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12569_source_1667173208.jpg"
        }
       },
       {
@@ -294,7 +318,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12327_source_1667173202.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12327_source_1667173202.jpg"
        }
       },
       {
@@ -304,7 +329,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12512_source_1667173206.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12512_source_1667173206.jpg"
        }
       },
       {
@@ -313,7 +339,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12538_source_1771441983.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12538_source_1771441983.jpg"
        }
       },
       {
@@ -323,7 +350,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107397_source_1762205921.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107397_source_1762205921.jpg"
        }
       },
       {
@@ -333,7 +361,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12450_source_1667173205.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12450_source_1667173205.jpg"
        }
       },
       {
@@ -343,7 +372,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12596_source_1763478398.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12596_source_1763478398.jpg"
        }
       },
       {
@@ -353,7 +383,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12373_source_1763478398.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12373_source_1763478398.jpg"
        }
       },
       {
@@ -362,7 +393,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12445_source_1763478398.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12445_source_1763478398.jpg"
        }
       },
       {
@@ -372,7 +404,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/115170_source_1694716004.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/115170_source_1694716004.jpg"
        }
       }
      ]
@@ -382,7 +415,23 @@
      "lure_type": "attractor",
      "attractor_kind": "flasher",
      "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
-     "sizes": [],
+     "sizes": [
+      {
+       "label": "6 in",
+       "length_in": 6,
+       "verified": false
+      },
+      {
+       "label": "8 in",
+       "length_in": 8,
+       "verified": false
+      },
+      {
+       "label": "10 in",
+       "length_in": 10,
+       "verified": false
+      }
+     ],
      "colorways": [
       {
        "name": "White-Double Pearl Glow",
@@ -390,7 +439,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5258_source_1667165426.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5258_source_1667165426.jpg"
        }
       },
       {
@@ -399,7 +449,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5257_source_1667165426.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5257_source_1667165426.jpg"
        }
       },
       {
@@ -408,7 +459,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5361_source_1667165430.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5361_source_1667165430.jpg"
        }
       },
       {
@@ -418,7 +470,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5390_source_1660047445.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5390_source_1660047445.jpg"
        }
       },
       {
@@ -428,7 +481,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5388_source_1667165432.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5388_source_1667165432.jpg"
        }
       },
       {
@@ -438,7 +492,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5278_source_1667165429.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5278_source_1667165429.jpg"
        }
       },
       {
@@ -447,7 +502,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5373_source_1667165431.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5373_source_1667165431.jpg"
        }
       },
       {
@@ -457,7 +513,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5439_source_1667165432.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5439_source_1667165432.jpg"
        }
       },
       {
@@ -467,7 +524,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5441_source_1667165432.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5441_source_1667165432.jpg"
        }
       },
       {
@@ -477,7 +535,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5267_source_1667165428.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5267_source_1667165428.jpg"
        }
       },
       {
@@ -487,7 +546,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5491_source_1667165434.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5491_source_1667165434.jpg"
        }
       },
       {
@@ -496,7 +556,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5222_source_1667165424.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5222_source_1667165424.jpg"
        }
       },
       {
@@ -505,7 +566,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5306_source_1667165430.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5306_source_1667165430.jpg"
        }
       },
       {
@@ -514,7 +576,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5675_source_1660047463.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5675_source_1660047463.jpg"
        }
       },
       {
@@ -524,7 +587,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5547_source_1667165437.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5547_source_1667165437.jpg"
        }
       },
       {
@@ -533,7 +597,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5658_source_1660047462.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5658_source_1660047462.jpg"
        }
       },
       {
@@ -542,7 +607,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5251_source_1763564489.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5251_source_1763564489.jpg"
        }
       },
       {
@@ -552,7 +618,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5451_source_1667165433.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5451_source_1667165433.jpg"
        }
       },
       {
@@ -562,7 +629,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5632_source_1674583212.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5632_source_1674583212.jpg"
        }
       },
       {
@@ -572,7 +640,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5213_source_1667165423.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5213_source_1667165423.jpg"
        }
       },
       {
@@ -582,7 +651,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5234_source_1667165424.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5234_source_1667165424.jpg"
        }
       },
       {
@@ -591,10 +661,12 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5503_source_1667165435.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5503_source_1667165435.jpg"
        }
       }
-     ]
+     ],
+     "colors_in_every_size_verified": false
     }
    ]
   },
@@ -605,7 +677,14 @@
      "name": "Standard",
      "lure_type": "spoon",
      "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
-     "sizes": [],
+     "sizes": [
+      {
+       "label": "Standard",
+       "length_in": 3.75,
+       "weight_oz": 0.1875,
+       "verified": false
+      }
+     ],
      "colorways": [
       {
        "name": "Alewife",
@@ -614,7 +693,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20139_source_1667179384.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20139_source_1667179384.jpg"
        }
       },
       {
@@ -624,7 +704,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20398_source_1667179393.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20398_source_1667179393.jpg"
        }
       },
       {
@@ -633,7 +714,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20095_source_1667179382.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20095_source_1667179382.jpg"
        }
       },
       {
@@ -643,7 +725,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20099_source_1667179382.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20099_source_1667179382.jpg"
        }
       },
       {
@@ -652,7 +735,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20294_source_1667179391.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20294_source_1667179391.jpg"
        }
       },
       {
@@ -662,7 +746,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20142_source_1667179384.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20142_source_1667179384.jpg"
        }
       },
       {
@@ -672,7 +757,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/111668_source_1681487457.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/111668_source_1681487457.jpg"
        }
       },
       {
@@ -681,7 +767,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20144_source_1667179384.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20144_source_1667179384.jpg"
        }
       },
       {
@@ -690,7 +777,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20260_source_1667179389.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20260_source_1667179389.jpg"
        }
       },
       {
@@ -700,7 +788,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20513_source_1667179395.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20513_source_1667179395.jpg"
        }
       },
       {
@@ -710,7 +799,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20114_source_1667179382.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20114_source_1667179382.jpg"
        }
       },
       {
@@ -720,7 +810,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20437_source_1667179394.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20437_source_1667179394.jpg"
        }
       },
       {
@@ -730,7 +821,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20519_source_1667179396.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20519_source_1667179396.jpg"
        }
       },
       {
@@ -740,7 +832,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20157_source_1667179385.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20157_source_1667179385.jpg"
        }
       },
       {
@@ -750,7 +843,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20162_source_1667179386.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20162_source_1667179386.jpg"
        }
       },
       {
@@ -760,7 +854,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20210_source_1667179388.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20210_source_1667179388.jpg"
        }
       },
       {
@@ -770,7 +865,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20207_source_1667179388.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20207_source_1667179388.jpg"
        }
       },
       {
@@ -779,7 +875,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20197_source_1667179387.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20197_source_1667179387.jpg"
        }
       },
       {
@@ -789,7 +886,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20189_source_1667179387.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20189_source_1667179387.jpg"
        }
       },
       {
@@ -799,7 +897,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20521_source_1667179396.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20521_source_1667179396.jpg"
        }
       },
       {
@@ -809,7 +908,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20479_source_1659989846.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20479_source_1659989846.jpg"
        }
       },
       {
@@ -818,7 +918,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20505_source_1667179395.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20505_source_1667179395.jpg"
        }
       },
       {
@@ -828,7 +929,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20540_source_1667179397.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20540_source_1667179397.jpg"
        }
       },
       {
@@ -838,7 +940,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20103_source_1667179382.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20103_source_1667179382.jpg"
        }
       }
      ]
@@ -852,14 +955,26 @@
      "name": "Moonmaster RV",
      "lure_type": "spoon",
      "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
-     "sizes": [],
+     "sizes": [
+      {
+       "label": "Standard",
+       "length_in": 4,
+       "verified": false
+      },
+      {
+       "label": "Magnum",
+       "length_in": 5,
+       "verified": false
+      }
+     ],
      "colorways": [
       {
        "name": "5 Eyes",
        "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
        "photo": {
         "url": "https://www.acmetackle.com/cdn/shop/files/5-eyes-moonmaster-rv.jpg?v=1739500132&width=105",
-        "source_type": "maker"
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/5-eyes-moonmaster-rv.jpg?v=1739500132"
        }
       },
       {
@@ -867,7 +982,8 @@
        "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
        "photo": {
         "url": "https://www.acmetackle.com/cdn/shop/files/atomic-melon-moonmaster-rv.jpg?v=1739502802&width=105",
-        "source_type": "maker"
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/atomic-melon-moonmaster-rv.jpg?v=1739502802"
        }
       },
       {
@@ -875,7 +991,8 @@
        "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
        "photo": {
         "url": "https://www.acmetackle.com/cdn/shop/files/agent-orange-moonmaster-rv.jpg?v=1739502823&width=105",
-        "source_type": "maker"
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/agent-orange-moonmaster-rv.jpg?v=1739502823"
        }
       },
       {
@@ -883,7 +1000,8 @@
        "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
        "photo": {
         "url": "https://www.acmetackle.com/cdn/shop/files/bad-toad-moonmaster-rv.jpg?v=1739502845&width=105",
-        "source_type": "maker"
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/bad-toad-moonmaster-rv.jpg?v=1739502845"
        }
       },
       {
@@ -891,7 +1009,8 @@
        "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
        "photo": {
         "url": "https://www.acmetackle.com/cdn/shop/files/blue-flounder-moonmaster-rv.jpg?v=1739502870&width=105",
-        "source_type": "maker"
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/blue-flounder-moonmaster-rv.jpg?v=1739502870"
        }
       },
       {
@@ -900,7 +1019,8 @@
        "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
        "photo": {
         "url": "https://www.acmetackle.com/cdn/shop/files/blue-jeans-moonmaster-rv.jpg?v=1739502892&width=105",
-        "source_type": "maker"
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/blue-jeans-moonmaster-rv.jpg?v=1739502892"
        }
       },
       {
@@ -908,7 +1028,8 @@
        "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
        "photo": {
         "url": "https://www.acmetackle.com/cdn/shop/files/burnt-bread-moonmaster-rv.jpg?v=1739502914&width=105",
-        "source_type": "maker"
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/burnt-bread-moonmaster-rv.jpg?v=1739502914"
        }
       },
       {
@@ -916,7 +1037,8 @@
        "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
        "photo": {
         "url": "https://www.acmetackle.com/cdn/shop/files/dancing-anchovy-moonmaster-rv.jpg?v=1739502936&width=105",
-        "source_type": "maker"
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/dancing-anchovy-moonmaster-rv.jpg?v=1739502936"
        }
       },
       {
@@ -924,7 +1046,8 @@
        "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
        "photo": {
         "url": "https://www.acmetackle.com/cdn/shop/files/flounder-pounder-moonmaster-rv.jpg?v=1739502963&width=105",
-        "source_type": "maker"
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/flounder-pounder-moonmaster-rv.jpg?v=1739502963"
        }
       },
       {
@@ -933,7 +1056,8 @@
        "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
        "photo": {
         "url": "https://www.acmetackle.com/cdn/shop/files/glow-bloody-nose-moonmaster-rv.jpg?v=1739502983&width=105",
-        "source_type": "maker"
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/glow-bloody-nose-moonmaster-rv.jpg?v=1739502983"
        }
       },
       {
@@ -942,7 +1066,8 @@
        "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
        "photo": {
         "url": "https://www.acmetackle.com/cdn/shop/files/green-jeans-moonmaster-rv.jpg?v=1739503002&width=105",
-        "source_type": "maker"
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/green-jeans-moonmaster-rv.jpg?v=1739503002"
        }
       },
       {
@@ -951,7 +1076,8 @@
        "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
        "photo": {
         "url": "https://www.acmetackle.com/cdn/shop/files/hulk-moonmaster-rv.jpg?v=1739503025&width=105",
-        "source_type": "maker"
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/hulk-moonmaster-rv.jpg?v=1739503025"
        }
       },
       {
@@ -959,7 +1085,8 @@
        "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
        "photo": {
         "url": "https://www.acmetackle.com/cdn/shop/files/mongolian-beef-moonmaster-rv.jpg?v=1739503047&width=105",
-        "source_type": "maker"
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/mongolian-beef-moonmaster-rv.jpg?v=1739503047"
        }
       },
       {
@@ -968,7 +1095,8 @@
        "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
        "photo": {
         "url": "https://www.acmetackle.com/cdn/shop/files/orange-hulk-moonmaster-rv.jpg?v=1739503067&width=105",
-        "source_type": "maker"
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/orange-hulk-moonmaster-rv.jpg?v=1739503067"
        }
       },
       {
@@ -976,7 +1104,8 @@
        "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
        "photo": {
         "url": "https://www.acmetackle.com/cdn/shop/files/raspberry-carbon-moonmaster-rv.jpg?v=1739503093&width=105",
-        "source_type": "maker"
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/raspberry-carbon-moonmaster-rv.jpg?v=1739503093"
        }
       },
       {
@@ -984,7 +1113,8 @@
        "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
        "photo": {
         "url": "https://www.acmetackle.com/cdn/shop/files/road-toad-moonmaster-rv.jpg?v=1739503114&width=105",
-        "source_type": "maker"
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/road-toad-moonmaster-rv.jpg?v=1739503114"
        }
       },
       {
@@ -992,7 +1122,8 @@
        "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
        "photo": {
         "url": "https://www.acmetackle.com/cdn/shop/files/sand-burr-moonmaster-rv.jpg?v=1739503147&width=105",
-        "source_type": "maker"
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/sand-burr-moonmaster-rv.jpg?v=1739503147"
        }
       },
       {
@@ -1001,10 +1132,12 @@
        "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
        "photo": {
         "url": "https://www.acmetackle.com/cdn/shop/files/wonder-bread-moonmaster-rv.jpg?v=1739503167&width=105",
-        "source_type": "maker"
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/wonder-bread-moonmaster-rv.jpg?v=1739503167"
        }
       }
-     ]
+     ],
+     "colors_in_every_size_verified": false
     }
    ]
   },
@@ -1015,7 +1148,12 @@
      "name": "Silver Streak",
      "lure_type": "spoon",
      "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
-     "sizes": [],
+     "sizes": [
+      {
+       "label": "Standard",
+       "verified": false
+      }
+     ],
      "colorways": [
       {
        "name": "Blue Dolphin",
@@ -1024,7 +1162,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26001_source_1667180666.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26001_source_1667180666.jpg"
        }
       },
       {
@@ -1034,7 +1173,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26004_source_1667180666.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26004_source_1667180666.jpg"
        }
       },
       {
@@ -1044,7 +1184,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26292_source_1659990280.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26292_source_1659990280.jpg"
        }
       },
       {
@@ -1054,7 +1195,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26296_source_1667180676.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26296_source_1667180676.jpg"
        }
       },
       {
@@ -1064,7 +1206,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26268_source_1667180675.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26268_source_1667180675.jpg"
        }
       },
       {
@@ -1074,7 +1217,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26011_source_1667180666.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26011_source_1667180666.jpg"
        }
       },
       {
@@ -1084,7 +1228,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26239_source_1667180674.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26239_source_1667180674.jpg"
        }
       },
       {
@@ -1093,7 +1238,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26131_source_1667180671.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26131_source_1667180671.jpg"
        }
       },
       {
@@ -1103,7 +1249,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26014_source_1667180667.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26014_source_1667180667.jpg"
        }
       },
       {
@@ -1112,7 +1259,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26140_source_1667180671.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26140_source_1667180671.jpg"
        }
       },
       {
@@ -1122,7 +1270,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26020_source_1667180667.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26020_source_1667180667.jpg"
        }
       },
       {
@@ -1132,7 +1281,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26175_source_1667180673.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26175_source_1667180673.jpg"
        }
       },
       {
@@ -1142,7 +1292,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26310_source_1667180676.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26310_source_1667180676.jpg"
        }
       },
       {
@@ -1152,7 +1303,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/133120_source_1713365547.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/133120_source_1713365547.jpg"
        }
       },
       {
@@ -1162,7 +1314,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/133115_source_1713365547.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/133115_source_1713365547.jpg"
        }
       },
       {
@@ -1171,7 +1324,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26314_source_1667180676.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26314_source_1667180676.jpg"
        }
       },
       {
@@ -1181,7 +1335,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26150_source_1667180672.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26150_source_1667180672.jpg"
        }
       },
       {
@@ -1190,7 +1345,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26043_source_1659990260.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26043_source_1659990260.jpg"
        }
       },
       {
@@ -1199,7 +1355,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26008_source_1667180666.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26008_source_1667180666.jpg"
        }
       },
       {
@@ -1208,7 +1365,8 @@
        "photo": {
         "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/25997_source_1659990257.jpg",
         "source_type": "retailer",
-        "credit": "FishUSA"
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/25997_source_1659990257.jpg"
        }
       }
      ]
@@ -1222,7 +1380,13 @@
      "name": "J-Plug",
      "lure_type": "plug",
      "source_url": "https://berrysbait.com/products/j-plug",
-     "sizes": [],
+     "sizes": [
+      {
+       "label": "#4",
+       "length_in": 4.75,
+       "verified": false
+      }
+     ],
      "colorways": [
       {
        "name": "BLACK LADDER GLO GREEN",
@@ -1258,7 +1422,13 @@
      "name": "Ace Hi Plug",
      "lure_type": "plug",
      "source_url": "https://sportco.com/ace-hi-plug",
-     "sizes": [],
+     "sizes": [
+      {
+       "label": "5 in",
+       "length_in": 5,
+       "verified": false
+      }
+     ],
      "colorways": [
       {
        "name": "Herring Aide",
