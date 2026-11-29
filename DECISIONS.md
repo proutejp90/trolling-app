@@ -498,6 +498,28 @@ The owner replaced the spec. `docs/BUILD-SPEC.md` now holds the third version. W
 - The spec's cases for 10:17 AM, 5:00 AM, an hour after evening and a wrong phone clock are unit tests on the clock and on a recommendation. The Conditions in use row, a picked window, Reset, another time zone and a wrong phone clock are browser tests.
 - **Not covered by a browser test:** the clock crossing into the next window with the screen open. The test server's clock is pinned, so it cannot be made to cross.
 
+## Lure catalog, part one: the name parser and the tables (build spec, third version)
+
+Split in two. This part adds the parser and the nine tables beside the old ones. Part two moves the seed, the engine's catalog, the recommend step and the log's lure picker onto them, and loads the real names once the owner's approved seed file exists.
+
+### The name parser (`packages/engine/src/color-name.ts`)
+- **All fifteen of the spec's fixture names parse as the spec shows.** The word lists are plain data in `color-words.ts`.
+- **"Hot" sets fluorescent and stays in the pattern's name**, because the spec's own fixture reads "Super Glow Hot Dolphin-Blue" as the pattern "Hot Dolphin".
+- **A color in front of a family word stays in the name and is the stated color**: "Blue Dolphin" is the pattern Blue Dolphin with base color blue. The spec lists Blue, Green, Caramel and Raspberry Dolphin as patterns in one family. A color anywhere else in the name is taken out of the pattern name.
+- **A metal in front of "Hammered" is the back**: "Silver Hammered Kevorkian" has a silver back, as the fixture shows.
+- **"Black Ladder" and "Spatter Back" are markings**, so neither sets a base color or a back.
+- **On an attractor, chrome describes the blade and is left out of the tape's name**: "NBK-Mountain Dew Chrome" has the tape Mountain Dew.
+- **"VQ" and "RV" prefixes are left in the pattern name** until someone confirms what they stand for.
+- A name is `parsed` when a plain color word was in it and `needs_review` when not.
+
+### The tables
+- **Nine tables as the spec lists them.** Additions the spec's rules need: `makers.photos_allowed` and a place to record a permission; `models.is_generic` for the one stand-in entry per lure type; `colorways.submitted_by` and `approved` for an angler's submission.
+- **`colorway_colors` view** answers "can this be recommended on color": the base color is the colorway's own override, or its pattern's color once that pattern is reviewed. Unreviewed and disputed patterns give none. A discontinued or unapproved colorway is never eligible.
+- **Read rules.** The catalog is public to read and the owner's to write. A submitted colorway is visible only to its submitter until approved. An angler's photo is theirs alone; catalog photos are public unless hidden.
+- **A photo's source link is unique**, so running the seed job twice cannot add a second copy.
+- **`show_unverified_photos` is seeded on (1)**, by the owner's choice in the spec.
+- **Not yet:** the `lure-photos` storage bucket, the three image sizes, the seed job, the review queue and merge tool. Passes and the engine still point at the old two tables.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

@@ -26,7 +26,7 @@ Mobile web app that gives a Lake Michigan salmon troller a starting spread: whic
 - `npm run db:seed:sql`: print the seed as SQL for a database this machine cannot reach
 
 ## Layout
-- `packages/engine`: the rules engine, `evaluate(context, rules, thresholds, catalog)`. Golden scenarios live in `packages/engine/test`
+- `packages/engine`: the rules engine, `evaluate(context, rules, thresholds, catalog)`. Golden scenarios live in `packages/engine/test`. `color-name.ts` parses a maker's color name; its word lists are data in `color-words.ts`
 - `src/server`: `fetcher.ts` is the only module that fetches; `sources/` parse NDBC, Seagull and NWS; `jobs/refresh.ts` fills the cache; `jobs/stations.ts` finds Seagull's stations once a day; `conditions.ts` reads it
 - `src/server/agent`: the explaining agent. `schema.ts` (words only), `checks.ts` (server-side checks), `template.ts` (fallback), `prompt.ts` (versioned), `explain.ts` (retry and fallback). Bump `PROMPT_VERSION` on any prompt change and rerun `npm run evals`
 - `src/server/auth.ts` checks the sign-in token; `src/server/log` is the log API. Every log statement names the angler's id from the token, because the server's connection bypasses row-level security

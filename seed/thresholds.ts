@@ -47,6 +47,7 @@ export const thresholds: Threshold[] = [
   t("min_option_passes", 5, "passes", "Passes an option needs before its hits per hour count.", true),
 
   // Data freshness
+  t("show_unverified_photos", 1, "yes/no", "Whether photos with no permission on file are shown. 1 shows them, by the owner's choice; 0 falls back to the model photo, then a swatch."),
   t("station_max_miles", 25, "mi", "Farthest buoy used for a port's water temperature."),
   t("station_fresh_minutes", 90, "min", "A station counts as reporting when its newest reading is younger than this. Older readings are not used."),
   t("obs_stale_hours", 6, "h", "Observations older than this show the stale state."),
