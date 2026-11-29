@@ -544,6 +544,24 @@ Split in two. This part adds the parser and the nine tables beside the old ones.
 - **Setups go to lines in rank order**, the first-ranked to the first line. Placing lures by rod is the spread builder's job, later.
 - **Not in this part:** Add to trip on a single setup card, an install prompt and app icon (the product has no name or icon yet), probe readings, notes, history and My data.
 
+## Phase 5, part four: probe readings (level 0)
+
+### Choices
+- **A probe reading is a log entry like any other**: made on the phone with its own id, queued, sent in order, stored once. It can stand alone or belong to a trip, and only to the angler's own trip.
+- **Level 0.** For a signed-in angler, on today only, the newest reading sets the depth while it is under `probe_max_age_h` (3) old and within `probe_max_miles` (5) of the boat. G17, G18 and G28 pass.
+- **"Of the boat."** The request may carry the phone's position, which is used for this check and never stored. When either the request or the reading has no position, the reading's age alone decides. Home does not ask for location, so today that is the usual case.
+- **A break depth typed for the request wins over a stored reading**, because it is the newer statement. So does a typed lure depth.
+- **The break** is the depth the angler entered, or failing that the steepest drop in their profile, halfway between the two readings either side of it. A profile of three or more depths is also handed to the engine as a temperature profile.
+- **A reading that was not used is said on the result**, in a line above the setup: expired, too far away, or no break in it.
+- **Confidence is high at level 0**, as the spec says, and the reason reads "Depth comes from your own probe reading, taken N minutes ago."
+- **Never shared.** A result that used a reading is stored under its angler with a key no one else's request can match, and the explanation is asked for with the same sign-in so its words are written for the same depth.
+- **The explanation must say the reading is the angler's own.** A server-side check refuses one that does not, and the templated reason stands in. Agent prompt 2026-11-29.1 adds one sentence for this. **The evals have not been run on it.**
+- **Model check.** When a reading is stored near one of the lake model's sample points (`model_check_max_miles`), the measured and modeled breaks are kept in `model_checks`.
+- **On a pass.** Each line that goes down after a reading copies it into the pass's conditions snapshot. The server keeps what the phone sent and fills in wind, sky and water from its cache. This changes one earlier choice: a snapshot from the phone used to be stored as sent with nothing added.
+- **The Probe screen** takes the break depth, up to six depth and temperature pairs, speed at the ball and ball depth, all with plus and minus buttons. Surface speed and position come from the phone. Probe is 56px and not accent-filled.
+- **A bug this turned up:** the plus and minus buttons could produce 2.4000000000000004 for 2.4. The stepper now trims the result.
+- **Not in this part:** notes (G22), history and stats, My data with edit, delete and export, and showing the probe's profile on the Conditions screen's depth chart.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

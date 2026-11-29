@@ -210,3 +210,40 @@ describe("a recommendation's setups on a new trip", async () => {
     expect(s.trip!.lines[1]!.last!.lure_type).toBe("flasher_fly"); // the first-ranked setup goes to the first free line
   });
 });
+
+describe("probe readings on a trip", async () => {
+  const { addProbe } = await import("../src/lib/trip");
+  const reading = { break_depth_ft: 62, profile: null, speed_at_ball_mph: 2.3, ball_depth_ft: 65, surface_speed_mph: 2.6 };
+
+  it("a saved reading is queued for the server, stamped with the time and place", () => {
+    const s = addProbe(begin(), reading, at("10:14"), ids, { lat: 43.96, lon: -86.55 });
+    const op = s.outbox.at(-1)!;
+    expect(op).toMatchObject({ type: "probe", trip_id: s.trip!.id, taken_at: at("10:14"), lat: 43.96, lon: -86.55, break_depth_ft: 62, speed_at_ball_mph: 2.3, ball_depth_ft: 65 });
+    expect(validOp(op)).toBe(true);
+    expect(s.trip!.probe).toMatchObject({ break_depth_ft: 62, taken_at: at("10:14") });
+    expect(s.trip!.break_depth_ft).toBe(62);
+  });
+
+  it("only a break depth is enough; a profile is kept shallowest first and capped at six depths; nothing at all is not a reading", () => {
+    const only = addProbe(begin(), { break_depth_ft: 55, profile: null, speed_at_ball_mph: null, ball_depth_ft: null, surface_speed_mph: null }, at("10:14"), ids);
+    expect(validOp(only.outbox.at(-1))).toBe(true);
+    const profile = [70, 10, 50, 30, 90, 110, 130].map((depth_ft) => ({ depth_ft, temp_f: 70 - depth_ft / 5 }));
+    const full = addProbe(begin(), { ...reading, break_depth_ft: null, profile }, at("10:14"), ids);
+    expect((full.outbox.at(-1) as { profile: { depth_ft: number }[] }).profile.map((p) => p.depth_ft)).toEqual([10, 30, 50, 70, 90, 110]);
+    expect(validOp(full.outbox.at(-1))).toBe(true);
+    const start = begin();
+    expect(addProbe(start, { ...reading, break_depth_ft: null }, at("10:14"), ids)).toBe(start);
+  });
+
+  it("each pass that goes down after a reading copies it; a pass already down does not", () => {
+    let s = setLine(begin(), 0, spoon, at("10:05"), ids);
+    s = addProbe(s, reading, at("10:14"), ids);
+    s = setLine(s, 1, spoon, at("10:20"), ids);
+    s = pull(pull(s, 0, at("10:40")), 1, at("10:41"));
+    const [before, after] = passes(s) as { conditions_snapshot?: { probe: object }; break_depth_ft?: number | null }[];
+    expect(before!.conditions_snapshot).toBeUndefined();
+    expect(after!.conditions_snapshot).toEqual({ probe: { ...reading, taken_at: at("10:14") } });
+    expect(after!.break_depth_ft).toBe(62);
+    for (const p of passes(s)) expect(validOp(p)).toBe(true);
+  });
+});

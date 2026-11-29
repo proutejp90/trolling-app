@@ -21,16 +21,24 @@ export interface Setup {
   water_depth_ft?: number | null; break_depth_ft?: number | null;
   recommendation_id?: string | null;
 }
-export interface ActivePass extends Setup { id: string; started_at: string; lat: number | null; lon: number | null }
+export interface ActivePass extends Setup { id: string; started_at: string; lat: number | null; lon: number | null; probe?: (ProbeReading & { taken_at: string }) | null }
 
 export interface TripOp { type: "trip"; id: string; port: string; started_at: string; ended_at: string | null; lines: string[]; clarity: Clarity | null; speed_source: SpeedSource | null }
 export interface PassOp extends Setup {
   type: "pass"; id: string; trip_id: string; line_name: string; started_at: string; ended_at: string;
   speed_source: SpeedSource | null; clarity: Clarity | null; lat: number | null; lon: number | null;
   outcome: Outcome; hit_at: string | null; species: string | null;
+  /** The angler's latest probe reading when the pass went down, if there was one. The server adds wind, sky and water from its cache. */
+  conditions_snapshot?: { probe: ProbeReading & { taken_at: string } };
 }
 export interface PassDeleteOp { type: "pass_delete"; id: string }
-export type Op = TripOp | PassOp | PassDeleteOp;
+/** What the angler measured: the break alone, or temperature at up to six depths, with speed at the ball. */
+export interface ProbeReading {
+  break_depth_ft: number | null; profile: { depth_ft: number; temp_f: number }[] | null;
+  speed_at_ball_mph: number | null; ball_depth_ft: number | null; surface_speed_mph: number | null;
+}
+export interface ProbeOp extends ProbeReading { type: "probe"; id: string; trip_id: string; taken_at: string; lat: number | null; lon: number | null }
+export type Op = TripOp | PassOp | PassDeleteOp | ProbeOp;
 
 export interface LineState {
   name: string;
@@ -47,6 +55,8 @@ export interface TripState {
   water_depth_ft: number | null; break_depth_ft: number | null;
   /** Running counts for the summary, kept here because synced entries leave the queue. */
   tally: { passes: number; hits: number; landed: number };
+  /** The latest probe reading on this trip. Each new pass copies it. */
+  probe?: (ProbeReading & { taken_at: string }) | null;
   lines: LineState[];
 }
 export interface LogState {
@@ -74,6 +84,7 @@ function entry(t: TripState, line: LineState, pass: ActivePass, endedAt: string,
     type: "pass", id: pass.id, trip_id: t.id, line_name: line.name, started_at: pass.started_at, ended_at: endedAt, ...setupOf(pass),
     speed_source: t.speed_source, clarity: t.clarity, lat: where?.lat ?? pass.lat, lon: where?.lon ?? pass.lon,
     outcome, hit_at: outcome === "no_hit" ? null : endedAt, species: null,
+    ...(pass.probe ? { conditions_snapshot: { probe: pass.probe } } : {}),
   };
 }
 
@@ -114,8 +125,23 @@ export function setLine(s: LogState, index: number, setup: Setup, at: string, ne
   // Water and break depth carry forward from the last value entered, on any line.
   const water = setup.water_depth_ft ?? t.water_depth_ft, brk = setup.break_depth_ft ?? t.break_depth_ft;
   const chosen = setupOf({ ...setup, water_depth_ft: water, break_depth_ft: brk });
-  const current: ActivePass = { ...chosen, id: newId(), started_at: at, lat: where?.lat ?? null, lon: where?.lon ?? null };
+  const current: ActivePass = { ...chosen, id: newId(), started_at: at, lat: where?.lat ?? null, lon: where?.lon ?? null, ...(t.probe ? { probe: t.probe } : {}) };
   return { ...s, outbox, trip: { ...withLine(count(t, line.current ? 1 : 0), index, { ...line, current, last: chosen }), water_depth_ft: water, break_depth_ft: brk } };
+}
+
+/**
+ * Saves a probe reading. It is queued for the server, where it sets the depth of the angler's
+ * next recommendation, and it rides along on every pass that goes down after it. The break also
+ * becomes the trip's carried-forward break depth.
+ */
+export function addProbe(s: LogState, reading: ProbeReading, at: string, newId: () => string, where?: Position | null): LogState {
+  const t = s.trip;
+  if (!t || t.ended_at) return s;
+  const hasProfile = Boolean(reading.profile?.length);
+  if (reading.break_depth_ft === null && !hasProfile) return s;
+  const clean: ProbeReading = { ...reading, profile: hasProfile ? [...reading.profile!].sort((a, b) => a.depth_ft - b.depth_ft).slice(0, 6) : null };
+  const op: ProbeOp = { type: "probe", id: newId(), trip_id: t.id, taken_at: at, lat: where?.lat ?? null, lon: where?.lon ?? null, ...clean };
+  return { ...s, outbox: [...s.outbox, op], trip: { ...t, probe: { ...clean, taken_at: at }, break_depth_ft: clean.break_depth_ft ?? t.break_depth_ft } };
 }
 
 /** Brings a line up with no hit. */

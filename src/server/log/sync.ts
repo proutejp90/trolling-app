@@ -165,12 +165,14 @@ async function savePass(q: Queryable, userId: string, p: PassOp, now: Date, opts
   const trip = (await q.query("select port_id from public.trips where id = $1 and user_id = $2", [p.trip_id, userId])).rows[0];
   if (!trip) return "unknown_trip";
 
+  // What the phone sent (the angler's probe reading, say) is kept as sent. What it did not send is
+  // filled from the cache, when the pass is recent enough for the cache to still hold that hour.
   let snapshot: Record<string, unknown> = p.conditions_snapshot ?? {};
-  if (!Object.keys(snapshot).length && opts.snapshot) {
+  if (opts.snapshot) {
     const started = new Date(p.started_at);
     const stored = (await q.query("select 1 from public.passes where id = $1", [p.id])).rowCount;
     if (!stored && now.getTime() - started.getTime() <= SNAPSHOT_MAX_AGE_HOURS * 3_600_000) {
-      try { snapshot = (await opts.snapshot(trip.port_id, started)) ?? {}; } catch (err) { console.error("no conditions snapshot for a pass", err); }
+      try { snapshot = { ...((await opts.snapshot(trip.port_id, started)) ?? {}), ...snapshot }; } catch (err) { console.error("no conditions snapshot for a pass", err); }
     }
   }
 

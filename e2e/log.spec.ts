@@ -266,6 +266,54 @@ test.describe("a trip on the water", () => {
     expect(trip[0]).toMatchObject({ clarity: "stained", lines: ["Port rigger", "Starboard rigger"] });
   });
 
+  test("G17 on the phone: a probe reading saved on the trip sets the depth of the next setup, marked as the angler's own", async ({ page }) => {
+    await db.query("delete from public.trips where user_id = $1", [angler.id]);
+    await db.query("delete from public.probe_readings where user_id = $1", [angler.id]);
+    await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
+    await signIn(page, angler);
+    await page.addInitScript(() => localStorage.setItem("last-port", "Pentwater"));
+    await page.goto("/log");
+    await page.getByRole("button", { name: "Start a trip" }).click();
+    await page.getByRole("button", { name: "Start trip" }).click();
+
+    // The Probe screen: three taps set the break at 60 ft, and one temperature is added below it. No typing.
+    await page.getByRole("button", { name: "Probe", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Save reading" })).toBeDisabled();
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "More break depth" }).click();
+    await page.getByRole("button", { name: "Add a temperature at depth" }).click();
+    await page.getByRole("button", { name: "More speed at the ball" }).click();
+    await page.getByRole("button", { name: "Save reading" }).click();
+    await expect(page.getByText(/^Your probe: Break 60 ft, 2\.4 mph at the ball, \d+:\d\d [AP]M\./)).toBeVisible();
+    await synced(page);
+    const stored = (await db.query("select break_depth_ft::float as brk, speed_at_ball_mph::float as speed, profile, trip_id is not null as on_trip from public.probe_readings where user_id = $1", [angler.id])).rows;
+    expect(stored).toEqual([{ brk: 60, speed: 2.4, profile: [{ depth_ft: 20, temp_f: 60 }], on_trip: true }]);
+
+    // A line put down after the reading carries it.
+    const port = card(page, "Port rigger");
+    await port.getByRole("button", { name: "Set line" }).click();
+    await port.getByRole("button", { name: "Line down" }).click();
+    await port.getByRole("button", { name: "Pull, no hit" }).click();
+    await synced(page);
+    const pass = (await db.query("select p.conditions_snapshot, p.break_depth_ft::float as brk from public.passes p join public.trips t on t.id = p.trip_id where t.user_id = $1", [angler.id])).rows[0];
+    expect(pass.brk).toBe(60);
+    expect(pass.conditions_snapshot.probe).toMatchObject({ break_depth_ft: 60, speed_at_ball_mph: 2.4 });
+    expect(pass.conditions_snapshot.temp_source_level).toBeDefined(); // the cache's wind and water are there beside it
+
+    // Back on Home, the setup for this port is built on the reading and says whose it is.
+    await page.getByRole("link", { name: "Setups" }).click();
+    // Whatever else is asked is answered; the depth is not asked, because the reading supplies it.
+    await expect(async () => {
+      for (const [group, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"]] as const) {
+        const choice = page.getByRole("group", { name: group, exact: true }).getByRole("radio", { name: option, exact: true });
+        if (await choice.count() && !(await choice.isChecked())) await choice.check({ force: true });
+      }
+      await expect(page.getByText("Depth · your probe")).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
+    await expect(page.getByRole("group", { name: "What you know", exact: true })).toHaveCount(0);
+    await expect(page.getByText(/Depth comes from your own probe reading, taken \d+ minutes? ago\./)).toBeVisible();
+    await expect(page.getByText(/^60\D{1,4}80/).first()).toBeVisible();
+  });
+
   test("with no signal the trip is saved on the phone, and it syncs once when the signal returns", async ({ page, context }) => {
     await db.query("delete from public.trips where user_id = $1", [angler.id]);
     await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));

@@ -129,3 +129,16 @@ describe.skipIf(!url)("probe readings", () => {
     expect((await ask(A)).probe).toBeNull();
   });
 });
+
+describe("the explanation of a setup built on the angler's own reading", async () => {
+  const { checkAgentOutput } = await import("../src/server/agent/checks");
+  const { recommend: build } = await import("../src/server/recommend");
+  it("is refused unless it says the reading is the angler's own", async () => {
+    const r = await build({ port: "Ludington", date: "2026-07-15", answers: { clarity: "clear", sky: "bright", wind: "breezy", break_depth_ft: 62 } }, { db: null, now: new Date("2026-07-15T16:00:00Z") });
+    const words = { ...r.explanation, confidence_reason: "Depth comes from your own probe reading, taken 40 minutes ago." };
+    const problems = (reason: string) => checkAgentOutput({ ...words, confidence_reason: reason } as never, r.engine, r.conditions, "2026-07-15", [], [words.confidence_reason], { ownReading: true }).problems.filter((p) => p.includes("probe"));
+    expect(problems(words.confidence_reason)).toEqual([]);
+    expect(problems("Depth comes from a temperature reading taken 40 minutes ago.")).toHaveLength(1);
+    expect(problems("Depth comes from the buoy.")).toHaveLength(1);
+  });
+});

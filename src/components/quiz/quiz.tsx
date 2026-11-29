@@ -11,6 +11,7 @@ import { Choice } from "@/components/ui/choice";
 import { monthName } from "@/lib/format";
 import { addDays, checkDate, dayStrip, nearestFirst, todayAt, type PortOption } from "@/lib/home";
 import { readLastRec, saveLastRec } from "@/lib/last-rec";
+import { accessToken } from "@/lib/supabase";
 import { ConditionsView } from "./conditions-view";
 import { Result } from "./result";
 
@@ -178,7 +179,9 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     const id = ++latest.current;
     setBusy(true);
     try {
-      const res = await fetch("/api/recommend", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...request, device_time: new Date().toISOString() }) });
+      // Signed in, the angler's own probe reading can set the depth. Signed out, nothing changes.
+      const token = await accessToken().catch(() => null);
+      const res = await fetch("/api/recommend", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ ...request, device_time: new Date().toISOString() }) });
       const body = await res.json();
       if (id !== latest.current) return;
       if (!res.ok) {
@@ -245,7 +248,9 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     const controller = new AbortController();
     const wait = setTimeout(() => {
       setExplaining(true);
-      fetch("/api/explain", { method: "POST", headers: { "content-type": "application/json" }, signal: controller.signal, body: JSON.stringify({ ...request, recommendation_id: recKey }) })
+      // The same sign-in as the setup itself, so the words are written for the same depth.
+      accessToken().catch(() => null)
+        .then((token) => fetch("/api/explain", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, signal: controller.signal, body: JSON.stringify({ ...request, recommendation_id: recKey }) }))
         .then((res) => (res.ok ? res.json() : null))
         .then((body) => { if (body?.explanation) setAgentExplanation({ for: recKey, explanation: body.explanation as Explanation }); })
         .catch(() => undefined)

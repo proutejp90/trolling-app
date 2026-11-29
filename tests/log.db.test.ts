@@ -128,10 +128,11 @@ describe.skipIf(!url)("log sync", () => {
     await send(anglerA, [t, recent, own, old], { snapshot });
     const byId = async () => Object.fromEntries((await getTrip(db, anglerA, t.id))!.passes.map((p) => [p.id, p.conditions_snapshot]));
     expect((await byId())[recent.id]).toMatchObject({ sky: "bright", water_temp_surface_f: 61, temp_source_level: 2 });
-    expect((await byId())[own.id]).toEqual({ sky: "overcast", from: "phone" });
+    // What the phone sent is kept as sent; what it did not send is filled from the cache.
+    expect((await byId())[own.id]).toEqual({ wind_dir_deg: 200, water_temp_surface_f: 61, temp_source_level: 2, sky: "overcast", from: "phone" });
     // Two days old when it synced: the cache no longer holds that morning, so nothing is invented.
     expect((await byId())[old.id]).toEqual({});
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);
 
     // The pass is edited later, when conditions have changed. Its snapshot stays as first stored.
     await send(anglerA, [{ ...recent, outcome: "landed" }], { snapshot: async () => ({ sky: "low_light" }) });
