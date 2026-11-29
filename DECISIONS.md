@@ -734,6 +734,29 @@ Built from `docs/DATA-VIZ.md`. No screen changed in this part: the pieces are on
 - **The component test page in the browser tests.** The page answers 404 in a production build unless the server is started with `DEV_GALLERY=1`, which only the Playwright run does, so tap targets can be measured in a real browser. The rule is `galleryAllowed` in `src/lib/dev-gallery.ts`, with a unit test in place of the old browser test. Netlify never sets the variable.
 - **Not in this part:** the sparkline (Part C) and tapping a column to open a trip (Part D).
 
+## Data visualization, part B: the result (2026-11-29)
+
+### Where the doc and the app pulled apart
+- **The ZoneBar left the setup cards**, as the doc says, and the water column replaces it. The server still sends `temp_bands`; nothing draws it now. The component stays for the log.
+- **"Depth's source is said once" is now twice.** An earlier rule and test had the depth's source in one place, beside the confidence chip. The doc asks for a source line under the water column ("Depth from month defaults."), so it is said there as well.
+- **Two lure types at the same depth cannot stack.** The doc's stacked column works when ranges only meet. The two-type golden scenario (G11) has both types at 50 to 90 ft, so they sit in two lanes, as the doc's overlap rule says. A long name in a narrow lane takes a line per word.
+- **"▲ TOP PICK" under the bar** is drawn under it when nothing sits there. When another bar starts right below in the same lane, it goes inside the bar's foot in `lume-ink`.
+- **Variation B (sonar style) is not built.** The two-zone version is, as the doc says to unless the owner asks for B.
+
+### Choices the doc left open
+- **Which profile is drawn:** the one the depth came from. The angler's probe when it set the depth, a buoy's string at level 1, the lake model's sample point at level 1m. Otherwise none, and the source line says where depth did come from (month defaults, a recent fishing report, the break depth you gave, the lure depth you gave).
+- **The break:** the model's range; the probe's break depth; for a buoy, the steepest drop in its readings (the same figure the Conditions chart shows). A single depth is drawn as one thin band and one dashed line.
+- **One bar per lure type** runs from the shallowest to the deepest of that type's setups, so it matches the card.
+- **Depth ticks** every 30 ft (`DEPTH_TICK_FT`), doubling when that would pass five ticks. The chart ends at the first tick past the deepest setup or break; a profile that runs deeper is cut there, read off between its two readings.
+- **Temperature axis** runs between round tens that hold the profile.
+- **The zones' widths:** the lure zone is 116px, or 52px a lane when that is more, so every lane can be tapped; the temperature zone takes the rest.
+- **Bar labels avoid the break lines:** where a dashed line would run through a bar's words, the words start under it.
+- **Tapping a lure** shows its depth range and line count and scrolls to its card.
+- **Speed by lure type** shares the panel with the water column. Its band is the engine's whole-spread speed, not worked out again on the phone.
+- **The evidence meter** counts a reason under every tag it carries, so a reason tagged Science and Lore counts for both. Its title is "What these reasons rest on".
+- **RangeBars never prints two equal ticks:** a step finer than the digits shown is widened.
+- **Screenshots** are taken by the browser tests themselves when `SHOT_DIR` is set, so they show the same pages the tests check.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

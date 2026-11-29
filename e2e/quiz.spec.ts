@@ -46,6 +46,19 @@ async function answer(page: Page, opts: { where?: string; break?: string } = {})
     await page.getByLabel("Break depth, in feet").fill(opts.break);
   }
 }
+/** With SHOT_DIR set, saves the spread's charts in Night, Day and Red light, for a pull request. */
+async function shots(page: Page, name: string) {
+  const dir = process.env.SHOT_DIR;
+  if (!dir) return;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const now = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+  for (const theme of ["night", "day", "red"]) {
+    await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+    await page.locator("section.wl-panel", { has: page.getByRole("group", { name: /^Lure depths against water temperature/ }) }).screenshot({ path: `${dir}/${name}-${theme}.png` });
+  }
+  await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t ?? "night"), now);
+}
 const shown = (page: Page) => expect(page.getByText("Run the whole spread", { exact: true })).toBeVisible();
 /** A folding section of the Conditions screen, by its title. Its header is a button holding the title and a summary line. */
 const zone = (page: Page, title: string) => page.locator("section", { has: page.getByRole("heading", { name: new RegExp(`^${title}`), level: 2 }) });
@@ -66,7 +79,7 @@ test.describe("recommendation flow", () => {
         await page.getByLabel("Break depth, in feet").fill("45");
       }
       await shown(page);
-      await expect(page.getByText("Speed at the lure").first()).toBeVisible();
+      await expect(page.getByText("Speed at the lure", { exact: true }).first()).toBeVisible();
       expect(await page.getByRole("listitem").filter({ hasText: /spoon|plug|fly|Meat rig/i }).count()).toBeGreaterThan(0);
       await expect(page.getByText("A starting setup based on conditions, reports and angler experience.")).toBeVisible();
     });
@@ -126,8 +139,37 @@ test.describe("recommendation flow", () => {
     await expect(page.getByText(/^50 to 90/).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Flasher and fly" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Meat rig" })).toBeVisible();
+
+    // The water column: one bar per lure type, and its numbers are the setup cards' own.
+    const column = page.getByRole("group", { name: /^Lure depths against water temperature/ });
+    const bars = await column.locator("[data-lure]").evaluateAll((all) => all.map((g) => ({ type: g.getAttribute("data-lure")!, min: g.getAttribute("data-min"), max: g.getAttribute("data-max") })));
+    expect(bars.map((b) => b.type)).toEqual(["flasher_fly", "meat_rig"]);
+    for (const b of bars) await expect(page.locator(`#setup-${b.type} .wl-field`, { hasText: "Depth" })).toContainText(b.min === b.max ? `${b.min}ft down` : `${b.min} to ${b.max}ft down`);
+    await expect(column.getByText("▲ TOP PICK")).toHaveCount(1);
+    await shots(page, "two-lure-types");
+    expect((await column.locator("[data-tap]").evaluateAll((all) => all.map((r) => r.getBoundingClientRect()))).every((r) => r.width >= 48 && r.height >= 48)).toBe(true);
+    // Tapping a lure reads its depth and brings its card up.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await column.locator("[data-tap]").nth(1).click();
+    await expect(column.getByRole("status")).toHaveText("Meat rig: 50 to 90 ft down, 2 lines");
+    await expect(page.locator("#setup-meat_rig")).toBeInViewport();
+    // Two lure types, so their speeds are charted with the whole spread's band, in the cards' numbers.
+    const speed = page.getByRole("group", { name: /^Speed at the lure by lure type/ });
+    await expect(speed).toBeVisible();
+    await expect(speed.getByText("Whole spread 2.0–2.2 mph")).toBeVisible();
+    await speed.locator("[data-tap]").first().click();
+    await expect(speed.getByRole("status")).toHaveText(/^Flasher and fly: \d\.\d to \d\.\d mph at the lure$/);
+    // What the reasons rest on: a row per kind of evidence, each with its count in words.
+    const first = page.locator("#setup-flasher_fly");
+    const reasons = await first.locator("details > ul > li").count();
+    const rows = first.getByRole("list").filter({ hasText: "Science" }).last().getByRole("listitem");
+    await expect(rows).toHaveText([/^Science · (0|\d+ of \d+ reasons?)$/, /^Reports · (0|\d+ of \d+ reasons?)$/, /^Lore · (0|\d+ of \d+ reasons?)$/, /^Your log · (0|\d+ of \d+ reasons?)$/]);
+    for (const t of await rows.allTextContents()) { const m = / of (\d+) reason/.exec(t); if (m) expect(Number(m[1])).toBe(reasons); }
+    // Each chart keeps a table, closed until asked for.
+    for (const chart of [column, speed]) expect(await chart.locator("xpath=ancestor::figure").locator("details").evaluate((d) => (d as HTMLDetailsElement).open)).toBe(false);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
     await expect(page.getByText(/Spoons run at 2\.4 to 3\.0 mph.*One spread cannot serve both\./)).toBeVisible();
-    await expect(page.getByText(/month defaults/)).toHaveCount(1); // said once, beside the confidence badge
+    await expect(page.getByText(/month defaults/)).toHaveCount(2); // beside the confidence badge, and in the source line under the water column
     await expect(page.getByText("Reports", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("Lore", { exact: true }).first()).toBeVisible();
   });
@@ -304,17 +346,27 @@ test.describe("screens", () => {
 
   for (const date of ["2027-04-01", "2027-07-15"]) {
     test(`${date}: the summary names no fishing location the angler did not choose, and depth's source is said once`, async ({ page }) => {
-      await start(page, date);
+      await start(page, date, "Grand Haven");
       await answer(page);
       await shown(page);
       await expect(page.getByText(/This setup is for (offshore|staging) fish/)).toHaveCount(0);
       await expect(page.getByText("Low confidence")).toBeVisible();
-      await expect(page.getByText(/month defaults/i)).toHaveCount(1);
+      // Said once in words, in the plan; the water column's source line says it again under the chart, and nowhere else.
+      await expect(page.getByText(/month defaults/i)).toHaveCount(2);
+      const column = page.getByRole("group", { name: /^Lure depths against water temperature/ });
+      await expect(column.getByText("No temperature profile for this date")).toBeVisible();
+      await expect(page.getByText("Depth from month defaults.", { exact: true })).toBeVisible();
+      await expect(column.locator("[data-break], [data-break-line]")).toHaveCount(0);
+      // One bar per lure type; the speed chart shows only when there are two or more.
+      const types = await column.locator("[data-lure]").count();
+      expect(types).toBeGreaterThan(0);
+      await expect(page.getByRole("group", { name: /^Speed at the lure by lure type/ })).toHaveCount(types >= 2 ? 1 : 0);
+      await shots(page, `grand-haven-${date}`);
       // The result is zoned, each input has a chip with its source, and status badges carry an icon.
       await expect(page.getByRole("heading", { level: 2 })).toHaveText(["When", "On the water", "Your spread · 4 lines", "If nothing bites", "Good to know"]);
       await expect(page.getByRole("list", { name: "What the setup is based on" }).getByRole("listitem")).toHaveText(["Sky bright · you", "Wind breezy · you", "Clarity clear · you", "Depth · month default"]);
       for (const text of ["Low confidence", "No live water data"]) await expect(page.getByText(text, { exact: true }).locator("svg")).toHaveCount(1);
-      const cards = page.locator("section", { has: page.getByText("Speed at the lure") }).filter({ has: page.locator("details") });
+      const cards = page.locator("section[id^='setup-']");
       await expect(cards.first().getByText("Top pick")).toHaveCount(1);
       await expect(cards.first().getByText(/^\d+ lines?$/)).toBeVisible();
     });
@@ -336,7 +388,7 @@ test.describe("screens", () => {
       const why = page.locator("summary", { hasText: "Why this setup" });
       await expect(why).toHaveCount(2);
       for (const s of await why.all()) await expect(s.locator("svg")).toBeVisible();
-      const openOnes = () => page.locator("details").evaluateAll((all) => all.map((d) => (d as HTMLDetailsElement).open));
+      const openOnes = () => page.locator("section[id^='setup-'] > details").evaluateAll((all) => all.map((d) => (d as HTMLDetailsElement).open));
       expect(await openOnes()).toEqual([true, false]);
       await why.nth(1).click();
       expect(await openOnes()).toEqual([true, true]);
@@ -367,9 +419,10 @@ test.describe("screens", () => {
     }
     // Glow finishes carry a label, depth and speed sit side by side, and reason text starts at one edge.
     await expect(page.getByText("Glow", { exact: true }).first()).toBeVisible();
-    const depth = (await page.getByText("Depth", { exact: true }).first().boundingBox())!, speed = (await page.getByText("Speed at the lure").first().boundingBox())!;
+    const card = page.locator("section[id^='setup-']").first();
+    const depth = (await card.getByText("Depth", { exact: true }).boundingBox())!, speed = (await card.getByText("Speed at the lure", { exact: true }).boundingBox())!;
     expect(depth.y).toBe(speed.y);
-    const edges = await page.locator("details[open] li > div > span:last-child").evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().x)));
+    const edges = await page.locator("section[id^='setup-'] > details[open] > ul > li > div > span:last-child").evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().x)));
     expect(edges.length).toBeGreaterThan(2);
     expect(new Set(edges).size).toBe(1);
   });
@@ -791,6 +844,20 @@ test.describe("lake model", () => {
     await expect(page.getByText("Model run 3 h old")).toBeVisible();
     await expect(page.getByText(/· buoy$/).filter({ hasText: "Water" })).toHaveCount(0); // no buoy is credited with a modeled number
     await expect(page.getByText("35 to 65").first()).toBeVisible(); // the break's 10 ft range, and 20 ft below it
+    // The water column draws the model's profile and break beside the lures, and says it is modeled.
+    const column = page.getByRole("group", { name: /^Lure depths against water temperature.*Break 35–45 feet\./ });
+    await expect(column).toBeVisible();
+    await expect(column.locator("[data-break]")).toHaveCount(1);
+    await expect(column.getByText("BREAK 35–45")).toBeVisible();
+    await expect(column.getByText("67.2 °F")).toBeVisible();
+    await expect(column.locator("[data-break-line]")).toHaveCount(2); // the break crosses the lures as two dashed lines, never a fill
+    await expect(page.getByText("Profile: NOAA lake model, mid point, run 3 h ago. Modeled, not measured.", { exact: true })).toBeVisible();
+    // The break band stays inside the temperature zone: it ends before the first lure bar begins.
+    const band = (await column.locator("[data-break]").boundingBox())!, lure = (await column.locator("[data-lure] rect.wc-bar").first().boundingBox())!;
+    expect(band.x + band.width).toBeLessThan(lure.x);
+    const depths = await column.locator("[data-lure]").evaluateAll((all) => all.map((g) => [g.getAttribute("data-min"), g.getAttribute("data-max")]));
+    expect(depths[0]).toEqual(["35", "65"]);
+    await shots(page, "modeled-profile");
   });
 
   test("the Conditions screen charts the profile at each sample point, with the break as a range", async ({ page }) => {

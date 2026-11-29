@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import type { ModelView } from "@/server/model";
 import { Chip } from "@/components/ui/chip";
+import { steepest } from "@/lib/water-column";
 import { DataField } from "@/components/ui/data-field";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 
@@ -108,18 +109,6 @@ export function ModelProfile({ model, now, timeZone, bare }: { model: ModelView;
       </div>
     </Shell>
   );
-}
-
-/** The steepest drop in a measured profile, as the depth halfway between the two readings either side of it. */
-function steepest(profile: { depth_ft: number; temp_f: number }[]): number | null {
-  let best: { rate: number; depth: number } | null = null;
-  for (let i = 1; i < profile.length; i++) {
-    const a = profile[i - 1]!, b = profile[i]!;
-    if (b.depth_ft <= a.depth_ft) continue;
-    const rate = (a.temp_f - b.temp_f) / (b.depth_ft - a.depth_ft);
-    if (rate > 0 && (!best || rate > best.rate)) best = { rate, depth: Math.round((a.depth_ft + b.depth_ft) / 2) };
-  }
-  return best?.depth ?? null;
 }
 
 const minutes = (m: number) => (m < 60 ? `${m} ${m === 1 ? "minute" : "minutes"} ago` : `${Math.round(m / 60)} ${Math.round(m / 60) === 1 ? "hour" : "hours"} ago`);
