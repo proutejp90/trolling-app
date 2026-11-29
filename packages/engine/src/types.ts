@@ -44,6 +44,8 @@ export interface EngineContext {
 export interface CatalogFinish {
   id: string; name: string; base_color: string; finish_types: FinishType[];
   pattern: string | null; color_family: (typeof COLOR_FAMILIES)[number] | string; active?: boolean;
+  /** For drawing the lure when it has no photo. The rules do not read these. */
+  secondary_color?: string | null; marking?: string | null;
 }
 export interface CatalogLure {
   id: string; lure_type: CatalogLureType; name: string; is_house_brand?: boolean;

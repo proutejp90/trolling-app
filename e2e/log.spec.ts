@@ -312,6 +312,14 @@ test.describe("a trip on the water", () => {
     await expect(page.getByRole("group", { name: "What you know", exact: true })).toHaveCount(0);
     await expect(page.getByText(/Depth comes from your own probe reading, taken \d+ minutes? ago\./)).toBeVisible();
     await expect(page.getByText(/^60\D{1,4}80/).first()).toBeVisible();
+    // Every recommended lure has a picture. With no photos in the catalog yet, each is a drawn swatch and says so.
+    const swatches = page.getByRole("img", { name: /^Drawn swatch: / });
+    expect(await swatches.count()).toBeGreaterThanOrEqual(2);
+    // The Conditions screen charts the reading under its own name, above the buoys and the model.
+    await page.getByRole("button", { name: "View conditions" }).click();
+    const reading = page.locator("section").filter({ has: page.getByText("Your probe", { exact: true }) }).first();
+    await expect(reading.getByText(/^Your probe reading, \d+ minutes? ago\. It sets the depth of your setup\.$/)).toBeVisible();
+    await expect(reading.getByText("Break 60 ft down.")).toBeVisible();
   });
 
   test("G22 on the phone: a pinned note is written without interrupting the trip, and shows with the next setup as the angler's own words", async ({ page }) => {

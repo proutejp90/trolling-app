@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, Panel, Zone } from "@/components/ui/card";
 import { capBadges, isStale } from "@/lib/chips";
 import { ago, compassPoint, windFrom, windHistoryLine } from "@/lib/format";
-import { ModelProfile } from "./profile-chart";
+import type { ProbeStatus } from "@/server/log/probe";
+import { MeasuredProfile, ModelProfile } from "./profile-chart";
 
 const hasWater = (r: StationReading) => r.water_temp_f !== null || r.wave_height_ft !== null || Boolean(r.temp_profile?.length);
 const hasWind = (r: StationReading) => r.wind_speed_mph !== null;
@@ -172,7 +173,7 @@ export function marineParagraphs(text: string): string[] {
 }
 
 /** The raw inputs, grouped by what was measured: water, wind, forecast. */
-export function ConditionsView({ c }: { c: Conditions }) {
+export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: ProbeStatus | null }) {
   const near = c.readings.filter((r) => r.in_range), far = c.readings.filter((r) => !r.in_range);
   // A station that reports both is listed under Water, with its wind on the same row.
   const water = near.filter(hasWater), wind = near.filter((r) => !hasWater(r) && hasWind(r));
@@ -188,6 +189,14 @@ export function ConditionsView({ c }: { c: Conditions }) {
         ) : null}
       </div>
       <Zone label="Water">
+        {/* Best source first: the angler's own probe, then a buoy's measured profile, then the model. Each names its source and age. */}
+        {probe ? (
+          <MeasuredProfile
+            source="Your probe" who="Your probe reading" minutesAgo={probe.minutes_ago} profile={probe.profile} breakFt={probe.break_depth_ft}
+            note={probe.used ? "It sets the depth of your setup." : c.messages.find((m) => m.startsWith("Your probe reading")) ?? "It was not used for your setup."}
+          />
+        ) : null}
+        {c.temp_profile && c.temp_station ? <MeasuredProfile source="Measured" who={`${c.temp_station.name}, ${c.temp_station.distance_mi} miles away`} minutesAgo={c.age_minutes} profile={c.temp_profile} breakFt={null} /> : null}
         {c.model ? <ModelProfile model={c.model} now={c.now} timeZone={c.forecast_panel.time_zone} /> : null}
         {water.length ? rows(water, false) : c.model ? null : <p className="text-fg-secondary">No station within {c.limits.max_miles} miles has reported water temperature or waves in the last three days.</p>}
       </Zone>

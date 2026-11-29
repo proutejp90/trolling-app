@@ -19,7 +19,11 @@ export const catalog: Catalog = {
     return {
       id, lure_type: l.lure_type, name: l.name, is_house_brand: l.is_house_brand, size_in: l.size_in,
       speed_min_mph: l.speed_min_mph, speed_max_mph: l.speed_max_mph, active: true,
-      finishes: l.finishes.map((f) => ({ ...f, id: `${id}/${f.name}`, active: true })),
+      finishes: l.finishes.map((f) => ({
+        ...f, id: `${id}/${f.name}`, active: true,
+        // The same reading of the placeholder's pattern words that the database move made.
+        secondary_color: f.pattern?.endsWith(" back") ? f.pattern.split(" ")[0]! : null, marking: f.pattern === "ladderback" ? "ladder" : "none",
+      })),
     };
   }),
 };

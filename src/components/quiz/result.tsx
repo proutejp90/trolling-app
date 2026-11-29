@@ -8,6 +8,7 @@ import type { Explanation, Reason } from "@/server/agent/schema";
 import { Badge, CONFIDENCE, EVIDENCE_TAGS } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, Panel, Zone } from "@/components/ui/card";
+import { LurePicture } from "@/components/ui/lure-picture";
 import { capBadges, conditionChips, dataAge } from "@/lib/chips";
 import { monthName } from "@/lib/format";
 import { nextSeasonStart } from "@/lib/home";
@@ -94,6 +95,7 @@ function SetupCard({ type, setups, reasons, traits, startOpen }: { type: SetupLu
           return (
             <li key={s.rank} className="flex min-h-touch items-start gap-3 border-b border-border-subtle px-4 py-2">
               <span className="w-4 shrink-0 text-small leading-[22px] tabular-nums text-fg-tertiary">{s.rank}</span>
+              {t ? <LurePicture picture={t} /> : null}
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="font-medium">{s.finish_name}</span>
@@ -116,6 +118,19 @@ function SetupCard({ type, setups, reasons, traits, startOpen }: { type: SetupLu
           <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" className={`shrink-0 text-fg-tertiary transition-transform duration-150 ${open ? "rotate-90" : ""}`} />
           Why this setup
         </summary>
+        {/* Opened up, the top pick is shown larger, with its attractor beside it and where the picture came from. */}
+        {traits[first.finish_id] ? (
+          <figure className="flex flex-col gap-2 pb-3">
+            <div className="flex items-end gap-3">
+              <LurePicture picture={traits[first.finish_id]!} size={96} large />
+              {first.attractor_finish_id && traits[first.attractor_finish_id] ? <LurePicture picture={traits[first.attractor_finish_id]!} size={64} large /> : null}
+            </div>
+            <figcaption className="text-small text-fg-tertiary">
+              {first.finish_name}, {first.lure_name}{first.attractor_name ? `, with the ${first.attractor_finish_name?.toLowerCase()} ${first.attractor_name}` : ""}.{" "}
+              {traits[first.finish_id]!.photo ? traits[first.finish_id]!.photo!.credit ?? "" : "A drawn swatch, not a photo."}
+            </figcaption>
+          </figure>
+        ) : null}
         <ul className="flex flex-col pb-2">
           {reasons.map((r) => <ReasonRow key={r.text} tags={r.tags} text={r.text} />)}
         </ul>

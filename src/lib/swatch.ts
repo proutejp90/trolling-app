@@ -1,0 +1,45 @@
+/**
+ * A drawn swatch for a lure with no photo: what its colorway record says, turned into a picture.
+ *
+ * The colors here depict physical lures (red, chartreuse, chrome). They are data about the
+ * catalog, not part of the interface's own palette, which is why they are not Meridian tokens.
+ * They are written as hsl so the same values read in both themes; the swatch always sits on a
+ * bordered tile so white and black stay visible.
+ */
+export interface Look { base_color: string | null; secondary_color: string | null; marking: string | null; finish_types: string[] }
+
+const LURE_COLORS: Record<string, string> = {
+  red: "hsl(2 78% 48%)", orange: "hsl(24 92% 52%)", yellow: "hsl(50 95% 55%)", chartreuse: "hsl(72 88% 52%)", green: "hsl(140 62% 36%)",
+  blue: "hsl(214 78% 46%)", purple: "hsl(274 52% 46%)", pink: "hsl(332 82% 64%)", white: "hsl(0 0% 96%)", black: "hsl(0 0% 12%)",
+  silver: "hsl(210 10% 74%)", gold: "hsl(44 70% 52%)", copper: "hsl(20 58% 46%)",
+};
+const UNKNOWN = "hsl(0 0% 60%)";
+/** Glow and UV are drawn as a ring around the lure. They are also always said in words beside it. */
+const RINGS: Record<string, string> = { glow: "hsl(96 80% 62%)", uv: "hsl(266 80% 66%)" };
+const MARKINGS = ["ladder", "lightning", "spatter", "dots", "stripe", "scale", "head"];
+
+export interface SwatchParts { body: string; back: string | null; marking: string | null; ring: "glow" | "uv" | null; ringColor: string | null; ink: string; known: boolean }
+
+export function swatchParts(look: Look): SwatchParts {
+  const body = (look.base_color && LURE_COLORS[look.base_color]) || UNKNOWN;
+  const ring = look.finish_types.includes("glow") ? "glow" as const : look.finish_types.includes("uv") ? "uv" as const : null;
+  return {
+    body, back: look.secondary_color ? LURE_COLORS[look.secondary_color] ?? null : null,
+    marking: look.marking && MARKINGS.includes(look.marking) ? look.marking : null,
+    ring, ringColor: ring ? RINGS[ring]! : null,
+    // Markings are drawn dark on a light lure and light on a dark one.
+    ink: look.base_color === "black" || look.base_color === "blue" || look.base_color === "purple" || look.base_color === "green" ? LURE_COLORS.white! : LURE_COLORS.black!,
+    known: Boolean(look.base_color && LURE_COLORS[look.base_color]),
+  };
+}
+
+/** What the swatch shows, in words, for anyone who cannot see it. It always says it is drawn, so it is never taken for a photo. */
+export function swatchLabel(look: Look): string {
+  if (!look.base_color) return "Drawn swatch: color not known";
+  const finishes = look.finish_types.filter((f) => f !== "paint");
+  return `Drawn swatch: ${[
+    look.secondary_color ? `${look.base_color} with a ${look.secondary_color} back` : look.base_color,
+    ...finishes,
+    ...(look.marking && look.marking !== "none" ? [`${look.marking} marking`] : []),
+  ].join(", ")}`;
+}

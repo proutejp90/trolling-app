@@ -573,6 +573,23 @@ Split in two. This part adds the parser and the nine tables beside the old ones.
 - **Typed or dictated.** A plain text box; dictation is the phone keyboard's own microphone.
 - **Private (G23).** Another angler, or a signed-out visitor, gets an empty list.
 - **Not in this part:** listing, editing and deleting notes on screen. The server already takes edits and removals; the screens for them come with My data.
+## Lure pictures and measured depth charts (build spec, third version)
+
+The owner asked for the on-screen items the third spec adds. This part covers lure pictures and the depth chart's sources.
+
+### Choices
+- **Every lure shows a picture, in the spec's order:** the colorway's primary photo, another photo of that colorway, the model's photo, then a drawn swatch. The catalog holds no photos yet, so today every picture is a swatch.
+- **When a photo may be shown.** Never a hidden one, never an angler's private one, never one from a maker whose `photos_allowed` is off. The owner's own and those with permission on file always; the rest only while `show_unverified_photos` is on. Both switches take effect on the next request.
+- **Credit.** A photo that is not the owner's own carries "Photo: <credit or maker>" under the expanded card.
+- **Where a photo's files live.** A photo's `storage_path` is a folder in the `lure-photos` bucket holding `96.webp`, `320.webp` and `1024.webp`. The bucket and the job that fills it do not exist yet; this is the convention they will follow.
+- **The swatch** is drawn from the colorway record: body in the base color, one long edge in the secondary color for a back, the marking over it (ladder, lightning, stripe, dots and so on), and a ring for glow or UV. It is labeled "Drawn swatch: ..." for screen readers and captioned "A drawn swatch, not a photo" when opened up, so it is never taken for a photo. A colorway with no confirmed base color is drawn gray with a question mark, not guessed.
+- **Swatch colors are not Meridian tokens.** They depict physical lures (red, chartreuse, chrome), so they are data about the catalog. They live in `src/lib/swatch.ts` as hsl values and are used nowhere else. The design lint still forbids hex and palette classes everywhere.
+- **Where pictures appear now:** each setup row on a card (48px), the top pick and its attractor when the card is opened (96 and 64px), and beside the lure in the water on each trip line. The lure picker stays a plain list for now, so it has no thumbnails; the catalog list and lure detail screens do not exist yet.
+- **Depth chart sources.** The Conditions screen now charts temperature at depth from each source that has it, best first, each named with its age: your probe, a buoy's measured profile, then NOAA's model. A probe reading with only a break depth states the break in words, since there is no line to draw. For a measured profile the break marked is the steepest drop.
+
+### Not built here, and why
+- **Photos themselves:** they need the owner's approved seed file, the storage bucket and the seed job.
+- **Add to trip on a setup card, water current, the lake map, the spread builder's boat diagram and the shared reports card:** each is a feature with its own data, not a change to an existing screen. They stay in the build order.
 
 ## Still open for later phases
 

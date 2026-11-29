@@ -61,7 +61,7 @@ export async function loadRuleset(q: Queryable): Promise<Ruleset> {
         size_in: n(l.size_in), speed_min_mph: n(l.speed_min_mph), speed_max_mph: n(l.speed_max_mph),
         // A colorway whose base color nobody has confirmed can be listed and logged, never recommended on color.
         finishes: finishes.rows.filter((f) => f.model_id === l.model_id && f.eligible).map((f) => ({
-          id: f.id, name: f.name, base_color: f.base_color, color_family: f.base_color, finish_types: f.finish_types, pattern: rulePattern(f), active: true,
+          id: f.id, name: f.name, base_color: f.base_color, color_family: f.base_color, finish_types: f.finish_types, pattern: rulePattern(f), active: true, secondary_color: f.secondary_color ?? null, marking: f.marking ?? null,
         })),
       })),
     },

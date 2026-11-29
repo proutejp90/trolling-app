@@ -5,6 +5,7 @@
  * closed tab, a dead battery or a day with no signal loses nothing. If the browser refuses
  * IndexedDB (some private modes), localStorage stands in.
  */
+import type { Look } from "./swatch";
 import { emptyLog, type LogState } from "./trip";
 
 const DB = "trolling-log", STORE = "state";
@@ -47,7 +48,7 @@ export async function saveLog(userId: string, state: LogState): Promise<boolean>
   try { localStorage.setItem(fallbackKey(userId), JSON.stringify(state)); return true; } catch { return false; }
 }
 
-export interface Catalog { ports: string[]; lures: { id: string; lure_type: string; name: string; finishes: { id: string; name: string }[] }[] }
+export interface Catalog { ports: string[]; lures: { id: string; lure_type: string; name: string; finishes: { id: string; name: string; look?: Look }[] }[] }
 const CATALOG_KEY = "catalog";
 
 /** The last catalog this phone fetched, for a day with no signal. */

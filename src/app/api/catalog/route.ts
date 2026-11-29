@@ -19,7 +19,7 @@ export async function GET() {
       ports: ports.rows.map((p) => p.name as string),
       lures: lures.rows.filter((l) => l.active).sort((a, b) => a.lure_type.localeCompare(b.lure_type) || Number(b.size_in ?? 0) - Number(a.size_in ?? 0) || lureName(a).localeCompare(lureName(b))).map((l) => ({
         id: l.id, lure_type: l.lure_type, name: lureName(l), maker: l.maker, model: l.model, size: l.size_label,
-        finishes: finishes.rows.filter((f) => f.model_id === l.model_id).map((f) => ({ id: f.id, name: f.name })).sort((a, b) => a.name.localeCompare(b.name)),
+        finishes: finishes.rows.filter((f) => f.model_id === l.model_id).map((f) => ({ id: f.id, name: f.name, look: { base_color: f.base_color ?? null, secondary_color: f.secondary_color ?? null, marking: f.marking ?? null, finish_types: f.finish_types ?? [] } })).sort((a, b) => a.name.localeCompare(b.name)),
       })),
     }, { headers: { "Cache-Control": "public, max-age=300" } });
   } catch (err) {

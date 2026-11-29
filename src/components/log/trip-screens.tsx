@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, Panel } from "@/components/ui/card";
 import { Choice } from "@/components/ui/choice";
+import { LurePicture } from "@/components/ui/lure-picture";
 import { Stepper } from "@/components/ui/stepper";
 import { setupsForTrip, todaysRecFor } from "@/lib/last-rec";
 import type { Catalog } from "@/lib/log-store";
@@ -170,6 +171,7 @@ function LineCard({ trip, line, index, now, catalog, apply, position }: { trip: 
     return !line.current && !line.last && phoneSpeed !== null ? { ...base, speed_mph: phoneSpeed } : base;
   };
   const down = line.current;
+  const downLook = down?.finish_id ? catalog?.lures.find((l) => l.id === down.lure_id)?.finishes.find((f) => f.id === down.finish_id)?.look ?? null : null;
   return (
     <Card>
       <CardHeader title={line.name} right={down ? <span className="text-small text-fg-secondary tabular-nums">Down {downFor(down.started_at, now)}</span> : <span className="text-small text-fg-tertiary">Up</span>} />
@@ -177,9 +179,13 @@ function LineCard({ trip, line, index, now, catalog, apply, position }: { trip: 
       {editing ? <SetLineForm line={line} start={start()} catalog={catalog} phoneSpeed={phoneSpeed} onSave={put} onCancel={() => setEditing(false)} />
         : down ? (
           <div className="flex flex-col gap-3 p-4">
-            <div>
-              <p className="text-t3">{setupLine(down, catalog)}</p>
-              <p className="text-fg-secondary tabular-nums">{depthAndSpeed(down)}</p>
+            <div className="flex items-center gap-3">
+              {/* The color in the water, drawn, when the angler picked one from the catalog. */}
+              {downLook ? <LurePicture picture={{ look: downLook, photo: null }} /> : null}
+              <div className="min-w-0">
+                <p className="text-t3">{setupLine(down, catalog)}</p>
+                <p className="text-fg-secondary tabular-nums">{depthAndSpeed(down)}</p>
+              </div>
             </div>
             {/* Every Fish on is accent-filled: it is the one action that cannot be missed. */}
             <Button variant="primary" size="touch-lg" aria-label={`Fish on, ${line.name}`} onClick={() => apply((s) => fishOn(s, index, stamp(), where()))}>Fish on</Button>
