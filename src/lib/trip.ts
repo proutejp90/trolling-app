@@ -38,7 +38,9 @@ export interface ProbeReading {
   speed_at_ball_mph: number | null; ball_depth_ft: number | null; surface_speed_mph: number | null;
 }
 export interface ProbeOp extends ProbeReading { type: "probe"; id: string; trip_id: string; taken_at: string; lat: number | null; lon: number | null }
-export type Op = TripOp | PassOp | PassDeleteOp | ProbeOp;
+/** A note in the angler's own words, on a port, a lure, a trip, or standing alone as a pattern. */
+export interface NoteOp { type: "note"; id: string; subject_type: "port" | "lure" | "trip" | "pattern"; port: string | null; subject_id: string | null; body: string; pinned: boolean; written_at: string }
+export type Op = TripOp | PassOp | PassDeleteOp | ProbeOp | NoteOp;
 
 export interface LineState {
   name: string;
@@ -142,6 +144,18 @@ export function addProbe(s: LogState, reading: ProbeReading, at: string, newId: 
   const clean: ProbeReading = { ...reading, profile: hasProfile ? [...reading.profile!].sort((a, b) => a.depth_ft - b.depth_ft).slice(0, 6) : null };
   const op: ProbeOp = { type: "probe", id: newId(), trip_id: t.id, taken_at: at, lat: where?.lat ?? null, lon: where?.lon ?? null, ...clean };
   return { ...s, outbox: [...s.outbox, op], trip: { ...t, probe: { ...clean, taken_at: at }, break_depth_ft: clean.break_depth_ft ?? t.break_depth_ft } };
+}
+
+/** Queues a note. It needs no trip, and it leaves the lines exactly as they are: writing one never interrupts logging. */
+export function addNote(s: LogState, note: { about: { kind: "port"; port: string } | { kind: "lure"; lure_id: string } | { kind: "trip"; trip_id: string } | { kind: "pattern" }; body: string; pinned: boolean }, at: string, newId: () => string): LogState {
+  const body = note.body.trim().slice(0, 4000);
+  if (!body) return s;
+  const a = note.about;
+  const op: NoteOp = {
+    type: "note", id: newId(), subject_type: a.kind, port: a.kind === "port" ? a.port : null,
+    subject_id: a.kind === "lure" ? a.lure_id : a.kind === "trip" ? a.trip_id : null, body, pinned: note.pinned, written_at: at,
+  };
+  return { ...s, outbox: [...s.outbox, op] };
 }
 
 /** Brings a line up with no hit. */

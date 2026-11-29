@@ -187,6 +187,20 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
             {result.water_depth_ft ? ` Fish over ${result.water_depth_ft.min} to ${result.water_depth_ft.max} ft of water.` : ""}
           </p>
         </div>
+        {/* The angler's pinned notes, in their own words and under their own heading. Plain text: nothing in a note is acted on. */}
+        {rec.notes?.length ? (
+          <Card>
+            <CardHeader title="Your notes" right={<Badge tone="neutral">Your own words</Badge>} />
+            <ul className="divide-y divide-border-subtle">
+              {rec.notes.map((n) => (
+                <li key={n.id} className="flex flex-col gap-1 p-4">
+                  <p className="whitespace-pre-wrap break-words">{n.body}</p>
+                  <p className="text-small text-fg-tertiary">{n.subject}, {new Date(n.written_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ) : null}
         {/* A reading of the angler's own that was set aside: said here, so the fall back down the ladder is no surprise. */}
         {rec.probe && !rec.probe.used ? <p role="status" className="rounded-sm bg-warning-soft p-3 text-warning">{c.messages.find((m) => m.startsWith("Your probe reading")) ?? "Your probe reading was not used."}</p> : null}
         <Card>

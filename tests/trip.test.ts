@@ -247,3 +247,28 @@ describe("probe readings on a trip", async () => {
     for (const p of passes(s)) expect(validOp(p)).toBe(true);
   });
 });
+
+describe("notes", async () => {
+  const { addNote } = await import("../src/lib/trip");
+  it("a note is queued in the shape the server takes, on a port, a lure, a trip, or alone", () => {
+    const s0 = setLine(begin(), 0, spoon, at("10:05"), ids);
+    const lure = "00000000-0000-4000-9000-000000000099";
+    let s = addNote(s0, { about: { kind: "port", port: "Ludington" }, body: "  South pier after a west blow.  ", pinned: true }, at("10:10"), ids);
+    s = addNote(s, { about: { kind: "trip", trip_id: s.trip!.id }, body: "Slow until nine.", pinned: false }, at("10:11"), ids);
+    s = addNote(s, { about: { kind: "lure", lure_id: lure }, body: "Slow roll only.", pinned: true }, at("10:12"), ids);
+    s = addNote(s, { about: { kind: "pattern" }, body: "North wind, fish go deep.", pinned: false }, at("10:13"), ids);
+    const notes = s.outbox.filter((o) => o.type === "note");
+    expect(notes.map((n) => [n.subject_type, n.port, n.subject_id, n.body, n.pinned])).toEqual([
+      ["port", "Ludington", null, "South pier after a west blow.", true], ["trip", null, s.trip!.id, "Slow until nine.", false], ["lure", null, lure, "Slow roll only.", true], ["pattern", null, null, "North wind, fish go deep.", false],
+    ]);
+    for (const n of notes) expect(validOp(n), JSON.stringify(n)).toBe(true);
+    // Writing a note never interrupts logging: the line is still down, untouched.
+    expect(s.trip).toEqual(s0.trip);
+  });
+  it("needs no trip, and an empty note is not a note", () => {
+    const s = addNote(emptyLog(), { about: { kind: "pattern" }, body: "Cold front, slow bite.", pinned: false }, at("09:00"), ids);
+    expect(s.outbox).toHaveLength(1);
+    const empty = emptyLog();
+    expect(addNote(empty, { about: { kind: "pattern" }, body: "   ", pinned: true }, at("09:00"), ids)).toBe(empty);
+  });
+});

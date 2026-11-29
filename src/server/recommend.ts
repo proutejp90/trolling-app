@@ -77,6 +77,11 @@ export interface Recommendation {
   prefilled: Prefilled[];
   /** The signed-in angler's newest probe reading and whether it set the depth. Null for anyone else, and when there is none. */
   probe: ProbeStatus | null;
+  /**
+   * The signed-in angler's pinned notes for this port and for the lures in the spread: their own
+   * words, shown back to them. They are read after the setup is worked out and change nothing in it.
+   */
+  notes: AnglerNote[];
   /** Today only: what the clock said when this was worked out, and when the window next changes. */
   clock: ClockReading | null;
   sources: { sky: "forecast" | "you" | "time of day" | null; wind: "forecast" | "buoy" | "you" | null; depth: string; depth_kind: "probe" | "buoy" | "model" | "report" | "break" | "lure" | "default" | null };
@@ -97,6 +102,20 @@ export interface Recommendation {
   explanation: Explanation;
   /** True when an agent explanation can be requested for this result. */
   agent_available: boolean;
+}
+
+export interface AnglerNote { id: string; subject_type: "port" | "lure"; subject: string; body: string; written_at: string }
+
+/** The angler's pinned notes on this port and on any lure or attractor in the spread, newest first. Untrusted text: displayed, never interpreted. */
+async function pinnedNotes(q: Queryable, userId: string, port: { id: string; name: string }, engine: EngineResult): Promise<AnglerNote[]> {
+  const names = new Map<string, string>();
+  for (const s of engine.setups) { names.set(s.lure_id, s.lure_name); if (s.attractor_id && s.attractor_name) names.set(s.attractor_id, s.attractor_name); }
+  const { rows } = await q.query(
+    `select id, subject_type, subject_id, body, created_at from public.notes
+     where user_id = $1 and pinned and ((subject_type = 'port' and subject_id = $2) or (subject_type = 'lure' and subject_id = any($3::uuid[])))
+     order by (subject_type = 'port') desc, created_at desc limit 20`,
+    [userId, port.id, [...names.keys()].filter((k) => /^[0-9a-f-]{36}$/i.test(k))]);
+  return rows.map((r) => ({ id: r.id, subject_type: r.subject_type, subject: r.subject_type === "port" ? port.name : names.get(r.subject_id) ?? "A lure", body: r.body, written_at: new Date(r.created_at).toISOString() }));
 }
 
 /** Same port, date, hour and answers give the same key, so an explanation is reused for 30 minutes. */
@@ -278,6 +297,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     status, questions, engine, conditions, temp_source_level: level,
     day: { is_today: conditions.is_today, kind: conditions.day_kind, time_window: conditions.time_window, days_to_trip: conditions.days_to_trip, updated_at: updated },
     prefilled, clock, probe: found,
+    notes: deps.db && deps.user && port.id ? await pinnedNotes(deps.db, deps.user.id, { id: port.id, name: port.name }, engine) : [],
     sources: {
       sky: a.sky ? "you" : conditions.sky === "low_light" ? "time of day" : conditions.sky ? "forecast" : null,
       wind: a.wind ? "you" : conditions.wind_source === "Measured" ? "buoy" : conditions.wind_calm !== null ? "forecast" : null,

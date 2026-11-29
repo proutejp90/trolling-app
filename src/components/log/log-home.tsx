@@ -7,7 +7,7 @@ import { looksLikeEmail, signInError, tripCounts, tripDay } from "@/lib/sign-in"
 import { cachedCatalog, fetchCatalog, type Catalog } from "@/lib/log-store";
 import { accessToken, storedUser, supabase } from "@/lib/supabase";
 import { useLog } from "@/lib/use-log";
-import { ActiveTrip, StartTrip, TripSummary } from "./trip-screens";
+import { ActiveTrip, NoteForm, StartTrip, TripSummary, type NoteAbout } from "./trip-screens";
 
 interface TripSummary { id: string; port: string; started_at: string; ended_at: string | null; passes: number; hits: number }
 type Session = { state: "loading" } | { state: "unavailable" } | { state: "out" } | { state: "in"; id: string; email: string | null };
@@ -95,6 +95,8 @@ function Log({ userId, email }: { userId: string; email: string | null }) {
   const log = useLog(userId);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [starting, setStarting] = useState(false);
+  const [noting, setNoting] = useState(false);
+  const [noteSaved, setNoteSaved] = useState(false);
   useEffect(() => { setCatalog(cachedCatalog()); void fetchCatalog().then((c) => { if (c) setCatalog(c); }); }, []);
 
   if (!log.state) return <p role="status" className="text-fg-secondary">Opening your log…</p>;
@@ -107,6 +109,13 @@ function Log({ userId, email }: { userId: string; email: string | null }) {
   return (
     <>
       <Button variant="primary" size="touch" onClick={() => setStarting(true)}>Start a trip</Button>
+      {noting ? (
+        <NoteForm
+          options={[...(catalog?.ports ?? []).map((port): NoteAbout => ({ key: `port:${port}`, label: port, about: { kind: "port", port }, pinnable: true })), { key: "pattern", label: "A pattern, on its own", about: { kind: "pattern" }, pinnable: false }]}
+          apply={log.apply} onDone={(saved) => { setNoting(false); setNoteSaved(saved); }}
+        />
+      ) : <Button size="touch" onClick={() => { setNoting(true); setNoteSaved(false); }}>Add a note</Button>}
+      {noteSaved ? <p role="status" className="text-small text-fg-secondary">Note saved.</p> : null}
       {log.waiting ? <p role="status" className="text-small text-fg-secondary">{log.waiting === 1 ? "1 entry is" : `${log.waiting} entries are`} saved on this phone and will sync when there is a signal.</p> : null}
       {refused}
       <Trips email={email} reloadKey={log.sentAt} />

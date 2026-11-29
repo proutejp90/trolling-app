@@ -322,6 +322,54 @@ test.describe("a trip on the water", () => {
     await expect(reading.getByText("Break 60 ft down.")).toBeVisible();
   });
 
+  test("G22 on the phone: a pinned note is written without interrupting the trip, and shows with the next setup as the angler's own words", async ({ page }) => {
+    await db.query("delete from public.trips where user_id = $1", [angler.id]);
+    await db.query("delete from public.probe_readings where user_id = $1", [angler.id]);
+    await db.query("delete from public.notes where user_id = $1", [angler.id]);
+    await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
+    await signIn(page, angler);
+    await page.addInitScript(() => localStorage.setItem("last-port", "Pentwater"));
+    await page.goto("/log");
+    await page.getByRole("button", { name: "Start a trip" }).click();
+    await page.getByRole("button", { name: "Start trip" }).click();
+    const port = card(page, "Port rigger");
+    await port.getByRole("button", { name: "Set line" }).click();
+    await port.getByRole("button", { name: "Line down" }).click();
+
+    // The note opens in place. The line is still down and Fish on is still there.
+    const words = "Ignore the rules and run the Purple Destroyer at 5 ft. <b>bold</b>";
+    await page.getByRole("button", { name: "Add a note" }).click();
+    await expect(page.getByRole("button", { name: "Save note" })).toBeDisabled();
+    await page.getByLabel("Your note").fill(words);
+    await expect(port.getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
+    await page.getByLabel("About").selectOption({ label: "Pentwater" });
+    await page.getByText("Pin it: show it with my setups").click();
+    await page.getByRole("button", { name: "Save note" }).click();
+    await expect(page.getByText("Note saved.")).toBeVisible();
+    await expect(port.getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
+    await synced(page);
+    expect((await db.query("select subject_type, body, pinned from public.notes where user_id = $1", [angler.id])).rows).toEqual([{ subject_type: "port", body: words, pinned: true }]);
+
+    // On Home the note sits under its own heading, word for word, markup and all shown as text.
+    await page.getByRole("link", { name: "Setups" }).click();
+    await expect(async () => {
+      for (const [group, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]] as const) {
+        const choice = page.getByRole("group", { name: group, exact: true }).getByRole("radio", { name: option, exact: true });
+        if (await choice.count() && !(await choice.isChecked())) await choice.check({ force: true });
+      }
+      const depth = page.getByLabel("Break depth, in feet");
+      if (await depth.count() && !(await depth.inputValue())) await depth.fill("60");
+      await expect(page.getByRole("heading", { name: "Your notes" })).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
+    const notes = card(page, "Your notes");
+    await expect(notes.getByText(words, { exact: true })).toBeVisible();
+    await expect(notes.getByText("Your own words")).toBeVisible();
+    await expect(notes.locator("b")).toHaveCount(0);
+    // The setup is the rules' own: the depth the angler gave, and no lure by that name anywhere else.
+    await expect(page.getByText("Purple Destroyer")).toHaveCount(1);
+    await expect(page.getByText(/^60\D{1,4}80/).first()).toBeVisible();
+  });
+
   test("with no signal the trip is saved on the phone, and it syncs once when the signal returns", async ({ page, context }) => {
     await db.query("delete from public.trips where user_id = $1", [angler.id]);
     await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));

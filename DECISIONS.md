@@ -562,6 +562,17 @@ Split in two. This part adds the parser and the nine tables beside the old ones.
 - **A bug this turned up:** the plus and minus buttons could produce 2.4000000000000004 for 2.4. The stepper now trims the result.
 - **Not in this part:** notes (G22), history and stats, My data with edit, delete and export, and showing the probe's profile on the Conditions screen's depth chart.
 
+## Phase 5, part five: notes
+
+### Choices
+- **A note is a log entry**: made on the phone with its own id, queued, sent in order, stored once, editable and removable by sending it again.
+- **What a note can be about.** A port (by name), a lure (a size of a model), one of the angler's own trips, or nothing: a pattern on its own. On the trip screen the choices are this trip, its port, any lure in the water, and a pattern. On the Log page, any port or a pattern.
+- **Pinned notes show on the recommendation** for that port, or when that lure or attractor is in the spread, under the heading "Your notes" with the label "Your own words". Only port and lure notes can be pinned, since those are what a recommendation can match. At most twenty are shown, the port's first.
+- **A note changes nothing (G22).** Notes are read after the setup is worked out and are returned beside it. They are not given to the engine. They are also **not given to the agent at all**: the spec allows the agent to repeat a relevant note, but showing the note itself, word for word, does the same job with no way for its text to steer the explanation. A note is rendered as plain text, so markup in it is shown, not run.
+- **Writing a note never interrupts logging.** The form opens in place on the trip screen. No line is touched and every Fish on stays on screen.
+- **Typed or dictated.** A plain text box; dictation is the phone keyboard's own microphone.
+- **Private (G23).** Another angler, or a signed-out visitor, gets an empty list.
+- **Not in this part:** listing, editing and deleting notes on screen. The server already takes edits and removals; the screens for them come with My data.
 ## Lure pictures and measured depth charts (build spec, third version)
 
 The owner asked for the on-screen items the third spec adds. This part covers lure pictures and the depth chart's sources.
