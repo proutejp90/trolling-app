@@ -137,6 +137,9 @@ async function seed(db: pg.Client) {
     }
   }
 
+  // The placeholder lures are entered in the two old tables and carried into the catalog proper, ids kept.
+  await db.query("select public.sync_placeholder_catalog()");
+
   await db.query("commit");
   const counts = await db.query(
     `select (select count(*) from public.ports) as ports, (select count(*) from public.stations) as stations,

@@ -151,7 +151,7 @@ async function savePass(q: Queryable, userId: string, p: PassOp, now: Date, opts
     const bare = { ...p };
     for (const ref of REFERENCES) {
       if (!bare[ref]) continue;
-      const table = ref === "recommendation_id" ? "recommendations" : ref.endsWith("finish_id") ? "lure_finishes" : "lures";
+      const table = ref === "recommendation_id" ? "recommendations" : ref.endsWith("finish_id") ? "colorways" : "model_sizes";
       if (!(await q.query(`select 1 from public.${table} where id = $1`, [bare[ref]])).rowCount) bare[ref] = null;
     }
     return (await write(bare)) ? "references_dropped" : "taken";
