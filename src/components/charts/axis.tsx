@@ -21,12 +21,12 @@ export function AxisY({ ticks, y, left, right, format = String, unit }: { ticks:
   );
 }
 
-/** Labels along the bottom. A label that is an empty string is skipped, which is how every other one is hidden. */
+/** Labels along the bottom. A label that is an empty string is skipped, which is how every other one is hidden. The first and last are kept inside the chart. */
 export function AxisX({ ticks, y, anchor = "middle" }: { ticks: { x: number; label: string }[]; y: number; anchor?: "start" | "middle" | "end" }) {
   return (
     <g aria-hidden="true">
       {ticks.filter((t) => t.label).map((t, i, all) => (
-        <text key={`${t.x}${t.label}`} x={t.x} y={y} textAnchor={anchor === "middle" && i === 0 && t.x < 16 ? "start" : anchor === "middle" && i === all.length - 1 ? "end" : anchor} {...TEXT}>{t.label}</text>
+        <text key={`${t.x}${t.label}`} x={t.x} y={y} textAnchor={anchor === "middle" && i === 0 && t.x < t.label.length * 3.6 ? "start" : anchor === "middle" && i === all.length - 1 ? "end" : anchor} {...TEXT}>{t.label}</text>
       ))}
     </g>
   );

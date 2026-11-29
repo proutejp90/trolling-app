@@ -757,6 +757,27 @@ Built from `docs/DATA-VIZ.md`. No screen changed in this part: the pieces are on
 - **RangeBars never prints two equal ticks:** a step finer than the digits shown is widened.
 - **Screenshots** are taken by the browser tests themselves when `SHOT_DIR` is set, so they show the same pages the tests check.
 
+## Data visualization, part C: Conditions (2026-11-29)
+
+### The cache check the doc asked for
+- **The cache keeps enough history for every source.** Each refresh stores the last 72 hours from NDBC, Seagull and NWS stations (`KEEP_HOURS`), rows are pruned after 7 days, and the request already read 72 hours for the wind rule. So 48 hours per station needed no new fetching. The request path still reads only the cache.
+
+### Where the doc and the app pulled apart
+- **The wind strip is two rows of 24 on a phone.** Forty-eight cells in one row are under 7px each at 390px, too narrow for an arrow. It is one row of 48 from 720px up. Oldest is still first.
+- **The strip's fill follows the rule, not the sentence's "used" flag.** Filled hours are the ones from the north or east, whether or not the trip is near enough for the wind rule to use them. The strip shows for a trip days away too; the summary still says when it was not used.
+- **A station row is now a button** that opens the station's card, so its chips and readings are inside one large tap target.
+
+### Choices the doc left open
+- **New fields on the conditions response:** `readings[].trend` (the last 48 hours by the hour, oldest first: water temperature, wind speed and direction, wave height, in display units) and `wind_strip` (the station the 48-hour line names, with each hour's direction and mean speed). An hour with no reading is left out, and each field keeps its own gaps.
+- **An hour's value** is the newest reading in that hour, field by field, across every feed merged into the row.
+- **Sparkline:** 96 × 28px, the main reading only, drawn when there are at least two readings. A line is not joined across a missing hour. A flat line sits mid-height.
+- **Station card:** wind speed, wave height and water temperature, each its own chart, drawn only when the station reported that reading at least twice. The card replaces the Conditions sections until "All conditions" is tapped; folded and open sections are as they were left.
+- **Break trend:** one break a day from today to `forecast_horizon_days`, each read within three hours of the trip's time of day so the days compare like with like, at the sample point in use. A day with no profile near that hour is left out. A day whose water does not cool with depth is a gap in the line. The band is the model's own range, one layer thick. Shown with two or more days.
+- **`break_trend` on the model view** comes from one extra cache query that reads break depths only, not profiles.
+- **The wind sentence** stays as the section's summary and is not repeated under the strip. The count under the strip adds the hours missing.
+- **Axis labels** at either end of a chart are kept inside it.
+- **Not built:** the station card for stations with nothing charted shows one plain line.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
