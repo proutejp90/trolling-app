@@ -690,6 +690,28 @@ Built from `docs/CONDITIONS-VIEW.md`, which replaces WATERLINE C4. No server cod
 - **Farther stations** is a Collapsible like the rest, not a `details` row.
 - **`marineParagraphs` moved** to `src/lib/marine.ts`, beside `marinePeriods` and `alertOffice`.
 
+## Phase 5, part six: trip history, stats and My data (2026-11-29)
+
+This finishes the trolling log. No migration: the tables were already there.
+
+### Where the spec and the app pulled apart
+- **"Trip history with a map of hits" is a plot, not a map.** The lake map is a later piece of the spec, and a tiled map would mean a map service on every phone. The hits are drawn by position on a plain square: north up, a one-mile scale bar, no shoreline or depth. The same hits are listed under it in words. It says "Not for navigation" because the app gives none. When the lake map is built, the hits can move onto it.
+- **Personal results are shown, not used.** My data counts what has worked by port and month and says how many more passes each needs. The stage that lets those counts change a setup is Phase 5b and is not built, so the screen says plainly that setups do not change yet.
+- **Undo instead of a confirmation.** The spec says nothing destructive without an undo. Removing a pass, reading or note hides it at once and shows "Undo" for 30 seconds (`UNDO_SECONDS`, the same as Fish on). The removal joins the queue only when the time is up or the angler leaves the screen. One removal waits at a time: starting another settles the first.
+
+### Choices the spec left open
+- **Bands** are the database's: 10 ft of depth, 0.2 mph of speed (`private.personal_results`). The "best" band is the one with the most hits; among equals, the one that took fewer passes, then the lower one. With no hits there is no best band.
+- **A hit** is a fish on, landed or not (outcome hit, landed or lost), as in the trip list.
+- **Hours fished** in the stats are line-hours: the time each pass was down, added up. A trip's own "Hours" is start to end.
+- **Stats order:** most hits, then most passes, then by name. A pass with no lure recorded is counted under "[type], lure not recorded".
+- **"What has worked at this port"** waits for `min_personal_passes` (20) at the port, all months together, as the spec's "after 20 passes" says. My data groups by port and month, which is what the personal results stage will read, and counts toward 20 in each.
+- **Months** are taken on the ports' clock (America/Detroit), as the database view does.
+- **Editing** sends the whole entry again under its own id, so the server replaces it; nothing else about it changes (position, time, the stored conditions). A pass can change depth, speed, how it ended and species. A reading can change break depth and speed at the ball. A note can change its words and its pin. Edits go through the same offline queue as everything else.
+- **History needs a signal.** Trips, stats and My data read the server's copy (`GET /api/log/data`). The trip under way never does. An edit made with no signal waits in the queue and shows at once on the phone.
+- **Export** is one CSV (`GET /api/log/export`) with a `kind` column: trip, pass, probe or note. It carries a byte-order mark so spreadsheets read it as UTF-8, and any text cell that starts like a formula is opened with an apostrophe so a spreadsheet does not run a note.
+- **One Save per screen:** only one row's editor is open at a time, and its Save is the primary button.
+- **Not in this part:** editing or removing a whole trip, changing a pass's lure or times, and a temperature profile's individual readings.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
