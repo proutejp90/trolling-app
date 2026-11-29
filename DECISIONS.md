@@ -799,6 +799,31 @@ Built from `docs/DATA-VIZ.md`. No screen changed in this part: the pieces are on
 - **The old per-port-and-month "passes needed" lines** on My data are gone; the meters carry that now.
 - **Screenshots** for the pull request use a sample log of six trips, seeded on this machine only.
 
+## Phase 5b: personal results (2026-11-30)
+
+The engine's last stage. It re-orders what the rules already allow, using the signed-in angler's own passes. G19, G20 and G21 are golden tests in `packages/engine/test/personal.test.ts`.
+
+### Where the spec and the app pulled apart
+- **"The conflict appears in admin" has no admin screen to appear in.** Admin is Phase 6. A conflict (hits on a finish a rule excludes) is kept in a new table, `rule_conflicts`: one row per rule, finish, angler and port, with the newest counts, readable by the owner only. The admin screen will list it. The angler sees a note with the counts on their result.
+- **The stage does not read the `personal_results` view.** The view is grouped by calendar month, and the spec's step 1 is "within one month either side of the trip date", which a month-grained summary cannot answer. The stage reads the angler's passes directly and bands them the same way (10 ft, 0.2 mph). The log's charts still read the view.
+- **The language model never sees the angler's log.** The spec says to attach a reason tagged Your log that states the counts. The engine writes that sentence, counts included, and the server attaches it to the explanation in code, after the model's words have been checked. So no prompt changed and no evals are owed for this phase.
+
+### Choices the spec left open
+- **"Within one month either side of the trip date"** is 31 days either side of the date's day of the year, in any year, since a season repeats. A trip next July reads this July's passes. The progress meters on My data now count the same way.
+- **Neighbours** are ports within `report_neighbor_miles` (30). There is still no separate threshold for it.
+- **"In the same depth band"** is the 10 ft bands the setup's depth range touches: a 50 to 70 ft setup reads passes from 50 up to, not including, 70. A pass with no depth logged is not counted.
+- **An option** is a finish the rules ranked for a lure type in the spread. If no logged finish has enough passes, the stage works by lure type instead, among the types in the spread. A lure is not an option of its own: a colorway already belongs to one lure.
+- **The best option** has the highest hits per hour among options with at least `min_option_passes`; ties go to more hits, then more passes. It must have at least one hit.
+- **"Beats the rule-ranked first choice"** compares hits per hour. The first choice is counted with whatever passes it has, and when the angler has never logged it, the reason says so.
+- **Moving to rank 1:** the option's lure type moves to the top of the list, and every lure type keeps its number of lines. Within the type, the chosen finish takes the first line; if it was not on a line, the others move down one and the last gives way.
+- **A lure type that did not fit on the lines is not brought back**, however well the log did with it. Only types already in the spread are options.
+- **Speed:** the angler's best 0.2 mph band, with at least `min_option_passes` and one hit, replaces the spread speed only when the whole band lies inside the rules' range. Each setup's own speed range is trimmed to it. A band that sticks out either side changes nothing.
+- **When the stage runs and the rules' order stands**, the result says so, and when the log agrees with the rules' first choice it gives those counts.
+- **Under `min_personal_passes`** the result says how many passes it has and how many more it wants, for an angler who has logged any. An angler with none, or not signed in, sees nothing about a log.
+- **A result the log changed is the angler's alone:** its cache key carries their id, so its words are never shared. The passes themselves are not stored with the recommendation.
+- **"Your log" is the engine's fourth tag** (`TAGS`), and a rule cannot carry it (`RULE_TAGS`).
+- **Not built:** a note when the log contradicts a lure type the rules dropped, and the admin list of conflicts.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

@@ -13,7 +13,8 @@ import type {
   RankedFinish, SetupLureType, SkippedRule, Tag,
 } from "./types";
 
-const TAG_WEIGHT: Record<Tag, number> = { science: 100, reports: 10, lore: 1 };
+// A rule never carries your_log; it is here only so the map covers every tag.
+const TAG_WEIGHT: Record<Tag, number> = { science: 100, reports: 10, lore: 1, your_log: 0 };
 const TAG_ORDER: Tag[] = ["science", "reports", "lore"];
 /** Used only when no rule ranks a lure type the angler has. */
 const FALLBACK_ORDER: SetupLureType[] = ["spoon", "plug", "flasher_fly", "meat_rig"];

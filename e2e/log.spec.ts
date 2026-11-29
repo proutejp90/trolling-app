@@ -692,7 +692,7 @@ test.describe("history, stats and My data", () => {
     const own = panel(page, "Your own results");
     await expect(own.getByRole("group", { name: "Ludington: 3 of 20 passes" })).toBeVisible();
     await expect(own).toContainText("17 more passes before your own results count here");
-    await expect(own).toContainText("Your results do not change your setups yet");
+    await expect(own).toContainText("Your results re-order what the rules allow");
     await expect(learned.locator(".wl-field", { hasText: "Depth band" })).toContainText("60 to 70ft2 hits in 2 passes");
     expect(await small(page)).toEqual([]);
 
@@ -759,5 +759,82 @@ test.describe("history, stats and My data", () => {
     expect((await (await request.get("/api/log/export", { headers: theirs })).text()).split("\r\n").filter(Boolean)).toHaveLength(1); // the header alone
     expect((await request.get("/api/log/data")).status()).toBe(401);
     expect((await request.get("/api/log/export")).status()).toBe(401);
+  });
+});
+
+test.describe("personal results on the result screen", () => {
+  let db: pg.Client;
+  const ranker = { id: randomUUID(), email: "e2e-ranker@example.com" };
+  const ask = { port: "Muskegon", date: "2026-10-14", answers: { clarity: "clear", sky: "bright", break_depth_ft: 60 } };
+  type Setups = { lure_type: string; lure_id: string; finish_id: string; finish_name: string }[];
+  let first: Setups[number], second: Setups[number];
+  test.beforeAll(async ({ request }) => {
+    db = new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/conditions" });
+    await db.connect();
+    await db.query("delete from auth.users where email = $1", [ranker.email]);
+    await db.query("insert into auth.users (id, email) values ($1, $2)", [ranker.id, ranker.email]);
+    // What the rules alone rank first and second for today's spread.
+    const rules = (await (await request.post("/api/recommend", { data: ask })).json()) as { engine: { setups: Setups; depth_ft: { min: number; max: number } } };
+    const type = rules.engine.setups[0]!.lure_type, mine = rules.engine.setups.filter((s) => s.lure_type === type);
+    [first, second] = [mine[0]!, mine[1]!];
+    // Thirty passes in the setup's depth band: 6 hits in 14 on the rules' second choice, 1 in 6 on their first.
+    const trip = { type: "trip", id: randomUUID(), port: "Muskegon", started_at: "2026-10-10T08:00:00Z", ended_at: "2026-10-10T23:30:00Z", lines: ["Port rigger"] };
+    const depth = Math.round((rules.engine.depth_ft.min + rules.engine.depth_ft.max) / 2);
+    const passes = Array.from({ length: 30 }, (_, i) => {
+      const on = i < 14 ? second : i < 20 ? first : null, hit = i < 6 || i === 14;
+      const start = new Date(Date.parse(trip.started_at) + i * 30 * 60_000);
+      return { type: "pass", id: randomUUID(), trip_id: trip.id, line_name: "Port rigger", started_at: start.toISOString(), ended_at: new Date(start.getTime() + 30 * 60_000).toISOString(),
+        lure_type: type, lure_id: on?.lure_id ?? null, finish_id: on?.finish_id ?? null, lure_depth_ft: depth, outcome: hit ? "landed" : "no_hit" };
+    });
+    const res = await request.post("/api/log/sync", { headers: { authorization: `Bearer ${tokenFor(ranker).token}` }, data: { ops: [trip, ...passes] } });
+    expect(((await res.json()) as { results: { status: string }[] }).results.every((r) => r.status === "saved")).toBe(true);
+  });
+  test.afterAll(async () => { await db.query("delete from auth.users where email = $1", [ranker.email]); await db.query("select public.refresh_personal_results()"); await db.end(); });
+
+  const toResult = async (page: Page) => {
+    await page.clock.setFixedTime(new Date(NOW));
+    await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
+    await page.goto("/");
+    await page.getByLabel("Port").selectOption("Muskegon");
+    await page.getByRole("button", { name: "Get setup" }).click();
+    await page.getByRole("group", { name: "Water clarity", exact: true }).getByText("Clear", { exact: true }).click();
+    await page.getByRole("group", { name: "Sky", exact: true }).getByText("Bright", { exact: true }).click();
+    await page.getByRole("group", { name: "What you know", exact: true }).getByText("I know the break", { exact: true }).click();
+    await page.getByLabel("Break depth, in feet").fill("60");
+    await expect(page.getByText("Run the whole spread", { exact: true })).toBeVisible();
+  };
+  const topRow = (page: Page) => page.locator("section[id^='setup-']").first().getByRole("listitem").first();
+
+  test("the angler's own log moves their best option to rank 1, with a Your log reason that states the counts", async ({ page }) => {
+    await signIn(page, ranker);
+    await toResult(page);
+    await expect(topRow(page)).toContainText(second.finish_name);
+    await expect(topRow(page)).toContainText("Top pick");
+    await expect(page.locator("[data-your-log]")).toContainText(`Your own results moved ${second.finish_name} to the top.`);
+    const card = page.locator("section[id^='setup-']").first();
+    const reason = card.locator("details > ul > li").filter({ hasText: "Your log:" });
+    await expect(reason).toContainText(`Your log: 6 hits in 14 passes on ${second.finish_name} at this depth, here, around this time of year. The rules' first choice, ${first.finish_name}, has 1 hit in 6 passes.`);
+    // The tag is a word, and it opens the same kind of sentence the other tags do.
+    await reason.getByRole("button", { name: "Your log" }).click();
+    await expect(reason).toContainText("Based on your own logged trips.");
+    await expect(card.getByText(/^Your log · 1 of \d+ reasons$/)).toBeVisible();
+    if (process.env.SHOT_DIR) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      for (const theme of ["night", "day", "red"]) {
+        await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+        await page.locator("[data-your-log]").screenshot({ path: `${process.env.SHOT_DIR}/your-log-note-${theme}.png` });
+        await card.screenshot({ path: `${process.env.SHOT_DIR}/setup-card-${theme}.png` });
+      }
+      await page.evaluate(() => document.documentElement.setAttribute("data-theme", "night"));
+    }
+    // The water column marks the same top pick the cards do.
+    await expect(page.getByRole("group", { name: /^Lure depths against water temperature/ }).getByText("▲ TOP PICK")).toHaveCount(1);
+  });
+
+  test("an angler who is not signed in gets the rules' own order, and no word about anyone's log", async ({ page }) => {
+    await toResult(page);
+    await expect(topRow(page)).toContainText(first.finish_name);
+    await expect(page.locator("[data-your-log]")).toHaveCount(0);
+    await expect(page.getByText(/Your log:/)).toHaveCount(0);
   });
 });

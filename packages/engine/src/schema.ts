@@ -7,7 +7,10 @@
 import { z } from "zod";
 
 export const STAGES = ["location", "depth", "presentation", "color", "speed", "tip"] as const;
-export const TAGS = ["science", "reports", "lore"] as const;
+/** The evidence a rule can rest on. */
+export const RULE_TAGS = ["science", "reports", "lore"] as const;
+/** Every evidence tag a reason can carry: a rule's three, and the angler's own log, which only the personal results stage uses. */
+export const TAGS = [...RULE_TAGS, "your_log"] as const;
 /** Setup-level lure types used in recommendations and passes. */
 export const SETUP_LURE_TYPES = ["spoon", "flasher_fly", "meat_rig", "plug"] as const;
 /** Catalog row types. A flasher_fly setup joins an attractor row and a fly row. */
@@ -58,7 +61,7 @@ export const ruleSchema = z
     /** Stage-specific payload. Phase 1 tightens this per stage. */
     recommend: z.record(z.unknown()),
     /** One or two evidence tags, strongest first. */
-    tags: z.array(z.enum(TAGS)).min(1).max(2),
+    tags: z.array(z.enum(RULE_TAGS)).min(1).max(2),
     source_note: z.string().min(1),
     lakes: z.array(z.string()).min(1),
     species: z.string().default("chinook"),

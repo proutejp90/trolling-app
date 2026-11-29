@@ -402,7 +402,7 @@ export function DataView({ data, apply, patch, onBack, onTrip }: { data: Loaded;
               />
             );
           }) : <p className="text-ink-2">No passes logged yet.</p>}
-          <p className="text-small text-ink-3">Counted the way your own results will be chosen: passes at the port and its neighbours, within a month of today. Your results do not change your setups yet: that part of the app is still to come.</p>
+          <p className="text-small text-ink-3">Counted the way your own results are chosen: passes at the port and its neighbours, within a month either side of today's date, in any year. A setup also looks only at passes in its own depth band, so its count can be lower. Your results re-order what the rules allow; they never bring back a lure or color a rule leaves out.</p>
         </PanelBody>
       </Panel>
 
