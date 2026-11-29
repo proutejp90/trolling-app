@@ -20,7 +20,7 @@ Mobile web app that gives a Lake Michigan salmon troller a starting spread: whic
 - `npm run test:e2e`: Playwright flows against a built app and the database. Build with `npm run build:e2e` first: it points the app at a made-up Supabase project whose signing keys the run supplies. Run it after `npm test`, never before: the unit tests empty the cache the flows read
 - `npm run lint`: ESLint plus the design lint (no hex colors, no default Tailwind palette)
 - `node scripts/contrast.mjs`: contrast of Waterline's text and control edges in all three themes
-- `npm run tokens`: regenerate `src/styles/tokens.css` after `design-system/waterline/tokens.json` changes
+- `npm run tokens`: regenerate `src/styles/tokens.css` and `src/styles/waterline.css` (the `.wl-*` component classes) after anything in `design-system/waterline/` changes
 - `npm run db:migrate`, `npm run db:seed`, `npm run db:reset` (local only)
 - `npm run evals`: agent evals against the real model; needs `ANTHROPIC_API_KEY` and costs money
 - `npm run job:refresh`: run one conditions refresh
@@ -33,6 +33,7 @@ Mobile web app that gives a Lake Michigan salmon troller a starting spread: whic
 - `src/server/auth.ts` checks the sign-in token; `src/server/log` is the log API. Every log statement names the angler's id from the token, because the server's connection bypasses row-level security
 - `src/lib/trip.ts` is the trip on the phone as pure steps; `src/lib/log-store.ts` keeps it in IndexedDB; `src/lib/use-log.ts` sends the queue. Screens in `src/components/log`
 - `jobs/lake_model`: the one Python program. It reads NOAA's lake model on GitHub Actions and posts profiles to `/api/jobs/model`. Tests: `python -m pytest` in that folder
+- `src/components/ui`: Waterline's components (Panel, DataField, Gauge, ZoneBar, Button, Choice, DayStrip, Chip, ListRow) built on the `.wl-*` classes. `/dev/components` shows them all in a development build
 - `fixtures/`: recorded responses. `FIXTURES=replay:<set>` replays them; see `fixtures/README.md`
 - `seed/`: starter rules, thresholds, ports, stations, placeholder lures. The catalog proper is nine tables (makers, models, model_sizes, patterns, colorways and so on); a `lure_id` is a `model_sizes` row and a `finish_id` a `colorways` row. `loadRuleset` maps them to the engine's shapes
 - `supabase/migrations`: schema. `supabase/local-shim.sql` is for plain Postgres only

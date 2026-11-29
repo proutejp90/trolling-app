@@ -626,6 +626,21 @@ The owner replaced Meridian with Waterline on every angler screen (`docs/WATERLI
 ### Still says Meridian
 - Later sections of `docs/BUILD-SPEC.md` (the trolling log's design constraints, the Recommendation screen rules, the open questions) still name Meridian. The doc asked for the Design system section and the stack table only, so those were left; Part C can sweep them if the owner wants.
 
+## Waterline, part B: components (2026-11-29)
+
+### Choices the doc left open
+- **Waterline's own classes, not a Tailwind rebuild.** The doc said to pick one. The components use the `.wl-*` classes from `design-system/waterline/components/bundle.css`, so no measurement is retyped. The bundle is not imported directly: it loads its fonts from Google for its previews, and the app ships its own. `npm run tokens` writes `src/styles/waterline.css` from the bundle with that one line left out, and `tokens:check` fails if the copy is out of date. Tailwind utilities are still used around the components for layout (flex, gap, width), never to restyle one.
+- **Three small additions** live in `globals.css` under a comment: field grids stacking under 360px (the README asks for it; the bundle has the class but no breakpoint), a list row that is a button taking the row's hairline, and the check's stroke inside a choice tile's mark.
+- **`body` carries the `wl` class**, which gives Waterline's base text, box sizing and focus ring to every screen.
+- **Status light: which state is most serious.** Sync failed, then Offline, then Stale, then Live data. A failed sync is first because it is the one state where the angler may have to act to keep their log. Screens report states by name to a small store and the light shows the top one. This part wires Offline, which the old badge showed; Part C wires the rest.
+- **Button kinds.** Primary, secondary and quiet are Waterline's. "Danger" (End trip) is kept as a secondary button with its words in the alert colour; Waterline has no fourth kind and the words say what it does. `ghost` was renamed `quiet`.
+- **Chip tones** are Waterline's names: neutral, lume, sonar, warn, alert. Meridian's success and accent both became lume.
+- **Icons** are 20px at a 2.5 stroke in buttons and controls, 14px in chips.
+- **The `.on-water` class is gone.**
+- **A DOM test environment** (`jsdom` and Testing Library) was added for the DayStrip test, the first test of a rendered component. Files that need it say so on their first line.
+- **The component test page** is `/dev/components`. It answers 404 in a production build, which a browser test checks. Its screenshots are in `docs/waterline/part-b/`.
+- **Applied now or in Part C.** Panel, Chip, Button, ChoiceTile and StatusLight replaced what the screens already used, so every screen changed with this part. DataField, Gauge, ZoneBar, DayStrip and ListRow are new and are placed on the screens in Part C.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

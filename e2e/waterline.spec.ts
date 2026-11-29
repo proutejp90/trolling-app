@@ -99,3 +99,63 @@ test("with the network off, the first screen draws in Barlow, not a fallback fon
   expect(fonts.ui && fonts.data).toBe(true);
   await context.close();
 });
+
+// Part B: wet hands, gloves, waves. Nothing an angler taps is under 48px.
+test.describe("touch targets", () => {
+  /** Every visible thing that can be tapped, with its height. A hidden radio or checkbox is measured by its tile. */
+  const targets = (page: Page) => page.evaluate(() => {
+    const out: { what: string; height: number }[] = [];
+    const seen = new Set<Element>();
+    for (const el of document.querySelectorAll("button, a[href], select, textarea, summary, input, label:has(input)")) {
+      const tile = el instanceof HTMLInputElement && (el.type === "radio" || el.type === "checkbox") ? el.closest("label") : el;
+      if (!tile || seen.has(tile)) continue;
+      seen.add(tile);
+      const box = tile.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0 || getComputedStyle(tile).visibility === "hidden") continue;
+      out.push({ what: `${tile.tagName.toLowerCase()} "${(tile.getAttribute("aria-label") ?? tile.textContent ?? "").trim().slice(0, 40)}"`, height: Math.round(box.height * 10) / 10 });
+    }
+    return out;
+  });
+  const tooSmall = async (page: Page) => (await targets(page)).filter((t) => t.height < 48);
+
+  test("Home, the questions, the result, Conditions in use and Conditions: every tappable thing is at least 48px tall", async ({ page }) => {
+    await page.clock.setFixedTime(new Date(NOW));
+    await page.goto("/");
+    expect(await tooSmall(page), "Home, before a port is chosen").toEqual([]);
+    await page.getByLabel("Port").selectOption("Muskegon");
+    await page.getByRole("button", { name: "Get setup" }).click();
+    await expect(page.getByText(/Today, now\./)).toBeVisible();
+    expect(await tooSmall(page), "Home, with questions").toEqual([]);
+    await expect(async () => {
+      for (const [group, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]] as const) {
+        const choice = page.getByRole("group", { name: group, exact: true }).getByRole("radio", { name: option, exact: true });
+        if (await choice.count() && !(await choice.isChecked())) await choice.check({ force: true });
+      }
+      const depth = page.getByLabel("Break depth, in feet");
+      if (await depth.count() && !(await depth.inputValue())) await depth.fill("60");
+      await expect(page.getByRole("img", { name: /^Drawn swatch/ }).first()).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
+    expect((await targets(page)).length).toBeGreaterThan(20);
+    expect(await tooSmall(page), "the result").toEqual([]);
+    await page.getByRole("button", { name: "Change conditions" }).click();
+    await page.getByRole("button", { name: "Change sky" }).click();
+    expect(await tooSmall(page), "Conditions in use").toEqual([]);
+    await page.getByRole("button", { name: "Done" }).click();
+    await page.getByRole("button", { name: "View conditions" }).click();
+    await expect(page.getByRole("heading", { name: "Conditions at Muskegon" })).toBeVisible();
+    expect(await tooSmall(page), "Conditions").toEqual([]);
+    await page.getByRole("button", { name: /^Theme:/ }).click();
+    expect(await tooSmall(page), "the theme menu").toEqual([]);
+  });
+
+  test("the Log's sign-in screen: every tappable thing is at least 48px tall", async ({ page }) => {
+    await page.goto("/log");
+    await expect(page.getByRole("heading", { name: "Sign in to log" })).toBeVisible();
+    expect((await targets(page)).length).toBeGreaterThan(3);
+    expect(await tooSmall(page)).toEqual([]);
+  });
+});
+
+test("the component test page is not served by a production build", async ({ request }) => {
+  expect((await request.get("/dev/components")).status()).toBe(404);
+});
