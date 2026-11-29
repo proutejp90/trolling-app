@@ -58,7 +58,6 @@ export const thresholds: Threshold[] = [
 
   // Reading the forecast
   t("sky_overcast_min_pct", 70, "%", "Forecast sky cover at or above this counts as overcast; below it, bright.", true),
-  t("lines_default", 4, "lines", "Lines a spread assumes until the angler says otherwise.", true),
   t("wind_calm_max_kt", 5, "kt", "Wind at or below this counts as calm for P07, from a buoy today or the forecast otherwise.", true),
   t("low_light_minutes", 45, "min", "Light is low this long either side of sunrise and sunset.", true),
   t("first_light_end_h", 1.5, "h", "First light ends this long after sunrise, and morning begins.", true),

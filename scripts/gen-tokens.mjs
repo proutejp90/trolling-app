@@ -1,6 +1,6 @@
 // Generates src/styles/tokens.css from design-system/waterline/tokens.json, the angler screens'
 // design system. Run with --check in CI to fail when the committed file is out of date.
-// Meridian's tokens (design-system/meridian/) are for the admin screens and are not generated here yet.
+// Meridian's tokens and classes (design-system/meridian/) are generated too, into src/styles/meridian.css, scoped to the admin shell.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,14 +45,32 @@ const classes = `/* ${tokens.name} components — generated from design-system/w
   + bundle.split("\n").filter((line) => !/^@import url\(["']https:\/\/fonts\.googleapis\.com/.test(line)).join("\n");
 const classesOut = join(root, "src/styles/waterline.css");
 
-const files = [[out, css], [classesOut, classes]];
+// Meridian, the admin screens' design system. Its token names overlap Waterline's (surface-1, border, radius-sm),
+// so nothing of it is set on :root: every token and rule is scoped to the .mr wrapper the admin shell puts around itself.
+// Dark is its primary theme; data-mr-theme="light" on the wrapper switches it.
+const meridian = JSON.parse(readFileSync(join(root, "design-system/meridian/tokens.json"), "utf8"));
+const mrValue = (t, theme) => (typeof t.value === "string" ? t.value : t.value[theme]);
+const mrThemed = (theme) => [...meridian.color.tokens, ...meridian.shadow.tokens].map((t) => `--${t.name}: ${mrValue(t, theme)};`);
+let mr = `/* ${meridian.name} — generated from design-system/meridian/ by scripts/gen-tokens.mjs, scoped to .mr. Do not edit. */\n\n`;
+mr += block(".mr", [
+  ...mrThemed("dark"), "color-scheme: dark;",
+  `--font-sans: ${meridian.type.families.sans};`, `--font-mono: ${meridian.type.families.mono};`,
+  ...["spacing", "radius", "size", "zIndex"].flatMap((family) => meridian[family].tokens.map((t) => `--${t.name}: ${t.value};`)),
+]) + "\n" + block('.mr[data-mr-theme="light"]', [...mrThemed("light"), "color-scheme: light;"]) + "\n";
+// Its component classes (.mr-*). The bundle styles `body` and every :focus-visible for its previews; here both are kept inside .mr.
+mr += readFileSync(join(root, "design-system/meridian/components/bundle.css"), "utf8").split("\n")
+  .filter((line) => !/^@import url\(["']https:\/\/fonts\.googleapis\.com/.test(line))
+  .map((line) => line.replace(/^body \{/, ".mr {").replace(/^:focus-visible \{/, ".mr :focus-visible {")).join("\n");
+const meridianOut = join(root, "src/styles/meridian.css");
+
+const files = [[out, css], [classesOut, classes], [meridianOut, mr]];
 if (process.argv.includes("--check")) {
   const stale = files.filter(([path, text]) => { try { return readFileSync(path, "utf8") !== text; } catch { return true; } });
   if (stale.length) {
     console.error(`${stale.map(([path]) => path.replace(`${root}/`, "")).join(", ")} out of date. Run: npm run tokens`);
     process.exit(1);
   }
-  console.log("tokens.css and waterline.css are up to date");
+  console.log("tokens.css, waterline.css and meridian.css are up to date");
 } else {
   for (const [path, text] of files) { writeFileSync(path, text); console.log(`wrote ${path}`); }
 }
