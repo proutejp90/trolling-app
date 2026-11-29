@@ -29,7 +29,8 @@ Running it again is safe. Rows already in are left alone, and a photo already st
 | `makers[].photos_allowed` | `false` hides all this maker's photos. |
 | `makers[].photo_permission` | `{ "granted_by", "granted_on", "terms" }` once the maker has said yes in writing. Its photos are then marked "permission granted". |
 | `models[]` | `name`, `lure_type` (spoon, plug, attractor, fly, meat_rig), `attractor_kind` (flasher or dodger), `speed_min_mph`, `speed_max_mph`, `source_url`, `sizes[]`, optional `photo`. |
-| `sizes[]` | `label` as the maker prints it, optional `length_in`, `weight_oz`. |
+| `sizes[]` | `label` as the maker prints it, optional `length_in`, `weight_oz`. `"verified": false` marks a size nobody has confirmed. |
+| `models[].colors_in_every_size_verified` | `false` when nobody has confirmed that every color comes in every size. The app offers every color of a model in each of its sizes either way; the check lists what is unverified. These marks live in the file only. |
 | `colorways[].name` | The color name exactly as the maker prints it. It's never rewritten. Finish, back and pattern are read from it. |
 | `colorways[].pattern`, `base_color` | Set these only to correct what the name alone would give. |
 | `colorways[].source_url`, `checked_on` | The maker's page for this color and the date you checked it. |
@@ -47,6 +48,7 @@ A photo is `{ "url", "source_type", "credit" }` or, for your own, `{ "file", "so
 | `maker` | A link to the maker's own image | Permission granted if the maker has `photo_permission`; otherwise unverified. Credited to the maker. |
 | `retailer` | A link to a shop's image | Unverified. Needs a `credit` naming the shop. |
 
+- `larger_url` is an optional bigger copy of the same picture. The job tries it first and uses `url` if it doesn't load. The link kept on record is always `url`.
 - Links must start with `https://`. JPEG, PNG, WebP, AVIF or GIF, up to 20 MB.
 - Each photo is stored as three WebP files, 96, 320 and 1024 px on the long edge, in the `lure-photos` storage bucket. The link and the credit are kept with it.
 - Unverified photos show only while the `show_unverified_photos` setting is on. `PERMISSION-REQUEST.md` is a short note to send a maker.

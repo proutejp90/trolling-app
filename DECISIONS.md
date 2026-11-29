@@ -879,6 +879,9 @@ Built so the real catalog and its pictures can go in the moment the owner suppli
 | Running it | `npm run db:seed:catalog` (check only), `-- --apply` (write), and a "Seed catalog" GitHub workflow run by hand on `main` | The owner can load a file without a computer set up for it |
 | Placeholder lures | Left as they are. The file adds beside them | Rules and logged passes point at them. Retiring them is a separate step, once the real catalog is in |
 
+| Unverified sizes | `verified: false` on a size and `colors_in_every_size_verified: false` on a model are kept in the file and printed by the check. The database has no column for them | The owner gathered sizes from product pages and asked for them to be marked. The engine already offers every color of a model in each of its sizes, so there is no pairing row to flag |
+| Larger photos | A photo may carry `larger_url`. The job tries it once and falls back to `url` on any failure. `source_url` on record stays `url` | The owner asked to try bigger copies and keep them only if they load. This session's network cannot reach the photo sites, so the try happens when the job runs |
+
 Not tested against the live storage service: the upload call follows Supabase's documented address and headers, and the first real run is its test.
 
 Left out: the admin review queue for color names, shop links, UPCs, and the angler's private photo bucket.

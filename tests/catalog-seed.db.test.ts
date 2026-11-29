@@ -90,7 +90,7 @@ describe.skipIf(!url)("catalog seed job", () => {
     const { added } = await applyCatalog(db, planCatalog(again));
     const photos = await seedPhotos(db, planCatalog(again), deps);
     expect(Object.values(added).every((n) => n === 0)).toBe(true);
-    expect(photos).toEqual({ stored: 0, already: 2, failed: [] });
+    expect(photos).toEqual({ stored: 0, larger: 0, already: 2, failed: [] });
     expect(asked).toEqual([]); // no photo is fetched twice
     expect(await counts()).toEqual(before);
     const { rows } = await db.query("select maker_color_name, base_color_override, discontinued, last_checked::text from public.colorways where maker_color_name in ('Example Frog UV', 'Green Glow') and source_url like 'https://example.com/%' order by 1");
@@ -102,7 +102,7 @@ describe.skipIf(!url)("catalog seed job", () => {
 
   it("fetches each listed photo once, stores three sizes, and the app then shows it", async () => {
     await applyCatalog(db, planCatalog(approved()));
-    expect(await seedPhotos(db, planCatalog(approved()), deps)).toEqual({ stored: 2, already: 0, failed: [] });
+    expect(await seedPhotos(db, planCatalog(approved()), deps)).toEqual({ stored: 2, larger: 0, already: 0, failed: [] });
     expect(asked).toEqual(["https://example.com/img/spoon.jpg", "https://example.com/img/example-frog.jpg"]);
     expect([...stored.keys()].sort()).toEqual([
       "catalog/example-lure-co/example-spoon/_model/1024.webp", "catalog/example-lure-co/example-spoon/_model/320.webp", "catalog/example-lure-co/example-spoon/_model/96.webp",
@@ -130,12 +130,30 @@ describe.skipIf(!url)("catalog seed job", () => {
     expect((await lurePhotos(db, ids, false)).size).toBe(2);
   });
 
+  it("tries a larger copy first and keeps it only if it loads; otherwise the link as given is used", async () => {
+    const f = approved();
+    // The model's larger link gives a real picture (the frog's 1600px fixture); the frog's larger link gives a web page.
+    f.makers[0].models[0].photo.larger_url = "https://example.com/img/big/spoon.jpg";
+    f.makers[0].models[0].colorways[0].photo.larger_url = "https://example.com/img/big/missing.jpg";
+    await applyCatalog(db, planCatalog(f));
+    const keys: Record<string, string> = {
+      "https://example.com/img/big/spoon.jpg": "catalog/example-lure-co/example-spoon/example-frog-uv",
+      "https://example.com/img/big/missing.jpg": "catalog/example-lure-co/example-spoon/not-a-picture",
+    };
+    const out = await seedPhotos(db, planCatalog(f), { ...deps, download: async (link, key) => { asked.push(link); return (await fetchBytes(link, { key: keys[link] ?? key, maxBytes: MAX_PHOTO_BYTES })).bytes; } });
+    expect(out).toEqual({ stored: 2, larger: 1, already: 0, failed: [] });
+    expect(asked).toEqual(["https://example.com/img/big/spoon.jpg", "https://example.com/img/big/missing.jpg", "https://example.com/img/example-frog.jpg"]);
+    const { rows } = await db.query("select source_url, width from public.lure_photos where storage_path like 'catalog/example-lure-co/%' order by colorway_id is not null");
+    // The link on record is always the one in the file, so a re-run still knows the photo.
+    expect(rows).toEqual([{ source_url: "https://example.com/img/spoon.jpg", width: 1600 }, { source_url: "https://example.com/img/example-frog.jpg", width: 1600 }]);
+  });
+
   it("a link that does not give a picture is reported and nothing is kept for it; the rest still load", async () => {
     const f = approved(); f.makers[0].models[0].colorways[1].photo = { url: "https://example.com/img/x.jpg", source_type: "maker" };
     await applyCatalog(db, planCatalog(f));
     const broken: PhotoDeps = { ...deps, download: async (link, key) => (await fetchBytes(link, { key: link.endsWith("x.jpg") ? "catalog/example-lure-co/example-spoon/not-a-picture" : key, maxBytes: MAX_PHOTO_BYTES })).bytes };
     const out = await seedPhotos(db, planCatalog(f), broken);
-    expect(out).toEqual({ stored: 2, already: 0, failed: [{ photo: "Example Lure Co., Example Spoon, Green Glow", why: "it is not a picture this job can read" }] });
+    expect(out).toEqual({ stored: 2, larger: 0, already: 0, failed: [{ photo: "Example Lure Co., Example Spoon, Green Glow", why: "it is not a picture this job can read" }] });
     expect([...stored.keys()].some((k) => k.includes("green-glow"))).toBe(false);
     expect(await count("lure_photos where storage_path like 'catalog/example-lure-co/example-spoon/green-glow%'")).toBe(0);
   });

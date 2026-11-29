@@ -1,0 +1,1490 @@
+{
+ "approved": {
+  "by": "proutejp90",
+  "on": "2026-11-29"
+ },
+ "patterns": [
+  {
+   "name": "42nd"
+  },
+  {
+   "name": "Blue Dolphin"
+  },
+  {
+   "name": "Green Dolphin"
+  },
+  {
+   "name": "Caramel Dolphin"
+  },
+  {
+   "name": "Carbon 14"
+  },
+  {
+   "name": "Chilly Willy"
+  },
+  {
+   "name": "Dirty White Boy"
+  },
+  {
+   "name": "Double Orange Crush"
+  },
+  {
+   "name": "Bloody Nose"
+  },
+  {
+   "name": "Greasy Chicken"
+  },
+  {
+   "name": "Blue Jeans"
+  },
+  {
+   "name": "Green Jeans"
+  },
+  {
+   "name": "Glow Frog"
+  },
+  {
+   "name": "Two Face"
+  },
+  {
+   "name": "Michael Jackson"
+  },
+  {
+   "name": "Mixed Veggie"
+  },
+  {
+   "name": "NBK"
+  },
+  {
+   "name": "Wonderbread"
+  },
+  {
+   "name": "Alewife"
+  },
+  {
+   "name": "Blueberry Muffin"
+  },
+  {
+   "name": "Kevorkian"
+  },
+  {
+   "name": "Mongoose"
+  },
+  {
+   "name": "Chartreuse Alewife"
+  },
+  {
+   "name": "Hulk"
+  },
+  {
+   "name": "Orange Hulk"
+  },
+  {
+   "name": "Pink Alewife"
+  },
+  {
+   "name": "Blue Alewife"
+  },
+  {
+   "name": "Green Alewife"
+  },
+  {
+   "name": "Gerry Green"
+  },
+  {
+   "name": "Mountain Dew"
+  },
+  {
+   "name": "Chrome Frog"
+  },
+  {
+   "name": "Black Ladder"
+  }
+ ],
+ "makers": [
+  {
+   "name": "Dreamweaver",
+   "models": [
+    {
+     "name": "Magnum",
+     "lure_type": "spoon",
+     "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+     "sizes": [
+      {
+       "label": "Magnum",
+       "length_in": 4.75,
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "42nd Spoon-Gold Back",
+       "pattern": "42nd",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12557_source_1667173207.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12557_source_1667173207.jpg"
+       }
+      },
+      {
+       "name": "42nd Spoon-Silver Back",
+       "pattern": "42nd",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12257_source_1667173200.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12257_source_1667173200.jpg"
+       }
+      },
+      {
+       "name": "Blue Dolphin",
+       "pattern": "Blue Dolphin",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12460_source_1667173205.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12460_source_1667173205.jpg"
+       }
+      },
+      {
+       "name": "Green Dolphin",
+       "pattern": "Green Dolphin",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12483_source_1667173206.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12483_source_1667173206.jpg"
+       }
+      },
+      {
+       "name": "Caramel Dolphin",
+       "pattern": "Caramel Dolphin",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12463_source_1667173205.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12463_source_1667173205.jpg"
+       }
+      },
+      {
+       "name": "Carbon 14",
+       "pattern": "Carbon 14",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12565_source_1760559989.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12565_source_1760559989.jpg"
+       }
+      },
+      {
+       "name": "Chilly Willy",
+       "pattern": "Chilly Willy",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12561_source_1763478398.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12561_source_1763478398.jpg"
+       }
+      },
+      {
+       "name": "Dirty White Boy",
+       "pattern": "Dirty White Boy",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12273_source_1667173201.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12273_source_1667173201.jpg"
+       }
+      },
+      {
+       "name": "Double Orange Crush",
+       "pattern": "Double Orange Crush",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107399_source_1674487305.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107399_source_1674487305.jpg"
+       }
+      },
+      {
+       "name": "Bloody Nose",
+       "pattern": "Bloody Nose",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107395_source_1674487304.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107395_source_1674487304.jpg"
+       }
+      },
+      {
+       "name": "UV Bloody Nose",
+       "pattern": "Bloody Nose",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107396_source_1674487304.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107396_source_1674487304.jpg"
+       }
+      },
+      {
+       "name": "Greasy Chicken",
+       "pattern": "Greasy Chicken",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107398_source_1762205921.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107398_source_1762205921.jpg"
+       }
+      },
+      {
+       "name": "Glow Blue Jeans",
+       "pattern": "Blue Jeans",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/131351_source_1707235974.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/131351_source_1707235974.jpg"
+       }
+      },
+      {
+       "name": "Glow Green Jeans",
+       "pattern": "Green Jeans",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/131350_source_1707235974.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/131350_source_1707235974.jpg"
+       }
+      },
+      {
+       "name": "Glow Frog-Silver Back",
+       "pattern": "Glow Frog",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12475_source_1667173206.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12475_source_1667173206.jpg"
+       }
+      },
+      {
+       "name": "Lance's 2 Face",
+       "pattern": "Two Face",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107402_source_1762205921.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107402_source_1762205921.jpg"
+       }
+      },
+      {
+       "name": "Michael Jackson",
+       "pattern": "Michael Jackson",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/131349_source_1717598658.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/131349_source_1717598658.jpg"
+       }
+      },
+      {
+       "name": "Mixed Veggie",
+       "pattern": "Mixed Veggie",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12569_source_1667173208.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12569_source_1667173208.jpg"
+       }
+      },
+      {
+       "name": "Moon Cricket",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12327_source_1667173202.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12327_source_1667173202.jpg"
+       }
+      },
+      {
+       "name": "Natural Born Killer (NBK)",
+       "pattern": "NBK",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12512_source_1667173206.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12512_source_1667173206.jpg"
+       }
+      },
+      {
+       "name": "Sea Sick Waddler",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12538_source_1771441983.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12538_source_1771441983.jpg"
+       }
+      },
+      {
+       "name": "Super Glow Wonderbread",
+       "pattern": "Wonderbread",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107397_source_1762205921.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107397_source_1762205921.jpg"
+       }
+      },
+      {
+       "name": "Super Glow Two Face",
+       "pattern": "Two Face",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12450_source_1667173205.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12450_source_1667173205.jpg"
+       }
+      },
+      {
+       "name": "UV Two Face",
+       "pattern": "Two Face",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12596_source_1763478398.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12596_source_1763478398.jpg"
+       }
+      },
+      {
+       "name": "VQ Alewife",
+       "pattern": "Alewife",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12373_source_1763478398.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12373_source_1763478398.jpg"
+       }
+      },
+      {
+       "name": "Blue Leopard Double UV",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/12445_source_1763478398.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12445_source_1763478398.jpg"
+       }
+      },
+      {
+       "name": "Exclusive Color - UV Alewife",
+       "pattern": "Alewife",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Magnum-Series-Trolling-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/115170_source_1694716004.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/115170_source_1694716004.jpg"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Spin Doctor",
+     "lure_type": "attractor",
+     "attractor_kind": "flasher",
+     "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+     "sizes": [
+      {
+       "label": "6 in",
+       "length_in": 6,
+       "verified": false
+      },
+      {
+       "label": "8 in",
+       "length_in": 8,
+       "verified": false
+      },
+      {
+       "label": "10 in",
+       "length_in": 10,
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "White-Double Pearl Glow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5258_source_1667165426.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5258_source_1667165426.jpg"
+       }
+      },
+      {
+       "name": "White Crush-Pearl Glow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5257_source_1667165426.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5257_source_1667165426.jpg"
+       }
+      },
+      {
+       "name": "Chrome-Green Dots",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5361_source_1667165430.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5361_source_1667165430.jpg"
+       }
+      },
+      {
+       "name": "Chrome-Gerry Green",
+       "pattern": "Gerry Green",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5390_source_1660047445.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5390_source_1660047445.jpg"
+       }
+      },
+      {
+       "name": "Chrome-Mountain Dew",
+       "pattern": "Mountain Dew",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5388_source_1667165432.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5388_source_1667165432.jpg"
+       }
+      },
+      {
+       "name": "Mountain Dew-Crush Glow",
+       "pattern": "Mountain Dew",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5278_source_1667165429.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5278_source_1667165429.jpg"
+       }
+      },
+      {
+       "name": "Kevin's Girlfriend",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5373_source_1667165431.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5373_source_1667165431.jpg"
+       }
+      },
+      {
+       "name": "Chrome Frog",
+       "pattern": "Chrome Frog",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5439_source_1667165432.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5439_source_1667165432.jpg"
+       }
+      },
+      {
+       "name": "Glow Frog",
+       "pattern": "Glow Frog",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5441_source_1667165432.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5441_source_1667165432.jpg"
+       }
+      },
+      {
+       "name": "Two Face",
+       "pattern": "Two Face",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5267_source_1667165428.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5267_source_1667165428.jpg"
+       }
+      },
+      {
+       "name": "UV Chrome-Two Face",
+       "pattern": "Two Face",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5491_source_1667165434.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5491_source_1667165434.jpg"
+       }
+      },
+      {
+       "name": "Chrome-Live Wire",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5222_source_1667165424.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5222_source_1667165424.jpg"
+       }
+      },
+      {
+       "name": "Dreamcatcher",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5306_source_1667165430.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5306_source_1667165430.jpg"
+       }
+      },
+      {
+       "name": "Hawg Wild",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5675_source_1660047463.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5675_source_1660047463.jpg"
+       }
+      },
+      {
+       "name": "Carbon 14",
+       "pattern": "Carbon 14",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5547_source_1667165437.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5547_source_1667165437.jpg"
+       }
+      },
+      {
+       "name": "Blue Glow Crush",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5658_source_1660047462.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5658_source_1660047462.jpg"
+       }
+      },
+      {
+       "name": "Lite Green-Crush Glow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5251_source_1763564489.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5251_source_1763564489.jpg"
+       }
+      },
+      {
+       "name": "White UV-Wonderbread",
+       "pattern": "Wonderbread",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5451_source_1667165433.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5451_source_1667165433.jpg"
+       }
+      },
+      {
+       "name": "Chrome WB UV",
+       "pattern": "Wonderbread",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5632_source_1674583212.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5632_source_1674583212.jpg"
+       }
+      },
+      {
+       "name": "42nd Spinny",
+       "pattern": "42nd",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5213_source_1667165423.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5213_source_1667165423.jpg"
+       }
+      },
+      {
+       "name": "VQ Alewife",
+       "pattern": "Alewife",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5234_source_1667165424.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5234_source_1667165424.jpg"
+       }
+      },
+      {
+       "name": "Double Chrome",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5503_source_1667165435.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5503_source_1667165435.jpg"
+       }
+      }
+     ],
+     "colors_in_every_size_verified": false
+    }
+   ]
+  },
+  {
+   "name": "Michigan Stinger",
+   "models": [
+    {
+     "name": "Standard",
+     "lure_type": "spoon",
+     "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+     "sizes": [
+      {
+       "label": "Standard",
+       "length_in": 3.75,
+       "weight_oz": 0.1875,
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "Alewife",
+       "pattern": "Alewife",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20139_source_1667179384.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20139_source_1667179384.jpg"
+       }
+      },
+      {
+       "name": "Blueberry Muffin",
+       "pattern": "Blueberry Muffin",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20398_source_1667179393.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20398_source_1667179393.jpg"
+       }
+      },
+      {
+       "name": "Can't Afford It",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20095_source_1667179382.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20095_source_1667179382.jpg"
+       }
+      },
+      {
+       "name": "Carbon 14",
+       "pattern": "Carbon 14",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20099_source_1667179382.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20099_source_1667179382.jpg"
+       }
+      },
+      {
+       "name": "Diehard",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20294_source_1667179391.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20294_source_1667179391.jpg"
+       }
+      },
+      {
+       "name": "Dirty White Boy",
+       "pattern": "Dirty White Boy",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20142_source_1667179384.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20142_source_1667179384.jpg"
+       }
+      },
+      {
+       "name": "Double Orange Crush",
+       "pattern": "Double Orange Crush",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/111668_source_1681487457.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/111668_source_1681487457.jpg"
+       }
+      },
+      {
+       "name": "Gator",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20144_source_1667179384.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20144_source_1667179384.jpg"
+       }
+      },
+      {
+       "name": "Jordo",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20260_source_1667179389.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20260_source_1667179389.jpg"
+       }
+      },
+      {
+       "name": "Kevorkian",
+       "pattern": "Kevorkian",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20513_source_1667179395.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20513_source_1667179395.jpg"
+       }
+      },
+      {
+       "name": "Lance's 2 Face",
+       "pattern": "Two Face",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20114_source_1667179382.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20114_source_1667179382.jpg"
+       }
+      },
+      {
+       "name": "Mongoose",
+       "pattern": "Mongoose",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20437_source_1667179394.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20437_source_1667179394.jpg"
+       }
+      },
+      {
+       "name": "NBK",
+       "pattern": "NBK",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20519_source_1667179396.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20519_source_1667179396.jpg"
+       }
+      },
+      {
+       "name": "UV Blue Dolphin",
+       "pattern": "Blue Dolphin",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20157_source_1667179385.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20157_source_1667179385.jpg"
+       }
+      },
+      {
+       "name": "UV Green Dolphin",
+       "pattern": "Green Dolphin",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20162_source_1667179386.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20162_source_1667179386.jpg"
+       }
+      },
+      {
+       "name": "UV Green Jeans",
+       "pattern": "Green Jeans",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20210_source_1667179388.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20210_source_1667179388.jpg"
+       }
+      },
+      {
+       "name": "UV Blue Jeans",
+       "pattern": "Blue Jeans",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20207_source_1667179388.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20207_source_1667179388.jpg"
+       }
+      },
+      {
+       "name": "UV Yellow Tuxedo",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20197_source_1667179387.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20197_source_1667179387.jpg"
+       }
+      },
+      {
+       "name": "UV Mixed Veggies",
+       "pattern": "Mixed Veggie",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20189_source_1667179387.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20189_source_1667179387.jpg"
+       }
+      },
+      {
+       "name": "UV Wonderbread",
+       "pattern": "Wonderbread",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20521_source_1667179396.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20521_source_1667179396.jpg"
+       }
+      },
+      {
+       "name": "Wonderbread",
+       "pattern": "Wonderbread",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20479_source_1659989846.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20479_source_1659989846.jpg"
+       }
+      },
+      {
+       "name": "Watermelon",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20505_source_1667179395.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20505_source_1667179395.jpg"
+       }
+      },
+      {
+       "name": "42 Seconds",
+       "pattern": "42nd",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20540_source_1667179397.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20540_source_1667179397.jpg"
+       }
+      },
+      {
+       "name": "Chartreuse Alewife",
+       "pattern": "Chartreuse Alewife",
+       "source_url": "https://www.fishusa.com/Michigan-Stinger-Standard/?revpage=1",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/20103_source_1667179382.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20103_source_1667179382.jpg"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Moonshine Lures",
+   "models": [
+    {
+     "name": "Moonmaster RV",
+     "lure_type": "spoon",
+     "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
+     "sizes": [
+      {
+       "label": "Standard",
+       "length_in": 4,
+       "verified": false
+      },
+      {
+       "label": "Magnum",
+       "length_in": 5,
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "5 Eyes",
+       "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
+       "photo": {
+        "url": "https://www.acmetackle.com/cdn/shop/files/5-eyes-moonmaster-rv.jpg?v=1739500132&width=105",
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/5-eyes-moonmaster-rv.jpg?v=1739500132"
+       }
+      },
+      {
+       "name": "Atomic Melon",
+       "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
+       "photo": {
+        "url": "https://www.acmetackle.com/cdn/shop/files/atomic-melon-moonmaster-rv.jpg?v=1739502802&width=105",
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/atomic-melon-moonmaster-rv.jpg?v=1739502802"
+       }
+      },
+      {
+       "name": "Agent Orange",
+       "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
+       "photo": {
+        "url": "https://www.acmetackle.com/cdn/shop/files/agent-orange-moonmaster-rv.jpg?v=1739502823&width=105",
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/agent-orange-moonmaster-rv.jpg?v=1739502823"
+       }
+      },
+      {
+       "name": "Bad Toad",
+       "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
+       "photo": {
+        "url": "https://www.acmetackle.com/cdn/shop/files/bad-toad-moonmaster-rv.jpg?v=1739502845&width=105",
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/bad-toad-moonmaster-rv.jpg?v=1739502845"
+       }
+      },
+      {
+       "name": "Blue Flounder",
+       "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
+       "photo": {
+        "url": "https://www.acmetackle.com/cdn/shop/files/blue-flounder-moonmaster-rv.jpg?v=1739502870&width=105",
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/blue-flounder-moonmaster-rv.jpg?v=1739502870"
+       }
+      },
+      {
+       "name": "Blue Jeans",
+       "pattern": "Blue Jeans",
+       "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
+       "photo": {
+        "url": "https://www.acmetackle.com/cdn/shop/files/blue-jeans-moonmaster-rv.jpg?v=1739502892&width=105",
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/blue-jeans-moonmaster-rv.jpg?v=1739502892"
+       }
+      },
+      {
+       "name": "Burnt Bread",
+       "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
+       "photo": {
+        "url": "https://www.acmetackle.com/cdn/shop/files/burnt-bread-moonmaster-rv.jpg?v=1739502914&width=105",
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/burnt-bread-moonmaster-rv.jpg?v=1739502914"
+       }
+      },
+      {
+       "name": "Dancing Anchovy",
+       "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
+       "photo": {
+        "url": "https://www.acmetackle.com/cdn/shop/files/dancing-anchovy-moonmaster-rv.jpg?v=1739502936&width=105",
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/dancing-anchovy-moonmaster-rv.jpg?v=1739502936"
+       }
+      },
+      {
+       "name": "Flounder Pounder",
+       "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
+       "photo": {
+        "url": "https://www.acmetackle.com/cdn/shop/files/flounder-pounder-moonmaster-rv.jpg?v=1739502963&width=105",
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/flounder-pounder-moonmaster-rv.jpg?v=1739502963"
+       }
+      },
+      {
+       "name": "Glow Bloody Nose",
+       "pattern": "Bloody Nose",
+       "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
+       "photo": {
+        "url": "https://www.acmetackle.com/cdn/shop/files/glow-bloody-nose-moonmaster-rv.jpg?v=1739502983&width=105",
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/glow-bloody-nose-moonmaster-rv.jpg?v=1739502983"
+       }
+      },
+      {
+       "name": "Green Jeans",
+       "pattern": "Green Jeans",
+       "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
+       "photo": {
+        "url": "https://www.acmetackle.com/cdn/shop/files/green-jeans-moonmaster-rv.jpg?v=1739503002&width=105",
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/green-jeans-moonmaster-rv.jpg?v=1739503002"
+       }
+      },
+      {
+       "name": "Hulk",
+       "pattern": "Hulk",
+       "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
+       "photo": {
+        "url": "https://www.acmetackle.com/cdn/shop/files/hulk-moonmaster-rv.jpg?v=1739503025&width=105",
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/hulk-moonmaster-rv.jpg?v=1739503025"
+       }
+      },
+      {
+       "name": "Mongolian Beef",
+       "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
+       "photo": {
+        "url": "https://www.acmetackle.com/cdn/shop/files/mongolian-beef-moonmaster-rv.jpg?v=1739503047&width=105",
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/mongolian-beef-moonmaster-rv.jpg?v=1739503047"
+       }
+      },
+      {
+       "name": "Orange Hulk",
+       "pattern": "Orange Hulk",
+       "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
+       "photo": {
+        "url": "https://www.acmetackle.com/cdn/shop/files/orange-hulk-moonmaster-rv.jpg?v=1739503067&width=105",
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/orange-hulk-moonmaster-rv.jpg?v=1739503067"
+       }
+      },
+      {
+       "name": "Raspberry Carbon",
+       "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
+       "photo": {
+        "url": "https://www.acmetackle.com/cdn/shop/files/raspberry-carbon-moonmaster-rv.jpg?v=1739503093&width=105",
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/raspberry-carbon-moonmaster-rv.jpg?v=1739503093"
+       }
+      },
+      {
+       "name": "Road Toad",
+       "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
+       "photo": {
+        "url": "https://www.acmetackle.com/cdn/shop/files/road-toad-moonmaster-rv.jpg?v=1739503114&width=105",
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/road-toad-moonmaster-rv.jpg?v=1739503114"
+       }
+      },
+      {
+       "name": "Sand Burr",
+       "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
+       "photo": {
+        "url": "https://www.acmetackle.com/cdn/shop/files/sand-burr-moonmaster-rv.jpg?v=1739503147&width=105",
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/sand-burr-moonmaster-rv.jpg?v=1739503147"
+       }
+      },
+      {
+       "name": "Wonder Bread",
+       "pattern": "Wonderbread",
+       "source_url": "https://acmetackle.com/products/moonmaster-rv-series",
+       "photo": {
+        "url": "https://www.acmetackle.com/cdn/shop/files/wonder-bread-moonmaster-rv.jpg?v=1739503167&width=105",
+        "source_type": "maker",
+        "larger_url": "https://www.acmetackle.com/cdn/shop/files/wonder-bread-moonmaster-rv.jpg?v=1739503167"
+       }
+      }
+     ],
+     "colors_in_every_size_verified": false
+    }
+   ]
+  },
+  {
+   "name": "Silver Streak",
+   "models": [
+    {
+     "name": "Silver Streak",
+     "lure_type": "spoon",
+     "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+     "sizes": [
+      {
+       "label": "Standard",
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "Blue Dolphin",
+       "pattern": "Blue Dolphin",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26001_source_1667180666.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26001_source_1667180666.jpg"
+       }
+      },
+      {
+       "name": "Green Dolphin",
+       "pattern": "Green Dolphin",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26004_source_1667180666.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26004_source_1667180666.jpg"
+       }
+      },
+      {
+       "name": "UV Blue Dolphin",
+       "pattern": "Blue Dolphin",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26292_source_1659990280.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26292_source_1659990280.jpg"
+       }
+      },
+      {
+       "name": "UV Green Dolphin",
+       "pattern": "Green Dolphin",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26296_source_1667180676.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26296_source_1667180676.jpg"
+       }
+      },
+      {
+       "name": "Blueberry Muffin",
+       "pattern": "Blueberry Muffin",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26268_source_1667180675.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26268_source_1667180675.jpg"
+       }
+      },
+      {
+       "name": "Mixed Veggie",
+       "pattern": "Mixed Veggie",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26011_source_1667180666.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26011_source_1667180666.jpg"
+       }
+      },
+      {
+       "name": "Mongoose",
+       "pattern": "Mongoose",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26239_source_1667180674.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26239_source_1667180674.jpg"
+       }
+      },
+      {
+       "name": "Monkey Puke",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26131_source_1667180671.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26131_source_1667180671.jpg"
+       }
+      },
+      {
+       "name": "Natural Born Killer (NBK)",
+       "pattern": "NBK",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26014_source_1667180667.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26014_source_1667180667.jpg"
+       }
+      },
+      {
+       "name": "Orange Crush",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26140_source_1667180671.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26140_source_1667180671.jpg"
+       }
+      },
+      {
+       "name": "Pink Alewife",
+       "pattern": "Pink Alewife",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26020_source_1667180667.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26020_source_1667180667.jpg"
+       }
+      },
+      {
+       "name": "Blue Alewife",
+       "pattern": "Blue Alewife",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26175_source_1667180673.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26175_source_1667180673.jpg"
+       }
+      },
+      {
+       "name": "Green Alewife",
+       "pattern": "Green Alewife",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26310_source_1667180676.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26310_source_1667180676.jpg"
+       }
+      },
+      {
+       "name": "UV Greasy Chicken",
+       "pattern": "Greasy Chicken",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/133120_source_1713365547.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/133120_source_1713365547.jpg"
+       }
+      },
+      {
+       "name": "Hulk",
+       "pattern": "Hulk",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/133115_source_1713365547.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/133115_source_1713365547.jpg"
+       }
+      },
+      {
+       "name": "Kevorkamuffin",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26314_source_1667180676.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26314_source_1667180676.jpg"
+       }
+      },
+      {
+       "name": "Michael Jackson",
+       "pattern": "Michael Jackson",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26150_source_1667180672.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26150_source_1667180672.jpg"
+       }
+      },
+      {
+       "name": "Yellow Jacket",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26043_source_1659990260.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26043_source_1659990260.jpg"
+       }
+      },
+      {
+       "name": "Jerry Lee",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/26008_source_1667180666.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26008_source_1667180666.jpg"
+       }
+      },
+      {
+       "name": "Black Fin Tuna",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Silver-Streak-Spoons/",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/25997_source_1659990257.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/25997_source_1659990257.jpg"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Luhr Jensen",
+   "models": [
+    {
+     "name": "J-Plug",
+     "lure_type": "plug",
+     "source_url": "https://berrysbait.com/products/j-plug",
+     "sizes": [
+      {
+       "label": "#4",
+       "length_in": 4.75,
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "BLACK LADDER GLO GREEN",
+       "pattern": "Black Ladder",
+       "source_url": "https://berrysbait.com/products/j-plug"
+      },
+      {
+       "name": "BLACK LADDER GLO WHITE",
+       "pattern": "Black Ladder",
+       "source_url": "https://berrysbait.com/products/j-plug"
+      },
+      {
+       "name": "MOONGOOSE",
+       "pattern": "Mongoose",
+       "source_url": "https://berrysbait.com/products/j-plug"
+      },
+      {
+       "name": "RED DOT GLO WHITE",
+       "source_url": "https://berrysbait.com/products/j-plug"
+      },
+      {
+       "name": "SILVER",
+       "source_url": "https://berrysbait.com/products/j-plug"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Silver Horde",
+   "models": [
+    {
+     "name": "Ace Hi Plug",
+     "lure_type": "plug",
+     "source_url": "https://sportco.com/ace-hi-plug",
+     "sizes": [
+      {
+       "label": "5 in",
+       "length_in": 5,
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "Herring Aide",
+       "source_url": "https://sportco.com/ace-hi-plug"
+      },
+      {
+       "name": "Mylar Green",
+       "source_url": "https://sportco.com/ace-hi-plug"
+      },
+      {
+       "name": "Double Glow",
+       "source_url": "https://sportco.com/ace-hi-plug"
+      },
+      {
+       "name": "Green Spatter Glow",
+       "source_url": "https://sportco.com/ace-hi-plug"
+      },
+      {
+       "name": "Chartreuse Spatter Glow",
+       "source_url": "https://sportco.com/ace-hi-plug"
+      },
+      {
+       "name": "Glow Green",
+       "source_url": "https://sportco.com/ace-hi-plug"
+      },
+      {
+       "name": "Mop Chartreuse Dot",
+       "source_url": "https://sportco.com/ace-hi-plug"
+      },
+      {
+       "name": "Jambo Special",
+       "source_url": "https://sportco.com/ace-hi-plug"
+      },
+      {
+       "name": "Vivid Mother of Pearl",
+       "source_url": "https://sportco.com/ace-hi-plug"
+      },
+      {
+       "name": "Glow Cop Car",
+       "source_url": "https://sportco.com/ace-hi-plug"
+      },
+      {
+       "name": "White",
+       "source_url": "https://sportco.com/ace-hi-plug"
+      },
+      {
+       "name": "Glow/UV Purple Haze Black Ladder",
+       "pattern": "Black Ladder",
+       "source_url": "https://sportco.com/ace-hi-plug"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

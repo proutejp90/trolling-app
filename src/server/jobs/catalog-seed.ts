@@ -21,6 +21,8 @@ const PHOTO_FORMATS = ["jpeg", "png", "webp", "avif", "gif"];
 const text = z.string().trim().min(1);
 const photoSchema = z.object({
   url: z.string().trim().optional(), file: z.string().trim().optional(),
+  /** A bigger copy of the same picture, tried first. If it does not load, `url` is used. */
+  larger_url: z.string().trim().optional(),
   source_type: z.enum(["own", "maker", "retailer"]), credit: text.optional(),
 }).strict();
 const fileSchema = z.object({
@@ -38,7 +40,9 @@ const fileSchema = z.object({
       attractor_kind: z.enum(["flasher", "dodger"]).optional(), body_style: text.optional(),
       speed_min_mph: z.number().min(0).max(10).optional(), speed_max_mph: z.number().min(0).max(10).optional(),
       source_url: z.string().trim().optional(), photo: photoSchema.optional(),
-      sizes: z.array(z.object({ label: text, length_in: z.number().positive().optional(), weight_oz: z.number().positive().optional() }).strict()).default([]),
+      /** False when nobody has confirmed that every color listed is made in every size listed. */
+      colors_in_every_size_verified: z.boolean().default(true),
+      sizes: z.array(z.object({ label: text, length_in: z.number().positive().optional(), weight_oz: z.number().positive().optional(), verified: z.boolean().default(true) }).strict()).default([]),
       colorways: z.array(z.object({
         name: text, pattern: text.optional(), base_color: z.enum(BASE_COLORS).optional(), discontinued: z.boolean().default(false),
         source_url: z.string().trim().optional(), checked_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -50,12 +54,14 @@ const fileSchema = z.object({
 
 export interface PlannedPhoto {
   maker: string; model: string; colorway: string | null;
-  url: string | null; file: string | null;
+  url: string | null; larger_url: string | null; file: string | null;
   source_type: "own" | "maker" | "retailer"; credit: string | null;
   rights_status: "owned" | "permission_granted" | "unverified"; storage_path: string;
 }
 export interface CatalogPlan {
   problems: string[];
+  /** What the file itself says nobody has confirmed. Kept in the file; the database has no place for it. */
+  unverified: string[];
   approved: { by: string; on: string } | null;
   makers: { name: string; website: string | null; is_house_brand: boolean; photos_allowed: boolean; photo_permission: object | null }[];
   models: { maker: string; name: string; lure_type: string; attractor_kind: string; body_style: string | null; speed_min_mph: number | null; speed_max_mph: number | null; source_url: string | null }[];
@@ -81,7 +87,7 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 /** Reads a catalog file into the rows it would write, and lists in words everything wrong with it. Touches nothing. */
 export function planCatalog(input: unknown): CatalogPlan {
   const plan: CatalogPlan = {
-    problems: [], approved: null, makers: [], models: [], sizes: [], patterns: [], aliases: [], colorways: [], skus: [], photos: [],
+    problems: [], unverified: [], approved: null, makers: [], models: [], sizes: [], patterns: [], aliases: [], colorways: [], skus: [], photos: [],
     counts: { makers: 0, models: 0, sizes: 0, patterns: 0, aliases: 0, colorways: 0, skus: 0, photos: 0 },
   };
   if (!input || typeof input !== "object" || !Array.isArray((input as { makers?: unknown }).makers)) {
@@ -110,6 +116,8 @@ export function planCatalog(input: unknown): CatalogPlan {
     if (!p.url && !p.file) return void plan.problems.push(`${where}: the photo needs a link or a file.`);
     if (p.file && p.source_type !== "own") return void plan.problems.push(`${where}: only your own photos can come from a file. Give a maker's or retailer's photo as a link.`);
     if (p.url && !/^https:\/\/[^\s/]+\.[^\s/]+\//.test(p.url)) return void plan.problems.push(`${where}: the photo link must start with https://.`);
+    if (p.larger_url && !p.url) return void plan.problems.push(`${where}: a larger photo link needs the ordinary link beside it, to fall back on.`);
+    if (p.larger_url && !/^https:\/\/[^\s/]+\.[^\s/]+\//.test(p.larger_url)) return void plan.problems.push(`${where}: the larger photo link must start with https://.`);
     if (p.file && (p.file.startsWith("/") || p.file.split(/[\\/]/).includes(".."))) return void plan.problems.push(`${where}: the photo file must sit in the same folder as the catalog file, or under it.`);
     if (p.source_type === "retailer" && !p.credit) return void plan.problems.push(`${where}: a retailer's photo needs a credit naming the retailer.`);
     const storage_path = `catalog/${slug(maker.name)}/${slug(model)}/${colorway === null ? "_model" : slug(colorway)}`;
@@ -117,7 +125,7 @@ export function planCatalog(input: unknown): CatalogPlan {
     if (taken) return void plan.problems.push(`${where}: its photo would be stored in the same place as the one for ${taken}. Rename one of them.`);
     paths.set(storage_path, where);
     plan.photos.push({
-      maker: maker.name, model, colorway, url: p.url ?? null, file: p.file ?? null, source_type: p.source_type,
+      maker: maker.name, model, colorway, url: p.url ?? null, larger_url: p.larger_url ?? null, file: p.file ?? null, source_type: p.source_type,
       credit: p.credit ?? (p.source_type === "maker" ? maker.name : null),
       rights_status: p.source_type === "own" ? "owned" : p.source_type === "maker" && maker.photo_permission ? "permission_granted" : "unverified",
       storage_path,
@@ -150,7 +158,9 @@ export function planCatalog(input: unknown): CatalogPlan {
         if (sizes.some((n) => same(n, s.label))) { plan.problems.push(`${at}: the size ${s.label} is listed twice.`); continue; }
         sizes.push(s.label);
         plan.sizes.push({ maker: maker.name, model: model.name, size_label: s.label, length_in: s.length_in ?? null, weight_oz: s.weight_oz ?? null });
+        if (!s.verified) plan.unverified.push(`${at}: the size ${s.label} is not verified.`);
       }
+      if (!model.colors_in_every_size_verified && sizes.length > 1) plan.unverified.push(`${at}: nobody has confirmed that every color comes in every one of its ${sizes.length} sizes.`);
       if (model.photo) photo(at, maker, model.name, null, model.photo);
       const colors: string[] = [];
       for (const c of model.colorways) {
@@ -283,7 +293,7 @@ export interface PhotoDeps {
   /** Reads one of the owner's own photos, by its path beside the catalog file. */
   readFile(path: string): Promise<Uint8Array>;
 }
-export interface PhotoResult { stored: number; already: number; failed: { photo: string; why: string }[] }
+export interface PhotoResult { stored: number; /** Of those stored, how many came from the larger link. */ larger: number; already: number; failed: { photo: string; why: string }[] }
 
 /**
  * Stores each photo in the plan that is not stored yet. A photo already on file, by where it is
@@ -291,7 +301,7 @@ export interface PhotoResult { stored: number; already: number; failed: { photo:
  */
 export async function seedPhotos(q: Queryable, plan: CatalogPlan, deps: PhotoDeps): Promise<PhotoResult> {
   if (plan.problems.length || !plan.approved) throw new Error("The catalog file is not ready: it has problems or is not approved. No photo was fetched.");
-  const out: PhotoResult = { stored: 0, already: 0, failed: [] };
+  const out: PhotoResult = { stored: 0, larger: 0, already: 0, failed: [] };
   for (const p of plan.photos) {
     const name = `${p.maker}, ${p.model}${p.colorway ? `, ${p.colorway}` : ""}`;
     try {
@@ -302,8 +312,11 @@ export async function seedPhotos(q: Queryable, plan: CatalogPlan, deps: PhotoDep
          left join public.colorways c on c.model_id = m.id and c.maker_color_name = $3
          where k.name = $1 and m.name = $2`, [p.maker, p.model, p.colorway])).rows[0];
       if (!ids || (p.colorway && !ids.colorway_id)) throw new Error("its lure is not in the catalog yet");
-      const original = p.url ? await deps.download(p.url, p.storage_path) : await deps.readFile(p.file!);
-      const sized = await sizePhoto(original);
+      // The larger copy is tried once. Anything wrong with it, and the link as given is used.
+      let sized: SizedPhoto | null = null;
+      if (p.larger_url) sized = await deps.download(p.larger_url, `${p.storage_path}.larger`).then(sizePhoto).catch(() => null);
+      if (sized) out.larger++;
+      sized ??= await sizePhoto(p.url ? await deps.download(p.url, p.storage_path) : await deps.readFile(p.file!));
       for (const f of sized.files) await deps.store.put(`${p.storage_path}/${f.px}.webp`, f.bytes, "image/webp");
       // The row is written last, so a photo is on file only once all three sizes are stored.
       await q.query(
