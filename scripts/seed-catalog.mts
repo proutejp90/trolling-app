@@ -13,7 +13,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import pg from "pg";
 import { fetchBytes, putBytes } from "../src/server/fetcher";
-import { applyCatalog, MAX_PHOTO_BYTES, planCatalog, seedPhotos } from "../src/server/jobs/catalog-seed";
+import { applyCatalog, MAX_PHOTO_BYTES, PhotoStoreError, planCatalog, seedPhotos } from "../src/server/jobs/catalog-seed";
 
 const args = process.argv.slice(2);
 const apply = args.includes("--apply");
@@ -72,7 +72,8 @@ try {
       store: {
         put: async (to, bytes, contentType) => {
           const res = await putBytes(`${base}/storage/v1/object/lure-photos/${to.split("/").map(encodeURIComponent).join("/")}`, bytes, { contentType, bearer: key, headers: { apikey: key, "x-upsert": "true", "cache-control": "max-age=31536000" } });
-          if (res.status >= 300) throw new Error(`storage answered ${res.status}`);
+          // Storage's own words say why: a wrong key, a missing bucket, a file type it will not take. They carry no secret.
+          if (res.status >= 300) throw new PhotoStoreError(`storage answered ${res.status}: ${res.body.replace(/\s+/g, " ").slice(0, 300)}`);
         },
       },
       download: async (url, k) => {
@@ -85,6 +86,7 @@ try {
     });
     console.log(`Photos: ${out.stored} stored (${out.larger} from the larger copy), ${out.already} already on file, ${out.failed.length} failed.`);
     for (const f of out.failed) console.log(`  - ${f.photo}: ${f.why}`);
+    if (out.not_tried) console.log(`Stopped there: storage refused, so ${out.not_tried} more were not tried. Nothing is lost; run it again once storage is fixed.`);
     if (out.failed.length) process.exitCode = 1;
   }
 } finally {
