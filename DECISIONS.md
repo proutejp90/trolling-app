@@ -591,6 +591,16 @@ The owner asked for the on-screen items the third spec adds. This part covers lu
 - **Photos themselves:** they need the owner's approved seed file, the storage bucket and the seed job.
 - **Add to trip on a setup card, water current, the lake map, the spread builder's boat diagram and the shared reports card:** each is a feature with its own data, not a change to an existing screen. They stay in the build order.
 
+## Why buoy data was not showing (2026-11-29)
+
+The owner asked why buoy data was not showing. The server had it: on the live site the Muskegon buoy had reported 42.1 °F water, wind and waves 80 minutes earlier. Four things kept it off the screen.
+
+- **Fixed: the model's surface temperature was shown in place of the buoy's.** When the lake model set the depth, the result also showed the model's surface temperature (48.7 °F against a measured 42.1 °F) and no buoy was marked as used. The spec says surface temperature is the buoy's today and the model's otherwise. Now a buoy in range that is reporting supplies the surface temperature whenever one exists, the model still sets the depth, and the chip says which it is ("buoy" or "modeled"). `surface_source` and `surface_station` carry this.
+- **Fixed: `station_fresh_minutes` goes from 90 to 120.** NOAA's buoy files post hourly and about half an hour late, so at 90 a buoy dropped out for part of every hour. The migration changes only the seeded value; one the owner has set by hand is left alone.
+- **Fixed: the out-of-season card now lists what stations in range are measuring**, each value with its station and age, for today only. In November the card was all Home showed.
+- **Not a fault:** Ludington, St. Joseph and Leland have no water buoy in range in winter. Only shore wind stations report there until the summer buoys return.
+- Agent prompt 2026-11-29.2: the facts now say whether the surface temperature is measured or modeled, and by which station. **The evals have not been run on it.**
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

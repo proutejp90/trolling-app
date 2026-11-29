@@ -46,3 +46,21 @@ describe("wind direction", async () => {
     expect(compassPoint(202.5)).toBe("SSW");
   });
 });
+
+describe("what is measured right now", async () => {
+  const { measuredNow } = await import("../src/lib/format");
+  const reading = (over: object) => ({ station: "Muskegon CG Station", in_range: true, age_minutes: 35, wind_speed_mph: 13.9, wind_dir_deg: 240, used_for: ["wind"], ...over });
+  it("names each measurement with its station and age, and leaves out what nobody measured", () => {
+    expect(measuredNow({
+      surface_source: "Measured", water_temp_surface_f: 42.1, surface_station: { name: "Muskegon Buoy", distance_mi: 3.1, age_minutes: 80 },
+      readings: [reading({})], forecast_panel: { observed_waves: { station: "Muskegon Buoy", height_ft: 2, period_s: 5, age_minutes: 80 } },
+    } as never)).toEqual([
+      "Water 42.1 °F at the surface. Muskegon Buoy, 1 hour ago.",
+      "Wind 14 mph from WSW (240°). Muskegon CG Station, 35 minutes ago.",
+      "Waves 2 ft. Muskegon Buoy, 1 hour ago.",
+    ]);
+  });
+  it("a modeled temperature is not a measurement, and a far-off station is not here", () => {
+    expect(measuredNow({ surface_source: "Modeled", water_temp_surface_f: 48.7, surface_station: null, readings: [reading({ in_range: false })], forecast_panel: { observed_waves: null } } as never)).toEqual([]);
+  });
+});

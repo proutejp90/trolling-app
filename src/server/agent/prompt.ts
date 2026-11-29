@@ -9,7 +9,7 @@ import type { ReportRow } from "./schema";
 import { allowedNumbers } from "./checks";
 import { codesFor, groupsOf, tagsOf } from "./template";
 
-export const PROMPT_VERSION = "2026-11-29.1";
+export const PROMPT_VERSION = "2026-11-29.2";
 
 export const SYSTEM_PROMPT = `You write the explanation for a Lake Michigan Chinook salmon trolling recommendation. A rules engine has already decided the spread: which lures, which finishes, how deep, how fast. Your job is to explain that decision to the angler in words they can read in ten seconds on a boat.
 
@@ -83,7 +83,9 @@ export function buildFacts(input: { port: string; date: string; engine: EngineRe
     left_out: engine.dropped_types.map((d) => ({ lure_type: d.lure_type, why: d.reason })),
     water: {
       source_level: conditions.temp_source_level, station: conditions.temp_station?.name ?? null, miles_away: conditions.temp_station?.distance_mi ?? null,
-      surface_temp_f: conditions.water_temp_surface_f, read_minutes_ago: conditions.age_minutes, stale: conditions.stale, has_profile: Boolean(conditions.temp_profile),
+      surface_temp_f: conditions.water_temp_surface_f, surface_is: conditions.surface_source === "Measured" ? "measured by a buoy" : conditions.surface_source === "Modeled" ? "modeled" : null,
+      surface_station: conditions.surface_station?.name ?? null, surface_read_minutes_ago: conditions.surface_station?.age_minutes ?? null,
+      read_minutes_ago: conditions.age_minutes, stale: conditions.stale, has_profile: Boolean(conditions.temp_profile),
       wind_history_from: conditions.wind_station, forecast_sky_cover_pct: conditions.forecast?.sky_cover_pct ?? null,
       modeled: conditions.temp_source_level === "1m", model_forecast: conditions.temp_source_level === "1m" && Boolean(conditions.model?.is_forecast),
       model_run_hours_ago: conditions.temp_source_level === "1m" ? Math.round(conditions.model!.age_hours) : null,

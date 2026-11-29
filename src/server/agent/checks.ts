@@ -42,6 +42,7 @@ export function allowedNumbers(engine: EngineResult, conditions: Conditions, dat
     for (const n of numbers(`${s.lure_name} ${s.attractor_name ?? ""}`)) add(n);
   }
   for (const type of groupsOf(engine)) add(engine.setups.filter((s) => s.lure_type === type).length);
+  add(conditions.surface_station?.distance_mi, conditions.surface_station?.age_minutes, conditions.surface_station ? Math.round(conditions.surface_station.age_minutes / 60) : null);
   add(conditions.water_temp_surface_f, conditions.temp_station?.distance_mi, conditions.age_minutes, conditions.age_minutes === null ? null : Math.round(conditions.age_minutes / 60));
   add(conditions.forecast?.sky_cover_pct, conditions.forecast?.wind_speed_mph, conditions.wind_history.length);
   if (conditions.model) add(Math.round(conditions.model.age_hours), ...conditions.model.points.flatMap((p) => [p.water_depth_ft, p.surface_temp_f, p.break_ft?.min, p.break_ft?.max]));

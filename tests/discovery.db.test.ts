@@ -85,7 +85,7 @@ describe.skipIf(!url)("station discovery", () => {
     expect(c.temp_station).toBeNull();
     expect(c.wind_source).not.toBe("Measured");
     expect(c.readings.find((r) => r.station === "Muskegon")!.used_for).toEqual([]);
-    expect(c.messages).toContain("No buoy within 25 miles has reported in the last 90 minutes. Results use month defaults.");
+    expect(c.messages).toContain("No buoy within 25 miles has reported in the last 120 minutes. Results use month defaults.");
   });
 
   it("a dataset that appears on the list is read at the next cycle, with nothing seeded for it", async () => {

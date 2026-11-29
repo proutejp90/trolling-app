@@ -42,6 +42,10 @@ export interface Conditions {
   /** NOAA's lake model for this trip, whenever a recent run covers it, whether or not the depth came from it. Always modeled, never measured. */
   model: ModelView | null;
   water_temp_surface_f: number | null;
+  /** Where the surface temperature came from. A buoy's measurement is shown whenever one is reporting today, even when the model sets the depth. */
+  surface_source: "Measured" | "Modeled" | null;
+  /** The station behind a measured surface temperature, with the reading's age. */
+  surface_station: { name: string; distance_mi: number; age_minutes: number } | null;
   temp_profile: { depth_ft: number; temp_f: number }[] | null;
   temp_station: { name: string; source: string; distance_mi: number } | null;
   observations_at: string | null;
@@ -293,8 +297,11 @@ export function buildConditions(input: {
   else if (chosen) { windHistory = chosen.history; windStation = chosen.name; }
   else if (input.connected) messages.push("There is too little wind history to check for an upwelling.");
 
-  // Mark the rows the engine read, so the Conditions screen can say which stations counted.
-  const waterKey = source ? `${source.source}/${source.station_name}` : null, windKey = chosen && !tripIsFar ? chosen.key : null;
+  // The surface temperature shown is a measurement whenever a buoy in range is reporting one today.
+  // The model can still set the depth: no buoy string means no measured profile, not no measured surface.
+  const surfaceBuoy = source?.water_temp_c != null ? source : isToday && level === "1m" ? pick((o) => o.water_temp_c !== null) : undefined;
+  // Mark the rows the result read, so the Conditions screen can say which stations counted.
+  const waterKey = source ? `${source.source}/${source.station_name}` : surfaceBuoy ? `${surfaceBuoy.source}/${surfaceBuoy.station_name}` : null, windKey = chosen && !tripIsFar ? chosen.key : null;
   places.forEach((group, i) => {
     const keys = group.map((m) => `${m.source}/${m.station_name}`);
     if (waterKey && keys.includes(waterKey)) readings[i]!.used_for.push("water");
@@ -339,7 +346,9 @@ export function buildConditions(input: {
     forecast_panel: forecastPanel,
     port, now: now.toISOString(), trip_time: tripTime?.toISOString() ?? null, temp_source_level: level,
     model,
-    water_temp_surface_f: level === "1m" ? modelPoint!.surface_temp_f : source?.water_temp_c == null ? null : round(cToF(source.water_temp_c)),
+    water_temp_surface_f: surfaceBuoy ? round(cToF(surfaceBuoy.water_temp_c!)) : level === "1m" ? modelPoint!.surface_temp_f : null,
+    surface_source: surfaceBuoy ? "Measured" : level === "1m" && modelPoint!.surface_temp_f !== null ? "Modeled" : null,
+    surface_station: surfaceBuoy ? { name: surfaceBuoy.station_name, distance_mi: Number(surfaceBuoy.distance_mi), age_minutes: ageMin(surfaceBuoy.observed_at) } : null,
     temp_profile: level === 1 ? toFeet(source!.temp_profile) : level === "1m" ? modelPoint!.profile : null,
     temp_station: source ? { name: source.station_name, source: source.source, distance_mi: Number(source.distance_mi) } : null,
     observations_at: source?.observed_at.toISOString() ?? null, age_minutes: source ? ageMin(source.observed_at) : level === "1m" ? Math.round(model!.age_hours * 60) : null,

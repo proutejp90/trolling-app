@@ -49,7 +49,7 @@ describe("water temperature ladder", () => {
     const only = build([quiet]);
     expect(only.temp_source_level).toBe(5);
     expect(only.temp_station).toBeNull();
-    expect(only.messages).toContain("No buoy within 25 miles has reported in the last 90 minutes. Results use month defaults.");
+    expect(only.messages).toContain("No buoy within 25 miles has reported in the last 120 minutes. Results use month defaults.");
     // The station still shows on the Conditions screen with its age; it is just not read.
     expect(only.readings[0]).toMatchObject({ station: "Muskegon Buoy", age_minutes: 180, used_for: [] });
   });
