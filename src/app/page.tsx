@@ -23,7 +23,7 @@ async function portList(): Promise<PortOption[]> {
 // only the ones the cached buoy and forecast data could not answer.
 export default async function Home() {
   return (
-    <div className="on-water flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col">
       <AppBar title="Conditions recommender" link={{ href: "/log", label: "Log", icon: NotebookPen }} />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col p-4">
         <Quiz ports={await portList()} />

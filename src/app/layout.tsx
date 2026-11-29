@@ -25,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body>{children}<OfflineReady /></body>
+      <body className="wl">{children}<OfflineReady /></body>
     </html>
   );
 }

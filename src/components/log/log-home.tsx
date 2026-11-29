@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, Panel } from "@/components/ui/card";
+import { MutedPanel, Panel, PanelHeader } from "@/components/ui/panel";
 import { looksLikeEmail, signInError, tripCounts, tripDay } from "@/lib/sign-in";
 import { cachedCatalog, fetchCatalog, type Catalog } from "@/lib/log-store";
 import { accessToken, storedUser, supabase } from "@/lib/supabase";
@@ -33,7 +33,7 @@ export function LogHome() {
   }, []);
 
   if (session.state === "loading") return <p role="status" className="text-ink-2">Checking sign-in…</p>;
-  if (session.state === "unavailable") return <Panel><p className="text-ink-2">Sign-in is not set up on this copy of the app, so the log is unavailable.</p></Panel>;
+  if (session.state === "unavailable") return <MutedPanel><p className="text-ink-2">Sign-in is not set up on this copy of the app, so the log is unavailable.</p></MutedPanel>;
   if (session.state === "out") return <SignIn />;
   return <Log key={session.id} userId={session.id} email={session.email} />;
 }
@@ -60,19 +60,19 @@ function SignIn() {
 
   if (sentTo) {
     return (
-      <Card>
-        <CardHeader title="Check your email" level="h2" />
+      <Panel>
+        <PanelHeader title="Check your email" level="h2" />
         <div className="flex flex-col gap-3 p-4">
           <p role="status">A sign-in link is on its way to {sentTo}. Open it on this phone to sign in.</p>
           <p className="text-small text-ink-2">The link works once and runs out after an hour.</p>
           <Button size="touch" onClick={() => { setSentTo(null); setError(null); }}>Use a different email</Button>
         </div>
-      </Card>
+      </Panel>
     );
   }
   return (
-    <Card>
-      <CardHeader title="Sign in to log" level="h2" />
+    <Panel>
+      <PanelHeader title="Sign in to log" level="h2" />
       <form onSubmit={send} noValidate className="flex flex-col gap-3 p-4">
         <p className="text-ink-2">Your log is yours alone, so it needs a sign-in. Setups work without one.</p>
         <label className="flex flex-col gap-1">
@@ -86,7 +86,7 @@ function SignIn() {
         <div id={help} className="text-small">{error ? <p role="alert" className="text-alert">{error}</p> : <p className="text-ink-3">No password. A link is emailed to you.</p>}</div>
         <Button type="submit" variant="primary" size="touch" disabled={busy}>{busy ? "Sending…" : "Email me a sign-in link"}</Button>
       </form>
-    </Card>
+    </Panel>
   );
 }
 
@@ -143,8 +143,8 @@ function Trips({ email, reloadKey }: { email: string | null; reloadKey: number }
 
   return (
     <>
-      <Card>
-        <CardHeader title="Trips" level="h2" right={trips?.length ? <span className="text-small text-ink-2 tabular-nums">{trips.length}</span> : undefined} />
+      <Panel>
+        <PanelHeader title="Trips" level="h2" right={trips?.length ? <span className="text-small text-ink-2 tabular-nums">{trips.length}</span> : undefined} />
         {error ? (
           <div className="flex flex-col gap-3 p-4">
             <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">{error}</p>
@@ -162,11 +162,11 @@ function Trips({ email, reloadKey }: { email: string | null; reloadKey: number }
               ))}
             </ul>
           )}
-      </Card>
+      </Panel>
       <div className="flex min-h-touch items-center justify-between gap-3">
         <span className="truncate text-small text-ink-2">{email ? `Signed in as ${email}` : "Signed in"}</span>
         {/* Entries still on the phone are kept under this angler and sync after the next sign-in. */}
-        <Button variant="ghost" size="touch" onClick={() => void supabase()?.auth.signOut()}>Sign out</Button>
+        <Button variant="quiet" size="touch" onClick={() => void supabase()?.auth.signOut()}>Sign out</Button>
       </div>
     </>
   );

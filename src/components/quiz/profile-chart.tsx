@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import type { ModelView } from "@/server/model";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { Panel } from "@/components/ui/panel";
 
 const POINT_NAME = { near: "Near shore", mid: "Mid", off: "Offshore" } as const;
 type Point = ModelView["points"][number];
@@ -54,12 +54,12 @@ export function ModelProfile({ model, now, timeZone }: { model: ModelView; now: 
   const when = new Date(point.valid_at).toLocaleString("en-US", { weekday: "short", hour: "numeric", timeZone });
   const age = Math.round((new Date(now).getTime() - new Date(model.run_at).getTime()) / 3_600_000);
   return (
-    <Card>
+    <Panel>
       <div className="flex flex-col gap-2 border-b border-border p-4">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-ui">Temperature at depth</h3>
-          <Badge kind="label" tone="accent">Modeled</Badge>
-          {model.is_forecast ? <Badge kind="label" tone="accent">Forecast</Badge> : null}
+          <Chip kind="source" tone="lume">Modeled</Chip>
+          {model.is_forecast ? <Chip kind="source" tone="lume">Forecast</Chip> : null}
         </div>
         <p className="text-small text-ink-3">
           NOAA lake model{model.is_forecast ? `, forecast for ${when}` : ""}, run {age <= 0 ? "under an hour" : `${age} ${age === 1 ? "hour" : "hours"}`} ago. Modeled, not measured, and it can be wrong near shore.
@@ -99,7 +99,7 @@ export function ModelProfile({ model, now, timeZone }: { model: ModelView; now: 
           </table>
         </details>
       </div>
-    </Card>
+    </Panel>
   );
 }
 
@@ -129,11 +129,11 @@ export function MeasuredProfile({ source, who, minutesAgo, profile, breakFt, not
   const at = breakFt ?? (points.length >= 2 ? steepest(points) : null);
   const deepest = Math.max(at ?? 0, ...points.map((p) => p.depth_ft));
   return (
-    <Card>
+    <Panel>
       <div className="flex flex-col gap-2 border-b border-border p-4">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-ui">Temperature at depth</h3>
-          <Badge kind="label" tone="info">{source}</Badge>
+          <Chip kind="source" tone="sonar">{source}</Chip>
         </div>
         <p className="text-small text-ink-3">{who}{minutesAgo !== null ? `, ${minutes(minutesAgo)}` : ""}.{note ? ` ${note}` : ""}</p>
       </div>
@@ -159,6 +159,6 @@ export function MeasuredProfile({ source, who, minutesAgo, profile, breakFt, not
           </>
         ) : null}
       </div>
-    </Card>
+    </Panel>
   );
 }

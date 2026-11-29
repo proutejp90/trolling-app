@@ -1,17 +1,20 @@
 import type { ButtonHTMLAttributes } from "react";
 
+// Waterline's Button.
+//   primary: lume fill, 56px, full width. One per screen: the step forward.
+//   secondary: surface-2 with a border-strong edge, 48px.
+//   quiet: lume-text words with no edge, still 48px. For moving to another view.
+//   danger: a secondary button whose words are in the alert colour. The words still say what it does.
+// Disabled: surface-1, and the label should say what is missing.
 const variants = {
-  primary: "border-lume-edge bg-lume text-lume-ink",
-  secondary: "border-border-strong bg-surface-2 text-ink hover:bg-surface-3",
-  ghost: "text-ink-2 hover:bg-surface-3 hover:text-ink",
-  danger: "bg-alert-soft text-alert",
+  primary: "wl-btn wl-btn-primary",
+  secondary: "wl-btn",
+  quiet: "wl-btn wl-btn-ghost",
+  danger: "wl-btn text-alert",
 } as const;
 
-// Waterline's touch sizes: nothing an angler taps is under 48px.
-const sizes = {
-  touch: "h-touch px-4 text-ui",
-  "touch-lg": "h-touch-lg px-5 text-ui",
-} as const;
+// A size sets a taller tap target than the kind's own: 56px, or 72px for the Active trip's big actions.
+const sizes = { touch: "", "touch-lg": "min-h-touch-lg", "touch-xl": "min-h-touch-xl text-body" } as const;
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: keyof typeof variants;
@@ -19,11 +22,5 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export function Button({ variant = "secondary", size = "touch", className = "", type = "button", ...props }: ButtonProps) {
-  return (
-    <button
-      type={type}
-      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border-2 border-transparent transition-colors duration-100 disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-1 disabled:text-ink-3 disabled:shadow-none ${variants[variant]} ${sizes[size]} ${className}`}
-      {...props}
-    />
-  );
+  return <button type={type} className={`${variants[variant]} ${sizes[size]} ${className}`} {...props} />;
 }

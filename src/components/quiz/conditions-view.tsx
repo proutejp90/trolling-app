@@ -3,8 +3,8 @@
 import { ArrowUp, Check, ChevronRight, Clock } from "lucide-react";
 import type { Conditions, StationReading } from "@/server/conditions";
 import type { ForecastPanel as Panel_ } from "@/server/forecast-panel";
-import { Badge } from "@/components/ui/badge";
-import { Card, Panel, Zone } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { MutedPanel, Panel, Zone } from "@/components/ui/panel";
 import { capBadges, isStale } from "@/lib/chips";
 import { ago, compassPoint, windFrom, windHistoryLine } from "@/lib/format";
 import type { ProbeStatus } from "@/server/log/probe";
@@ -15,9 +15,9 @@ const hasWind = (r: StationReading) => r.wind_speed_mph !== null;
 
 function StationRow({ r, staleHours, farther }: { r: StationReading; staleHours: number; farther: boolean }) {
   const badges = capBadges([
-    ...(farther ? [<Badge key="unused" kind="label">Not used</Badge>] : r.used_for.map((u) => <Badge key={u} tone="accent" icon={Check}>Used for {u}</Badge>)),
-    ...(isStale(r.age_minutes, staleHours) ? [<Badge key="stale" tone="warning" icon={Clock}>Stale</Badge>] : []),
-    ...r.sources.map((s) => <Badge key={s} kind="label">{s}</Badge>),
+    ...(farther ? [<Chip key="unused" kind="source">Not used</Chip>] : r.used_for.map((u) => <Chip key={u} tone="lume" icon={Check}>Used for {u}</Chip>)),
+    ...(isStale(r.age_minutes, staleHours) ? [<Chip key="stale" tone="warn" icon={Clock}>Stale</Chip>] : []),
+    ...r.sources.map((s) => <Chip key={s} kind="source">{s}</Chip>),
   ]);
   const values = [
     r.water_temp_f !== null ? `Water ${r.water_temp_f} °F` : null,
@@ -35,7 +35,7 @@ function StationRow({ r, staleHours, farther }: { r: StationReading; staleHours:
       <p className="mt-1 text-ink-2 tabular-nums">{values.join(" · ") || "No readings the app uses."}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {badges.shown}
-        {badges.more ? <Badge>+{badges.more}</Badge> : null}
+        {badges.more ? <Chip>+{badges.more}</Chip> : null}
       </div>
       {r.temp_profile && r.temp_profile.length >= 3 ? (
         <table className="mt-2 w-full text-small tabular-nums text-ink-2">
@@ -83,7 +83,7 @@ function ForecastPanel({ c }: { c: Conditions }) {
   return (
     <>
       {p.alerts.map((a) => <AlertNotice key={a.headline} alert={a} timeZone={tz} />)}
-      <Card>
+      <Panel>
         <div className="flex flex-col gap-2 border-b border-border p-4">
           <p className="text-small text-ink-3">
             National Weather Service.
@@ -92,7 +92,7 @@ function ForecastPanel({ c }: { c: Conditions }) {
           </p>
           {stale ? (
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="warning" icon={Clock}>Stale</Badge>
+              <Chip tone="warn" icon={Clock}>Stale</Chip>
               <a href={p.more_url} target="_blank" rel="noreferrer" className="inline-flex min-h-touch items-center text-lume-text underline underline-offset-2">See the current forecast at weather.gov</a>
             </div>
           ) : null}
@@ -138,20 +138,20 @@ function ForecastPanel({ c }: { c: Conditions }) {
             Waves are the National Weather Service forecast at the {pointName[p.forecast_waves.point]} point, over {p.forecast_waves.water_depth_ft} ft of water. A forecast, not a measurement.
           </p>
         ) : null}
-      </Card>
+      </Panel>
       {p.observed_waves ? (
-        <Card className="p-4">
+        <Panel className="p-4">
           <h3 className="text-small text-ink-3">Waves, observed</h3>
           <p className="mt-1 text-ink-2 tabular-nums">
             {p.observed_waves.height_ft} ft{p.observed_waves.period_s !== null ? `, ${p.observed_waves.period_s} second period` : ""} at {p.observed_waves.station}, {ago(p.observed_waves.age_minutes)}.
           </p>
-        </Card>
+        </Panel>
       ) : null}
       {p.marine ? (
-        <Card className="p-4">
+        <Panel className="p-4">
           <h3 className="text-small text-ink-3">Nearshore marine forecast{p.marine.issued_at ? `, issued ${dayAndTime(p.marine.issued_at, tz)}` : ""}</h3>
           <div className="mt-2 flex flex-col gap-2 text-ink-2">{marineParagraphs(p.marine.text).map((para) => <p key={para}>{para}</p>)}</div>
-        </Card>
+        </Panel>
       ) : null}
     </>
   );
@@ -178,14 +178,14 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
   // A station that reports both is listed under Water, with its wind on the same row.
   const water = near.filter(hasWater), wind = near.filter((r) => !hasWater(r) && hasWind(r));
   const rows = (list: StationReading[], farther: boolean) => (
-    <Card><ul>{list.map((r) => <StationRow key={`${r.source}/${r.station}`} r={r} staleHours={c.limits.stale_hours} farther={farther} />)}</ul></Card>
+    <Panel><ul>{list.map((r) => <StationRow key={`${r.source}/${r.station}`} r={r} staleHours={c.limits.stale_hours} farther={farther} />)}</ul></Panel>
   );
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
         <h1 className="text-title-2" tabIndex={-1} data-screen-heading>Conditions at {c.port.name}</h1>
         {c.messages.length ? (
-          <Panel><ul className="flex list-disc flex-col gap-2 pl-5 text-ink-2">{c.messages.map((m) => <li key={m}>{m}</li>)}</ul></Panel>
+          <MutedPanel><ul className="flex list-disc flex-col gap-2 pl-5 text-ink-2">{c.messages.map((m) => <li key={m}>{m}</li>)}</ul></MutedPanel>
         ) : null}
       </div>
       <Zone label="Water">
@@ -202,10 +202,10 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
       </Zone>
       <Zone label="Wind">
         {wind.length ? rows(wind, false) : null}
-        <Card className="p-4">
+        <Panel className="p-4">
           <h3 className="text-small text-ink-3">Last 48 hours</h3>
           <p className="mt-1 text-ink-2">{windHistoryLine(c.wind_48h, c.days_to_trip)}</p>
-        </Card>
+        </Panel>
       </Zone>
       <Zone label="Forecast">
         <ForecastPanel c={c} />
@@ -214,7 +214,7 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
         {far.length ? (
           <details>
             <summary className="flex min-h-touch cursor-pointer list-none items-center gap-2 rounded-md text-ink [&::-webkit-details-marker]:hidden">
-              <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" className="chevron shrink-0 text-ink-3 transition-transform duration-150" />
+              <ChevronRight size={20} strokeWidth={2.5} aria-hidden="true" className="chevron shrink-0 text-ink-3 transition-transform duration-150" />
               Farther stations, not used
             </summary>
             {rows(far, true)}
