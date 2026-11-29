@@ -266,7 +266,7 @@ test.describe("a trip on the water", () => {
     await expect(page.getByRole("heading", { name: "Trip ended" })).toBeVisible();
     // The trip's numbers are fields: a label over its figure.
     const summary = page.locator("section", { has: page.getByRole("heading", { name: "Trip ended" }) });
-    for (const [label, value] of [["Passes", "3"], ["Hits", "1"], ["Landed", "1"]]) await expect(summary.locator(".wl-field", { hasText: label })).toContainText(value);
+    for (const [label, value] of [["Passes", "3"], ["Hits", "1"], ["Landed", "1"]] as const) await expect(summary.locator(".wl-field", { hasText: label })).toContainText(value);
     await shape(page, ["Done"], "Trip ended");
     await synced(page);
     await page.getByRole("button", { name: "Done" }).click();
