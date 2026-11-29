@@ -49,3 +49,17 @@
 @media (prefers-reduced-motion: no-preference) { .adm-side { transition: transform var(--dur-slow) var(--ease-out); } }
 .adm-backdrop input.mr-cmd-input { width: 100%; box-sizing: border-box; background: transparent; border: 0; border-bottom: 1px solid var(--border-subtle); font: inherit; font-size: 14px; outline: none; }
 .adm-backdrop input.mr-cmd-input::placeholder { color: var(--text-tertiary); }
+/* The rule panel: tabs, tall inputs, versions and test runs. */
+.adm-tabs { display: flex; gap: var(--space-1); padding: var(--space-2) var(--space-4) 0; border-bottom: 1px solid var(--border-subtle); }
+.adm-tab { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--control-lg); padding: 0 var(--space-2); background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-secondary); font: inherit; font-weight: 500; cursor: pointer; }
+.adm-tab:hover { color: var(--text-primary); }
+.adm-tab[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--accent-text); }
+.adm-area { height: auto; padding: var(--space-2) var(--space-3); resize: vertical; line-height: 20px; }
+.adm-area.adm-mono { line-height: 18px; }
+.adm-version { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) 0; border-bottom: 1px solid var(--border-subtle); }
+.adm-version:first-child { padding-top: 0; }
+.adm-run { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
+/* Inside the 360px panel every field fills its column and can shrink, so a two-column form never runs off the edge. */
+.adm-panel .mr-field { min-width: 0; }
+.adm-panel .mr-input { width: 100%; min-width: 0; box-sizing: border-box; }
+.adm-panel input[type="checkbox"] { width: auto; }

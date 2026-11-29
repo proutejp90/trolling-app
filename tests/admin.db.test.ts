@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { isAdmin, listConflicts, listRules, listThresholds, setRuleEnabled, setThreshold, thresholdValue } from "../src/server/admin";
+import { isAdmin, listConflicts, listRules, listThresholds, restoreRule, ruleEdit, ruleHistory, setRuleEnabled, setThreshold, testRules, thresholdsIn, thresholdValue, updateRule } from "../src/server/admin";
 import { recommend } from "../src/server/recommend";
 
 const url = process.env.DATABASE_URL;
@@ -90,5 +90,101 @@ describe.skipIf(!url)("admin", () => {
     const list = await listConflicts(db);
     expect(list).toEqual([expect.objectContaining({ rule_code: "R11", finish_name: finish.maker_color_name, port: "Muskegon", hits: 3, passes: 6, anglers: 1 })]);
     expect(JSON.stringify(list)).not.toContain(angler);
+  });
+});
+
+describe("ruleEdit", () => {
+  const ok = { priority: 40, tags: ["science", "lore"], source_note: "A note.", when: { field: "sky", op: "eq", value: "bright" }, recommend: { rank_first_finishes: ["glow"] } };
+  it("takes a whole edit and refuses a broken one in words", () => {
+    expect(ruleEdit(ok)).toEqual({ ok: true, value: ok });
+    expect(ruleEdit({ ...ok, tags: [] })).toEqual({ ok: false, error: "Evidence: choose one or two of science, reports and lore." });
+    expect(ruleEdit({ ...ok, tags: ["science", "reports", "lore"] }).ok).toBe(false);
+    expect(ruleEdit({ ...ok, tags: ["your_log"] }).ok).toBe(false); // a rule cannot carry the angler's tag
+    expect(ruleEdit({ ...ok, priority: 4.5 })).toEqual({ ok: false, error: "Priority: enter a whole number." });
+    expect(ruleEdit({ ...ok, source_note: "  " })).toEqual({ ok: false, error: "Source: say where the rule comes from." });
+    expect(ruleEdit({ ...ok, when: { field: "sky", op: "is", value: "bright" } })).toEqual({ ok: false, error: "When: that is not a condition the engine can read. Each test needs a field, an op (eq, ne, in, not_in, gt, gte, lt, lte, contains) and either a value or a threshold." });
+    expect(ruleEdit({ ...ok, when: { field: "sky", op: "eq", value: "bright", threshold: "x" } }).ok).toBe(false);
+    expect(ruleEdit({ ...ok, recommend: ["glow"] })).toEqual({ ok: false, error: "Recommends: this must be an object, in braces." });
+    expect(ruleEdit({ ...ok, code: "R99" }).ok).toBe(false); // nothing but the five fields
+  });
+  it("names the thresholds a condition reads, without their dotted keys", () => {
+    expect(thresholdsIn({ all: [{ field: "a", op: "gt", threshold: "glow_lead_ft" }, { not: { any: [{ field: "t", op: "lt", threshold: "temp_band_f.min" }, { field: "x", op: "eq", value: 1 }] } }] })).toEqual(["glow_lead_ft", "temp_band_f"]);
+  });
+});
+
+describe.skipIf(!url)("admin: editing a rule, its history, and the test panel", () => {
+  let db: pg.Client;
+  const owner = randomUUID();
+  let keep: Record<string, unknown>[];
+  beforeAll(async () => {
+    db = new pg.Client({ connectionString: url }); await db.connect();
+    keep = (await db.query(`select code, priority, "when", recommend, tags, source_note, enabled, version from public.rules`)).rows;
+  });
+  afterAll(async () => {
+    await db.query("delete from public.rule_versions");
+    for (const r of keep) await db.query(`update public.rules set priority = $2, "when" = $3::jsonb, recommend = $4::jsonb, tags = $5, source_note = $6, enabled = $7, version = $8 where code = $1`, [r.code, r.priority, JSON.stringify(r.when), JSON.stringify(r.recommend), r.tags, r.source_note, r.enabled, r.version]);
+    await db.query("delete from auth.users where email = 'admin-test-editor@example.com'");
+    await db.end();
+  });
+  beforeEach(async () => {
+    await db.query("delete from public.rule_versions");
+    for (const r of keep) await db.query(`update public.rules set priority = $2, "when" = $3::jsonb, recommend = $4::jsonb, tags = $5, source_note = $6, enabled = $7, version = $8 where code = $1`, [r.code, r.priority, JSON.stringify(r.when), JSON.stringify(r.recommend), r.tags, r.source_note, r.enabled, r.version]);
+    await db.query("delete from auth.users where email = 'admin-test-editor@example.com'");
+    await db.query("insert into auth.users (id, email) values ($1, 'admin-test-editor@example.com')", [owner]);
+  });
+  const context = { date: "2026-07-10", clarity: "clear" as const, sky: "bright" as const, break_depth_ft: 50 };
+
+  it("saves an edit as a new version and keeps what the rule was before", async () => {
+    const before = (await listRules(db)).find((r) => r.code === "R12")!;
+    const edit = { priority: before.priority + 5, tags: ["lore"], source_note: "Owner's own note.", when: before.when, recommend: before.recommend };
+    const saved = await updateRule(db, "R12", edit, owner);
+    expect(saved).toMatchObject({ ok: true, rule: { code: "R12", priority: before.priority + 5, tags: ["lore"], source_note: "Owner's own note.", version: before.version + 1 } });
+    const history = await ruleHistory(db, "R12");
+    expect(history.map((h) => [h.version, h.change])).toEqual([[before.version + 1, "edited"], [before.version, "before"]]);
+    expect(history[1]!.snapshot).toMatchObject({ priority: before.priority, tags: before.tags, source_note: before.source_note });
+    expect(history[0]!.changed_by).toBe("admin-test-editor@example.com");
+    // Saving the same thing again is not a new version.
+    expect(await updateRule(db, "R12", edit, owner)).toMatchObject({ ok: true, rule: { version: before.version + 1 } });
+    expect(await ruleHistory(db, "R12")).toHaveLength(2);
+  });
+
+  it("refuses an edit that reads a threshold that does not exist, and a rule that does not exist", async () => {
+    const r = (await listRules(db)).find((x) => x.code === "R12")!;
+    expect(await updateRule(db, "R12", { priority: r.priority, tags: r.tags, source_note: r.source_note, when: { field: "lure_depth_ft", op: "gt", threshold: "no_such_threshold" }, recommend: r.recommend }, owner))
+      .toEqual({ ok: false, error: "When: there is no threshold named no_such_threshold." });
+    expect(await updateRule(db, "R99", { priority: 1, tags: ["lore"], source_note: "x", when: { all: [] }, recommend: {} }, owner)).toEqual({ ok: false, error: "No rule with that code." });
+    expect((await listRules(db)).find((x) => x.code === "R12")!.version).toBe(r.version);
+  });
+
+  it("records turning a rule off and on, and puts an older version back as a new one", async () => {
+    const before = (await listRules(db)).find((r) => r.code === "R12")!;
+    await setRuleEnabled(db, "R12", false, owner);
+    await updateRule(db, "R12", { priority: 1, tags: ["lore"], source_note: "Changed.", when: before.when, recommend: before.recommend }, owner);
+    expect((await ruleHistory(db, "R12")).map((h) => h.change)).toEqual(["edited", "disabled", "before"]);
+    const restored = await restoreRule(db, "R12", before.version, owner);
+    expect(restored).toMatchObject({ ok: true, rule: { priority: before.priority, tags: before.tags, source_note: before.source_note, enabled: true, version: before.version + 3 } });
+    expect((await ruleHistory(db, "R12"))[0]).toMatchObject({ version: before.version + 3, change: "restored" });
+    expect(await restoreRule(db, "R12", 999, owner)).toEqual({ ok: false, error: "That version is not in this rule's history." });
+  });
+
+  it("the test panel runs a sample through the saved rules, and through a draft without saving it", async () => {
+    const saved = await testRules(db, context, null);
+    expect(saved.saved.status).toBe("ok");
+    expect(saved.saved.setups.length).toBeGreaterThan(0);
+    expect(saved.draft).toBeNull();
+    const target = saved.saved.fired.find((c) => /^R1\d$/.test(c))!;
+    const rule = (await listRules(db)).find((r) => r.code === target)!;
+    // A draft whose condition can never be met: the rule stops firing in the draft run only.
+    const run = await testRules(db, context, { code: target, edit: { priority: rule.priority, tags: rule.tags, source_note: rule.source_note, when: { field: "sky", op: "eq", value: "never" }, recommend: rule.recommend } });
+    expect(run.saved.fired).toContain(target);
+    expect(run.draft!.fired).not.toContain(target);
+    expect(run.draft!.rule).toEqual({ code: target, fired: false, why: "condition not met" });
+    expect(run.saved.rule).toEqual({ code: target, fired: true, why: null });
+    expect((await listRules(db)).find((r) => r.code === target)!.version).toBe(rule.version); // nothing was saved
+    expect(await ruleHistory(db, target)).toEqual([]);
+  });
+
+  it("refuses a sample it cannot run, in words", async () => {
+    await expect(testRules(db, { date: "July 10" } as never, null)).rejects.toThrow("Date: use YYYY-MM-DD.");
   });
 });

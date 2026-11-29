@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AdminConflict, AdminRule, AdminThreshold } from "@/server/admin";
 import { REASONS } from "@/lib/reasons";
-import { accessToken, supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase";
+import { call, day } from "./call";
+import { RulePanel } from "./rule-panel";
 
 type View = "rules" | "thresholds" | "conflicts";
 interface Overview { rules: AdminRule[]; thresholds: AdminThreshold[]; conflicts: AdminConflict[]; owner: string | null }
@@ -19,12 +21,6 @@ const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.tagN
 /** A rule in the words the angler reads when it fires. A rule with none (a tip, say) is named by where it came from. */
 const says = (r: AdminRule) => REASONS[r.code] ?? r.source_note;
 const shown = (v: AdminThreshold["value"]) => (v === null ? "Not set" : typeof v === "number" ? String(v) : `${v.min} to ${v.max}`);
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-
-async function call(path: string, init?: RequestInit): Promise<Response> {
-  const token = await accessToken().catch(() => null);
-  return fetch(path, { ...init, headers: { ...(init?.body ? { "content-type": "application/json" } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) } });
-}
 
 /** The owner's admin screens, in Meridian: a sidebar, a list, and a detail panel, all reachable from the keyboard. */
 export function AdminApp() {
@@ -204,26 +200,10 @@ export function AdminApp() {
       </main>
 
       {rule ? (
-        <aside className="adm-panel" aria-label={`Rule ${rule.code}`}>
-          <div className="adm-panel-head"><h2>{rule.code}</h2><button type="button" className="mr-btn mr-btn-ghost mr-btn-icon" aria-label="Close" onClick={() => setSelected(null)}><X aria-hidden="true" /></button></div>
-          <div className="adm-panel-body">
-            <p className="adm-note">{says(rule)}</p>
-            <button type="button" className={`mr-btn ${rule.enabled ? "mr-btn-secondary" : "mr-btn-primary"}`} style={{ alignSelf: "flex-start" }} onClick={() => toggleRule(rule.code, !rule.enabled)}>
-              {rule.enabled ? "Disable rule" : "Enable rule"} <kbd className="mr-kbd">E</kbd>
-            </button>
-            <dl className="adm-props">
-              <dt>Status</dt><dd><span className={`mr-badge ${rule.enabled ? "mr-badge-success" : "mr-badge-warning"}`}><span className="mr-badge-dot" aria-hidden="true" />{rule.enabled ? "On" : "Off"}</span></dd>
-              <dt>Stage</dt><dd>{STAGE[rule.stage] ?? rule.stage}</dd>
-              <dt>Priority</dt><dd style={{ fontVariantNumeric: "tabular-nums" }}>{rule.priority}</dd>
-              <dt>Evidence</dt><dd style={{ gap: "var(--space-1)" }}>{rule.tags.map((t) => <span key={t} className="mr-badge">{TAG[t] ?? t}</span>)}</dd>
-              <dt>Version</dt><dd style={{ fontVariantNumeric: "tabular-nums" }}>{rule.version}</dd>
-              <dt>Changed</dt><dd>{day(rule.updated_at)}</dd>
-            </dl>
-            <div><div className="mr-label" style={{ marginBottom: "var(--space-1)" }}>Source</div><p className="adm-note" style={{ fontSize: 13, lineHeight: "20px" }}>{rule.source_note}</p></div>
-            <div><div className="mr-label" style={{ marginBottom: "var(--space-1)" }}>When</div><pre className="adm-code">{JSON.stringify(rule.when, null, 2)}</pre></div>
-            <div><div className="mr-label" style={{ marginBottom: "var(--space-1)" }}>Recommends</div><pre className="adm-code">{JSON.stringify(rule.recommend, null, 2)}</pre></div>
-          </div>
-        </aside>
+        <RulePanel
+          key={rule.code} rule={rule} onClose={() => setSelected(null)} onToggle={(enabled) => toggleRule(rule.code, enabled)}
+          onSaved={(saved, what) => { setData((d) => (d ? { ...d, rules: d.rules.map((r) => (r.code === saved.code ? saved : r)) } : d)); setToast({ text: what }); }}
+        />
       ) : null}
       {threshold ? <ThresholdPanel key={threshold.name} t={threshold} onClose={() => setSelected(null)} onSaved={(saved) => { setData((d) => (d ? { ...d, thresholds: d.thresholds.map((x) => (x.name === saved.name ? saved : x)) } : d)); setToast({ text: `${saved.name} saved. The next recommendation uses it.` }); }} /> : null}
 
@@ -262,7 +242,7 @@ function ThresholdPanel({ t, onClose, onSaved }: { t: AdminThreshold; onClose: (
         <p className="adm-note">{t.note || "No note."}</p>
         {t.is_owner_estimate ? <p className="mr-badge mr-badge-warning" style={{ alignSelf: "flex-start" }}><TriangleAlert size={12} aria-hidden="true" />Owner estimate: no research behind this value yet</p> : null}
         {range ? (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: "var(--space-3)" }}>
             <label className="mr-field" style={{ width: "auto" }}><span className="mr-label">Low, {t.unit}</span><input className={`mr-input ${error ? "is-error" : ""}`} inputMode="decimal" value={min} onChange={(e) => { setMin(e.target.value); setError(null); }} /></label>
             <label className="mr-field" style={{ width: "auto" }}><span className="mr-label">High, {t.unit}</span><input className={`mr-input ${error ? "is-error" : ""}`} inputMode="decimal" value={max} onChange={(e) => { setMax(e.target.value); setError(null); }} /></label>
           </div>
