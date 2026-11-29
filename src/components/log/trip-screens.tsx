@@ -16,7 +16,7 @@ import { useNow, usePosition, useWakeLock } from "@/lib/use-boat";
 import type { SyncState } from "@/lib/use-log";
 
 type Apply = (step: (s: LogState) => LogState) => void;
-const inputClass = "h-touch w-full rounded-sm border border-border bg-surface-2 px-3 text-body text-fg hover:border-border-strong";
+const inputClass = "h-touch w-full rounded-md border border-border-strong bg-surface-2 px-3 text-body text-ink hover:border-border-strong";
 const CLARITIES: { value: Clarity; label: string }[] = [{ value: "clear", label: "Clear" }, { value: "stained", label: "Stained" }, { value: "murky", label: "Murky" }, { value: "unknown", label: "Not sure" }];
 const SPEED_SOURCES: { value: SpeedSource; label: string }[] = [{ value: "gps", label: "Phone GPS" }, { value: "probe", label: "Probe at the ball" }];
 const newId = () => crypto.randomUUID();
@@ -38,7 +38,7 @@ function Select({ label, value, onChange, options, none, strong }: { label: stri
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className={strong ? "text-t3" : "text-small text-fg-secondary"}>{label}</label>
+      <label htmlFor={id} className={strong ? "text-ui" : "text-small text-ink-2"}>{label}</label>
       <select id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} className={inputClass}>
         {none ? <option value="">{none}</option> : null}
         {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
@@ -71,22 +71,22 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
     });
   };
 
-  if (!ports.length) return <Panel><p className="text-fg-secondary">The port list has not loaded on this phone yet. Connect once to start a trip.</p></Panel>;
+  if (!ports.length) return <Panel><p className="text-ink-2">The port list has not loaded on this phone yet. Connect once to start a trip.</p></Panel>;
   return (
     <Card>
       <CardHeader title="Start a trip" level="h2" />
       <div className="flex flex-col gap-5 p-4">
         <Select strong label="Port" value={port} onChange={(v) => setPort(v ?? port)} options={ports.map((p) => ({ id: p, name: p }))} />
         <fieldset className="flex flex-col gap-2" aria-label="Lines">
-          <span className="text-t3">Lines</span>
-          <p className="text-small text-fg-tertiary">The lines you will run today. Each gets its own Fish on button.</p>
+          <span className="text-ui">Lines</span>
+          <p className="text-small text-ink-3">The lines you will run today. Each gets its own Fish on button.</p>
           <div className="grid grid-cols-2 gap-2">
             {LINE_NAMES.map((name) => {
               const on = lines.includes(name);
               return (
-                <label key={name} className={`flex min-h-touch cursor-pointer items-center gap-2 rounded-sm border px-3 transition-colors duration-100 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${on ? "border-border-strong bg-accent-soft text-fg" : "border-border bg-surface-2 text-fg-secondary hover:border-border-strong"}`}>
+                <label key={name} className={`flex min-h-touch cursor-pointer items-center gap-2 rounded-md border px-3 transition-colors duration-100 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${on ? "border-border-strong bg-lume-soft text-ink" : "border-border-strong bg-surface-2 text-ink-2 hover:border-border-strong"}`}>
                   <input type="checkbox" checked={on} onChange={() => toggle(name)} className="sr-only" />
-                  <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-xs border ${on ? "border-accent bg-accent text-accent-on" : "border-border-strong"}`}>{on ? <Check size={12} strokeWidth={2.5} /> : null}</span>
+                  <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border ${on ? "border-lume-edge bg-lume text-lume-ink" : "border-border-strong"}`}>{on ? <Check size={12} strokeWidth={2.5} /> : null}</span>
                   <span className={on ? "font-medium" : ""}>{name}</span>
                 </label>
               );
@@ -94,9 +94,9 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
           </div>
         </fieldset>
         {advice ? (
-          <label className={`flex min-h-touch cursor-pointer items-center gap-2 rounded-sm border px-3 transition-colors duration-100 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${useAdvice ? "border-border-strong bg-accent-soft text-fg" : "border-border bg-surface-2 text-fg-secondary hover:border-border-strong"}`}>
+          <label className={`flex min-h-touch cursor-pointer items-center gap-2 rounded-md border px-3 transition-colors duration-100 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${useAdvice ? "border-border-strong bg-lume-soft text-ink" : "border-border-strong bg-surface-2 text-ink-2 hover:border-border-strong"}`}>
             <input type="checkbox" checked={useAdvice} onChange={() => setUseAdvice(!useAdvice)} className="sr-only" />
-            <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-xs border ${useAdvice ? "border-accent bg-accent text-accent-on" : "border-border-strong"}`}>{useAdvice ? <Check size={12} strokeWidth={2.5} /> : null}</span>
+            <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border ${useAdvice ? "border-lume-edge bg-lume text-lume-ink" : "border-border-strong"}`}>{useAdvice ? <Check size={12} strokeWidth={2.5} /> : null}</span>
             <span className={useAdvice ? "font-medium" : ""}>Start with today&apos;s {advice.rec.engine.setups.length === 1 ? "setup" : `${advice.rec.engine.setups.length} setups`}</span>
           </label>
         ) : null}
@@ -146,8 +146,8 @@ function HitPrompt({ line, index, now, apply }: { line: LineState; index: number
   const hit = line.hit!;
   const left = UNDO_SECONDS - Math.floor((now - Date.parse(hit.at)) / 1000);
   return (
-    <div className="flex flex-col gap-3 border-b border-border-subtle p-4">
-      <p role="status" className="text-t3">Fish on at {clock(hit.at)}.</p>
+    <div className="flex flex-col gap-3 border-b border-border p-4">
+      <p role="status" className="text-ui">Fish on at {clock(hit.at)}.</p>
       <Select label="Species" value={species} onChange={(v) => setSpecies(v ?? species)} options={SPECIES.map((x) => ({ id: x.value, name: x.label }))} />
       <div className="grid grid-cols-2 gap-2">
         <Button size="touch" onClick={() => apply((s) => resolveHit(s, index, "landed", species))}>Landed</Button>
@@ -174,7 +174,7 @@ function LineCard({ trip, line, index, now, catalog, apply, position }: { trip: 
   const downLook = down?.finish_id ? catalog?.lures.find((l) => l.id === down.lure_id)?.finishes.find((f) => f.id === down.finish_id)?.look ?? null : null;
   return (
     <Card>
-      <CardHeader title={line.name} right={down ? <span className="text-small text-fg-secondary tabular-nums">Down {downFor(down.started_at, now)}</span> : <span className="text-small text-fg-tertiary">Up</span>} />
+      <CardHeader title={line.name} right={down ? <span className="text-small text-ink-2 tabular-nums">Down {downFor(down.started_at, now)}</span> : <span className="text-small text-ink-3">Up</span>} />
       {line.hit ? <HitPrompt line={line} index={index} now={now} apply={apply} /> : null}
       {editing ? <SetLineForm line={line} start={start()} catalog={catalog} phoneSpeed={phoneSpeed} onSave={put} onCancel={() => setEditing(false)} />
         : down ? (
@@ -183,8 +183,8 @@ function LineCard({ trip, line, index, now, catalog, apply, position }: { trip: 
               {/* The color in the water, drawn, when the angler picked one from the catalog. */}
               {downLook ? <LurePicture picture={{ look: downLook, photo: null }} /> : null}
               <div className="min-w-0">
-                <p className="text-t3">{setupLine(down, catalog)}</p>
-                <p className="text-fg-secondary tabular-nums">{depthAndSpeed(down)}</p>
+                <p className="text-ui">{setupLine(down, catalog)}</p>
+                <p className="text-ink-2 tabular-nums">{depthAndSpeed(down)}</p>
               </div>
             </div>
             {/* Every Fish on is accent-filled: it is the one action that cannot be missed. */}
@@ -221,17 +221,17 @@ function ProbeForm({ trip, phoneSpeed, onSave, onCancel }: { trip: TripState; ph
     <Card>
       <CardHeader title="Probe reading" />
       <div className="flex flex-col gap-4 p-4">
-        <p className="text-fg-secondary">Enter what the probe shows. The break depth alone is enough.</p>
+        <p className="text-ink-2">Enter what the probe shows. The break depth alone is enough.</p>
         <Stepper label="Break depth" value={breakFt} onChange={setBreakFt} step={5} min={5} max={400} unit="ft" start={50} />
         {rows.map((r, i) => (
-          <fieldset key={i} aria-label={`Temperature ${i + 1}`} className="flex flex-col gap-2 border-t border-border-subtle pt-4">
+          <fieldset key={i} aria-label={`Temperature ${i + 1}`} className="flex flex-col gap-2 border-t border-border pt-4">
             <Stepper label={`Depth ${i + 1}`} value={r.depth_ft} onChange={(v) => setRow(i, { depth_ft: v })} step={5} min={0} max={400} unit="ft" />
             <Stepper label={`Temperature ${i + 1}`} value={r.temp_f} onChange={(v) => setRow(i, { temp_f: v })} step={1} min={32} max={85} unit="°F" />
             <Button variant="ghost" size="touch" onClick={() => setRows((now) => now.filter((_, k) => k !== i))}>Remove temperature {i + 1}</Button>
           </fieldset>
         ))}
-        {rows.length < 6 ? <Button size="touch" onClick={addRow}>Add a temperature at depth</Button> : <p className="text-small text-fg-tertiary">Six depths is the most a reading holds.</p>}
-        <div className="flex flex-col gap-4 border-t border-border-subtle pt-4">
+        {rows.length < 6 ? <Button size="touch" onClick={addRow}>Add a temperature at depth</Button> : <p className="text-small text-ink-3">Six depths is the most a reading holds.</p>}
+        <div className="flex flex-col gap-4 border-t border-border pt-4">
           <Stepper label="Speed at the ball" value={ballSpeed} onChange={setBallSpeed} step={0.1} min={0.5} max={6} unit="mph" digits={1} start={phoneSpeed ?? 2.4} />
           <Stepper label="Ball depth" value={ballDepth} onChange={setBallDepth} step={5} min={5} max={400} unit="ft" start={breakFt ?? 50} />
         </div>
@@ -262,15 +262,15 @@ export function NoteForm({ options, apply, onDone }: { options: NoteAbout[]; app
       <CardHeader title="Note" />
       <div className="flex flex-col gap-4 p-4">
         <div className="flex flex-col gap-1">
-          <label htmlFor={field} className="text-small text-fg-secondary">Your note</label>
-          <textarea id={field} value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={4000} className="w-full rounded-sm border border-border bg-surface-2 p-3 text-body text-fg hover:border-border-strong" />
-          <p className="text-small text-fg-tertiary">Type it, or use the microphone on the keyboard.</p>
+          <label htmlFor={field} className="text-small text-ink-2">Your note</label>
+          <textarea id={field} value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={4000} className="w-full rounded-md border border-border-strong bg-surface-2 p-3 text-body text-ink hover:border-border-strong" />
+          <p className="text-small text-ink-3">Type it, or use the microphone on the keyboard.</p>
         </div>
         <Select label="About" value={key} onChange={(v) => setKey(v ?? key)} options={options.map((o) => ({ id: o.key, name: o.label }))} />
         {chosen.pinnable ? (
-          <label className={`flex min-h-touch cursor-pointer items-center gap-2 rounded-sm border px-3 transition-colors duration-100 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${pinned ? "border-border-strong bg-accent-soft text-fg" : "border-border bg-surface-2 text-fg-secondary hover:border-border-strong"}`}>
+          <label className={`flex min-h-touch cursor-pointer items-center gap-2 rounded-md border px-3 transition-colors duration-100 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${pinned ? "border-border-strong bg-lume-soft text-ink" : "border-border-strong bg-surface-2 text-ink-2 hover:border-border-strong"}`}>
             <input type="checkbox" checked={pinned} onChange={() => setPinned(!pinned)} className="sr-only" />
-            <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-xs border ${pinned ? "border-accent bg-accent text-accent-on" : "border-border-strong"}`}>{pinned ? <Check size={12} strokeWidth={2.5} /> : null}</span>
+            <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border ${pinned ? "border-lume-edge bg-lume text-lume-ink" : "border-border-strong"}`}>{pinned ? <Check size={12} strokeWidth={2.5} /> : null}</span>
             <span className={pinned ? "font-medium" : ""}>Pin it: show it with my setups</span>
           </label>
         ) : null}
@@ -317,19 +317,19 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
     <>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="truncate text-t2">{trip.port}</h2>
-          <p className="text-small text-fg-secondary">Started {clock(trip.started_at)}</p>
+          <h2 className="truncate text-title-2">{trip.port}</h2>
+          <p className="text-small text-ink-2">Started {clock(trip.started_at)}</p>
         </div>
         <SyncBadge sync={sync} waiting={waiting} />
       </div>
-      {sync === "not_stored" ? <p role="alert" className="rounded-sm bg-danger-soft p-3 text-danger">This phone would not store the log. Keep this page open until it shows Synced.</p> : null}
+      {sync === "not_stored" ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">This phone would not store the log. Keep this page open until it shows Synced.</p> : null}
       {/* Probe is one of the two 56px controls. It is not accent-filled: on this screen that is Fish on alone. */}
       <Button size="touch-lg" onClick={() => setProbing(true)}>Probe</Button>
       {/* The note form opens in place. Every line below stays as it is, Fish on included. */}
       {noting ? <NoteForm options={noteOptions} apply={apply} onDone={(saved) => { setNoting(false); setNoteSaved(saved); }} />
         : <Button size="touch" onClick={() => { setNoting(true); setNoteSaved(false); }}>Add a note</Button>}
-      {noteSaved ? <p role="status" className="text-small text-fg-secondary">Note saved.</p> : null}
-      {trip.probe ? <p role="status" className="text-small text-fg-secondary">Your probe: {probeLine(trip.probe)}. New lines carry it, and your next setup uses it.</p> : null}
+      {noteSaved ? <p role="status" className="text-small text-ink-2">Note saved.</p> : null}
+      {trip.probe ? <p role="status" className="text-small text-ink-2">Your probe: {probeLine(trip.probe)}. New lines carry it, and your next setup uses it.</p> : null}
       {trip.lines.map((line, i) => <LineCard key={line.name} trip={trip} line={line} index={i} now={now} catalog={catalog} apply={apply} position={position} />)}
       <Card>
         <CardHeader title="This trip" />
@@ -341,7 +341,7 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
           </div>
         ) : (
           <div className="flex min-h-touch items-center justify-between gap-3 pl-4 pr-1">
-            <span className="text-fg-secondary">{trip.clarity ? `${CLARITIES.find((c) => c.value === trip.clarity)!.label} water` : "Clarity not set"} · {trip.speed_source === "probe" ? "probe speed" : "GPS speed"}</span>
+            <span className="text-ink-2">{trip.clarity ? `${CLARITIES.find((c) => c.value === trip.clarity)!.label} water` : "Clarity not set"} · {trip.speed_source === "probe" ? "probe speed" : "GPS speed"}</span>
             <Button variant="ghost" size="touch" onClick={() => setEditing(true)}>Edit</Button>
           </div>
         )}
@@ -361,13 +361,13 @@ export function TripSummary({ state, apply, sync, waiting }: { state: LogState; 
   const trip = state.trip!;
   const s = summary(state);
   const row = (label: string, value: string) => (
-    <li className="flex min-h-touch items-center justify-between gap-3 px-4"><span className="text-fg-secondary">{label}</span><span className="text-t3 tabular-nums">{value}</span></li>
+    <li className="flex min-h-touch items-center justify-between gap-3 px-4"><span className="text-ink-2">{label}</span><span className="text-ui tabular-nums">{value}</span></li>
   );
   return (
     <>
       <Card>
         <CardHeader title="Trip ended" level="h2" right={<SyncBadge sync={sync} waiting={waiting} />} />
-        <ul className="divide-y divide-border-subtle">
+        <ul className="divide-y divide-border">
           {row("Port", trip.port)}
           {row("On the water", `${clock(trip.started_at)} to ${clock(trip.ended_at!)}`)}
           {row("Hours", s.hours.toFixed(1))}
@@ -376,7 +376,7 @@ export function TripSummary({ state, apply, sync, waiting }: { state: LogState; 
           {row("Landed", String(s.landed))}
         </ul>
       </Card>
-      {sync !== "synced" ? <p className="text-small text-fg-secondary">The trip is saved on this phone and will sync when there is a signal. You can close the app.</p> : null}
+      {sync !== "synced" ? <p className="text-small text-ink-2">The trip is saved on this phone and will sync when there is a signal. You can close the app.</p> : null}
       <Button variant="primary" size="touch" onClick={() => apply(finishTrip)}>Done</Button>
     </>
   );

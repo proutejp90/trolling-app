@@ -1,39 +1,72 @@
 "use client";
 
-import { Moon, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Check, Moon, Sun, Sunrise } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 
-type Theme = "light" | "dark";
+const THEMES = [
+  { id: "night", name: "Night", icon: Moon },
+  { id: "day", name: "Day", icon: Sun },
+  { id: "red", name: "Red light", icon: Sunrise },
+] as const;
+type Theme = (typeof THEMES)[number]["id"];
 
-/** One-tap theme switch for the top bar. Light reads better in direct sun. */
+/**
+ * The theme control in the top bar: Night, Day, or Red light for keeping night vision before
+ * sunrise. A 48px button that opens a small menu. Each choice is named in words and the current
+ * one is checked, because in Red light colour tells nothing apart.
+ */
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme | null>(null);
+  const [open, setOpen] = useState(false);
+  const menu = useId();
+  const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
+    const now = document.documentElement.dataset.theme;
+    setTheme(THEMES.some((t) => t.id === now) ? (now as Theme) : "night");
   }, []);
 
-  function toggle() {
-    const next: Theme = theme === "light" ? "dark" : "light";
+  // The menu closes on Escape and on a tap anywhere else.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const onDown = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onDown); };
+  }, [open]);
+
+  function choose(next: Theme) {
     document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem("theme", next);
-    } catch {
-      // Private mode: the choice lasts for this page only.
-    }
+    try { localStorage.setItem("theme", next); } catch { /* private mode: the choice lasts for this page only */ }
     setTheme(next);
+    setOpen(false);
   }
 
-  const label = theme === "light" ? "Switch to dark theme" : "Switch to light theme";
+  const current = THEMES.find((t) => t.id === theme) ?? THEMES[0];
+  const Icon = current.icon;
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-label={label}
-      title={label}
-      className="inline-flex h-touch min-w-touch items-center justify-center rounded-sm text-fg-secondary transition-colors duration-100 hover:bg-surface-3 hover:text-fg"
-    >
-      {theme === "light" ? <Moon size={16} strokeWidth={1.5} /> : <Sun size={16} strokeWidth={1.5} />}
-    </button>
+    <div ref={root} className="relative">
+      <button
+        type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={menu} aria-label={`Theme: ${current.name}`} title={`Theme: ${current.name}`}
+        onClick={() => setOpen(!open)}
+        className="inline-flex h-touch min-w-touch items-center justify-center rounded-md text-ink-2 transition-colors duration-100 hover:bg-surface-3 hover:text-ink"
+      >
+        <Icon size={20} strokeWidth={2.5} aria-hidden="true" />
+      </button>
+      {open ? (
+        <div id={menu} role="menu" aria-label="Theme" className="absolute right-0 top-full mt-1 w-44 overflow-hidden rounded-md border border-border-strong bg-surface-2" style={{ zIndex: "var(--z-menu)" }}>
+          {THEMES.map((t) => (
+            <button
+              key={t.id} type="button" role="menuitemradio" aria-checked={t.id === current.id} onClick={() => choose(t.id)}
+              className="flex h-touch w-full items-center justify-between gap-2 px-3 text-left text-ui text-ink hover:bg-surface-3"
+            >
+              <span className="flex items-center gap-2"><t.icon size={20} strokeWidth={2.5} aria-hidden="true" />{t.name}</span>
+              {t.id === current.id ? <Check size={20} strokeWidth={2.5} aria-hidden="true" className="text-lume-text" /> : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }

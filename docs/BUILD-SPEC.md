@@ -49,7 +49,7 @@ Use one TypeScript codebase, with one Python job for the lake model as the only 
 
 | Layer | Choice | Notes |
 | --- | --- | --- |
-| App | Next.js (App Router), TypeScript, Tailwind | Mobile-first, installable PWA, styled with the Meridian design system |
+| App | Next.js (App Router), TypeScript, Tailwind | Mobile-first, installable PWA. Angler screens are styled with the Waterline design system, admin screens with Meridian |
 | Database and auth | Supabase (Postgres, row-level security, email magic link) | Anonymous use allowed for recommendations; sign-in required to log |
 | Agent | Anthropic API with tool use, called only from server routes | Model name in an env var; confirm current model IDs and SDK usage at docs.claude.com before coding |
 | Scheduled jobs | Supabase scheduled functions or the host's cron | Conditions refresh and weekly report ingest; the lake model job runs in Python on GitHub Actions |
@@ -77,58 +77,26 @@ Use one TypeScript codebase, with one Python job for the lake model as the only 
 
 ## Design system
 
-Build the whole UI on [Meridian](https://claude.ai/artifact/Hr4km8FWSa8SfKfcn3pU2L), the owner's design system, so this app matches ABC Tracker and his other apps. Meridian's own files are the authority; this section covers only how to apply it here.
+The angler screens are built on [Waterline](https://claude.ai/artifact/UjHgUToLouE9gdwoygHJSv), the owner's design system for this app, in `design-system/waterline/`. The admin screens are built on [Meridian](https://claude.ai/artifact/Hr4km8FWSa8SfKfcn3pU2L), in `design-system/meridian/`, so they match ABC Tracker and his other apps. Each system's own files are the authority. Both folders are copies of the owner's design system artifacts and are never edited in this repository.
 
-**Setup (Phase 0)**
+**Angler screens: Waterline**
 
-1. Place the Meridian files in the repo at `/design-system`: `README.md`, `tokens.json`, `implementation.md`, and the `components` folder. The owner supplies them.
-2. Generate the CSS variables for both themes from `tokens.json`, exactly as `implementation.md` section 1 shows.
-3. Use its Tailwind mapping, which replaces the default color palette so raw colors cannot be used.
-4. Paste its ready-made block into the project's `CLAUDE.md`.
-5. Follow its recommended libraries: Radix primitives or shadcn/ui re-skinned with the tokens, cmdk for the command palette, Lucide icons at 16px with a 1.5 stroke, and Framer Motion only for panel and modal transitions.
-6. Build components in Meridian's order: primitives, then inputs, then menus and dialogs, then the shell, then views.
+Follow `design-system/waterline/README.md`, its `tokens.json` and each component's `README.md`. How Waterline is applied to this app's screens, and the order it is built in, is in `docs/WATERLINE.md`. In short:
 
-**Rules that carry over unchanged**
+- A black face, big condensed numerals in data fields, one chartreuse signal colour, and three themes: Night, Day and Red light.
+- The CSS variables for all three themes are generated from `design-system/waterline/tokens.json`. The Tailwind mapping replaces the default palette, so raw colours cannot be used.
+- Nothing tappable is under 48px. There is one lume (primary) button per screen.
+- Status is never shown by colour alone: every status has a word and an icon or shape.
+- Barlow and Barlow Condensed ship with the app, so screens draw in them with no signal.
+- Every screen is tested in all three themes.
 
-- Semantic tokens only. No hex values in component code.
-- Inter for text, JetBrains Mono for code. No weight 700, nothing under 11px.
-- 4px spacing grid and Meridian radii: 4 for badges, 6 for controls, 8 for cards, 12 for modals.
-- Hairline borders separate regions. Shadows only on menus, popovers and modals.
-- Sentence case, verbs first, short and literal copy. No exclamation marks, emoji, gradients or illustrations.
-- Undo toasts in place of confirm dialogs.
-- Status is never shown by color alone.
-- Both themes tested on every screen.
+**Admin screens: Meridian**
 
-**How this app's elements map to Meridian**
+Follow `design-system/meridian/README.md`, `tokens.json` and `implementation.md`. No admin screen exists yet.
 
 | Element | Meridian treatment |
 | --- | --- |
-| Setup card | Card on `surface-2`, `radius-md`, `border-subtle`, no shadow |
-| Depth and speed on a card | `title-1`, tabular figures |
-| Science tag | Badge, `info` on `info-soft`, with the word |
-| Reports tag | Badge, `warning` on `warning-soft`, with the word |
-| Lore tag | Badge, `text-secondary` on `surface-3`, with the word |
-| Your log tag | Badge, `accent-text` on `accent-soft`, with the word |
-| Confidence | Badge with the word: high uses `success`, medium `warning`, low `danger` |
-| Get setup | The one accent-filled button on Home, shown only when no port is known yet |
-| Lines on Active trip | ListRow pattern, one row per line |
 | Admin screens | Full Meridian desktop shell: 240px sidebar, 36px rows, 360px detail panel, command palette and shortcuts |
-
-**On-water profile: where the angler screens depart from Meridian's desktop defaults**
-
-Meridian is built for dense desktop tools. The angler screens run on a phone, in sun, with wet hands. Apply these adjustments to angler screens only and record each in `DECISIONS.md`.
-
-| Meridian default | Angler screens | Basis |
-| --- | --- | --- |
-| 36px list rows | 44px rows | Meridian's own rule for touch layouts |
-| 28px controls | 44px controls; Fish on and Probe are 56px | Use on a moving boat |
-| 13px default text | `body` at 14px as the default; key numbers at `title-1` | Reading at arm's length |
-| Dark theme first | Follow the phone's setting on first load, with a one-tap theme switch in the top bar | Light theme reads better in direct sun |
-| Sidebar | Overlay drawer under 768px | Meridian's own responsive rule |
-| One accent-filled button per view | Every Fish on button on Active trip is accent-filled | It is the one action that cannot be missed |
-| Keyboard shortcut for every action | Shortcuts and command palette on desktop and admin only | No keyboard on the water |
-
-The last two rows on that list and the 56px size go beyond what Meridian allows. They are proposals for the owner to confirm.
 
 ## Data sources
 

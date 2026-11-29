@@ -1,38 +1,36 @@
-// Generates src/styles/tokens.css from design-system/tokens.json, in the layout
-// design-system/implementation.md section 1 shows. Run with --check in CI to
-// fail when the committed file is out of date.
+// Generates src/styles/tokens.css from design-system/waterline/tokens.json, the angler screens'
+// design system. Run with --check in CI to fail when the committed file is out of date.
+// Meridian's tokens (design-system/meridian/) are for the admin screens and are not generated here yet.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const tokens = JSON.parse(readFileSync(join(root, "design-system/tokens.json"), "utf8"));
+const tokens = JSON.parse(readFileSync(join(root, "design-system/waterline/tokens.json"), "utf8"));
 const out = join(root, "src/styles/tokens.css");
 
-const themes = tokens.color.themes.map((t) => t.id); // primary theme first
-const themed = [...tokens.color.tokens, ...tokens.shadow.tokens];
-const valueFor = (token, theme) =>
-  typeof token.value === "string" ? token.value : (token.value[theme] ?? token.value[themes[0]]);
+const themes = tokens.color.themes.map((t) => t.id); // night first: it is the primary theme
+// Night and Red light are dark faces; Day is the light one.
+const SCHEME = { night: "dark", day: "light", red: "dark" };
+// A colour may point at another token ("{lume}"): that becomes var(--lume), so it follows the theme.
+const resolve = (v) => { const alias = /^\{([\w-]+)\}$/.exec(v); return alias ? `var(--${alias[1]})` : v; };
+const valueFor = (token, theme) => resolve(typeof token.value === "string" ? token.value : (token.value[theme] ?? token.value[themes[0]]));
 
 const block = (selector, lines) => `${selector} {\n${lines.map((l) => `  ${l}`).join("\n")}\n}\n`;
 
-let css = `/* ${tokens.name} — generated from design-system/tokens.json by scripts/gen-tokens.mjs. Do not edit. */\n\n`;
+let css = `/* ${tokens.name} — generated from design-system/waterline/tokens.json by scripts/gen-tokens.mjs. Do not edit. */\n\n`;
 for (const [i, theme] of themes.entries()) {
   const selector = i === 0 ? `:root, [data-theme="${theme}"]` : `[data-theme="${theme}"]`;
   css += block(selector, [
-    ...themed.map((t) => `--${t.name}: ${valueFor(t, theme)};`),
-    `color-scheme: ${theme};`,
+    ...tokens.color.tokens.map((t) => `--${t.name}: ${valueFor(t, theme)};`),
+    `color-scheme: ${SCHEME[theme] ?? "dark"};`,
   ]) + "\n";
 }
 
-const sizeName = (n) => n; // size tokens keep their names: --control-md, --row-height
 css += block(":root", [
-  `--font-sans: ${tokens.type.families.sans};`,
-  `--font-mono: ${tokens.type.families.mono};`,
-  ...tokens.spacing.tokens.map((t) => `--${t.name}: ${t.value};`),
-  ...tokens.radius.tokens.map((t) => `--${t.name}: ${t.value};`),
-  ...tokens.size.tokens.map((t) => `--${sizeName(t.name)}: ${t.value};`),
-  ...tokens.zIndex.tokens.map((t) => `--${t.name}: ${t.value};`),
+  `--font-data: ${tokens.type.families.data};`,
+  `--font-ui: ${tokens.type.families.ui};`,
+  ...["spacing", "radius", "size", "stroke"].flatMap((family) => tokens[family].tokens.map((t) => `--${t.name}: ${t.value};`)),
 ]);
 
 if (process.argv.includes("--check")) {

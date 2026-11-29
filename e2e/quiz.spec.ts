@@ -313,7 +313,7 @@ test.describe("screens", () => {
     await expect(page.getByText("This setup is for staging fish.")).toBeVisible();
   });
 
-  for (const theme of ["dark", "light"]) {
+  for (const theme of ["night", "day", "red"]) {
     test(`${theme}: Why this setup has a chevron, and the top card starts open`, async ({ page }) => {
       await start(page, "2027-08-15");
       await answer(page, { where: "Offshore" });

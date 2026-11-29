@@ -1,6 +1,6 @@
 // Fails on hex colors and default Tailwind palette classes in component code.
-// Colors come from Meridian's semantic tokens only; src/styles/tokens.css is the
-// one generated file allowed to hold raw values.
+// Colors come from Waterline's tokens only (design-system/waterline); src/styles/tokens.css
+// is the one generated file allowed to hold raw values.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
@@ -30,7 +30,7 @@ for (const file of walk(join(root, "src"))) {
 
 if (problems.length) {
   console.error(problems.join("\n"));
-  console.error(`\n${problems.length} design-system violation(s). Use Meridian's semantic tokens.`);
+  console.error(`\n${problems.length} design-system violation(s). Use Waterline's tokens (design-system/waterline/tokens.json).`);
   process.exit(1);
 }
 console.log("design lint passed");

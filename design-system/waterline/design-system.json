@@ -1,0 +1,25 @@
+{
+ "v": 3,
+ "layout": "files",
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-29T13:58:51Z"
+ },
+ "title": "Waterline",
+ "namespace": "Waterline",
+ "libraries": [],
+ "sections": {},
+ "groups": [],
+ "assetGroups": {},
+ "blobs": {},
+ "docs": {
+  "readme": "project/README.md",
+  "sections": []
+ },
+ "lastChange": {
+  "by": "Evan Prout",
+  "at": "2026-11-29T14:12:51Z",
+  "via": "Claude",
+  "note": "zone-warm changed from steel grey to magenta."
+ }
+}
