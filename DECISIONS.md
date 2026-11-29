@@ -712,6 +712,28 @@ This finishes the trolling log. No migration: the tables were already there.
 - **One Save per screen:** only one row's editor is open at a time, and its Save is the primary button.
 - **Not in this part:** editing or removing a whole trip, changing a pass's lure or times, and a temperature profile's individual readings.
 
+## Data visualization, part A: chart foundation (2026-11-29)
+
+Built from `docs/DATA-VIZ.md`. No screen changed in this part: the pieces are on `/dev/components` only.
+
+### Additions to Waterline, for the owner to add to the design system
+- **`viz-1` to `viz-5`**, the sequential ramp, with the values in the doc. They live in `scripts/viz-tokens.json`, not in `design-system/waterline/`, because that folder is a copy and is never edited. `npm run tokens` writes them into `src/styles/tokens.css` beside Waterline's own, and Tailwind has them as `viz-1` … `viz-5`.
+- **The hatch for a small sample:** a 6px stripe at 45° of the mark's own colour and `surface-2`. `.viz-hatch` (with `--hatch`) on an HTML cell, `HatchDefs` as an SVG pattern. Waterline had no hatch of its own to reuse. A small sample is also drawn one ramp step lighter.
+- **Chart classes** in `globals.css`: `.viz-frame`, `.viz-plot`, `.viz-tap`, `.viz-pill`, `.viz-cell`, `.viz-row`, `.viz-track`.
+
+### Choices the doc left open
+- **Charts are drawn at their real width.** Each chart measures itself and draws its SVG in real pixels, so axis text is 12px on any phone and is never scaled down with the drawing.
+- **Tap to read takes the whole plot.** On Bars and Line one transparent surface covers the plot and reads the mark nearest the tap, so the target is the plot itself and bars can stay thin with 2px gaps. RangeBars take a 48px row each; HeatGrid cells and RankedBars rows are buttons at least 48px tall. Arrow keys step through the marks and Escape closes, so nothing needs a pointer. The label is announced to a screen reader.
+- **One label at a time, per chart.** A second tap on the same mark, a tap outside the chart, or Escape closes it.
+- **RankedBars is its own piece.** The doc's `Bars` covers vertical and horizontal. Horizontal ranked bars print a sentence over each bar, so they are HTML rows, not SVG. Tapping a row shows its exact figure under it.
+- **Meter is not tappable.** It is one ratio and prints its figure beside its name, so there is nothing more for a tap to show.
+- **Emphasis marks carry a `lume-edge` outline.** In Day, `lume` is pale against the panel (1.3:1); the edge is what is seen. The contrast script checks the edge, not the fill.
+- **Contrast bars for marks** in `scripts/contrast.mjs`: `viz-1` at least 2:1 on `surface-2` (the doc's figure), `viz-3` to `viz-5` and `ink-3` at least 3:1, neighbouring steps at least 1.15:1 apart, and the words inside a bar (`lume-ink` on `viz-3`, on `viz-4` in Red light) at AA.
+- **Ticks:** steps of 1, 2, 2.5 or 5 times a power of ten, never more than five; a fixed step where an axis has a stated one. The unit sits above the top tick.
+- **Line:** a lone reading between two gaps is a dot. The latest value is an `ink` dot with its figure; the one marked point is `lume`. The draw-in is 200ms and off under reduced motion.
+- **The component test page in the browser tests.** The page answers 404 in a production build unless the server is started with `DEV_GALLERY=1`, which only the Playwright run does, so tap targets can be measured in a real browser. The rule is `galleryAllowed` in `src/lib/dev-gallery.ts`, with a unit test in place of the old browser test. Netlify never sets the variable.
+- **Not in this part:** the sparkline (Part C) and tapping a column to open a trip (Part D).
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const tokens = JSON.parse(readFileSync(join(root, "design-system/waterline/tokens.json"), "utf8"));
+// The chart ramp (viz-1 to viz-5) is the app's own addition to Waterline, approved in docs/DATA-VIZ.md.
+const viz = JSON.parse(readFileSync(join(root, "scripts/viz-tokens.json"), "utf8"));
 const out = join(root, "src/styles/tokens.css");
 
 const themes = tokens.color.themes.map((t) => t.id); // night first: it is the primary theme
@@ -18,11 +20,13 @@ const valueFor = (token, theme) => resolve(typeof token.value === "string" ? tok
 
 const block = (selector, lines) => `${selector} {\n${lines.map((l) => `  ${l}`).join("\n")}\n}\n`;
 
-let css = `/* ${tokens.name} — generated from design-system/waterline/tokens.json by scripts/gen-tokens.mjs. Do not edit. */\n\n`;
+let css = `/* ${tokens.name} — generated from design-system/waterline/tokens.json and scripts/viz-tokens.json by scripts/gen-tokens.mjs. Do not edit. */\n\n`;
 for (const [i, theme] of themes.entries()) {
   const selector = i === 0 ? `:root, [data-theme="${theme}"]` : `[data-theme="${theme}"]`;
   css += block(selector, [
     ...tokens.color.tokens.map((t) => `--${t.name}: ${valueFor(t, theme)};`),
+    // Charts: a sequential ramp for magnitude, least to most. Small samples are hatched: a 6px 45° stripe of the mark's colour and surface-2.
+    ...viz.tokens.map((t) => `--${t.name}: ${valueFor(t, theme)};`),
     `color-scheme: ${SCHEME[theme] ?? "dark"};`,
   ]) + "\n";
 }

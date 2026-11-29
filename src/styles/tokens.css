@@ -1,4 +1,4 @@
-/* Waterline — generated from design-system/waterline/tokens.json by scripts/gen-tokens.mjs. Do not edit. */
+/* Waterline — generated from design-system/waterline/tokens.json and scripts/viz-tokens.json by scripts/gen-tokens.mjs. Do not edit. */
 
 :root, [data-theme="night"] {
   --bg: #000000;
@@ -25,6 +25,11 @@
   --zone-target: var(--lume);
   --zone-warm: #d63aa8;
   --focus: #3ad6ff;
+  --viz-1: #1d5466;
+  --viz-2: #1f7896;
+  --viz-3: #239dc4;
+  --viz-4: #2fbce8;
+  --viz-5: #5fdcff;
   color-scheme: dark;
 }
 
@@ -53,6 +58,11 @@
   --zone-target: var(--lume);
   --zone-warm: #8c1060;
   --focus: #006b8a;
+  --viz-1: #6cc0db;
+  --viz-2: #3fa7c9;
+  --viz-3: #1d89ae;
+  --viz-4: #0b6f91;
+  --viz-5: #004f66;
   color-scheme: light;
 }
 
@@ -81,6 +91,11 @@
   --zone-target: var(--lume);
   --zone-warm: #ffb3aa;
   --focus: #ffb3aa;
+  --viz-1: #7f231b;
+  --viz-2: #9a2e25;
+  --viz-3: #bb4134;
+  --viz-4: #dd5a49;
+  --viz-5: #ff7a6b;
   color-scheme: dark;
 }
 
