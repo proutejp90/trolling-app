@@ -4,7 +4,7 @@ import { alertOffice, marineParagraphs, marinePeriods } from "../src/lib/marine"
 
 // The Grand Rapids nearshore product as recorded on 2026-11-28, cut to the Pentwater to Manistee zone.
 function recorded(): string {
-  const file = JSON.parse(readFileSync("fixtures/live/nws/nsh/GRR.json", "utf8")) as { body: string };
+  const file = JSON.parse(readFileSync("fixtures/november/nws/nsh/GRR.json", "utf8")) as { body: string };
   const product = (JSON.parse(file.body) as { productText: string }).productText;
   return product.slice(product.indexOf("Pentwater to Manistee MI-")).split("$$")[0]!.trim();
 }
