@@ -33,13 +33,22 @@ css += block(":root", [
   ...["spacing", "radius", "size", "stroke"].flatMap((family) => tokens[family].tokens.map((t) => `--${t.name}: ${t.value};`)),
 ]);
 
+// Waterline's component classes (.wl-*), copied from the design system's bundle so no measurement
+// is retyped. The one change: the bundle loads its fonts from Google for its previews, and the app
+// ships its own copies, so that import is left out.
+const bundle = readFileSync(join(root, "design-system/waterline/components/bundle.css"), "utf8");
+const classes = `/* ${tokens.name} components — generated from design-system/waterline/components/bundle.css by scripts/gen-tokens.mjs. Do not edit. */\n`
+  + bundle.split("\n").filter((line) => !/^@import url\(["']https:\/\/fonts\.googleapis\.com/.test(line)).join("\n");
+const classesOut = join(root, "src/styles/waterline.css");
+
+const files = [[out, css], [classesOut, classes]];
 if (process.argv.includes("--check")) {
-  if (readFileSync(out, "utf8") !== css) {
-    console.error("src/styles/tokens.css is out of date. Run: npm run tokens");
+  const stale = files.filter(([path, text]) => { try { return readFileSync(path, "utf8") !== text; } catch { return true; } });
+  if (stale.length) {
+    console.error(`${stale.map(([path]) => path.replace(`${root}/`, "")).join(", ")} out of date. Run: npm run tokens`);
     process.exit(1);
   }
-  console.log("tokens.css is up to date");
+  console.log("tokens.css and waterline.css are up to date");
 } else {
-  writeFileSync(out, css);
-  console.log(`wrote ${out}`);
+  for (const [path, text] of files) { writeFileSync(path, text); console.log(`wrote ${path}`); }
 }

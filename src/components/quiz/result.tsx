@@ -5,9 +5,9 @@ import { useId, useState } from "react";
 import type { EngineResult, Setup, SetupLureType, Tag } from "@recommender/engine";
 import type { Recommendation } from "@/server/recommend";
 import type { Explanation, Reason } from "@/server/agent/schema";
-import { Badge, CONFIDENCE, EVIDENCE_TAGS } from "@/components/ui/badge";
+import { Chip, CONFIDENCE, EVIDENCE_TAGS } from "@/components/ui/chip";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, Panel, Zone } from "@/components/ui/card";
+import { MutedPanel, Panel, PanelHeader, Zone } from "@/components/ui/panel";
 import { LurePicture } from "@/components/ui/lure-picture";
 import { capBadges, conditionChips, dataAge } from "@/lib/chips";
 import { measuredNow, monthName } from "@/lib/format";
@@ -48,7 +48,7 @@ function ReasonRow({ tags, text }: { tags: Tag[]; text: string }) {
               onClick={() => setOpen(open === t ? null : t)}
               className="inline-flex h-touch items-center rounded-md"
             >
-              <Badge tone={EVIDENCE_TAGS[t].tone}>{EVIDENCE_TAGS[t].label}</Badge>
+              <Chip tone={EVIDENCE_TAGS[t].tone}>{EVIDENCE_TAGS[t].label}</Chip>
             </button>
           ))}
         </span>
@@ -63,13 +63,13 @@ function SetupCard({ type, setups, reasons, traits, startOpen }: { type: SetupLu
   const first = setups[0]!;
   const [open, setOpen] = useState(startOpen);
   return (
-    <Card>
-      <CardHeader
+    <Panel>
+      <PanelHeader
         title={TYPE_NAME[type]}
         right={
           <span className="flex items-center gap-2">
             {first.position === "deepest" ? <span className="text-small text-ink-3">Deepest lines</span> : null}
-            <Badge>{setups.length} {setups.length === 1 ? "line" : "lines"}</Badge>
+            <Chip>{setups.length} {setups.length === 1 ? "line" : "lines"}</Chip>
           </span>
         }
       />
@@ -87,10 +87,10 @@ function SetupCard({ type, setups, reasons, traits, startOpen }: { type: SetupLu
         {setups.map((s, i) => {
           const t = traits[s.finish_id];
           const badges = capBadges([
-            ...(i === 0 ? [<Badge key="top" tone="accent">Top pick</Badge>] : []),
-            ...(t?.glow ? [<Badge key="glow" kind="label">Glow</Badge>] : []),
-            ...(t?.uv ? [<Badge key="uv" kind="label">UV</Badge>] : []),
-            ...(t?.house_brand ? [<Badge key="house" kind="label" tone="accent">House brand</Badge>] : []),
+            ...(i === 0 ? [<Chip key="top" tone="lume">Top pick</Chip>] : []),
+            ...(t?.glow ? [<Chip key="glow" kind="source">Glow</Chip>] : []),
+            ...(t?.uv ? [<Chip key="uv" kind="source">UV</Chip>] : []),
+            ...(t?.house_brand ? [<Chip key="house" kind="source" tone="lume">House brand</Chip>] : []),
           ]);
           return (
             <li key={s.rank} className="flex min-h-touch items-start gap-3 border-b border-border px-4 py-2">
@@ -100,7 +100,7 @@ function SetupCard({ type, setups, reasons, traits, startOpen }: { type: SetupLu
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="font-medium">{s.finish_name}</span>
                   {badges.shown}
-                  {badges.more ? <Badge>+{badges.more}</Badge> : null}
+                  {badges.more ? <Chip>+{badges.more}</Chip> : null}
                 </span>
                 <span className="block text-small text-ink-2">
                   {s.lure_name}
@@ -115,7 +115,7 @@ function SetupCard({ type, setups, reasons, traits, startOpen }: { type: SetupLu
       </ul>
       <details className="px-4" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
         <summary className="flex min-h-touch cursor-pointer list-none items-center gap-2 rounded-md text-ink [&::-webkit-details-marker]:hidden">
-          <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" className={`shrink-0 text-ink-3 transition-transform duration-150 ${open ? "rotate-90" : ""}`} />
+          <ChevronRight size={20} strokeWidth={2.5} aria-hidden="true" className={`shrink-0 text-ink-3 transition-transform duration-150 ${open ? "rotate-90" : ""}`} />
           Why this setup
         </summary>
         {/* Opened up, the top pick is shown larger, with its attractor beside it and where the picture came from. */}
@@ -135,7 +135,7 @@ function SetupCard({ type, setups, reasons, traits, startOpen }: { type: SetupLu
           {reasons.map((r) => <ReasonRow key={r.text} tags={r.tags} text={r.text} />)}
         </ul>
       </details>
-    </Card>
+    </Panel>
   );
 }
 
@@ -148,7 +148,7 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
     const opening = nextSeasonStart(date);
     const measured = rec.day.is_today ? measuredNow(rec.conditions) : [];
     return (
-      <Card className="flex flex-col gap-3 p-4">
+      <Panel className="flex flex-col gap-3 p-4">
         <h1 className="text-ui" tabIndex={-1} data-screen-heading>Out of season</h1>
         <p className="text-ink-2">
           {monthName(date)} is outside the season. The rules cover April through October. Pick a date in that range, or see the setup for opening day.
@@ -163,7 +163,7 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
         <Button variant="primary" size="touch" onClick={() => onTryDate(opening)}>Show {monthName(opening)}</Button>
         {/* The buoys, wind and forecast are still worth seeing with no setup to give. */}
         <Button size="touch" onClick={onConditions}>See conditions at {portName}</Button>
-      </Card>
+      </Panel>
     );
   }
   const groups: { type: SetupLureType; setups: Setup[] }[] = [];
@@ -198,8 +198,8 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
         </div>
         {/* The angler's pinned notes, in their own words and under their own heading. Plain text: nothing in a note is acted on. */}
         {rec.notes?.length ? (
-          <Card>
-            <CardHeader title="Your notes" right={<Badge tone="neutral">Your own words</Badge>} />
+          <Panel>
+            <PanelHeader title="Your notes" right={<Chip tone="neutral">Your own words</Chip>} />
             <ul className="divide-y divide-border">
               {rec.notes.map((n) => (
                 <li key={n.id} className="flex flex-col gap-1 p-4">
@@ -208,11 +208,11 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
                 </li>
               ))}
             </ul>
-          </Card>
+          </Panel>
         ) : null}
         {/* A reading of the angler's own that was set aside: said here, so the fall back down the ladder is no surprise. */}
         {rec.probe && !rec.probe.used ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{c.messages.find((m) => m.startsWith("Your probe reading")) ?? "Your probe reading was not used."}</p> : null}
-        <Card>
+        <Panel>
           {result.spread_speed_mph ? (
             <div className="border-b border-border p-4">
               <p className="text-small text-ink-3">Run the whole spread at</p>
@@ -222,8 +222,8 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
           ) : null}
           <div className="flex flex-col gap-2 border-b border-border p-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={confidence.tone} icon={CONFIDENCE_ICON[rec.confidence]}>{confidence.label}</Badge>
-              <Badge tone={age.tone} icon={Clock}>{age.text}</Badge>
+              <Chip tone={confidence.tone} icon={CONFIDENCE_ICON[rec.confidence]}>{confidence.label}</Chip>
+              <Chip tone={age.tone} icon={Clock}>{age.text}</Chip>
             </div>
             {/* The one place that says where depth came from and why confidence is what it is. */}
             <p className="text-ink-2">{explanation.confidence_reason}</p>
@@ -233,14 +233,14 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
           </div>
           <div className="flex flex-col gap-2 p-4">
             <ul className="flex flex-wrap gap-2" aria-label="What the setup is based on">
-              {chips.map((chip) => <li key={chip.text} className="flex"><Badge kind="label" tone={chip.tone}>{chip.text}</Badge></li>)}
+              {chips.map((chip) => <li key={chip.text} className="flex"><Chip kind="source" tone={chip.tone}>{chip.text}</Chip></li>)}
             </ul>
             <div className="flex flex-wrap gap-x-6">
               <button type="button" onClick={onEdit} className="inline-flex h-touch items-center rounded-md text-lume-text underline underline-offset-2">Change conditions</button>
               <button type="button" onClick={onConditions} className="inline-flex h-touch items-center rounded-md text-lume-text underline underline-offset-2">View conditions</button>
             </div>
           </div>
-        </Card>
+        </Panel>
       </div>
 
       <Zone label={`Your spread · ${lines} ${lines === 1 ? "line" : "lines"}`}>
@@ -248,49 +248,49 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
           <SetupCard key={g.type} type={g.type} setups={g.setups} traits={rec.traits} startOpen={i === 0} reasons={explanation.groups.find((x) => x.lure_type === g.type)?.reasons ?? []} />
         ))}
         {lines === 0 ? (
-          <Card className="p-4">
+          <Panel className="p-4">
             <h3 className="text-ui">No setup fits</h3>
             <p className="mt-2 text-ink-2">Nothing in the catalog passes the rules for these conditions.</p>
-          </Card>
+          </Panel>
         ) : null}
         {leftOut.length ? (
-          <Panel>
+          <MutedPanel>
             <h3 className="text-ui">Left out</h3>
             <ul className="mt-2 flex list-disc flex-col gap-2 pl-5 text-ink-2">{leftOut.map((text) => <li key={text}>{text}</li>)}</ul>
-          </Panel>
+          </MutedPanel>
         ) : null}
       </Zone>
 
       {explanation.report_notes.length ? (
         <Zone label="Recent reports">
-          <Card className="p-4">
+          <Panel className="p-4">
             <ul className="flex flex-col gap-3">
               {explanation.report_notes.map((n) => (
                 <li key={n.text} className="flex items-start gap-3">
-                  <Badge tone={n.agrees ? "success" : "warning"} icon={n.agrees ? Check : TriangleAlert}>{n.agrees ? "Agrees" : "Conflicts"}</Badge>
+                  <Chip tone={n.agrees ? "lume" : "warn"} icon={n.agrees ? Check : TriangleAlert}>{n.agrees ? "Agrees" : "Conflicts"}</Chip>
                   <span className="text-ink-2">{n.text} <span className="text-ink-3">Michigan DNR, {monthName(n.report_date)}.</span></span>
                 </li>
               ))}
             </ul>
-          </Card>
+          </Panel>
         </Zone>
       ) : null}
 
       {result.tips.length ? (
         <Zone label="If nothing bites">
-          <Card className="px-4 py-2">
+          <Panel className="px-4 py-2">
             <ul className="flex flex-col">{result.tips.map((tip) => <ReasonRow key={tip.rule_code} tags={["lore"]} text={tip.text} />)}</ul>
-          </Card>
+          </Panel>
         </Zone>
       ) : null}
 
       <Zone label="Good to know">
-        <Panel className="text-small text-ink-2">
+        <MutedPanel className="text-small text-ink-2">
           <ul className="flex list-disc flex-col gap-1 pl-5">
             {[...caveatsToShow(explanation.caveats, rec.sources.depth), ...(rec.reports_apply && rec.reports.length === 0 ? ["No Michigan DNR fishing report for this port or its neighbors in the last 21 days."] : []), ...KNOWN_LIMITS].map((line) => <li key={line}>{line}</li>)}
           </ul>
           <p className="mt-3 border-t border-border pt-3">{FOOTER}</p>
-        </Panel>
+        </MutedPanel>
       </Zone>
     </div>
   );

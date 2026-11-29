@@ -280,9 +280,10 @@ test.describe("screens", () => {
     await page.getByText("Overcast", { exact: true }).scrollIntoViewIfNeeded();
     await page.mouse.click(overcast.x, overcast.y - (await page.evaluate(() => window.scrollY)));
     await expect(page.getByRole("radio", { name: "Overcast" })).toBeChecked();
-    // A chosen option carries a check in its dot.
-    await expect(page.locator("label", { hasText: "Overcast" }).locator("svg")).toHaveCount(1);
-    await expect(page.locator("label", { hasText: "Bright" }).locator("svg")).toHaveCount(0);
+    // A chosen tile's mark shows its check; an unchosen tile's mark is an empty ring. Waterline keeps the check in both and hides it in the second.
+    const check = (label: string) => page.locator("label", { hasText: label }).locator(".mark svg").evaluate((svg) => getComputedStyle(svg).opacity);
+    expect(await check("Overcast")).toBe("1");
+    expect(await check("Bright")).toBe("0");
     await choose(page, "Wind", "Calm");
     await shown(page);
     await expect(page.locator("section", { has: page.getByRole("heading", { name: "A few questions" }) }).getByText("Done")).toBeVisible();

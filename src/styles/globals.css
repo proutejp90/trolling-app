@@ -1,4 +1,5 @@
 @import "./tokens.css";
+@import "./waterline.css";
 
 @tailwind base;
 @tailwind components;
@@ -68,7 +69,14 @@ details[open] > summary .chevron {
   }
 }
 
-/* Left from the Meridian on-water profile. Waterline's body size is the default everywhere, so this sets nothing; Part B of docs/WATERLINE.md removes the class. */
-.on-water {
-  font-size: inherit;
+/* Additions to Waterline's classes that the app needs. Measurements still come from its tokens. */
+/* Field grids stack under 360px, as the DataField README says, with hairlines between the rows. */
+@media (max-width: 359px) {
+  .wl-fields-stack { grid-template-columns: minmax(0, 1fr); }
+  .wl-fields-stack > .wl-field + .wl-field { border-left: 0; border-top: var(--stroke-hairline) solid var(--border); }
 }
+/* A list row that opens something is one full-width button: it takes the row's hairline, not the button's own edge. */
+.wl-row-item + .wl-row-item, .wl-row-item + .wl-row, .wl-row + .wl-row-item { border-top: var(--stroke-hairline) solid var(--border); }
+.wl-row-item > button { background: none; border: 0; color: inherit; cursor: pointer; font: inherit; }
+/* The check inside a choice tile's mark. */
+.wl-choice .mark svg { stroke-width: 3; }

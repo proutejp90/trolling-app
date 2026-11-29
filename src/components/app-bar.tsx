@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { ConnectionBadge } from "@/components/connection-badge";
+import { StatusLight } from "@/components/status-light";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 /** The bar across the top of every angler screen. It runs the full width; its contents stay on the content column. */
@@ -11,9 +11,9 @@ export function AppBar({ title, link }: { title: string; link: { href: string; l
       <div className="mx-auto flex h-topbar max-w-md items-center justify-between gap-3 pl-4 pr-1">
         <span className="truncate text-ui">{title}</span>
         <span className="flex items-center gap-1">
-          <ConnectionBadge />
+          <StatusLight />
           <Link href={link.href} className="inline-flex h-touch items-center gap-2 rounded-md px-3 text-body font-medium text-ink-2 transition-colors duration-100 hover:bg-surface-3 hover:text-ink">
-            <Icon size={16} aria-hidden /> {link.label}
+            <Icon size={20} strokeWidth={2.5} aria-hidden /> {link.label}
           </Link>
           <ThemeToggle />
         </span>

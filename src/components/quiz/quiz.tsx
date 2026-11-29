@@ -4,9 +4,9 @@ import { ArrowLeft, LocateFixed, Minus, Plus, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Prefilled, QuestionField, Recommendation } from "@/server/recommend";
 import type { Explanation } from "@/server/agent/schema";
-import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { Chip, type ChipTone } from "@/components/ui/chip";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Choice } from "@/components/ui/choice";
 import { monthName } from "@/lib/format";
 import { addDays, checkDate, dayStrip, nearestFirst, todayAt, type PortOption } from "@/lib/home";
@@ -40,7 +40,7 @@ const VALUE_NAME: Record<string, string> = {
 const CLOCK_NAME: Record<string, string> = { first_light: "first light", morning: "morning", midday: "midday", evening: "evening", dark: "after dark" };
 const valueName = (v: string | number | null) => (v === null ? "Not known" : typeof v === "number" ? String(v) : VALUE_NAME[v] ?? v);
 /** The dot beside a source label. A default is marked so it is never mistaken for a measurement. */
-const SOURCE_TONE: Record<string, BadgeTone> = { Measured: "info", Forecast: "accent", Modeled: "accent", Default: "warning", Report: "warning", "Your phone": "info", "Your probe": "info", "Your answer": "neutral", "Your last answer": "neutral" };
+const SOURCE_TONE: Record<string, ChipTone> = { Measured: "sonar", Forecast: "lume", Modeled: "lume", Default: "warn", Report: "warn", "Your phone": "sonar", "Your probe": "sonar", "Your answer": "neutral", "Your last answer": "neutral" };
 
 const LAST_PORT = "last-port", LAST_LINES = "last-lines", clarityKey = (port: string) => `clarity:${port}`;
 const read = (key: string): string | null => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -300,7 +300,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
 
   const back = (to: Step) => (
     <button type="button" onClick={() => setStep(to)} className="-ml-2 inline-flex h-touch items-center gap-2 self-start rounded-md px-2 text-ink-2 hover:bg-surface-3 hover:text-ink">
-      <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Back
+      <ArrowLeft size={20} strokeWidth={2.5} aria-hidden="true" /> Back
     </button>
   );
   const errorLine = error ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">{error}</p> : null;
@@ -310,7 +310,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     <div className="flex flex-col gap-2">
       <Choice
         legend="What you know"
-        tag={needsDepth || show("depth") ? undefined : <Badge kind="label">Optional</Badge>}
+        tag={needsDepth || show("depth") ? undefined : <Chip kind="source">Optional</Chip>}
         hint={(needsDepth || show("depth")) && (needsDepth || depthKind !== "none") ? "There is no depth default for this month without temperature at depth. Give the break depth or the lure depth you plan to run." : "Leave it to the app, or give what you know."}
         value={depthKind}
         onChange={setDepthKind}
@@ -341,9 +341,9 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       <div className="flex items-center justify-between gap-3">
         <span className="text-ui" id="lines-label">Lines</span>
         <div className="flex items-center gap-2" role="group" aria-labelledby="lines-label">
-          <Button size="touch" aria-label="Fewer lines" disabled={lineCount <= 1} onClick={() => answerLines(Math.max(1, lineCount - 1))}><Minus size={16} strokeWidth={1.5} aria-hidden="true" /></Button>
+          <Button size="touch" aria-label="Fewer lines" disabled={lineCount <= 1} onClick={() => answerLines(Math.max(1, lineCount - 1))}><Minus size={20} strokeWidth={2.5} aria-hidden="true" /></Button>
           <output className="w-8 text-center text-title-2 tabular-nums" aria-live="polite">{lineCount}</output>
-          <Button size="touch" aria-label="More lines" disabled={lineCount >= 12} onClick={() => answerLines(Math.min(12, lineCount + 1))}><Plus size={16} strokeWidth={1.5} aria-hidden="true" /></Button>
+          <Button size="touch" aria-label="More lines" disabled={lineCount >= 12} onClick={() => answerLines(Math.min(12, lineCount + 1))}><Plus size={20} strokeWidth={2.5} aria-hidden="true" /></Button>
         </div>
       </div>
     );
@@ -359,7 +359,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           </select>
         </label>
         <Button size="touch" className="shrink-0 px-3" disabled={locating} onClick={useMyLocation}>
-          <LocateFixed size={16} strokeWidth={1.5} aria-hidden="true" /> Use my location
+          <LocateFixed size={20} strokeWidth={2.5} aria-hidden="true" /> Use my location
         </Button>
       </div>
       {locationNote ? <p role="status" className="text-small text-ink-3">{locationNote}</p> : null}
@@ -381,7 +381,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           <h1 className="text-title-2" tabIndex={-1} data-screen-heading>Conditions in use</h1>
           <p className="mt-1 text-ink-2">{portName}, {monthName(date)}. Each value shows where it came from. Change any that looks wrong from where you are.</p>
         </div>
-        <Card>
+        <Panel>
           <ul>
             {rows.map((p) => (
               <li key={p.field} className={part}>
@@ -390,7 +390,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
                     <p className="text-small text-ink-3">{FIELD_NAME[p.field]}</p>
                     <p className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{p.field === "time_window" && clockTime && p.source !== "Your answer" ? `${rec.clock!.after_evening ? "After dark" : valueName(p.value)}, ${clockTime}` : valueName(p.value)}{p.field === "water_point" ? `, ${rec.conditions.model?.points.find((x) => x.label === p.value)?.water_depth_ft ?? "?"} ft of water` : ""}</span>
-                      {p.source ? <Badge kind="label" tone={SOURCE_TONE[p.source]}>{p.source}</Badge> : <Badge kind="label">Needs your answer</Badge>}
+                      {p.source ? <Chip kind="source" tone={SOURCE_TONE[p.source]}>{p.source}</Chip> : <Chip kind="source">Needs your answer</Chip>}
                     </p>
                     {p.field === "time_window" && rec.clock ? (
                       <>
@@ -409,7 +409,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
               </li>
             ))}
           </ul>
-        </Card>
+        </Panel>
         <div className="flex flex-col gap-2">
           {errorLine}
           <Button size="touch" onClick={resetAll}>Reset to the data</Button>
@@ -437,7 +437,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           <h1 className="text-title-1" tabIndex={-1} data-screen-heading>Get a starting setup</h1>
           <p className="mt-2 text-ink-2">Pick a port to see which lures to run today, how deep and how fast, and why.</p>
         </div>
-        <Card className="p-4">{portField(picked, setPicked)}</Card>
+        <Panel className="p-4">{portField(picked, setPicked)}</Panel>
         <div className="mt-auto flex flex-col gap-2 md:mt-0">
           <Button type="submit" variant="primary" size="touch">Get setup</Button>
           <p className="text-small text-ink-3">The season runs April through October.</p>
@@ -496,11 +496,11 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         {!isToday && rec?.status !== "out_of_season" ? <Choice legend="Time on the water" value={window_ ?? "first_light"} onChange={setWindow} options={WINDOWS} /> : null}
         <div className="flex min-h-touch items-center justify-between gap-3">
           <p className="flex flex-wrap items-center gap-2 text-small text-ink-3" role="status">
-            {rec?.day.kind === "past" ? <Badge kind="label">Past date</Badge> : null}
+            {rec?.day.kind === "past" ? <Chip kind="source">Past date</Chip> : null}
             {rec ? (isToday ? (updated ? `Today, ${todayWord}. Data updated ${updated}.` : `Today, ${todayWord}. No live data yet.`) : rec.day.kind === "past" ? "Shown for review, not as advice." : rec.day.kind === "beyond" ? "Forecasts do not reach this date." : "A forecast day.") : "Loading…"}
           </p>
-          <Button variant="ghost" size="touch" className="shrink-0 px-3" disabled={busy} onClick={() => void ask()}>
-            <RefreshCw size={16} strokeWidth={1.5} aria-hidden="true" /> Refresh
+          <Button variant="quiet" size="touch" className="shrink-0 px-3" disabled={busy} onClick={() => void ask()}>
+            <RefreshCw size={20} strokeWidth={2.5} aria-hidden="true" /> Refresh
           </Button>
         </div>
       </div>
@@ -508,10 +508,10 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       {errorLine}
       <p role="status" aria-live="polite" className="sr-only">{late.length ? `Added: ${late.map((f) => QUESTION_NAME[f]).join(", ")}` : ""}</p>
       {questions.length ? (
-        <Card>
-          <CardHeader level="h2" title={questions.length === 1 ? "One question" : "A few questions"} right={<Badge tone={rec?.questions.length ? "neutral" : "success"}>{rec?.questions.length ? `${rec.questions.length} left` : "Done"}</Badge>} />
+        <Panel>
+          <PanelHeader level="h2" title={questions.length === 1 ? "One question" : "A few questions"} right={<Chip tone={rec?.questions.length ? "neutral" : "lume"}>{rec?.questions.length ? `${rec.questions.length} left` : "Done"}</Chip>} />
           {questions.map((f) => <div key={f} className={`${part} ${fade(f)}`}>{control(f)}</div>)}
-        </Card>
+        </Panel>
       ) : null}
 
       {rec && (rec.status === "ok" || rec.status === "out_of_season") ? (
