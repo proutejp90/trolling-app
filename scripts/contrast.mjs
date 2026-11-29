@@ -33,10 +33,24 @@ const text = [
 // Edges of controls, which need 3:1 against what they sit on.
 const edges = [["border-strong", "bg"], ["border-strong", "surface-2"], ["lume-edge", "bg"], ["lume-edge", "surface-2"], ["focus", "bg"], ["focus", "surface-2"]];
 
+// The chart ramp. Marks are graphics, not text: the lightest step needs about 2:1 against the panel, bars need 3:1
+// from the step they are drawn in, and each step must differ visibly from the next (1.15:1 here).
+const marks = [["viz-1", "surface-2", 2], ["viz-2", "surface-2", 2.4], ["viz-3", "surface-2", 3], ["viz-4", "surface-2", 3], ["viz-5", "surface-2", 3], ["ink-3", "surface-2", 3],
+  // An emphasis mark is lume with a lume-edge outline: in Day, lume itself is pale, and the edge is what is seen.
+  ["lume-edge", "surface-2", 3],
+  ...[1, 2, 3, 4].map((i) => [`viz-${i}`, `viz-${i + 1}`, 1.15])];
+// Words printed inside a bar: lume-ink on the step the bar uses in that theme (viz-3; viz-4 in Red light), and on lume.
+const inBar = { night: [["lume-ink", "viz-3"]], day: [["lume-ink", "viz-3"]], red: [["lume-ink", "viz-4"]] };
+
 let failed = 0;
 for (const theme of THEMES) {
   const t = block(theme);
-  for (const [pairs, bar, kind] of [[text, 4.5, "text"], [edges, 3, "edge"]]) {
+  for (const [fg, bg, bar] of marks) {
+    const r = ratio(t[fg], t[bg]);
+    if (r < bar) failed++;
+    console.log(`${theme.padEnd(5)} mark ${fg.padEnd(13)} on ${bg.padEnd(10)} ${r.toFixed(2)} ${r < bar ? `UNDER ${bar}` : ""}`);
+  }
+  for (const [pairs, bar, kind] of [[[...text, ...inBar[theme]], 4.5, "text"], [edges, 3, "edge"]]) {
     for (const [fg, bg] of pairs) {
       const r = ratio(t[fg], t[bg]);
       if (r < bar) failed++;

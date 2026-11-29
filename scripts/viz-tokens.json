@@ -1,0 +1,10 @@
+{
+  "note": "An addition to Waterline, approved in docs/DATA-VIZ.md (A1): a sequential ramp for magnitude in charts. One hue, Waterline's sonar cyan, stepped in lightness. At night more is brighter; in daylight more is darker. Kept here, not in design-system/waterline/, because that folder is a copy of the owner's design system and is never edited. The hatch for small samples is a 6px repeating 45-degree stripe of the mark's own colour and surface-2: the .viz-hatch class and the SVG pattern in src/components/charts/hatch.tsx.",
+  "tokens": [
+    { "name": "viz-1", "value": { "night": "#1d5466", "day": "#6cc0db", "red": "#7f231b" }, "use": "Least" },
+    { "name": "viz-2", "value": { "night": "#1f7896", "day": "#3fa7c9", "red": "#9a2e25" } },
+    { "name": "viz-3", "value": { "night": "#239dc4", "day": "#1d89ae", "red": "#bb4134" } },
+    { "name": "viz-4", "value": { "night": "#2fbce8", "day": "#0b6f91", "red": "#dd5a49" } },
+    { "name": "viz-5", "value": { "night": "#5fdcff", "day": "#004f66", "red": "#ff7a6b" }, "use": "Most" }
+  ]
+}

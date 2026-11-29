@@ -25,6 +25,8 @@ module.exports = {
       warn: { DEFAULT: "var(--warn)", soft: "var(--warn-soft)" },
       alert: { DEFAULT: "var(--alert)", soft: "var(--alert-soft)" },
       zone: { cold: "var(--zone-cold)", target: "var(--zone-target)", warm: "var(--zone-warm)" },
+      // The chart ramp, least to most. An addition to Waterline (docs/DATA-VIZ.md).
+      viz: { 1: "var(--viz-1)", 2: "var(--viz-2)", 3: "var(--viz-3)", 4: "var(--viz-4)", 5: "var(--viz-5)" },
       focus: "var(--focus)",
     },
     fontFamily: { data: "var(--font-data)", ui: "var(--font-ui)" },

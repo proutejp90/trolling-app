@@ -168,6 +168,56 @@ test.describe("touch targets", () => {
   });
 });
 
-test("the component test page is not served by a production build", async ({ request }) => {
-  expect((await request.get("/dev/components")).status()).toBe(404);
+// The component test page is closed in a production build unless the server is started with DEV_GALLERY=1,
+// which this run does. tests/dev-gallery.test.ts holds the rule that keeps it off the live site.
+test.describe("chart pieces", () => {
+  for (const theme of ["night", "day", "red"] as const) {
+    test(`${theme}: every chart piece is on the test page, reads by tap and by keyboard, and has 48px tap targets`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+      await page.goto("/dev/components");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      for (const piece of ["ChartFrame and Axis", "Bars", "RankedBars", "RangeBars", "Line", "HeatGrid", "Meter", "Viz ramp and hatch"]) await expect(page.getByRole("heading", { name: piece, exact: true })).toBeVisible();
+      const charts = page.locator("[data-charts]");
+      // Every tap surface, heat cell and ranked row is at least 48px each way it is tapped.
+      const targets = await charts.evaluate((el) => [...el.querySelectorAll("[data-tap], .viz-cell, .viz-row, summary")].map((n) => { const b = n.getBoundingClientRect(); return { what: n.getAttribute("class") ?? n.tagName, w: Math.round(b.width), h: Math.round(b.height) }; }));
+      expect(targets.length).toBeGreaterThan(12);
+      expect(targets.filter((t) => t.w < 48 || t.h < 48)).toEqual([]);
+      // Tap a bar: one label, with the value, unit and time. Tap it again: gone.
+      const bars = page.getByRole("group", { name: /^Passes and hits by trip/ });
+      const surface = bars.locator("[data-tap]");
+      const box = (await surface.boundingBox())!;
+      await surface.click({ position: { x: box.width - 12, y: 30 } });
+      await expect(bars.getByRole("status")).toHaveText("Oct 14: 8 passes, 3 hits");
+      await expect(charts.locator(".viz-tap")).toHaveCount(1);
+      // The label stays inside the chart, even for the last bar.
+      const label = (await bars.locator(".viz-tap").boundingBox())!, plot = (await bars.boundingBox())!;
+      expect(label.x).toBeGreaterThanOrEqual(plot.x - 1);
+      expect(label.x + label.width).toBeLessThanOrEqual(plot.x + plot.width + 1);
+      await surface.click({ position: { x: box.width - 12, y: 30 } });
+      await expect(charts.locator(".viz-tap")).toHaveCount(0);
+      // By keyboard: arrows step through a line's readings, Escape closes; a tap elsewhere closes too.
+      const line = page.getByRole("group", { name: /^Water temperature, last 48 hours/ });
+      await line.focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(line.getByRole("status")).toHaveText(/°F/);
+      await page.keyboard.press("Escape");
+      await expect(line.getByRole("status")).toHaveCount(0);
+      await page.keyboard.press("ArrowLeft");
+      await expect(line.getByRole("status")).toHaveCount(1);
+      await page.getByRole("heading", { name: "Meter", exact: true }).click();
+      await expect(line.getByRole("status")).toHaveCount(0);
+      // A heat cell prints its counts on a pill and reads out on tap; an empty cell has no number and is not a button.
+      const heat = page.getByRole("table", { name: /^Hits per hour by depth and speed/ });
+      await heat.getByRole("button", { name: /^60 to 70 ft at 2\.4 to 2\.6 mph/ }).click();
+      await expect(charts.locator(".viz-tap")).toHaveText(/6 hits in 14 passes/);
+      expect(await heat.getByRole("cell", { name: "No passes" }).first().textContent()).toBe("");
+      // Text is never drawn in a mark's colour: the pill is ink on surface-2.
+      const pill = await heat.locator(".viz-pill").first().evaluate((n) => { const c = getComputedStyle(n), probe = document.createElement("i"); probe.style.cssText = "color:var(--ink);background:var(--surface-2)"; document.body.append(probe); const want = getComputedStyle(probe); const same = c.color === want.color && c.backgroundColor === want.backgroundColor; probe.remove(); return same; });
+      expect(pill).toBe(true);
+      // The table behind each chart is closed until asked for.
+      expect(await charts.locator("details").evaluateAll((all) => all.filter((d) => (d as HTMLDetailsElement).open).length)).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    });
+  }
 });

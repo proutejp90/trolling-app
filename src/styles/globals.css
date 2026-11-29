@@ -89,3 +89,20 @@ details[open] > summary .chevron {
 /* Positioned, so the screen-reader-only words inside a card stay inside the strip and cannot widen the page. */
 .wl-hour { position: relative; flex: none; width: 72px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--space-2) var(--space-1); border-radius: var(--radius-md); border: var(--stroke-control) solid var(--border); background: var(--surface-2); }
 .wl-hour[data-focus] { border-color: var(--lume-text); }
+/* Charts (docs/DATA-VIZ.md), additions to Waterline. */
+.viz-frame { display: grid; gap: var(--space-2); margin: 0; min-width: 0; }
+.viz-plot { position: relative; min-width: 0; border-radius: var(--radius-sm); }
+.viz-plot svg { display: block; width: 100%; }
+/* The tap-to-read label: text on surface-3, never the mark's colour. It does not take taps itself. */
+.viz-tap { position: absolute; z-index: 2; display: flex; justify-content: center; pointer-events: none; }
+.viz-tap > span { background: var(--surface-3); color: var(--ink); border: var(--stroke-hairline) solid var(--border-strong); border-radius: var(--radius-sm); padding: var(--space-1) var(--space-2); font: 600 13px/18px var(--font-ui); text-align: center; }
+/* A small sample: a 6px stripe at 45° of the mark's own colour (--hatch) and surface-2. */
+.viz-hatch { background-image: repeating-linear-gradient(45deg, var(--hatch) 0 3px, var(--surface-2) 3px 6px); }
+/* A count on a coloured cell sits on a surface-2 pill, so it reads on every ramp step in every theme. */
+.viz-pill { display: inline-block; background: var(--surface-2); color: var(--ink); border-radius: var(--radius-sm); padding: 0 6px; font: 600 12px/18px var(--font-data); }
+.viz-cell { position: relative; display: grid; place-items: center; min-height: var(--touch); min-width: var(--touch); border: 0; border-radius: var(--radius-sm); padding: 0; cursor: pointer; }
+.viz-cell[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
+.viz-row { display: grid; gap: var(--space-1); width: 100%; min-height: var(--touch); padding: var(--space-1) 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.viz-track { display: block; height: 8px; border-radius: var(--radius-pill); background: var(--surface-3); overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) { .viz-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: viz-draw 200ms ease-out forwards; } }
+@keyframes viz-draw { to { stroke-dashoffset: 0; } }
