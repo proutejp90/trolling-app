@@ -32,3 +32,12 @@ export function readLastRec(port: string, date: string): StoredRec | null {
     return stored && stored.port === port && stored.date === date && stored.rec?.engine ? stored : null;
   } catch { return null; }
 }
+
+/** Today's recommendation for a port, if this phone got one in the last 18 hours. A trip can start from its setups. */
+export function todaysRecFor(port: string, now = new Date()): StoredRec | null {
+  try {
+    const stored = JSON.parse(localStorage.getItem(KEY) ?? "null") as StoredRec | null;
+    if (!stored || stored.port !== port || !stored.rec?.day?.is_today || !stored.rec.engine?.setups?.length) return null;
+    return now.getTime() - Date.parse(stored.saved_at) <= 18 * 3_600_000 ? stored : null;
+  } catch { return null; }
+}

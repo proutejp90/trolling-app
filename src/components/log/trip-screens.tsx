@@ -1,14 +1,15 @@
 "use client";
 
 import { Check, CloudOff, CloudUpload, TriangleAlert } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, Panel } from "@/components/ui/card";
 import { Choice } from "@/components/ui/choice";
 import { Stepper } from "@/components/ui/stepper";
+import { setupsForTrip, todaysRecFor } from "@/lib/last-rec";
 import type { Catalog } from "@/lib/log-store";
-import { dismissHit, editTrip, endTrip, finishTrip, fishOn, pull, resolveHit, setLine, startTrip, summary, undoHit, UNDO_SECONDS, type Clarity, type LineState, type LogState, type Setup, type SpeedSource, type TripState } from "@/lib/trip";
+import { dismissHit, editTrip, endTrip, finishTrip, fishOn, presetLines, pull, resolveHit, setLine, startTrip, summary, undoHit, UNDO_SECONDS, type Clarity, type LineState, type LogState, type Setup, type SpeedSource, type TripState } from "@/lib/trip";
 import { attractors, defaultSetup, depthAndSpeed, downFor, LINE_NAMES, LURE_TYPES, luresFor, setupLine, SPECIES, takesAttractor, trollingSpeed, withType } from "@/lib/trip-view";
 import { useNow, usePosition, useWakeLock } from "@/lib/use-boat";
 import type { SyncState } from "@/lib/use-log";
@@ -58,9 +59,15 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
   const [clarity, setClarity] = useState<Clarity | null>(null);
   const [speedSource, setSpeedSource] = useState<SpeedSource>("gps");
   const toggle = (name: string) => setLines((now) => (now.includes(name) ? now.filter((n) => n !== name) : LINE_NAMES.filter((n) => n === name || now.includes(n))));
+  // Today's recommendation for this port, if the phone has one: its setups can wait on the lines.
+  const advice = useMemo(() => (port ? todaysRecFor(port) : null), [port]);
+  const [useAdvice, setUseAdvice] = useState(true);
   const begin = () => {
     remember("log-lines", JSON.stringify(lines));
-    apply((s) => startTrip(s, { port, lines, clarity, speed_source: speedSource }, stamp(), newId));
+    apply((s) => {
+      const started = startTrip(s, { port, lines, clarity, speed_source: speedSource }, stamp(), newId);
+      return advice && useAdvice ? presetLines(started, setupsForTrip(advice.rec)) : started;
+    });
   };
 
   if (!ports.length) return <Panel><p className="text-fg-secondary">The port list has not loaded on this phone yet. Connect once to start a trip.</p></Panel>;
@@ -85,6 +92,13 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
             })}
           </div>
         </fieldset>
+        {advice ? (
+          <label className={`flex min-h-touch cursor-pointer items-center gap-2 rounded-sm border px-3 transition-colors duration-100 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${useAdvice ? "border-border-strong bg-accent-soft text-fg" : "border-border bg-surface-2 text-fg-secondary hover:border-border-strong"}`}>
+            <input type="checkbox" checked={useAdvice} onChange={() => setUseAdvice(!useAdvice)} className="sr-only" />
+            <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-xs border ${useAdvice ? "border-accent bg-accent text-accent-on" : "border-border-strong"}`}>{useAdvice ? <Check size={12} strokeWidth={2.5} /> : null}</span>
+            <span className={useAdvice ? "font-medium" : ""}>Start with today&apos;s {advice.rec.engine.setups.length === 1 ? "setup" : `${advice.rec.engine.setups.length} setups`}</span>
+          </label>
+        ) : null}
         <Choice legend="Water clarity" hint="Asked once per trip. You can change it later." options={CLARITIES} value={clarity} onChange={setClarity} />
         <Choice legend="Speed comes from" options={SPEED_SOURCES} value={speedSource} onChange={setSpeedSource} />
         <div className="flex flex-col gap-2">

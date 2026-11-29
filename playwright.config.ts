@@ -6,7 +6,8 @@ export default defineConfig({
   globalSetup: "./e2e/global-setup.ts",
   fullyParallel: true,
   reporter: "list",
-  use: { baseURL: "http://localhost:3210", viewport: { width: 390, height: 844 }, trace: "off" },
+  // The service worker is off for every test but the one that opens the app offline: it answers from its own copies, which would hide what a test is checking.
+  use: { baseURL: "http://localhost:3210", viewport: { width: 390, height: 844 }, trace: "off", serviceWorkers: "block" },
   // The app runs against the autumn fixtures with the clock pinned to them. `npm run test:e2e` loads the cache first.
   webServer: {
     command: "npm run start -- -p 3210", url: "http://localhost:3210", reuseExistingServer: false, timeout: 60_000,

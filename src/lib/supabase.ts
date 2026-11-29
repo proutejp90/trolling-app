@@ -23,3 +23,18 @@ export async function accessToken(): Promise<string | null> {
   const { data } = await sb.auth.getSession();
   return data.session?.access_token ?? null;
 }
+
+/**
+ * The angler this phone was last signed in as, read straight from the phone. With no signal an
+ * expired sign-in cannot be renewed, but the log still belongs to the same angler: it is kept
+ * under their id and sent once the sign-in is renewed.
+ */
+export function storedUser(): { id: string; email: string | null } | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!url) return null;
+  try {
+    const raw = localStorage.getItem(`sb-${new URL(url).hostname.split(".")[0]}-auth-token`);
+    const user = raw ? (JSON.parse(raw) as { user?: { id?: unknown; email?: unknown } }).user : null;
+    return user && typeof user.id === "string" ? { id: user.id, email: typeof user.email === "string" ? user.email : null } : null;
+  } catch { return null; }
+}

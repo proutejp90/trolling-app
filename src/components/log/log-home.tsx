@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, Panel } from "@/components/ui/card";
 import { looksLikeEmail, signInError, tripCounts, tripDay } from "@/lib/sign-in";
 import { cachedCatalog, fetchCatalog, type Catalog } from "@/lib/log-store";
-import { accessToken, supabase } from "@/lib/supabase";
+import { accessToken, storedUser, supabase } from "@/lib/supabase";
 import { useLog } from "@/lib/use-log";
 import { ActiveTrip, StartTrip, TripSummary } from "./trip-screens";
 
@@ -21,8 +21,13 @@ export function LogHome() {
   useEffect(() => {
     const sb = supabase();
     if (!sb) { setSession({ state: "unavailable" }); return; }
-    const read = (s: { user: { id: string; email?: string } } | null) => setSession(s ? { state: "in", id: s.user.id, email: s.user.email ?? null } : { state: "out" });
-    sb.auth.getSession().then(({ data }) => read(data.session)).catch(() => setSession({ state: "out" }));
+    const read = (s: { user: { id: string; email?: string } } | null) => {
+      if (s) { setSession({ state: "in", id: s.user.id, email: s.user.email ?? null }); return; }
+      // No signal and the sign-in has run out: it cannot be renewed here, but the log is still this angler's.
+      const kept = navigator.onLine ? null : storedUser();
+      setSession(kept ? { state: "in", id: kept.id, email: kept.email } : { state: "out" });
+    };
+    sb.auth.getSession().then(({ data }) => read(data.session)).catch(() => read(null));
     const { data } = sb.auth.onAuthStateChange((_event, s) => read(s));
     return () => data.subscription.unsubscribe();
   }, []);
