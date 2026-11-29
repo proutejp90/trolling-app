@@ -124,3 +124,70 @@ describe.skipIf(!url)("lure catalog", () => {
     await expect(db.query("insert into public.lure_photos (colorway_id, storage_path, source_type, source_url) values ($1, 'test/two.webp', 'maker', 'https://example.com/a.jpg')", [c])).rejects.toThrow(/unique/);
   });
 });
+
+describe("lure names and rule patterns", async () => {
+  const { lureName, rulePattern } = await import("../src/server/ruleset");
+  it("names a lure by maker, model and size, the way an angler would say it", () => {
+    expect(lureName({ maker: "Silver Horde", model: "Ace Hi", size_label: "#4", is_generic: false, sizes: 3 })).toBe("Silver Horde Ace Hi, #4");
+    expect(lureName({ maker: "Michigan Stinger", model: "Stingray", size_label: "4-1/4 in", is_generic: false, sizes: 1 })).toBe("Michigan Stinger Stingray");
+    expect(lureName({ maker: "Generic", model: "Magnum spoon", size_label: "4.75 in", is_generic: true, sizes: 1 })).toBe("Magnum spoon");
+  });
+  it("gives the color rules the pattern word they match on", () => {
+    expect(rulePattern({ marking: "ladder", secondary_color: null, pattern_name: "Glow ladderback" })).toBe("ladderback");
+    expect(rulePattern({ marking: "none", secondary_color: "green", pattern_name: "Chrome, green back" })).toBe("green back");
+    expect(rulePattern({ marking: "none", secondary_color: null, pattern_name: "Firetiger" })).toBe("firetiger");
+    expect(rulePattern({ marking: null, secondary_color: null, pattern_name: null })).toBeNull();
+  });
+});
+
+describe.skipIf(!url)("the recommender on the catalog", () => {
+  let db: pg.Client;
+  beforeAll(async () => { db = new pg.Client({ connectionString: url }); await db.connect(); });
+  afterAll(async () => { await db.end(); });
+  const now = new Date("2026-08-10T15:00:00Z");
+  const ask = async () => (await import("../src/server/recommend")).recommend({ port: "Muskegon", date: "2026-08-10", time_of_day: "day", answers: { sky: "bright", wind: "breezy", mode: "offshore", clarity: "clear" } }, { db, now, store: false });
+  /** Runs fn inside a transaction that always rolls back, so the catalog is left as seeded. */
+  async function undone<T>(fn: () => Promise<T>): Promise<T> { await db.query("begin"); try { return await fn(); } finally { await db.query("rollback"); } }
+
+  it("every setup names a size of a model and a colorway, with the placeholder's old ids kept", async () => {
+    const r = await ask();
+    expect(r.engine.setups.length).toBeGreaterThan(0);
+    for (const s of r.engine.setups) {
+      expect((await db.query("select 1 from public.model_sizes where id = $1", [s.lure_id])).rowCount, s.lure_name).toBe(1);
+      expect((await db.query("select 1 from public.colorways where id = $1", [s.finish_id])).rowCount, s.finish_name).toBe(1);
+      // The same ids the two old tables used, so stored recommendations and logged passes still point at the same thing.
+      expect((await db.query("select 1 from public.lures where id = $1", [s.lure_id])).rowCount).toBe(1);
+      expect((await db.query("select 1 from public.lure_finishes where id = $1", [s.finish_id])).rowCount).toBe(1);
+    }
+  });
+
+  it("a colorway with no known base color is never returned by the Color stage, and reviewing its pattern brings it back in the same request", async () => {
+    const first = (await ask()).engine.setups[0]!;
+    await undone(async () => {
+      const pattern = (await db.query("select pattern_id from public.colorways where id = $1", [first.finish_id])).rows[0].pattern_id;
+      await db.query("update public.patterns set review_status = 'unreviewed' where id = $1", [pattern]);
+      const without = await ask();
+      const used = (await db.query("select id from public.colorways where pattern_id = $1", [pattern])).rows.map((r) => r.id);
+      for (const s of without.engine.setups) expect(used).not.toContain(s.finish_id);
+      await db.query("update public.patterns set review_status = 'reviewed' where id = $1", [pattern]);
+      expect((await ask()).engine.setups[0]!.finish_id).toBe(first.finish_id);
+    });
+  });
+
+  it("a discontinued colorway is not recommended, and a pass that points to it still shows its full name", async () => {
+    const first = (await ask()).engine.setups[0]!;
+    await undone(async () => {
+      await db.query("update public.colorways set discontinued = true where id = $1", [first.finish_id]);
+      for (const s of (await ask()).engine.setups) expect(s.finish_id).not.toBe(first.finish_id);
+      expect((await db.query("select maker_color_name from public.colorways where id = $1", [first.finish_id])).rows[0].maker_color_name).toBe(first.finish_name);
+      // It cannot be deleted out from under a pass.
+      const user = randomUUID(), trip = randomUUID();
+      await db.query("insert into auth.users (id, email) values ($1, 'catalog-test-pass@example.com')", [user]);
+      await db.query("insert into public.trips (id, user_id, port_id, started_at) select $1, $2, id, now() from public.ports limit 1", [trip, user]);
+      await db.query("insert into public.passes (trip_id, started_at, ended_at, lure_type, finish_id, outcome) values ($1, now(), now(), 'spoon', $2, 'no_hit')", [trip, first.finish_id]);
+      await db.query("savepoint s");
+      await expect(db.query("delete from public.colorways where id = $1", [first.finish_id])).rejects.toThrow(/foreign key/);
+      await db.query("rollback to savepoint s");
+    });
+  });
+});

@@ -158,7 +158,7 @@ test.describe("a trip on the water", () => {
   test.afterAll(async () => { await db.query("delete from auth.users where email = $1", [angler.email]); await db.end(); });
   const stored = async () => (await db.query(
     `select p.line_name, p.outcome, p.species, p.lure_type, p.lure_depth_ft::float as depth, p.speed_mph::float as speed, p.lat, p.lon, p.clarity, p.speed_source, p.water_depth_ft::float as water,
-            (select name from public.lures l where l.id = p.lure_id) as lure, (select name from public.lure_finishes f where f.id = p.finish_id) as finish, p.leader_in::float as leader
+            (select m.name from public.model_sizes s join public.models m on m.id = s.model_id where s.id = p.lure_id) as lure, (select maker_color_name from public.colorways c where c.id = p.finish_id) as finish, p.leader_in::float as leader
      from public.passes p join public.trips t on t.id = p.trip_id where t.user_id = $1 order by p.ended_at, p.line_name`, [angler.id])).rows;
   const synced = (page: Page) => expect(page.getByText("Synced", { exact: true })).toBeVisible();
   // The app's clock is pinned to the fixtures, so the phone's is too: an entry dated weeks ahead of the server is refused.

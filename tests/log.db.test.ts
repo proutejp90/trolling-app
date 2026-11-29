@@ -112,7 +112,7 @@ describe.skipIf(!url)("log sync", () => {
   });
 
   it("keeps a real lure and finish from the catalog", async () => {
-    const { rows } = await db.query("select l.id as lure_id, f.id as finish_id from public.lures l join public.lure_finishes f on f.lure_id = l.id where l.lure_type = 'spoon' limit 1");
+    const { rows } = await db.query("select s.id as lure_id, c.id as finish_id from public.model_sizes s join public.models m on m.id = s.model_id join public.colorways c on c.model_id = m.id where m.lure_type = 'spoon' limit 1");
     const t = trip(), p = pass(t.id, rows[0]);
     expect(statuses(await send(anglerA, [t, p]))).toEqual(["saved", "saved"]);
     expect((await getTrip(db, anglerA, t.id))!.passes[0]).toMatchObject(rows[0]);

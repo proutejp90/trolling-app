@@ -33,7 +33,7 @@ Mobile web app that gives a Lake Michigan salmon troller a starting spread: whic
 - `src/lib/trip.ts` is the trip on the phone as pure steps; `src/lib/log-store.ts` keeps it in IndexedDB; `src/lib/use-log.ts` sends the queue. Screens in `src/components/log`
 - `jobs/lake_model`: the one Python program. It reads NOAA's lake model on GitHub Actions and posts profiles to `/api/jobs/model`. Tests: `python -m pytest` in that folder
 - `fixtures/`: recorded responses. `FIXTURES=replay:<set>` replays them; see `fixtures/README.md`
-- `seed/`: starter rules, thresholds, ports, stations, placeholder lures
+- `seed/`: starter rules, thresholds, ports, stations, placeholder lures. The catalog proper is nine tables (makers, models, model_sizes, patterns, colorways and so on); a `lure_id` is a `model_sizes` row and a `finish_id` a `colorways` row. `loadRuleset` maps them to the engine's shapes
 - `supabase/migrations`: schema. `supabase/local-shim.sql` is for plain Postgres only
 - `design-system/`: Meridian, copied from the owner's design system. Do not edit here
 

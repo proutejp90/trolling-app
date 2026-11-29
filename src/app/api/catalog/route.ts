@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db, hasDb } from "@/server/db";
+import { CATALOG_COLORWAYS_SQL, CATALOG_LURES_SQL, lureName } from "@/server/ruleset";
 
 export const dynamic = "force-dynamic";
 
@@ -10,12 +11,16 @@ export async function GET() {
     const q = db();
     const [ports, lures, finishes] = await Promise.all([
       q.query("select name from public.ports where active order by lat"),
-      q.query("select id, lure_type, name from public.lures where active order by lure_type, size_in desc nulls last, name"),
-      q.query("select f.id, f.lure_id, f.name from public.lure_finishes f join public.lures l on l.id = f.lure_id where f.active and l.active order by f.name"),
+      q.query(CATALOG_LURES_SQL),
+      q.query(CATALOG_COLORWAYS_SQL),
     ]);
+    // Every colorway can be logged, whether or not its base color is known. Discontinued ones stay: an angler may still own one.
     return NextResponse.json({
       ports: ports.rows.map((p) => p.name as string),
-      lures: lures.rows.map((l) => ({ id: l.id, lure_type: l.lure_type, name: l.name, finishes: finishes.rows.filter((f) => f.lure_id === l.id).map((f) => ({ id: f.id, name: f.name })) })),
+      lures: lures.rows.filter((l) => l.active).sort((a, b) => a.lure_type.localeCompare(b.lure_type) || Number(b.size_in ?? 0) - Number(a.size_in ?? 0) || lureName(a).localeCompare(lureName(b))).map((l) => ({
+        id: l.id, lure_type: l.lure_type, name: lureName(l), maker: l.maker, model: l.model, size: l.size_label,
+        finishes: finishes.rows.filter((f) => f.model_id === l.model_id).map((f) => ({ id: f.id, name: f.name })).sort((a, b) => a.name.localeCompare(b.name)),
+      })),
     }, { headers: { "Cache-Control": "public, max-age=300" } });
   } catch (err) {
     console.error("catalog read failed", err);

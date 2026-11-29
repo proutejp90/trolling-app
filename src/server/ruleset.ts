@@ -13,12 +13,40 @@ export function bundledRuleset(): Ruleset {
   };
 }
 
+/**
+ * A lure as an angler reads it: maker, model and size. A generic stand-in is named by its model
+ * alone, and a size is said only when the model comes in more than one.
+ */
+export function lureName(row: { maker: string; model: string; size_label: string; is_generic: boolean; sizes: number }): string {
+  const name = row.is_generic ? row.model : `${row.maker} ${row.model}`;
+  return row.sizes > 1 ? `${name}, ${row.size_label}` : name;
+}
+
+/** The pattern word the color rules match on, from what the catalog records about a colorway. */
+export function rulePattern(row: { marking: string | null; secondary_color: string | null; pattern_name: string | null }): string | null {
+  if (row.marking === "ladder") return "ladderback";
+  if (row.secondary_color) return `${row.secondary_color} back`;
+  return row.pattern_name ? row.pattern_name.toLowerCase() : null;
+}
+
+/** The catalog in the engine's terms: a lure is a size of a model, a finish is a colorway whose base color is known. */
+export const CATALOG_LURES_SQL = `
+  select s.id, m.lure_type, k.name as maker, m.name as model, s.size_label, m.is_generic, k.is_house_brand, s.length_in as size_in,
+         m.speed_min_mph, m.speed_max_mph, (s.active and m.active and k.active) as active, s.model_id,
+         (select count(*) from public.model_sizes x where x.model_id = m.id and x.active)::int as sizes
+  from public.model_sizes s join public.models m on m.id = s.model_id join public.makers k on k.id = m.maker_id
+  order by m.lure_type, s.length_in nulls last, k.name, m.name`;
+export const CATALOG_COLORWAYS_SQL = `
+  select c.id, c.model_id, c.maker_color_name as name, v.base_color, c.finish_types, v.marking, v.secondary_color, p.canonical_name as pattern_name, v.eligible
+  from public.colorways c join public.colorway_colors v on v.colorway_id = c.id left join public.patterns p on p.id = c.pattern_id
+  where c.approved order by c.created_at, c.maker_color_name`;
+
 export async function loadRuleset(q: Queryable): Promise<Ruleset> {
   const [rules, thresholds, lures, finishes, ports] = await Promise.all([
     q.query(`select code, stage, priority, "when", recommend, tags, source_note, lakes, species, enabled, version from public.rules`),
     q.query("select name, value, unit, is_owner_estimate, note from public.thresholds"),
-    q.query("select id, lure_type, name, is_house_brand, size_in, speed_min_mph, speed_max_mph, active from public.lures order by lure_type, size_in nulls last, name"),
-    q.query("select id, lure_id, name, base_color, finish_types, pattern, color_family, active from public.lure_finishes order by created_at, name"),
+    q.query(CATALOG_LURES_SQL),
+    q.query(CATALOG_COLORWAYS_SQL),
     q.query("select id, name, shore, lat, lon, time_zone from public.ports where active order by lat"),
   ]);
   const n = (v: unknown) => (v === null ? null : Number(v));
@@ -29,8 +57,12 @@ export async function loadRuleset(q: Queryable): Promise<Ruleset> {
     ports: ports.rows as PortRow[],
     catalog: {
       lures: lures.rows.map((l): CatalogLure => ({
-        ...l, size_in: n(l.size_in), speed_min_mph: n(l.speed_min_mph), speed_max_mph: n(l.speed_max_mph),
-        finishes: finishes.rows.filter((f) => f.lure_id === l.id),
+        id: l.id, lure_type: l.lure_type, name: lureName(l), is_house_brand: l.is_house_brand, active: l.active,
+        size_in: n(l.size_in), speed_min_mph: n(l.speed_min_mph), speed_max_mph: n(l.speed_max_mph),
+        // A colorway whose base color nobody has confirmed can be listed and logged, never recommended on color.
+        finishes: finishes.rows.filter((f) => f.model_id === l.model_id && f.eligible).map((f) => ({
+          id: f.id, name: f.name, base_color: f.base_color, color_family: f.base_color, finish_types: f.finish_types, pattern: rulePattern(f), active: true,
+        })),
       })),
     },
   };

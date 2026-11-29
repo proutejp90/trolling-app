@@ -520,6 +520,19 @@ Split in two. This part adds the parser and the nine tables beside the old ones.
 - **`show_unverified_photos` is seeded on (1)**, by the owner's choice in the spec.
 - **Not yet:** the `lure-photos` storage bucket, the three image sizes, the seed job, the review queue and merge tool. Passes and the engine still point at the old two tables.
 
+## Lure catalog, part two: the app on the new tables
+
+### Choices
+- **The placeholder lures were carried over with their ids kept.** A size of a model took the id of the old lure, and a colorway the id of the old finish. Every stored recommendation and logged pass still points at the same thing, and no setup changed: the golden scenarios and every browser test pass unchanged.
+- **`lure_id` now means a `model_sizes` row and `finish_id` a `colorways` row**, in the engine's catalog, in recommendations and in passes. The foreign keys on `passes` point at the new tables.
+- **The engine's own shapes did not change.** The server reads the nine tables and hands the engine the same lure and finish records as before. A finish's color family is the colorway's base color from the `colorway_colors` view, and only eligible colorways are handed over, so a colorway with no confirmed base color cannot be recommended on color.
+- **The pattern word the color rules match on** is worked out from what the catalog records: a ladder marking reads as "ladderback", a secondary color as "green back", and otherwise the pattern's own name in lower case, so "firetiger" still matches.
+- **A lure's name** is maker, model and size. A generic stand-in is named by its model alone, and the size is said only when the model comes in more than one. The placeholder house plugs sit under a maker called "House", so their names read as before.
+- **Placeholder patterns count as reviewed**, because their colors were set by hand. One pattern per finish name, shared by every lure that carries it.
+- **The two old tables are kept as the placeholder's source.** The seed still writes them, and `sync_placeholder_catalog()` carries them into the catalog. Nothing else reads them. Both go when the owner's approved seed file replaces the placeholder.
+- **The log's lure picker** still shows one list of lures and one of colors. Every colorway can be logged, known color or not, including discontinued ones. The four-step picker (maker, model, size, color), recent picks first, and search by alias wait for real names: with one maker and one size each, four steps would only add taps.
+- **Not yet:** photos, the review queue, the merge tool, angler submissions on screen, grouping personal results by pattern.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

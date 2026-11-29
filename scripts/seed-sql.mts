@@ -74,4 +74,6 @@ cross join lateral jsonb_to_recordset(${lit(setList)} -> x.set)
   as f(name text, base_color text, finish_types jsonb, pattern text, color_family text)
 on conflict (lure_id, name) do nothing;`);
 
+out.push("select public.sync_placeholder_catalog();");
+
 console.log(out.join("\n\n"));

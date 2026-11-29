@@ -349,7 +349,7 @@ describe.skipIf(!url)("explanations through the database", () => {
     // A catalog where every answer gives the same spread: one glow finish per lure.
     await db.query("begin");
     try {
-      await db.query("delete from public.lure_finishes where name <> 'Green glow'");
+      await db.query("delete from public.colorways where maker_color_name <> 'Green glow'");
       const same = await recommend({ port: "Muskegon", date: "2026-08-10", time_of_day: "day", answers: { sky: "bright", wind: "breezy", mode: "offshore" } }, { db, now });
       expect(same.questions).not.toContain("clarity");
       expect(same.status).toBe("ok");
