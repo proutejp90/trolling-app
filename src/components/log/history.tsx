@@ -2,6 +2,11 @@
 
 import { ArrowLeft, Check, Download, Pin } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { RankedBars } from "@/components/charts/bars";
+import { ChartFrame } from "@/components/charts/frame";
+import { HeatGrid } from "@/components/charts/heat-grid";
+import { Meter } from "@/components/charts/meter";
+import { TimelineLegend, TripTimeline } from "@/components/charts/trip-timeline";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipRow } from "@/components/ui/chip";
 import { CheckTile, Choice } from "@/components/ui/choice";
@@ -10,6 +15,7 @@ import { List, ListRow, TrailValue } from "@/components/ui/list-row";
 import { MutedPanel, Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
 import { Stepper } from "@/components/ui/stepper";
 import { noteEdit, passEdit, probeEdit } from "@/lib/log-edit";
+import { depthSpeedGrid, filterChoices, lureTypeBars, tripTimeline, type PersonalRow } from "@/lib/log-charts";
 import { bandLabel, hitPlot, personalResults, portView, statsBy, type Best, type DataNote, type DataPass, type DataProbe, type LogData, type StatRow } from "@/lib/log-stats";
 import { TYPE_NAME } from "@/lib/reasons";
 import { tripDay } from "@/lib/sign-in";
@@ -19,7 +25,7 @@ import { SPECIES } from "@/lib/trip-view";
 import { Select } from "./trip-screens";
 
 type Apply = (step: (s: LogState) => LogState) => void;
-export type Loaded = LogData & { min_personal_passes: number };
+export type Loaded = LogData & { min_personal_passes: number; min_option_passes: number; personal: PersonalRow[]; progress: { port: string; passes: number }[] };
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 const dayTime = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 const minutes = (a: string, b: string) => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 60_000));
@@ -176,6 +182,23 @@ export function TripView({ data, tripId, apply, patch, onBack }: { data: Loaded;
           <DataField label="Landed" value={landed} />
         </FieldGrid>
       </Panel>
+      {passes.length ? (() => {
+        const timeline = tripTimeline(trip, passes, data.probes.filter((r) => r.trip_id === tripId));
+        return (
+          <Panel>
+            <PanelHeader title={`${tripDay(trip.started_at)} · ${trip.port}`} level="h3" right={<span className="font-data text-ui text-ink">{timeline.summary}</span>} />
+            <PanelBody>
+              <ChartFrame
+                title="The trip, line by line" hint="Tap a pass" source={`Your log · ${passes.length} ${passes.length === 1 ? "pass" : "passes"}`}
+                table={{ caption: "Passes by line", head: ["Line", "Lure", "From", "To", "Ended"], rows: passes.map((p) => [p.line_name ?? "Line not named", p.lure_name ?? typeName(p.lure_type), clock(p.started_at), clock(p.ended_at), OUTCOME_WORD[p.outcome] ?? p.outcome]) }}
+              >
+                <TripTimeline timeline={timeline} label={`Passes on each line through the trip: ${timeline.summary}`} />
+                <TimelineLegend probes={timeline.probes.length > 0} />
+              </ChartFrame>
+            </PanelBody>
+          </Panel>
+        );
+      })() : null}
       <Panel>
         <PanelHeader title="Where the hits were" level="h3" />
         <HitPlot passes={passes} />
@@ -223,7 +246,7 @@ function StatRows({ rows }: { rows: StatRow[] }) {
           sub={
             <>
               {r.passes} {r.passes === 1 ? "pass" : "passes"} · {r.hours.toFixed(1)} h fished · {r.hits_per_hour === null ? "no time logged" : `${r.hits_per_hour.toFixed(2)} hits per hour`}
-              <span className="block">{r.best_depth ? `Most hits at ${bandLabel(r.best_depth, "ft")} and ${r.best_speed ? bandLabel(r.best_speed, "mph", 1) : "no speed logged"}` : "No hits yet, so no best depth or speed"}</span>
+              <span className="block">{r.best_depth ? `Most hits at ${bandLabel(r.best_depth, "ft")} and ${r.best_speed ? bandLabel(r.best_speed, "mph", 1) : "no speed logged"}` : "No hits yet, so no depth or speed to name"}</span>
             </>
           }
           trail={<TrailValue value={r.hits} sub={r.hits === 1 ? "hit" : "hits"} />}
@@ -267,7 +290,7 @@ export function StatsView({ data, onBack }: { data: Loaded; onBack: () => void }
             const v = portView(data.passes, port, data.min_personal_passes);
             return (
               <Panel key={port}>
-                <PanelHeader title={`What has worked at ${port}`} level="h3" right={<Chip>{v.passes} {v.passes === 1 ? "pass" : "passes"}</Chip>} />
+                <PanelHeader title={v.best ? `What has worked at ${port}` : `At ${port}`} level="h3" right={<Chip>{v.passes} {v.passes === 1 ? "pass" : "passes"}</Chip>} />
                 {v.best ? <BestFields best={v.best} /> : <PanelBody><p className="text-ink-2">{v.needed} more {v.needed === 1 ? "pass" : "passes"} at {port} before this shows. It waits for {data.min_personal_passes}, so one good day does not pass for a pattern.</p></PanelBody>}
               </Panel>
             );
@@ -338,6 +361,13 @@ export function DataView({ data, apply, patch, onBack, onTrip }: { data: Loaded;
   const undo = useUndoDelete(apply, patch);
   const toggle = (id: string) => setEditing(editing === id ? null : id);
   const learned = personalResults(data.passes, data.min_personal_passes);
+  // The charts read the personal results view's own rows, filtered here. A filter changes what is counted, never a bar's colour.
+  const [port, setPort] = useState<string | null>(null);
+  const [month, setMonth] = useState<string | null>(null);
+  const choices = filterChoices(data.personal), filter = { port, month: month ? Number(month) : null };
+  const bars = lureTypeBars(data.personal, filter, data.min_option_passes), grid = depthSpeedGrid(data.personal, filter, data.min_option_passes);
+  const counted = bars.reduce((sum, b) => sum + b.passes, 0);
+  const scope = `${counted} ${counted === 1 ? "pass" : "passes"}${port ? ` at ${port}` : ""}${month ? ` in ${choices.months.find((m) => String(m.month) === month)?.name ?? ""}` : ""}`;
   const probes = data.probes.filter((r) => r.id !== undo.hiddenId), notes = data.notes.filter((n) => n.id !== undo.hiddenId);
 
   async function exportCsv() {
@@ -361,15 +391,64 @@ export function DataView({ data, apply, patch, onBack, onTrip }: { data: Loaded;
       <p className="text-small text-ink-2">Everything you have logged. It is yours alone: no other angler sees it.</p>
 
       <Panel>
+        <PanelHeader title="Your own results" level="h3" />
+        <PanelBody className="flex flex-col gap-4">
+          {data.progress.length ? data.progress.map((p) => {
+            const need = Math.max(0, data.min_personal_passes - p.passes);
+            return (
+              <Meter
+                key={p.port} label={p.port} value={p.passes} max={data.min_personal_passes} figure={`${p.passes} of ${data.min_personal_passes} passes`} done={need === 0} doneText="Your own results count here"
+                sub={`${need} more ${need === 1 ? "pass" : "passes"} before your own results count here`}
+              />
+            );
+          }) : <p className="text-ink-2">No passes logged yet.</p>}
+          <p className="text-small text-ink-3">Counted the way your own results will be chosen: passes at the port and its neighbours, within a month of today. Your results do not change your setups yet: that part of the app is still to come.</p>
+        </PanelBody>
+      </Panel>
+
+      <Panel>
+        <PanelHeader title="What produced hits" level="h3" />
+        <PanelBody className="flex flex-col gap-6">
+          {data.personal.length ? (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <Select label="Port" value={port} none="All ports" onChange={setPort} options={choices.ports.map((p) => ({ id: p, name: p }))} />
+                <Select label="Month" value={month} none="All months" onChange={setMonth} options={choices.months.map((m) => ({ id: String(m.month), name: m.name }))} />
+              </div>
+              <ChartFrame
+                title="Hits per hour by lure type" hint="Tap a bar" source={`Your log · ${scope}`} empty={bars.length ? null : "No passes logged for this port and month."}
+                table={{ caption: "Hits per hour by lure type", head: ["Lure type", "Hits", "Passes", "Hours", "Hits per hour"], rows: bars.map((b) => [b.name, b.hits, b.passes, b.hours.toFixed(1), b.rate.toFixed(2)]) }}
+              >
+                <RankedBars label="Hits per hour by lure type, highest first" items={bars.map((b) => ({ key: b.key, label: b.label, value: b.rate, few: b.few, figure: `${b.rate.toFixed(2)} / h`, tap: `${b.rate.toFixed(2)} hits per hour: ${b.label.split(" · ")[1]}${b.few ? ". Few passes." : ""}` }))} />
+              </ChartFrame>
+              <ChartFrame
+                title="Depth and speed that produced hits" hint="Tap a cell" source={`Your log · ${scope}. Each cell is hits over passes.`} empty={grid.cells.length ? null : "No passes with a depth and speed logged for this port and month."}
+                table={{ caption: "Hits and passes by depth and speed", head: ["Depth", "Speed from, mph", "Hits/passes"], rows: grid.cells.map((c) => [c.row, c.col, `${c.text}${c.few ? ", few passes" : ""}`]) }}
+              >
+                <p className="text-ink-2">{grid.most}</p>
+                <HeatGrid label="Hits per hour by depth and speed" rowTitle="Depth" colTitle="Speed at the lure, mph, from" rows={grid.rows} cols={grid.cols} cells={grid.cells} />
+                {grid.cells.some((c) => c.few) ? <p className="text-small text-ink-3">Hatched cells have few passes: fewer than {data.min_option_passes}.</p> : null}
+              </ChartFrame>
+            </>
+          ) : (
+            <>
+              {/* With nothing logged, each chart is one plain line: no empty axes. */}
+              <ChartFrame title="Hits per hour by lure type" source="" empty="No passes logged yet"><span /></ChartFrame>
+              <ChartFrame title="Depth and speed that produced hits" source="" empty="No passes logged yet"><span /></ChartFrame>
+            </>
+          )}
+        </PanelBody>
+      </Panel>
+
+      <Panel>
         <PanelHeader title="What your log shows" level="h3" />
-        <PanelBody className="border-b border-border"><p className="text-small text-ink-2">Counted by port and month. Your own results do not change your setups yet: that part of the app is still to come. It will wait for {data.min_personal_passes} passes at a port in a month.</p></PanelBody>
+        <PanelBody className="border-b border-border"><p className="text-small text-ink-2">Counted by port and month, with the passes and hits each figure stands on.</p></PanelBody>
         {learned.length ? learned.map((g) => (
           <section key={`${g.port}/${g.month}`} className="border-b border-border last:border-b-0">
-            <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
               <h4 className="text-ui">{g.port}, {g.month_name}</h4>
               <ChipRow><Chip>{g.passes} {g.passes === 1 ? "pass" : "passes"}</Chip><Chip>{g.hits} {g.hits === 1 ? "hit" : "hits"}</Chip></ChipRow>
             </div>
-            <p className="px-4 pb-2 text-small text-ink-2">{g.needed ? `${g.needed} more ${g.needed === 1 ? "pass" : "passes"} here before your own results can count.` : "Enough passes here for your own results to count."}</p>
             <div className="border-t border-border"><BestFields best={g.best} /></div>
           </section>
         )) : <PanelBody><p className="text-ink-2">No passes logged yet.</p></PanelBody>}

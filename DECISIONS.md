@@ -778,6 +778,27 @@ Built from `docs/DATA-VIZ.md`. No screen changed in this part: the pieces are on
 - **Axis labels** at either end of a chart are kept inside it.
 - **Not built:** the station card for stations with nothing charted shows one plain line.
 
+## Data visualization, part D: your log (2026-11-29)
+
+### Where the doc and the app pulled apart
+- **Nothing kept the `personal_results` view up to date.** It is a stored summary (a materialized view), and only a test ever refreshed it, so reading it as the doc asks would have shown old counts. The sync now refreshes it whenever a pass is saved or removed. That rebuilds every angler's summary on each sync, which is fine at this size and would need another approach (a per-angler refresh, or a plain view) with many anglers. Flagged for the owner.
+- **"The stage's own selection" does not exist in code yet.** The personal results stage is Phase 5b. D1 counts as the build spec says the stage will select: passes at the port and its neighbours, within one month either side of today. The stage also narrows by depth band once it has a setup; a progress meter has no setup, so it counts before that step.
+- **No threshold says how far a neighbour is for personal results.** `report_neighbor_miles` (30) is used, the only neighbour distance the thresholds table has. The owner may want one of its own.
+- **Tapping a column cannot both read it and open its trip.** The charting rules say a tap shows a label and a second tap closes it. So the first tap on a season column reads it, and a button under the chart, "Open the trip on Oct 14, 2026", opens it.
+- **"Your own results count here" is said before anything uses them.** The doc's words are kept on the meter. A line under the meters says plainly that setups do not change yet.
+- **"Best" and "works" below the threshold.** The Stats screen's port panel was titled "What has worked at …" before 20 passes, and a line said "no best depth or speed". Below the threshold the title is now "At …" and the line "no depth or speed to name". The D3 sentence always says "Most hits", never "best".
+
+### Choices the doc left open
+- **Where the charts are:** D1, D2 and D3 on My data; D4 on the log's home screen, over the trip list (the app's trip history); D5 on a trip's screen, above the hit plot.
+- **D2 and D3 read the view's rows** for the signed-in angler (`loadPersonalResults`), and sum them on the phone by the chosen port and month. A database test and a browser test compare the charts with the view.
+- **D2's order** is hits per hour, then hits, then name. A lure type with no time logged has a rate of 0.
+- **D3's colour** is each cell's hits per hour as a share of the highest cell's, on five steps. A small sample is one step lighter as well as hatched. The sentence names the cell with the most hits; among equals, the one with fewer passes.
+- **Passes with no depth or speed** are in D2 and left out of D3.
+- **D4** shows trips that have passes, oldest first, in the phone's time zone.
+- **D5:** rows in the order the lines first went down; a pass's lure name is printed inside its bar only when it fits; a hit is placed at its hit time. The probe band is 48px so it can be tapped; each row is 48px and reads the pass nearest the tap. The landed dot is `lume` with a `lume-edge` outline and the lost ring is `lume-text`, so both show in Day.
+- **The old per-port-and-month "passes needed" lines** on My data are gone; the meters carry that now.
+- **Screenshots** for the pull request use a sample log of six trips, seeded on this machine only.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

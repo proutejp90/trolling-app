@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { niceTicks, nearestIndex, scale } from "@/lib/chart-math";
 import { AxisX, AxisY } from "./axis";
 import { HatchDefs, hatchId, vizColor } from "./hatch";
@@ -22,14 +22,16 @@ export interface Bar {
  * Vertical bars on one axis: a comparison. Rounded at the data end, a 2px gap between
  * neighbours, one colour. Tap anywhere in the plot to read the nearest bar.
  */
-export function Bars({ items, label, height = 160, step = 4, innerStep = 5, xLabels, format = String }: {
+export function Bars({ items, label, height = 160, step = 4, innerStep = 5, xLabels, format = String, onPick }: {
   items: Bar[]; /** What the chart shows, for a screen reader. */ label: string; height?: number;
   /** The ramp step every bar is drawn in. */ step?: number; innerStep?: number;
   /** Labels under the bars; an empty string hides one. Defaults to every bar's own label. */ xLabels?: string[];
-  format?: (v: number) => string;
+  format?: (v: number) => string; /** Told which bar is being read, by its key, or null when none is. */ onPick?: (key: string | null) => void;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const tap = useTap(items.length);
+  const chosenKey = tap.at === null ? null : items[tap.at]?.key ?? null;
+  useEffect(() => { onPick?.(chosenKey); }, [chosenKey, onPick]);
   const id = hatchId(useId());
   const M = { left: 32, right: 4, top: 20, bottom: 20 };
   const ticks = niceTicks(0, Math.max(1, ...items.map((b) => b.value)), 4);

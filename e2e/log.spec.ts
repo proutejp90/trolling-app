@@ -560,6 +560,13 @@ test.describe("history, stats and My data", () => {
     await page.goto("/log");
   });
   const panel = (page: Page, title: string) => page.locator("section").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+  /** With SHOT_DIR set, saves one part of the page in Night, Day and Red light. */
+  const shots = async (page: Page, name: string, part: ReturnType<Page["locator"]>) => {
+    const dir = process.env.SHOT_DIR;
+    if (!dir) return;
+    for (const theme of ["night", "day", "red"]) { await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme); await part.screenshot({ path: `${dir}/${name}-${theme}.png` }); }
+    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "night"));
+  };
   const small = (page: Page) => page.evaluate(() => [...document.querySelectorAll("button, a[href], select, textarea, summary, label:has(input)")]
     .map((el) => ({ what: (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40), box: el.getBoundingClientRect() }))
     .filter((t) => t.box.width > 0 && t.box.height > 0 && t.box.height < 48).map((t) => `${t.what}: ${t.box.height}px`));
@@ -588,10 +595,91 @@ test.describe("history, stats and My data", () => {
     await expect(byType.first()).toContainText("Spoon");
     await expect(byType.first()).toContainText("2 passes · 1.0 h fished · 2.00 hits per hour");
     await expect(byType.first()).toContainText("Most hits at 60 to 70 ft and 2.4 to 2.6 mph");
-    await expect(byType.nth(1)).toContainText("No hits yet, so no best depth or speed");
+    await expect(byType.nth(1)).toContainText("No hits yet, so no depth or speed to name");
     await expect(panel(page, "By lure").getByRole("listitem").first()).toContainText("Spoon, lure not recorded");
-    await expect(panel(page, "What has worked at Ludington")).toContainText("17 more passes at Ludington before this shows.");
+    // Below the threshold the panel does not claim anything has worked.
+    await expect(panel(page, "At Ludington")).toContainText("17 more passes at Ludington before this shows.");
+    await expect(page.getByText(/What has worked|best/i)).toHaveCount(0);
     expect(await small(page)).toEqual([]);
+  });
+
+  test("the log's charts: season, trip timeline, hits by lure type, and depth against speed, all from the view's own counts", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const view = (await db.query(
+      `select lure_type, sum(passes)::int as passes, sum(hits)::int as hits, sum(hours)::float as hours from private.personal_results where user_id = $1 group by 1`, [keeper.id])).rows;
+    expect(view.length).toBe(2);
+
+    // D4: a column a trip on the trip list. A tap reads it; the button under it opens the trip.
+    const season = page.getByRole("group", { name: /^Passes and hits on each trip: 1 trip · 3 passes · 2 hits/ });
+    await expect(season).toBeVisible();
+    await expect(page.getByText("Your log · 1 trip · 3 passes · 2 hits", { exact: true })).toBeVisible();
+    await expect(season.getByText("2/3")).toBeVisible(); // the latest trip, hits over passes
+    await season.locator("[data-tap]").click();
+    await expect(season.getByRole("status")).toHaveText("Oct 14, Ludington: 3 passes, 2 hits");
+    await shots(page, "season", panel(page, "Season at a glance"));
+    await page.getByRole("button", { name: "Open the trip on Oct 14, 2026" }).click();
+
+    // D5: the trip along its clock. A row a line; landed and lost told apart by shape; the probe as a tick.
+    const head = page.locator("header", { hasText: "Oct 14, 2026 · Ludington" });
+    await expect(head).toContainText("2 hits 1 landed");
+    const timeline = page.getByRole("group", { name: /^Passes on each line through the trip: 2 hits 1 landed/ });
+    expect(await timeline.locator("[data-line]").evaluateAll((all) => all.map((g) => g.getAttribute("data-line")))).toEqual(["Port rigger", "Starboard rigger"]);
+    await expect(timeline.locator("rect.wc-bar")).toHaveCount(3);
+    await expect(timeline.locator('[data-hit="landed"]')).toHaveCount(1);
+    await expect(timeline.locator('[data-hit="lost"]')).toHaveCount(1);
+    await expect(timeline.locator("[data-probe]")).toHaveCount(1);
+    for (const mark of ["Landed", "Hit, lost", "Probe reading"]) await expect(page.getByRole("listitem").filter({ hasText: new RegExp(`^${mark}$`) })).toBeVisible();
+    for (const surface of await timeline.locator("[data-tap]").all()) { const b = (await surface.boundingBox())!; expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(48); }
+    await timeline.locator("[data-tap]").first().click(); // the probe band
+    await expect(timeline.getByRole("status")).toHaveText(/^Probe, \d+:05 [AP]M: break 60 ft, 2\.4 mph at the ball$/);
+    await timeline.locator("[data-tap]").nth(2).click(); // the starboard line
+    await expect(timeline.getByRole("status")).toHaveText(/^Plug, 40 ft, 2\.1 mph: .* to .*, no hit$/);
+    await page.keyboard.press("Escape");
+    await shots(page, "trip-timeline", page.locator("section.wl-panel", { has: timeline }));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    expect(await small(page)).toEqual([]);
+
+    // D2 and D3 on My data: the same sums the personal results view holds.
+    await page.getByRole("button", { name: "All trips" }).click();
+    await page.getByRole("button", { name: "My data" }).click();
+    const produced = panel(page, "What produced hits");
+    const bars = produced.getByRole("list", { name: "Hits per hour by lure type, highest first" }).getByRole("listitem");
+    const want = view.map((v) => ({ ...v, rate: v.hours > 0 ? v.hits / v.hours : 0, name: v.lure_type === "spoon" ? "Spoon" : "Plug" })).sort((a, b) => b.rate - a.rate);
+    await expect(bars).toHaveText(want.map((v) => new RegExp(`^${v.name} · ${v.hits} hits? in ${v.passes} pass(es)? ?, ${v.hours.toFixed(1)} h · few passes${v.rate.toFixed(2)} / h$`.replace("pass(es)? ?,", "pass(es)?,"))));
+    await bars.first().getByRole("button").click();
+    await expect(bars.first().getByRole("status")).toHaveText(`${want[0]!.rate.toFixed(2)} hits per hour: ${want[0]!.hits} hits in ${want[0]!.passes} passes, ${want[0]!.hours.toFixed(1)} h. Few passes.`);
+    const cells = (await db.query(
+      `select depth_band, speed_band::float as speed, sum(hits)::int as hits, sum(passes)::int as passes from private.personal_results where user_id = $1 group by 1, 2 order by 1, 2`, [keeper.id])).rows;
+    const heat = produced.getByRole("table", { name: "Hits per hour by depth and speed" });
+    await expect(heat.locator(".viz-pill")).toHaveText(cells.map((c) => `${c.hits}/${c.passes}`));
+    await expect(heat.locator(".viz-cell.viz-hatch")).toHaveCount(cells.length); // every cell here has few passes
+    await expect(produced.getByText(/^Most hits: 60 to 70 ft at 2\.4 to 2\.6 mph, 2 hits in 2 passes\.$/)).toBeVisible();
+    await expect(produced.getByText("Hatched cells have few passes: fewer than 5.")).toBeVisible();
+    await expect(page.locator("main").getByText(/\b(best|works)\b/i)).toHaveCount(0); // never below the threshold
+    // The filters narrow what is counted; a month with no passes leaves one plain line and no axes.
+    await produced.getByLabel("Port").selectOption("Ludington");
+    await expect(bars).toHaveCount(2);
+    await expect(produced.getByText("Your log · 3 passes at Ludington", { exact: true })).toBeVisible();
+    await shots(page, "my-data-charts", produced);
+    await shots(page, "own-results", panel(page, "Your own results"));
+    expect(await small(page)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
+  test("an angler with no passes sees one plain line a chart, and no empty axes", async ({ page }) => {
+    await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
+    const fresh = await page.context().browser()!.newContext();
+    const other = await fresh.newPage();
+    await other.clock.setFixedTime(new Date(NOW));
+    await other.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
+    await signIn(other, stranger);
+    await other.goto("/log");
+    await expect(panel(other, "Season at a glance")).toContainText("No passes logged yet");
+    await other.getByRole("button", { name: "My data" }).click();
+    await expect(panel(other, "Your own results")).toContainText("No passes logged yet");
+    await expect(panel(other, "What produced hits").getByText("No passes logged yet")).toHaveCount(2);
+    await expect(other.locator("main svg [data-tap], main .viz-plot")).toHaveCount(0);
+    await fresh.close();
   });
 
   test("My data: a pass, a reading and a note can each be changed or removed, with an undo, and everything exports", async ({ page }) => {
@@ -600,8 +688,11 @@ test.describe("history, stats and My data", () => {
     // What the log shows, by port and month, and what is still missing.
     const learned = panel(page, "What your log shows");
     await expect(learned.getByRole("heading", { name: "Ludington, October" })).toBeVisible();
-    await expect(learned).toContainText("17 more passes here before your own results can count.");
-    await expect(learned).toContainText("Your own results do not change your setups yet");
+    // D1: progress toward personal results, a meter a port, with the threshold read from the table.
+    const own = panel(page, "Your own results");
+    await expect(own.getByRole("group", { name: "Ludington: 3 of 20 passes" })).toBeVisible();
+    await expect(own).toContainText("17 more passes before your own results count here");
+    await expect(own).toContainText("Your results do not change your setups yet");
     await expect(learned.locator(".wl-field", { hasText: "Depth band" })).toContainText("60 to 70ft2 hits in 2 passes");
     expect(await small(page)).toEqual([]);
 

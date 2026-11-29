@@ -148,6 +148,11 @@ export async function applyOps(q: Queryable, userId: string, ops: unknown[], now
       results.push({ ...base, status: "saved" });
     } else refuse("invalid");
   }
+  // The personal results view is a stored summary of every pass. It is brought up to date whenever a pass
+  // was saved or removed, so the log's charts and the personal results stage never read a stale count.
+  if (results.some((r) => r.status === "saved" && (r.type === "pass" || r.type === "pass_delete"))) {
+    try { await q.query("select public.refresh_personal_results()"); } catch (err) { console.error("personal results were not refreshed", err); }
+  }
   return { results };
 }
 
