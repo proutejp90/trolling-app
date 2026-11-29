@@ -1,4 +1,4 @@
-// Screenshots of every angler screen at phone and desktop width, in both themes.
+// Screenshots of every angler screen at phone and desktop width, in Night, Day and Red light.
 // Usage: start the app on the autumn fixtures, then: node scripts/screenshots.mjs http://localhost:3225 docs/ui-review/part-e
 import { chromium } from "playwright";
 
@@ -6,7 +6,7 @@ const [base, out] = process.argv.slice(2);
 const run = async () => {
   const browser = await chromium.launch();
   for (const width of [390, 1440]) {
-    for (const theme of ["dark", "light"]) {
+    for (const theme of ["night", "day", "red"]) {
       const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 }, deviceScaleFactor: width === 390 ? 2 : 1 });
       await page.addInitScript((t) => globalThis.localStorage.setItem("theme", t), theme);
       await page.clock.setFixedTime(new Date("2026-10-14T14:00:00Z"));

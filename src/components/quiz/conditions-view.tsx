@@ -26,23 +26,23 @@ function StationRow({ r, staleHours, farther }: { r: StationReading; staleHours:
     r.air_temp_f !== null ? `Air ${r.air_temp_f} °F` : null,
   ].filter(Boolean);
   return (
-    <li className="border-b border-border-subtle px-4 py-3 last:border-b-0">
+    <li className="border-b border-border px-4 py-3 last:border-b-0">
       <div className="flex items-baseline justify-between gap-3">
         <span className="font-medium">{r.station}</span>
-        <span className="shrink-0 text-small tabular-nums text-fg-tertiary">{r.distance_mi} mi</span>
+        <span className="shrink-0 text-small tabular-nums text-ink-3">{r.distance_mi} mi</span>
       </div>
-      <p className="text-small text-fg-tertiary">{ago(r.age_minutes)}</p>
-      <p className="mt-1 text-fg-secondary tabular-nums">{values.join(" · ") || "No readings the app uses."}</p>
+      <p className="text-small text-ink-3">{ago(r.age_minutes)}</p>
+      <p className="mt-1 text-ink-2 tabular-nums">{values.join(" · ") || "No readings the app uses."}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {badges.shown}
         {badges.more ? <Badge>+{badges.more}</Badge> : null}
       </div>
       {r.temp_profile && r.temp_profile.length >= 3 ? (
-        <table className="mt-2 w-full text-small tabular-nums text-fg-secondary">
-          <caption className="pb-1 text-left text-fg-tertiary">Temperature at depth</caption>
+        <table className="mt-2 w-full text-small tabular-nums text-ink-2">
+          <caption className="pb-1 text-left text-ink-3">Temperature at depth</caption>
           <tbody>
             {r.temp_profile.map((p) => (
-              <tr key={p.depth_ft} className="border-t border-border-subtle">
+              <tr key={p.depth_ft} className="border-t border-border">
                 <th scope="row" className="py-1 text-left font-normal">{p.depth_ft} ft</th>
                 <td className="py-1 text-right">{p.temp_f} °F</td>
               </tr>
@@ -62,12 +62,12 @@ const minutesSince = (iso: string, now: string) => Math.max(0, Math.round((new D
 /** An alert exactly as the National Weather Service issued it. No color here says safe or unsafe. */
 export function AlertNotice({ alert, timeZone }: { alert: Panel_["alerts"][number]; timeZone: string }) {
   return (
-    <div className="rounded-md border border-border bg-surface-1 p-4">
-      <p className="font-medium text-fg">{alert.headline}</p>
-      <p className="mt-1 text-small text-fg-tertiary">
+    <div className="rounded-lg border border-border-strong bg-surface-1 p-4">
+      <p className="font-medium text-ink">{alert.headline}</p>
+      <p className="mt-1 text-small text-ink-3">
         Issued {dayAndTime(alert.issued_at, timeZone)}{alert.ends_at ? `. In effect until ${dayAndTime(alert.ends_at, timeZone)}` : ""}. National Weather Service.
       </p>
-      <a href={alert.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex min-h-touch items-center text-accent-text underline underline-offset-2">Read the full text at weather.gov</a>
+      <a href={alert.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex min-h-touch items-center text-lume-text underline underline-offset-2">Read the full text at weather.gov</a>
     </div>
   );
 }
@@ -84,8 +84,8 @@ function ForecastPanel({ c }: { c: Conditions }) {
     <>
       {p.alerts.map((a) => <AlertNotice key={a.headline} alert={a} timeZone={tz} />)}
       <Card>
-        <div className="flex flex-col gap-2 border-b border-border-subtle p-4">
-          <p className="text-small text-fg-tertiary">
+        <div className="flex flex-col gap-2 border-b border-border p-4">
+          <p className="text-small text-ink-3">
             National Weather Service.
             {p.fetched_at ? ` Forecast fetched ${ago(minutesSince(p.fetched_at, c.now))}.` : ""}
             {p.is_today && p.alerts_fetched_at ? ` Alerts checked ${ago(minutesSince(p.alerts_fetched_at, c.now))}.` : ""}
@@ -93,16 +93,16 @@ function ForecastPanel({ c }: { c: Conditions }) {
           {stale ? (
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="warning" icon={Clock}>Stale</Badge>
-              <a href={p.more_url} target="_blank" rel="noreferrer" className="inline-flex min-h-touch items-center text-accent-text underline underline-offset-2">See the current forecast at weather.gov</a>
+              <a href={p.more_url} target="_blank" rel="noreferrer" className="inline-flex min-h-touch items-center text-lume-text underline underline-offset-2">See the current forecast at weather.gov</a>
             </div>
           ) : null}
-          {sun ? <p className="text-fg-secondary tabular-nums">{sun}</p> : null}
+          {sun ? <p className="text-ink-2 tabular-nums">{sun}</p> : null}
         </div>
         {p.hours.length ? (
-          <table className="w-full text-small tabular-nums text-fg-secondary">
+          <table className="w-full text-small tabular-nums text-ink-2">
             <caption className="sr-only">Forecast by hour</caption>
             <thead>
-              <tr className="text-left text-fg-tertiary">
+              <tr className="text-left text-ink-3">
                 <th scope="col" className="py-2 pl-4 font-medium">Time</th>
                 <th scope="col" className="py-2 font-medium">Wind</th>
                 {p.forecast_waves ? <th scope="col" className="py-2 font-medium">Waves</th> : null}
@@ -113,7 +113,7 @@ function ForecastPanel({ c }: { c: Conditions }) {
             </thead>
             <tbody>
               {p.hours.map((h) => (
-                <tr key={h.valid_at} className="border-t border-border-subtle">
+                <tr key={h.valid_at} className="border-t border-border">
                   <th scope="row" className="py-2 pl-4 text-left font-normal">{hourOf(h.valid_at, tz)}</th>
                   <td className="py-2">
                     {h.wind_speed_mph === null ? "" : (
@@ -132,25 +132,25 @@ function ForecastPanel({ c }: { c: Conditions }) {
               ))}
             </tbody>
           </table>
-        ) : <p className="p-4 text-fg-secondary">No forecast covers that time.</p>}
+        ) : <p className="p-4 text-ink-2">No forecast covers that time.</p>}
         {p.forecast_waves && p.hours.length ? (
-          <p className="border-t border-border-subtle p-4 text-small text-fg-tertiary">
+          <p className="border-t border-border p-4 text-small text-ink-3">
             Waves are the National Weather Service forecast at the {pointName[p.forecast_waves.point]} point, over {p.forecast_waves.water_depth_ft} ft of water. A forecast, not a measurement.
           </p>
         ) : null}
       </Card>
       {p.observed_waves ? (
         <Card className="p-4">
-          <h3 className="text-small text-fg-tertiary">Waves, observed</h3>
-          <p className="mt-1 text-fg-secondary tabular-nums">
+          <h3 className="text-small text-ink-3">Waves, observed</h3>
+          <p className="mt-1 text-ink-2 tabular-nums">
             {p.observed_waves.height_ft} ft{p.observed_waves.period_s !== null ? `, ${p.observed_waves.period_s} second period` : ""} at {p.observed_waves.station}, {ago(p.observed_waves.age_minutes)}.
           </p>
         </Card>
       ) : null}
       {p.marine ? (
         <Card className="p-4">
-          <h3 className="text-small text-fg-tertiary">Nearshore marine forecast{p.marine.issued_at ? `, issued ${dayAndTime(p.marine.issued_at, tz)}` : ""}</h3>
-          <div className="mt-2 flex flex-col gap-2 text-fg-secondary">{marineParagraphs(p.marine.text).map((para) => <p key={para}>{para}</p>)}</div>
+          <h3 className="text-small text-ink-3">Nearshore marine forecast{p.marine.issued_at ? `, issued ${dayAndTime(p.marine.issued_at, tz)}` : ""}</h3>
+          <div className="mt-2 flex flex-col gap-2 text-ink-2">{marineParagraphs(p.marine.text).map((para) => <p key={para}>{para}</p>)}</div>
         </Card>
       ) : null}
     </>
@@ -183,9 +183,9 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
-        <h1 className="text-t2" tabIndex={-1} data-screen-heading>Conditions at {c.port.name}</h1>
+        <h1 className="text-title-2" tabIndex={-1} data-screen-heading>Conditions at {c.port.name}</h1>
         {c.messages.length ? (
-          <Panel><ul className="flex list-disc flex-col gap-2 pl-5 text-fg-secondary">{c.messages.map((m) => <li key={m}>{m}</li>)}</ul></Panel>
+          <Panel><ul className="flex list-disc flex-col gap-2 pl-5 text-ink-2">{c.messages.map((m) => <li key={m}>{m}</li>)}</ul></Panel>
         ) : null}
       </div>
       <Zone label="Water">
@@ -198,13 +198,13 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
         ) : null}
         {c.temp_profile && c.temp_station ? <MeasuredProfile source="Measured" who={`${c.temp_station.name}, ${c.temp_station.distance_mi} miles away`} minutesAgo={c.age_minutes} profile={c.temp_profile} breakFt={null} /> : null}
         {c.model ? <ModelProfile model={c.model} now={c.now} timeZone={c.forecast_panel.time_zone} /> : null}
-        {water.length ? rows(water, false) : c.model ? null : <p className="text-fg-secondary">No station within {c.limits.max_miles} miles has reported water temperature or waves in the last three days.</p>}
+        {water.length ? rows(water, false) : c.model ? null : <p className="text-ink-2">No station within {c.limits.max_miles} miles has reported water temperature or waves in the last three days.</p>}
       </Zone>
       <Zone label="Wind">
         {wind.length ? rows(wind, false) : null}
         <Card className="p-4">
-          <h3 className="text-small text-fg-tertiary">Last 48 hours</h3>
-          <p className="mt-1 text-fg-secondary">{windHistoryLine(c.wind_48h, c.days_to_trip)}</p>
+          <h3 className="text-small text-ink-3">Last 48 hours</h3>
+          <p className="mt-1 text-ink-2">{windHistoryLine(c.wind_48h, c.days_to_trip)}</p>
         </Card>
       </Zone>
       <Zone label="Forecast">
@@ -213,14 +213,14 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
       <div className="flex flex-col gap-3">
         {far.length ? (
           <details>
-            <summary className="flex min-h-touch cursor-pointer list-none items-center gap-2 rounded-sm text-fg [&::-webkit-details-marker]:hidden">
-              <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" className="chevron shrink-0 text-fg-tertiary transition-transform duration-150" />
+            <summary className="flex min-h-touch cursor-pointer list-none items-center gap-2 rounded-md text-ink [&::-webkit-details-marker]:hidden">
+              <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" className="chevron shrink-0 text-ink-3 transition-transform duration-150" />
               Farther stations, not used
             </summary>
             {rows(far, true)}
           </details>
         ) : null}
-        <p className="text-small text-fg-tertiary">Buoy data from NOAA NDBC and GLOS. Forecast from the National Weather Service. This app gives no navigation or safety guidance.</p>
+        <p className="text-small text-ink-3">Buoy data from NOAA NDBC and GLOS. Forecast from the National Weather Service. This app gives no navigation or safety guidance.</p>
       </div>
     </div>
   );

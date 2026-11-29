@@ -21,7 +21,7 @@ type Clarity = "clear" | "stained" | "murky" | "unknown";
 type Sky = "bright" | "overcast" | "low_light";
 
 const QUESTION_NAME: Record<QuestionField, string> = { clarity: "Water clarity", sky: "Sky", wind: "Wind", mode: "Where are you fishing", depth: "Depth" };
-const inputClass = "h-touch w-full rounded-sm border border-border bg-surface-2 px-3 text-body text-fg hover:border-border-strong";
+const inputClass = "h-touch w-full rounded-md border border-border-strong bg-surface-2 px-3 text-body text-ink hover:border-border-strong";
 
 const WINDOWS = [{ value: "first_light", label: "First light" }, { value: "morning", label: "Morning" }, { value: "midday", label: "Midday" }, { value: "evening", label: "Evening" }] as const;
 const CLARITIES = [{ value: "clear", label: "Clear" }, { value: "stained", label: "Stained" }, { value: "murky", label: "Murky" }, { value: "unknown", label: "Not sure" }] as const;
@@ -296,14 +296,14 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const needsDepth = rec?.questions.includes("depth") ?? false;
   const show = (f: QuestionField) => asked.includes(f);
   const fade = (f: QuestionField) => (late.includes(f) ? "fade-in" : "");
-  const part = "border-b border-border-subtle p-4 last:border-b-0";
+  const part = "border-b border-border p-4 last:border-b-0";
 
   const back = (to: Step) => (
-    <button type="button" onClick={() => setStep(to)} className="-ml-2 inline-flex h-touch items-center gap-2 self-start rounded-sm px-2 text-fg-secondary hover:bg-surface-3 hover:text-fg">
+    <button type="button" onClick={() => setStep(to)} className="-ml-2 inline-flex h-touch items-center gap-2 self-start rounded-md px-2 text-ink-2 hover:bg-surface-3 hover:text-ink">
       <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Back
     </button>
   );
-  const errorLine = error ? <p role="alert" className="rounded-sm bg-danger-soft p-3 text-danger">{error}</p> : null;
+  const errorLine = error ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">{error}</p> : null;
 
   // The controls for one condition. The same ones serve the question card on Home and the edit rows.
   const depthControl = (
@@ -318,7 +318,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       />
       {depthKind !== "none" ? (
         <label className="flex flex-col gap-1">
-          <span className="text-small text-fg-secondary">{depthKind === "break" ? "Break depth, in feet" : "Lure depth, in feet"}</span>
+          <span className="text-small text-ink-2">{depthKind === "break" ? "Break depth, in feet" : "Lure depth, in feet"}</span>
           <input type="number" inputMode="numeric" min={0} max={400} value={depthValue} onChange={(e) => setDepthValue(e.target.value)} className={inputClass} />
         </label>
       ) : null}
@@ -339,10 +339,10 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     )
     : (
       <div className="flex items-center justify-between gap-3">
-        <span className="text-t3" id="lines-label">Lines</span>
+        <span className="text-ui" id="lines-label">Lines</span>
         <div className="flex items-center gap-2" role="group" aria-labelledby="lines-label">
           <Button size="touch" aria-label="Fewer lines" disabled={lineCount <= 1} onClick={() => answerLines(Math.max(1, lineCount - 1))}><Minus size={16} strokeWidth={1.5} aria-hidden="true" /></Button>
-          <output className="w-8 text-center text-t2 tabular-nums" aria-live="polite">{lineCount}</output>
+          <output className="w-8 text-center text-title-2 tabular-nums" aria-live="polite">{lineCount}</output>
           <Button size="touch" aria-label="More lines" disabled={lineCount >= 12} onClick={() => answerLines(Math.min(12, lineCount + 1))}><Plus size={16} strokeWidth={1.5} aria-hidden="true" /></Button>
         </div>
       </div>
@@ -353,7 +353,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     <div className="flex flex-col gap-1">
       <div className="flex items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="text-t3">Port</span>
+          <span className="text-ui">Port</span>
           <select value={value} onChange={(e) => onChange(e.target.value)} className={inputClass}>
             {ports.map((p) => <option key={p.name} value={p.name}>{p.name}, {p.state}</option>)}
           </select>
@@ -362,7 +362,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           <LocateFixed size={16} strokeWidth={1.5} aria-hidden="true" /> Use my location
         </Button>
       </div>
-      {locationNote ? <p role="status" className="text-small text-fg-tertiary">{locationNote}</p> : null}
+      {locationNote ? <p role="status" className="text-small text-ink-3">{locationNote}</p> : null}
     </div>
   );
 
@@ -378,8 +378,8 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       <div className="flex flex-1 flex-col gap-4">
         {back("home")}
         <div>
-          <h1 className="text-t2" tabIndex={-1} data-screen-heading>Conditions in use</h1>
-          <p className="mt-1 text-fg-secondary">{portName}, {monthName(date)}. Each value shows where it came from. Change any that looks wrong from where you are.</p>
+          <h1 className="text-title-2" tabIndex={-1} data-screen-heading>Conditions in use</h1>
+          <p className="mt-1 text-ink-2">{portName}, {monthName(date)}. Each value shows where it came from. Change any that looks wrong from where you are.</p>
         </div>
         <Card>
           <ul>
@@ -387,19 +387,19 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
               <li key={p.field} className={part}>
                 <div className="flex min-h-touch items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-small text-fg-tertiary">{FIELD_NAME[p.field]}</p>
+                    <p className="text-small text-ink-3">{FIELD_NAME[p.field]}</p>
                     <p className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{p.field === "time_window" && clockTime && p.source !== "Your answer" ? `${rec.clock!.after_evening ? "After dark" : valueName(p.value)}, ${clockTime}` : valueName(p.value)}{p.field === "water_point" ? `, ${rec.conditions.model?.points.find((x) => x.label === p.value)?.water_depth_ft ?? "?"} ft of water` : ""}</span>
                       {p.source ? <Badge kind="label" tone={SOURCE_TONE[p.source]}>{p.source}</Badge> : <Badge kind="label">Needs your answer</Badge>}
                     </p>
                     {p.field === "time_window" && rec.clock ? (
                       <>
-                        {p.source === "Your answer" ? <p className="text-small text-fg-tertiary">The clock says {CLOCK_NAME[rec.clock.window]}, {clockTime}.</p>
-                          : rec.clock.use === "first_light" ? <p className="text-small text-fg-tertiary">It is still dark, so this is for this morning&apos;s first light.</p> : null}
-                        {rec.clock.source === "Default" && p.source !== "Your answer" ? <p className="text-small text-fg-tertiary">This phone&apos;s clock could not be used, so the time is the server&apos;s.</p> : null}
-                        {otherZone ? <p className="text-small text-fg-tertiary">Shown in {portName}&apos;s time. This phone is set to another time zone.</p> : null}
+                        {p.source === "Your answer" ? <p className="text-small text-ink-3">The clock says {CLOCK_NAME[rec.clock.window]}, {clockTime}.</p>
+                          : rec.clock.use === "first_light" ? <p className="text-small text-ink-3">It is still dark, so this is for this morning&apos;s first light.</p> : null}
+                        {rec.clock.source === "Default" && p.source !== "Your answer" ? <p className="text-small text-ink-3">This phone&apos;s clock could not be used, so the time is the server&apos;s.</p> : null}
+                        {otherZone ? <p className="text-small text-ink-3">Shown in {portName}&apos;s time. This phone is set to another time zone.</p> : null}
                       </>
-                    ) : p.source === "Your answer" && p.data_value !== null && p.data_value !== p.value ? <p className="text-small text-fg-tertiary">The data said {valueName(p.data_value).toLowerCase()} ({p.data_source}).</p> : null}
+                    ) : p.source === "Your answer" && p.data_value !== null && p.data_value !== p.value ? <p className="text-small text-ink-3">The data said {valueName(p.data_value).toLowerCase()} ({p.data_source}).</p> : null}
                   </div>
                   <Button size="touch" aria-expanded={editing === p.field} onClick={() => setEditing(editing === p.field ? null : p.field)}>
                     {editing === p.field ? "Close" : "Change"}<span className="sr-only"> {FIELD_NAME[p.field].toLowerCase()}</span>
@@ -430,17 +430,17 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
 
   // ---- Home, before a port is known: the one screen with Get setup ----
   if (!portName) {
-    if (!ready) return <p className="text-fg-secondary">Loading…</p>;
+    if (!ready) return <p className="text-ink-2">Loading…</p>;
     return (
       <form className="flex flex-1 flex-col gap-4" onSubmit={(e) => { e.preventDefault(); openPort(picked); }}>
         <div>
-          <h1 className="text-t1" tabIndex={-1} data-screen-heading>Get a starting setup</h1>
-          <p className="mt-2 text-fg-secondary">Pick a port to see which lures to run today, how deep and how fast, and why.</p>
+          <h1 className="text-title-1" tabIndex={-1} data-screen-heading>Get a starting setup</h1>
+          <p className="mt-2 text-ink-2">Pick a port to see which lures to run today, how deep and how fast, and why.</p>
         </div>
         <Card className="p-4">{portField(picked, setPicked)}</Card>
         <div className="mt-auto flex flex-col gap-2 md:mt-0">
           <Button type="submit" variant="primary" size="touch">Get setup</Button>
-          <p className="text-small text-fg-tertiary">The season runs April through October.</p>
+          <p className="text-small text-ink-3">The season runs April through October.</p>
         </div>
       </form>
     );
@@ -463,14 +463,14 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           {strip.map((d) => (
             <button
               key={d.date} type="button" aria-pressed={d.date === date} onClick={() => { setOtherDate(false); pickDate(d.date); }}
-              className={`inline-flex h-touch shrink-0 items-center whitespace-nowrap rounded-sm border px-3 transition-colors duration-100 ${d.date === date ? "border-border-strong bg-accent-soft font-medium text-fg" : "border-border bg-surface-2 text-fg-secondary hover:border-border-strong"}`}
+              className={`inline-flex h-touch shrink-0 items-center whitespace-nowrap rounded-md border px-3 transition-colors duration-100 ${d.date === date ? "border-border-strong bg-lume-soft font-medium text-ink" : "border-border-strong bg-surface-2 text-ink-2 hover:border-border-strong"}`}
             >
               {d.label}
             </button>
           ))}
           <button
             type="button" aria-pressed={otherDate || !inStrip} aria-expanded={otherDate || !inStrip} onClick={() => setOtherDate(!otherDate)}
-            className={`inline-flex h-touch shrink-0 items-center whitespace-nowrap rounded-sm border px-3 transition-colors duration-100 ${!inStrip ? "border-border-strong bg-accent-soft font-medium text-fg" : "border-border bg-surface-2 text-fg-secondary hover:border-border-strong"}`}
+            className={`inline-flex h-touch shrink-0 items-center whitespace-nowrap rounded-md border px-3 transition-colors duration-100 ${!inStrip ? "border-border-strong bg-lume-soft font-medium text-ink" : "border-border-strong bg-surface-2 text-ink-2 hover:border-border-strong"}`}
           >
             {inStrip ? "Other date" : monthName(date)}
           </button>
@@ -478,24 +478,24 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         {otherDate || !inStrip ? (
           <div className="flex flex-col gap-1">
             <label className="flex flex-col gap-1">
-              <span className="text-t3">Date</span>
+              <span className="text-ui">Date</span>
               <input
-                type="date" value={dateDraft || date} aria-invalid={dateError ? true : undefined} aria-describedby={dateHelp} className={`${inputClass} ${dateError ? "border-danger" : ""}`}
+                type="date" value={dateDraft || date} aria-invalid={dateError ? true : undefined} aria-describedby={dateHelp} className={`${inputClass} ${dateError ? "border-alert" : ""}`}
                 onChange={(e) => { setDateDraft(e.target.value); setDateError(null); }}
                 onBlur={() => commitDraft(true)}
               />
             </label>
-            <div id={dateHelp} className="text-small">{dateError ? <p role="alert" className="text-danger">{dateError}</p> : null}</div>
+            <div id={dateHelp} className="text-small">{dateError ? <p role="alert" className="text-alert">{dateError}</p> : null}</div>
           </div>
         ) : null}
-        {offlineNote ? <p role="status" className="rounded-sm bg-warning-soft p-3 text-warning">{offlineNote}</p> : null}
-        {clockNotice && isToday ? <p role="status" className="rounded-sm bg-info-soft p-3 text-info">{clockNotice}</p> : null}
+        {offlineNote ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{offlineNote}</p> : null}
+        {clockNotice && isToday ? <p role="status" className="rounded-md bg-sonar-soft p-3 text-sonar">{clockNotice}</p> : null}
         {isToday && rec?.clock?.after_evening && !window_ && rec.status !== "out_of_season" ? (
           <Button size="touch" onClick={() => pickDate(addDays(today, 1))}>See tomorrow at first light</Button>
         ) : null}
         {!isToday && rec?.status !== "out_of_season" ? <Choice legend="Time on the water" value={window_ ?? "first_light"} onChange={setWindow} options={WINDOWS} /> : null}
         <div className="flex min-h-touch items-center justify-between gap-3">
-          <p className="flex flex-wrap items-center gap-2 text-small text-fg-tertiary" role="status">
+          <p className="flex flex-wrap items-center gap-2 text-small text-ink-3" role="status">
             {rec?.day.kind === "past" ? <Badge kind="label">Past date</Badge> : null}
             {rec ? (isToday ? (updated ? `Today, ${todayWord}. Data updated ${updated}.` : `Today, ${todayWord}. No live data yet.`) : rec.day.kind === "past" ? "Shown for review, not as advice." : rec.day.kind === "beyond" ? "Forecasts do not reach this date." : "A forecast day.") : "Loading…"}
           </p>
@@ -522,8 +522,8 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         />
       ) : rec ? (
         <div>
-          <h1 className="text-t2" tabIndex={-1} data-screen-heading>{portName}, {monthName(date)}</h1>
-          <p className="mt-1 text-fg-secondary">Answer {rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.</p>
+          <h1 className="text-title-2" tabIndex={-1} data-screen-heading>{portName}, {monthName(date)}</h1>
+          <p className="mt-1 text-ink-2">Answer {rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.</p>
         </div>
       ) : null}
     </div>

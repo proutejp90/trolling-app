@@ -21,7 +21,7 @@ function Marking({ kind, ink }: { kind: string; ink: string }) {
  */
 export function LurePicture({ picture, size = 48, large = false }: { picture: Picture; size?: number; large?: boolean }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const tile = "shrink-0 overflow-hidden rounded-sm border border-border bg-surface-3";
+  const tile = "shrink-0 overflow-hidden rounded-md border border-border-strong bg-surface-3";
   if (picture.photo) {
     // The photo's subject is named in the text beside it, so the image itself is decoration to a screen reader.
     return <img src={large ? picture.photo.card : picture.photo.thumb} alt="" width={size} height={size} loading="lazy" className={`${tile} object-cover`} style={{ width: size, height: size }} />;
@@ -41,7 +41,7 @@ export function LurePicture({ picture, size = 48, large = false }: { picture: Pi
       </g>
       <ellipse cx="24" cy="24" rx="8" ry="15" fill="none" stroke="var(--border-strong)" strokeWidth="1" />
       {/* A color nobody has confirmed is drawn gray with a question mark, not guessed. */}
-      {p.known ? null : <text x="24" y="29" textAnchor="middle" fontSize="14" fill="var(--text-primary)">?</text>}
+      {p.known ? null : <text x="24" y="29" textAnchor="middle" fontSize="14" fill="var(--ink)">?</text>}
     </svg>
   );
 }

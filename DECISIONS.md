@@ -601,6 +601,31 @@ The owner asked why buoy data was not showing. The server had it: on the live si
 - **Not a fault:** Ludington, St. Joseph and Leland have no water buoy in range in winter. Only shore wind stations report there until the summer buoys return.
 - Agent prompt 2026-11-29.2: the facts now say whether the surface temperature is measured or modeled, and by which station. **The evals have not been run on it.**
 
+## Waterline, part A: foundation (2026-11-29)
+
+The owner replaced Meridian with Waterline on every angler screen (`docs/WATERLINE.md`). Meridian stays for the admin screens, none of which exists yet. This part swaps the foundation and renames every class; it changes no layout.
+
+### Where the files came from
+- `design-system/waterline/` was not in the repository. It was copied from the owner's Waterline design system artifact (version of 2026-11-29, after `zone-warm` became magenta): `README.md`, `tokens.json`, `design-system.json` and `components/`. Nothing in it was edited.
+- Meridian moved to `design-system/meridian/` unchanged.
+
+### Choices the doc left open
+- **Old names to new, one for one.** Surfaces keep their numbers (Meridian's `surface-0` is `bg`, `surface-4` is `surface-3`). Meridian's subtle border is Waterline's `border` and its control border is `border-strong`, which is how Waterline defines the two. Text is `ink`, `ink-2`, `ink-3`. Accent is `lume`. Info is `sonar`, warning is `warn`, danger is `alert`.
+- **Success has no token in Waterline.** High confidence and "Synced" were Meridian's success green; they are now lume chips. Waterline says lume marks the one thing to act on, so Part C should give these their final look.
+- **Type sizes.** `micro` became `label-sm`, `small` `small`, `body` `body`, `t3` `ui`, `t2` `title-2`, `t1` `title-1`. Text grew a step everywhere, as Waterline intends.
+- **Radius.** Badges 4px became `sm` (6px), controls 6px became `md` (12px), cards 8px became `lg` (20px).
+- **Top bar height is 56px**, so it can hold 48px controls. The doc's height list has only the three touch sizes; this one is kept beside them in the Tailwind config.
+- **Tailwind reads the type styles straight from `tokens.json`**, so a change to the design system's sizes needs no second edit.
+- **z-index.** The app used no z-index before. The theme menu needs one, so `--z-menu` is in `globals.css` with a comment.
+- **Fonts offline.** The four font files (Barlow 500, 600, 700 and Barlow Condensed 600, Latin only) are imported in the layout and built into the app with hashed names. The service worker cannot list hashed names ahead of time, so the page reads every font file its styles declare and hands the list to the service worker, which keeps them all. That covers a weight the first screen did not use. Like the rest of the offline support, it needs one visit with a signal first.
+- **The `.on-water` class is left in place, setting nothing.** Part B removes it.
+- **Button sizes.** Meridian's 24, 28 and 32px sizes are gone; nothing used them. The default is now `touch` (48px).
+- **The contrast check now covers control edges too** (3:1), and runs in CI. Waterline's tokens pass AA for text in all three themes.
+- **Swatch colours** in `src/lib/swatch.ts` are unchanged: they depict lures, not the interface.
+
+### Still says Meridian
+- Later sections of `docs/BUILD-SPEC.md` (the trolling log's design constraints, the Recommendation screen rules, the open questions) still name Meridian. The doc asked for the Design system section and the stack table only, so those were left; Part C can sweep them if the owner wants.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

@@ -1,0 +1,3 @@
+/* @ds-bundle: {"format":4,"namespace":"Waterline","components":[{"name":"DataField"},{"name":"Gauge"},{"name":"ZoneBar"},{"name":"Panel"},{"name":"ListRow"},{"name":"Button"},{"name":"ChoiceTile"},{"name":"DayStrip"},{"name":"Chip"},{"name":"StatusLight"}]} */
+/* Waterline is CSS-first: every component is plain markup with the .wl-* classes in bundle.css. This script only names the system. */
+window.Waterline = { name: "Waterline", classes: { DataField: "wl-field", Gauge: "wl-gauge", ZoneBar: "wl-zone", Panel: "wl-panel", ListRow: "wl-row", Button: "wl-btn", ChoiceTile: "wl-choice", DayStrip: "wl-days", Chip: "wl-chip", StatusLight: "wl-light" } };

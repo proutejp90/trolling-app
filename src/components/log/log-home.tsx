@@ -12,7 +12,7 @@ import { ActiveTrip, NoteForm, StartTrip, TripSummary, type NoteAbout } from "./
 interface TripSummary { id: string; port: string; started_at: string; ended_at: string | null; passes: number; hits: number }
 type Session = { state: "loading" } | { state: "unavailable" } | { state: "out" } | { state: "in"; id: string; email: string | null };
 
-const inputClass = "h-touch w-full rounded-sm border border-border bg-surface-2 px-3 text-body text-fg hover:border-border-strong";
+const inputClass = "h-touch w-full rounded-md border border-border-strong bg-surface-2 px-3 text-body text-ink hover:border-border-strong";
 
 /** Sign-in when signed out; the angler's trips when signed in. */
 export function LogHome() {
@@ -32,8 +32,8 @@ export function LogHome() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (session.state === "loading") return <p role="status" className="text-fg-secondary">Checking sign-in…</p>;
-  if (session.state === "unavailable") return <Panel><p className="text-fg-secondary">Sign-in is not set up on this copy of the app, so the log is unavailable.</p></Panel>;
+  if (session.state === "loading") return <p role="status" className="text-ink-2">Checking sign-in…</p>;
+  if (session.state === "unavailable") return <Panel><p className="text-ink-2">Sign-in is not set up on this copy of the app, so the log is unavailable.</p></Panel>;
   if (session.state === "out") return <SignIn />;
   return <Log key={session.id} userId={session.id} email={session.email} />;
 }
@@ -64,7 +64,7 @@ function SignIn() {
         <CardHeader title="Check your email" level="h2" />
         <div className="flex flex-col gap-3 p-4">
           <p role="status">A sign-in link is on its way to {sentTo}. Open it on this phone to sign in.</p>
-          <p className="text-small text-fg-secondary">The link works once and runs out after an hour.</p>
+          <p className="text-small text-ink-2">The link works once and runs out after an hour.</p>
           <Button size="touch" onClick={() => { setSentTo(null); setError(null); }}>Use a different email</Button>
         </div>
       </Card>
@@ -74,16 +74,16 @@ function SignIn() {
     <Card>
       <CardHeader title="Sign in to log" level="h2" />
       <form onSubmit={send} noValidate className="flex flex-col gap-3 p-4">
-        <p className="text-fg-secondary">Your log is yours alone, so it needs a sign-in. Setups work without one.</p>
+        <p className="text-ink-2">Your log is yours alone, so it needs a sign-in. Setups work without one.</p>
         <label className="flex flex-col gap-1">
-          <span className="text-small text-fg-secondary">Email</span>
+          <span className="text-small text-ink-2">Email</span>
           <input
             type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={email}
-            aria-invalid={error ? true : undefined} aria-describedby={help} className={`${inputClass} ${error ? "border-danger" : ""}`}
+            aria-invalid={error ? true : undefined} aria-describedby={help} className={`${inputClass} ${error ? "border-alert" : ""}`}
             onChange={(e) => { setEmail(e.target.value); setError(null); }}
           />
         </label>
-        <div id={help} className="text-small">{error ? <p role="alert" className="text-danger">{error}</p> : <p className="text-fg-tertiary">No password. A link is emailed to you.</p>}</div>
+        <div id={help} className="text-small">{error ? <p role="alert" className="text-alert">{error}</p> : <p className="text-ink-3">No password. A link is emailed to you.</p>}</div>
         <Button type="submit" variant="primary" size="touch" disabled={busy}>{busy ? "Sending…" : "Email me a sign-in link"}</Button>
       </form>
     </Card>
@@ -99,10 +99,10 @@ function Log({ userId, email }: { userId: string; email: string | null }) {
   const [noteSaved, setNoteSaved] = useState(false);
   useEffect(() => { setCatalog(cachedCatalog()); void fetchCatalog().then((c) => { if (c) setCatalog(c); }); }, []);
 
-  if (!log.state) return <p role="status" className="text-fg-secondary">Opening your log…</p>;
+  if (!log.state) return <p role="status" className="text-ink-2">Opening your log…</p>;
   const trip = log.state.trip, bad = log.state.refused.length;
   // Shown on every screen: "Synced" must never hide an entry the server turned away.
-  const refused = bad ? <p role="alert" className="rounded-sm bg-warning-soft p-3 text-warning">{bad === 1 ? "1 entry was" : `${bad} entries were`} not accepted by the server and not saved. Check this phone's date and time.</p> : null;
+  const refused = bad ? <p role="alert" className="rounded-md bg-warn-soft p-3 text-warn">{bad === 1 ? "1 entry was" : `${bad} entries were`} not accepted by the server and not saved. Check this phone's date and time.</p> : null;
   if (trip?.ended_at) return <>{refused}<TripSummary state={log.state} apply={log.apply} sync={log.sync} waiting={log.waiting} /></>;
   if (trip) return <>{refused}<ActiveTrip trip={trip} catalog={catalog} apply={log.apply} sync={log.sync} waiting={log.waiting} /></>;
   if (starting) return <StartTrip catalog={catalog} apply={(step) => { log.apply(step); setStarting(false); }} onCancel={() => setStarting(false)} />;
@@ -115,8 +115,8 @@ function Log({ userId, email }: { userId: string; email: string | null }) {
           apply={log.apply} onDone={(saved) => { setNoting(false); setNoteSaved(saved); }}
         />
       ) : <Button size="touch" onClick={() => { setNoting(true); setNoteSaved(false); }}>Add a note</Button>}
-      {noteSaved ? <p role="status" className="text-small text-fg-secondary">Note saved.</p> : null}
-      {log.waiting ? <p role="status" className="text-small text-fg-secondary">{log.waiting === 1 ? "1 entry is" : `${log.waiting} entries are`} saved on this phone and will sync when there is a signal.</p> : null}
+      {noteSaved ? <p role="status" className="text-small text-ink-2">Note saved.</p> : null}
+      {log.waiting ? <p role="status" className="text-small text-ink-2">{log.waiting === 1 ? "1 entry is" : `${log.waiting} entries are`} saved on this phone and will sync when there is a signal.</p> : null}
       {refused}
       <Trips email={email} reloadKey={log.sentAt} />
     </>
@@ -144,27 +144,27 @@ function Trips({ email, reloadKey }: { email: string | null; reloadKey: number }
   return (
     <>
       <Card>
-        <CardHeader title="Trips" level="h2" right={trips?.length ? <span className="text-small text-fg-secondary tabular-nums">{trips.length}</span> : undefined} />
+        <CardHeader title="Trips" level="h2" right={trips?.length ? <span className="text-small text-ink-2 tabular-nums">{trips.length}</span> : undefined} />
         {error ? (
           <div className="flex flex-col gap-3 p-4">
-            <p role="alert" className="rounded-sm bg-danger-soft p-3 text-danger">{error}</p>
+            <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">{error}</p>
             <Button size="touch" onClick={() => void load()}>Try again</Button>
           </div>
-        ) : trips === null ? <p role="status" className="p-4 text-fg-secondary">Loading trips…</p>
-          : trips.length === 0 ? <p className="p-4 text-fg-secondary">No trips logged yet.</p>
+        ) : trips === null ? <p role="status" className="p-4 text-ink-2">Loading trips…</p>
+          : trips.length === 0 ? <p className="p-4 text-ink-2">No trips logged yet.</p>
           : (
-            <ul className="divide-y divide-border-subtle">
+            <ul className="divide-y divide-border">
               {trips.map((t) => (
                 <li key={t.id} className="flex min-h-touch items-center justify-between gap-3 px-4">
-                  <span className="truncate">{t.port}<span className="text-fg-secondary"> · {tripDay(t.started_at)}</span></span>
-                  <span className="shrink-0 text-small text-fg-secondary tabular-nums">{tripCounts(t.passes, t.hits)}</span>
+                  <span className="truncate">{t.port}<span className="text-ink-2"> · {tripDay(t.started_at)}</span></span>
+                  <span className="shrink-0 text-small text-ink-2 tabular-nums">{tripCounts(t.passes, t.hits)}</span>
                 </li>
               ))}
             </ul>
           )}
       </Card>
       <div className="flex min-h-touch items-center justify-between gap-3">
-        <span className="truncate text-small text-fg-secondary">{email ? `Signed in as ${email}` : "Signed in"}</span>
+        <span className="truncate text-small text-ink-2">{email ? `Signed in as ${email}` : "Signed in"}</span>
         {/* Entries still on the phone are kept under this angler and sync after the next sign-in. */}
         <Button variant="ghost" size="touch" onClick={() => void supabase()?.auth.signOut()}>Sign out</Button>
       </div>

@@ -1,5 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { OfflineReady } from "@/components/offline-ready";
+// Barlow and Barlow Condensed ship with the app (SIL Open Font License), so the screens draw in them with no signal.
+import "@fontsource/barlow/latin-500.css";
+import "@fontsource/barlow/latin-600.css";
+import "@fontsource/barlow/latin-700.css";
+import "@fontsource/barlow-condensed/latin-600.css";
 import "@/styles/globals.css";
 
 export const metadata: Metadata = {
@@ -10,8 +15,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
-// Runs before paint: the saved choice wins, else the phone's setting.
-const themeScript = `(function(){try{var t=localStorage.getItem("theme");if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="dark"}})()`;
+// Runs before paint: the saved theme wins, else the phone's setting. Meridian saved "dark" and "light";
+// those become Night and Day and are saved under their new names.
+const themeScript = `(function(){var d=document.documentElement;try{var t=localStorage.getItem("theme");if(t==="dark"){t="night"}else if(t==="light"){t="day"}if(t!=="night"&&t!=="day"&&t!=="red"){t=matchMedia("(prefers-color-scheme: light)").matches?"day":"night"}else{localStorage.setItem("theme",t)}d.dataset.theme=t}catch(e){d.dataset.theme="night"}})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -26,19 +26,19 @@ function DepthChart({ point, label }: { point: Pick<Point, "profile" | "water_de
         <>
           <rect x={left} y={y(point.break_ft.min)} width={W - left - right} height={Math.max(2, y(point.break_ft.max) - y(point.break_ft.min))} fill="var(--surface-3)" />
           {/* Above the break the water is warm, so the line is on the right and the label sits clear of it on the left. */}
-          <text x={left + 6} y={y(point.break_ft.min) - 4} fontSize="11" fill="var(--text-secondary)">{point.break_ft.min === point.break_ft.max ? `Break ${point.break_ft.min} ft` : `Break ${point.break_ft.min} to ${point.break_ft.max} ft`}</text>
+          <text x={left + 6} y={y(point.break_ft.min) - 4} fontSize="11" fill="var(--ink-2)">{point.break_ft.min === point.break_ft.max ? `Break ${point.break_ft.min} ft` : `Break ${point.break_ft.min} to ${point.break_ft.max} ft`}</text>
         </>
       ) : null}
       {/* Recessive frame: the surface line, depth ticks and the temperature range. */}
       <line x1={left} y1={top} x2={W - right} y2={top} stroke="var(--border)" />
       <line x1={left} y1={top} x2={left} y2={H - bottom} stroke="var(--border)" />
-      {depthTicks.map((d) => <text key={d} x={left - 6} y={y(d) + 4} textAnchor="end" fontSize="11" fill="var(--text-tertiary)">{d} ft</text>)}
-      <text x={left} y={top - 8} fontSize="11" fill="var(--text-tertiary)">{lo} °F</text>
-      <text x={W - right} y={top - 8} textAnchor="end" fontSize="11" fill="var(--text-tertiary)">{hi} °F</text>
-      <path d={line} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      {depthTicks.map((d) => <text key={d} x={left - 6} y={y(d) + 4} textAnchor="end" fontSize="11" fill="var(--ink-3)">{d} ft</text>)}
+      <text x={left} y={top - 8} fontSize="11" fill="var(--ink-3)">{lo} °F</text>
+      <text x={W - right} y={top - 8} textAnchor="end" fontSize="11" fill="var(--ink-3)">{hi} °F</text>
+      <path d={line} fill="none" stroke="var(--lume)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       {point.profile.map((p) => (
         <g key={p.depth_ft}>
-          <circle cx={x(p.temp_f)} cy={y(p.depth_ft)} r="3" fill="var(--accent)" stroke="var(--surface-2)" strokeWidth="1.5" />
+          <circle cx={x(p.temp_f)} cy={y(p.depth_ft)} r="3" fill="var(--lume)" stroke="var(--surface-2)" strokeWidth="1.5" />
           {/* A larger target than the mark, so a finger or pointer finds it. */}
           <circle cx={x(p.temp_f)} cy={y(p.depth_ft)} r="10" fill="transparent"><title>{p.depth_ft} ft down: {p.temp_f} °F</title></circle>
         </g>
@@ -55,42 +55,42 @@ export function ModelProfile({ model, now, timeZone }: { model: ModelView; now: 
   const age = Math.round((new Date(now).getTime() - new Date(model.run_at).getTime()) / 3_600_000);
   return (
     <Card>
-      <div className="flex flex-col gap-2 border-b border-border-subtle p-4">
+      <div className="flex flex-col gap-2 border-b border-border p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-t3">Temperature at depth</h3>
+          <h3 className="text-ui">Temperature at depth</h3>
           <Badge kind="label" tone="accent">Modeled</Badge>
           {model.is_forecast ? <Badge kind="label" tone="accent">Forecast</Badge> : null}
         </div>
-        <p className="text-small text-fg-tertiary">
+        <p className="text-small text-ink-3">
           NOAA lake model{model.is_forecast ? `, forecast for ${when}` : ""}, run {age <= 0 ? "under an hour" : `${age} ${age === 1 ? "hour" : "hours"}`} ago. Modeled, not measured, and it can be wrong near shore.
         </p>
         <div className="flex gap-2" role="group" aria-label="Sample point">
           {model.points.map((p) => (
             <button
               key={p.label} type="button" aria-pressed={p.label === point.label} onClick={() => setLabel(p.label)}
-              className={`inline-flex min-h-touch flex-1 flex-col items-center justify-center rounded-sm border px-2 text-small transition-colors duration-100 ${p.label === point.label ? "border-border-strong bg-accent-soft font-medium text-fg" : "border-border bg-surface-2 text-fg-secondary hover:border-border-strong"}`}
+              className={`inline-flex min-h-touch flex-1 flex-col items-center justify-center rounded-md border px-2 text-small transition-colors duration-100 ${p.label === point.label ? "border-border-strong bg-lume-soft font-medium text-ink" : "border-border-strong bg-surface-2 text-ink-2 hover:border-border-strong"}`}
             >
               <span>{POINT_NAME[p.label]}</span>
-              <span className="tabular-nums text-fg-tertiary">{p.water_depth_ft} ft<span className="sr-only"> of water</span></span>
+              <span className="tabular-nums text-ink-3">{p.water_depth_ft} ft<span className="sr-only"> of water</span></span>
             </button>
           ))}
         </div>
       </div>
       <div className="p-4">
-        <p className="text-fg-secondary tabular-nums">
+        <p className="text-ink-2 tabular-nums">
           {point.break_ft ? `Break ${point.break_ft.min} to ${point.break_ft.max} ft down.` : "No break: the water does not cool with depth here."}
           {point.surface_temp_f !== null ? ` Surface ${point.surface_temp_f} °F.` : ""}
           {model.is_forecast && label === model.point && model.break_today_ft ? ` Today's break: ${model.break_today_ft.min} to ${model.break_today_ft.max} ft.` : ""}
         </p>
-        <p className="text-small text-fg-tertiary">The model resolves about {point.layer_ft} ft here, so the break is a range.</p>
+        <p className="text-small text-ink-3">The model resolves about {point.layer_ft} ft here, so the break is a range.</p>
         <div className="mt-2"><DepthChart point={point} label={`Modeled water temperature by depth, ${POINT_NAME[point.label].toLowerCase()} point, over ${point.water_depth_ft} feet of water`} /></div>
         <details className="mt-2">
-          <summary className="flex min-h-touch cursor-pointer items-center text-fg-secondary">Show as a table</summary>
-          <table className="w-full text-small tabular-nums text-fg-secondary">
+          <summary className="flex min-h-touch cursor-pointer items-center text-ink-2">Show as a table</summary>
+          <table className="w-full text-small tabular-nums text-ink-2">
             <caption className="sr-only">Modeled temperature by depth</caption>
             <tbody>
               {point.profile.map((p) => (
-                <tr key={p.depth_ft} className="border-t border-border-subtle">
+                <tr key={p.depth_ft} className="border-t border-border">
                   <th scope="row" className="py-1 text-left font-normal">{p.depth_ft} ft</th>
                   <td className="py-1 text-right">{p.temp_f} °F</td>
                 </tr>
@@ -130,25 +130,25 @@ export function MeasuredProfile({ source, who, minutesAgo, profile, breakFt, not
   const deepest = Math.max(at ?? 0, ...points.map((p) => p.depth_ft));
   return (
     <Card>
-      <div className="flex flex-col gap-2 border-b border-border-subtle p-4">
+      <div className="flex flex-col gap-2 border-b border-border p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-t3">Temperature at depth</h3>
+          <h3 className="text-ui">Temperature at depth</h3>
           <Badge kind="label" tone="info">{source}</Badge>
         </div>
-        <p className="text-small text-fg-tertiary">{who}{minutesAgo !== null ? `, ${minutes(minutesAgo)}` : ""}.{note ? ` ${note}` : ""}</p>
+        <p className="text-small text-ink-3">{who}{minutesAgo !== null ? `, ${minutes(minutesAgo)}` : ""}.{note ? ` ${note}` : ""}</p>
       </div>
       <div className="p-4">
-        <p className="text-fg-secondary tabular-nums">{at !== null ? `Break ${at} ft down.` : "No break in this reading."}</p>
+        <p className="text-ink-2 tabular-nums">{at !== null ? `Break ${at} ft down.` : "No break in this reading."}</p>
         {points.length >= 2 ? (
           <>
             <div className="mt-2"><DepthChart point={{ profile: points, water_depth_ft: Math.ceil((deepest + 10) / 10) * 10, break_ft: at !== null ? { min: at, max: at } : null }} label={`${who}: water temperature by depth, ${points.length} readings down to ${deepest} feet`} /></div>
             <details className="mt-2">
-              <summary className="flex min-h-touch cursor-pointer items-center text-fg-secondary">Show as a table</summary>
-              <table className="w-full text-small tabular-nums text-fg-secondary">
+              <summary className="flex min-h-touch cursor-pointer items-center text-ink-2">Show as a table</summary>
+              <table className="w-full text-small tabular-nums text-ink-2">
                 <caption className="sr-only">Measured temperature by depth</caption>
                 <tbody>
                   {points.map((p) => (
-                    <tr key={p.depth_ft} className="border-t border-border-subtle">
+                    <tr key={p.depth_ft} className="border-t border-border">
                       <th scope="row" className="py-1 text-left font-normal">{p.depth_ft} ft</th>
                       <td className="py-1 text-right">{p.temp_f} °F</td>
                     </tr>
