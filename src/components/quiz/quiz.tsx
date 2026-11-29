@@ -15,7 +15,7 @@ import { readLastRec, saveLastRec } from "@/lib/last-rec";
 import { accessToken } from "@/lib/supabase";
 import { isStale } from "@/lib/chips";
 import { reportStatus } from "@/lib/status";
-import { ConditionsView } from "./conditions-view";
+import { AlertNotice, ConditionsView } from "./conditions-view";
 import { Result } from "./result";
 
 type Step = "home" | "questions" | "conditions";
@@ -467,13 +467,15 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   ] as const).map((g) => ({ title: g.title, fields: g.fields.filter(show), left: g.fields.filter((f) => show(f) && rec?.questions.includes(f)).length })).filter((g) => g.fields.length);
   return (
     <div className="flex flex-1 flex-col gap-6">
+      {/* An active alert for the port's zone, word for word, above everything else on the page. */}
+      {rec?.status === "ok" ? rec.conditions.forecast_panel.alerts.map((al) => <AlertNotice key={al.headline} alert={al} timeZone={rec.conditions.forecast_panel.time_zone} />) : null}
       {/* The page's one h1, ahead of every panel's heading. */}
       <h1 className="text-title-1" tabIndex={-1} data-screen-heading>{portName}, {monthName(date)}</h1>
       <Panel><PanelBody>{portField(portName, openPort)}</PanelBody></Panel>
 
       <div className="flex flex-col gap-3">
         <DayStrip
-          days={strip} value={date} other={otherDate || !inStrip} otherLabel={inStrip ? "Other date" : monthName(date)}
+          days={strip} value={date} other={!inStrip} otherOpen={otherDate || !inStrip} otherLabel={inStrip ? "Another day" : monthName(date)}
           onChange={(d) => { setOtherDate(false); pickDate(d); }} onOther={() => setOtherDate(!otherDate)}
         />
         {otherDate || !inStrip ? (

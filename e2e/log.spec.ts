@@ -164,6 +164,15 @@ test.describe("a trip on the water", () => {
   // The app's clock is pinned to the fixtures, so the phone's is too: an entry dated weeks ahead of the server is refused.
   test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date(NOW)); });
   const card = (page: Page, line: string) => page.locator("section").filter({ has: page.getByRole("heading", { name: line, exact: true }) });
+  /** Waterline on a signed-in screen: one h1, the lume-filled buttons named, and nothing tappable under 48px. */
+  const shape = async (page: Page, primaries: string[], what: string) => {
+    await expect(page.getByRole("heading", { level: 1 }), `${what}: one h1`).toHaveCount(1);
+    expect(await page.locator(".wl-btn-primary:visible").allTextContents(), `${what}: its primary buttons`).toEqual(primaries);
+    const small = await page.evaluate(() => [...document.querySelectorAll("button, a[href], select, textarea, summary, label:has(input)")]
+      .map((el) => ({ what: (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40), box: el.getBoundingClientRect() }))
+      .filter((t) => t.box.width > 0 && t.box.height > 0 && t.box.height < 48).map((t) => `${t.what}: ${t.box.height}px`));
+    expect(small, `${what}: every tappable thing is at least 48px`).toEqual([]);
+  };
 
   test("start a trip, set lines, Fish on, undo, land one, pull one, end: every pass is stored once", async ({ page, context }) => {
     await context.grantPermissions(["geolocation"]);
@@ -174,7 +183,10 @@ test.describe("a trip on the water", () => {
     await page.goto("/log");
 
     // Start: the last port, four lines by default; two are enough today.
+    await expect(page.getByRole("heading", { name: "Trips" })).toBeVisible();
+    await shape(page, ["Start a trip"], "the log, signed in");
     await page.getByRole("button", { name: "Start a trip" }).click();
+    await shape(page, ["Start trip"], "Start a trip");
     await expect(page.getByLabel("Port", { exact: true })).toHaveValue("Ludington");
     const lines = page.getByRole("group", { name: "Lines" });
     await expect(lines.getByRole("checkbox", { checked: true })).toHaveCount(4);
@@ -196,7 +208,12 @@ test.describe("a trip on the water", () => {
     for (let i = 0; i < 5; i++) await port.getByRole("button", { name: "More water depth" }).click();
     await port.getByRole("button", { name: "Line down" }).click();
     await expect(port.getByText("Magnum spoon, Green glow")).toBeVisible();
-    await expect(port.getByText("60 ft down, 2.5 mph")).toBeVisible();
+    await expect(port.getByText("60ft down", { exact: true })).toBeVisible();
+    await expect(port.getByText("2.5mph", { exact: true })).toBeVisible();
+    // The Active trip: Fish on is the only lume-filled button, and it and Probe are 72px tall.
+    await shape(page, ["Fish on"], "Active trip, one line down");
+    expect((await port.getByRole("button", { name: "Fish on, Port rigger" }).boundingBox())!.height).toBeGreaterThanOrEqual(72);
+    expect((await page.getByRole("button", { name: "Probe" }).boundingBox())!.height).toBeGreaterThanOrEqual(72);
     await expect(port.getByText(/^Down \d+ min$/)).toBeVisible();
 
     // Starboard rigger opens with the other line's setup; make it a flasher and fly on a 26 inch leader.
@@ -205,7 +222,8 @@ test.describe("a trip on the water", () => {
     await star.getByLabel("Attractor", { exact: true }).selectOption({ label: "8 inch flasher" });
     await star.getByRole("button", { name: "More leader" }).click();
     await star.getByRole("button", { name: "Line down" }).click();
-    await expect(star.getByText("60 ft down, 2.5 mph")).toBeVisible();
+    await expect(star.getByText("60ft down", { exact: true })).toBeVisible();
+    await expect(star.getByText("2.5mph", { exact: true })).toBeVisible();
     // Nothing is stored for a line that is still down.
     expect(await stored()).toEqual([]);
 
@@ -246,10 +264,10 @@ test.describe("a trip on the water", () => {
     await expect(page.getByText("End the trip? The line still down closes with no hit.")).toBeVisible();
     await page.getByRole("button", { name: "End trip" }).click();
     await expect(page.getByRole("heading", { name: "Trip ended" })).toBeVisible();
-    const summary = page.getByRole("list");
-    await expect(summary.getByRole("listitem").filter({ hasText: "Passes" })).toContainText("3");
-    await expect(summary.getByRole("listitem").filter({ hasText: "Hits" })).toContainText("1");
-    await expect(summary.getByRole("listitem").filter({ hasText: "Landed" })).toContainText("1");
+    // The trip's numbers are fields: a label over its figure.
+    const summary = page.locator("section", { has: page.getByRole("heading", { name: "Trip ended" }) });
+    for (const [label, value] of [["Passes", "3"], ["Hits", "1"], ["Landed", "1"]]) await expect(summary.locator(".wl-field", { hasText: label })).toContainText(value);
+    await shape(page, ["Done"], "Trip ended");
     await synced(page);
     await page.getByRole("button", { name: "Done" }).click();
     await expect(page.getByRole("listitem").filter({ hasText: "Ludington" })).toContainText("3 passes, 1 hit");
@@ -319,7 +337,7 @@ test.describe("a trip on the water", () => {
     await page.getByRole("button", { name: "View conditions" }).click();
     const reading = page.locator("section").filter({ has: page.getByText("Your probe", { exact: true }) }).first();
     await expect(reading.getByText(/^Your probe reading, \d+ minutes? ago\. It sets the depth of your setup\.$/)).toBeVisible();
-    await expect(reading.getByText("Break 60 ft down.")).toBeVisible();
+    await expect(reading.getByText("60ft down", { exact: true })).toBeVisible();
   });
 
   test("G22 on the phone: a pinned note is written without interrupting the trip, and shows with the next setup as the angler's own words", async ({ page }) => {

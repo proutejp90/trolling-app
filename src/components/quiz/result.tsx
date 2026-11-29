@@ -17,7 +17,6 @@ import { LurePicture } from "@/components/ui/lure-picture";
 import { capBadges, conditionChips, dataAge } from "@/lib/chips";
 import { measuredNow, monthName } from "@/lib/format";
 import { nextSeasonStart } from "@/lib/home";
-import { AlertNotice } from "./conditions-view";
 import { caveatsToShow, FOOTER, KNOWN_LIMITS, TAG_EXPLAINER, TYPE_NAME } from "@/lib/reasons";
 
 const CONFIDENCE_ICON = { high: CircleCheck, medium: CircleAlert, low: CircleX } as const;
@@ -166,8 +165,6 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
     <div className="flex flex-col gap-8">
       {/* Zone 1, the plan. No label: it is the top of the page. */}
       <div className="flex flex-col gap-3">
-        {/* An active alert for the port's zone, word for word, above everything else. */}
-        {c.forecast_panel.alerts.map((a) => <AlertNotice key={a.headline} alert={a} timeZone={c.forecast_panel.time_zone} />)}
         {/* The page's h1, the port and date, is at the top of Home. */}
         <p className="text-ink-2">
           {explanation.conditions_summary}

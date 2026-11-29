@@ -43,9 +43,9 @@ function StationRow({ r, staleHours, farther }: { r: StationReading; staleHours:
         </>
       }
       trail={
-        main === "water" ? <TrailValue value={r.water_temp_f!} unit="°F" sub="water" />
-        : main === "wind" ? <TrailValue value={r.wind_speed_mph!} unit="mph" sub="wind" />
-        : main === "waves" ? <TrailValue value={r.wave_height_ft!} unit="ft" sub="waves" /> : undefined
+        main === "water" ? <TrailValue value={r.water_temp_f!} unit="°F" sub="Water" />
+        : main === "wind" ? <TrailValue value={r.wind_speed_mph!} unit="mph" sub="Wind" />
+        : main === "waves" ? <TrailValue value={r.wave_height_ft!} unit="ft" sub="Waves" /> : undefined
       }
     />
   );

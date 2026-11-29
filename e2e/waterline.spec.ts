@@ -117,15 +117,22 @@ test.describe("touch targets", () => {
     return out;
   });
   const tooSmall = async (page: Page) => (await targets(page)).filter((t) => t.height < 48);
+  // Part C: one h1 on every screen, and never more than one lume-filled button.
+  const shape = async (page: Page, primary: string | null, what: string) => {
+    await expect(page.getByRole("heading", { level: 1 }), `${what}: one h1`).toHaveCount(1);
+    expect(await page.locator(".wl-btn-primary:visible").allTextContents(), `${what}: its primary button`).toEqual(primary ? [primary] : []);
+  };
 
   test("Home, the questions, the result, Conditions in use and Conditions: every tappable thing is at least 48px tall", async ({ page }) => {
     await page.clock.setFixedTime(new Date(NOW));
     await page.goto("/");
     expect(await tooSmall(page), "Home, before a port is chosen").toEqual([]);
+    await shape(page, "Get setup", "Home, before a port is chosen");
     await page.getByLabel("Port").selectOption("Muskegon");
     await page.getByRole("button", { name: "Get setup" }).click();
     await expect(page.getByText(/Today, now\./)).toBeVisible();
     expect(await tooSmall(page), "Home, with questions").toEqual([]);
+    await shape(page, null, "Home, with questions");
     await expect(async () => {
       for (const [group, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]] as const) {
         const choice = page.getByRole("group", { name: group, exact: true }).getByRole("radio", { name: option, exact: true });
@@ -137,13 +144,17 @@ test.describe("touch targets", () => {
     }).toPass({ timeout: 15_000 });
     expect((await targets(page)).length).toBeGreaterThan(20);
     expect(await tooSmall(page), "the result").toEqual([]);
+    // The setup is already on screen, so nothing here is the step forward.
+    await shape(page, null, "the result");
     await page.getByRole("button", { name: "Change conditions" }).click();
     await page.getByRole("button", { name: "Change sky" }).click();
     expect(await tooSmall(page), "Conditions in use").toEqual([]);
+    await shape(page, "Done", "Conditions in use");
     await page.getByRole("button", { name: "Done" }).click();
     await page.getByRole("button", { name: "View conditions" }).click();
     await expect(page.getByRole("heading", { name: "Conditions at Muskegon" })).toBeVisible();
     expect(await tooSmall(page), "Conditions").toEqual([]);
+    await shape(page, null, "Conditions");
     await page.getByRole("button", { name: /^Theme:/ }).click();
     expect(await tooSmall(page), "the theme menu").toEqual([]);
   });
@@ -153,6 +164,7 @@ test.describe("touch targets", () => {
     await expect(page.getByRole("heading", { name: "Sign in to log" })).toBeVisible();
     expect((await targets(page)).length).toBeGreaterThan(3);
     expect(await tooSmall(page)).toEqual([]);
+    await shape(page, "Email me a sign-in link", "Log sign-in");
   });
 });
 

@@ -21,7 +21,7 @@ async function open(page: Page, port = "Muskegon") {
 /** Picks a day: from the strip when it is there, from the calendar otherwise. */
 async function pickDate(page: Page, date: string) {
   if (date === TODAY) return;
-  await page.getByRole("button", { name: "Other date" }).click();
+  await page.getByRole("button", { name: "Another day" }).click();
   await page.getByLabel("Date").fill(date);
   await expect(page.getByRole("group", { name: "Time on the water" }).or(page.getByRole("heading", { name: "Out of season" }))).toBeVisible();
 }
@@ -46,7 +46,7 @@ async function answer(page: Page, opts: { where?: string; break?: string } = {})
     await page.getByLabel("Break depth, in feet").fill(opts.break);
   }
 }
-const shown = (page: Page) => expect(page.getByText("Run the whole spread at")).toBeVisible();
+const shown = (page: Page) => expect(page.getByText("Run the whole spread", { exact: true })).toBeVisible();
 const zone = (page: Page, label: string) => page.locator("section", { has: page.getByRole("heading", { name: label, exact: true, level: 2 }) });
 const miles = async (rows: Locator) => (await rows.allTextContents()).map((t) => Number(/([\d.]+) mi/.exec(t)![1]));
 
@@ -100,7 +100,10 @@ test.describe("recommendation flow", () => {
     await page.getByRole("button", { name: "View conditions" }).click();
     await expect(page.getByRole("heading", { name: "Conditions at Muskegon" })).toBeVisible();
     await expect(page.getByText("Muskegon Buoy, MI", { exact: true })).toBeVisible();
-    await expect(page.getByText(/Water 60\.3 °F · (Waves [\d.]+ ft · )?Wind [\d.]+ mph from [NSEW]{1,3} \(\d+°\)/)).toBeVisible();
+    // The station's row: its main reading is the trailing value, the rest is the line beneath.
+    const buoy = page.getByRole("listitem").filter({ hasText: "Muskegon Buoy, MI" });
+    await expect(buoy.getByText("60.3", { exact: true })).toBeVisible();
+    await expect(buoy.getByText(/(Waves [\d.]+ ft · )?Wind [\d.]+ mph from [NSEW]{1,3} \(\d+°\)/)).toBeVisible();
     await expect(page.getByText("Used for water")).toBeVisible();
     await expect(page.getByText(/of \d+ hours from the north or east\.$/)).toBeVisible();
     await expect(page.getByText("No forecast covers that time.").first()).toBeVisible();
@@ -114,7 +117,7 @@ test.describe("recommendation flow", () => {
     await expect(page.getByText(/^Forecasts do not reach \d+ days ahead\. Results use month defaults\.$/)).toBeVisible();
     // Golden scenario G11, through the whole stack.
     await expect(page.getByText("2.0 to 2.2 mph").first()).toBeVisible();
-    await expect(page.getByText("50 to 90 ft down").first()).toBeVisible();
+    await expect(page.getByText(/^50 to 90/).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Flasher and fly" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Meat rig" })).toBeVisible();
     await expect(page.getByText(/Spoons run at 2\.4 to 3\.0 mph.*One spread cannot serve both\./)).toBeVisible();
@@ -134,6 +137,8 @@ test.describe("recommendation flow", () => {
     await expect(page.getByRole("heading", { name: "Out of season" })).toBeVisible();
     await page.getByRole("button", { name: "Show April 1" }).click();
     await expect(page.getByRole("heading", { name: "Muskegon, April 1" })).toBeVisible();
+    // The heading is the date picked, so it shows before the day's answer arrives. Wait for that.
+    await expect(group(page, "Time on the water")).toBeVisible();
     await answer(page);
     await shown(page);
   });
@@ -151,7 +156,9 @@ test.describe("day selection", () => {
   test("the day strip lists today, tomorrow and the next five days, and Today returns in one tap", async ({ page }) => {
     await open(page);
     const strip = page.getByRole("group", { name: "Day" }).getByRole("button");
-    await expect(strip).toHaveText(["Today", "Tomorrow", "Fri 16", "Sat 17", "Sun 18", "Mon 19", "Tue 20", "Other date"]);
+    // Each toggle prints weekday over date; its name for a screen reader is the fuller one.
+    expect(await strip.evaluateAll((all) => all.map((b) => b.getAttribute("aria-label")))).toEqual(["Today", "Tomorrow", "Fri 16", "Sat 17", "Sun 18", "Mon 19", "Tue 20", "Another day"]);
+    await expect(strip).toHaveText(["Today14", "Thu15", "Fri16", "Sat17", "Sun18", "Mon19", "Tue20", "Other…"]);
     await page.getByRole("button", { name: "Fri 16" }).click();
     await expect(page.getByRole("heading", { name: "Muskegon, October 16" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Fri 16" })).toHaveAttribute("aria-pressed", "true");
@@ -205,7 +212,7 @@ test.describe("day selection", () => {
     await open(page);
     let requests = 0;
     page.on("request", (r) => { if (r.url().includes("/api/recommend")) requests++; });
-    await page.getByRole("button", { name: "Other date" }).click();
+    await page.getByRole("button", { name: "Another day" }).click();
     await page.getByLabel("Date").focus();
     await page.keyboard.type("0715152027"); // month, day, then a six-digit year
     await page.getByLabel("Date").blur();
@@ -257,7 +264,7 @@ test.describe("screens", () => {
     await atTop("Conditions in use");
     await page.getByRole("button", { name: "Done" }).click();
     await atTop("Muskegon, October 14");
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText(["A few questions", "Your spread · 4 lines", "If nothing bites", "Good to know"]);
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText(["On the water", "Depth", "Your spread · 4 lines", "If nothing bites", "Good to know"]);
   });
 
   test("answering one question moves none of the others", async ({ page }) => {
@@ -286,7 +293,7 @@ test.describe("screens", () => {
     expect(await check("Bright")).toBe("0");
     await choose(page, "Wind", "Calm");
     await shown(page);
-    await expect(page.locator("section", { has: page.getByRole("heading", { name: "A few questions" }) }).getByText("Done")).toBeVisible();
+    await expect(page.locator("section", { has: page.getByRole("heading", { name: "On the water" }) }).getByText("Done")).toBeVisible();
   });
 
   for (const date of ["2027-04-01", "2027-07-15"]) {
@@ -298,7 +305,7 @@ test.describe("screens", () => {
       await expect(page.getByText("Low confidence")).toBeVisible();
       await expect(page.getByText(/month defaults/i)).toHaveCount(1);
       // The result is zoned, each input has a chip with its source, and status badges carry an icon.
-      await expect(page.getByRole("heading", { level: 2 })).toHaveText(["A few questions", "Your spread · 4 lines", "If nothing bites", "Good to know"]);
+      await expect(page.getByRole("heading", { level: 2 })).toHaveText(["When", "On the water", "Your spread · 4 lines", "If nothing bites", "Good to know"]);
       await expect(page.getByRole("list", { name: "What the setup is based on" }).getByRole("listitem")).toHaveText(["Sky bright · you", "Wind breezy · you", "Clarity clear · you", "Depth · month default"]);
       for (const text of ["Low confidence", "No live water data"]) await expect(page.getByText(text, { exact: true }).locator("svg")).toHaveCount(1);
       const cards = page.locator("section", { has: page.getByText("Speed at the lure") }).filter({ has: page.locator("details") });
@@ -605,12 +612,16 @@ test.describe("prefilled conditions and the forecast panel", () => {
     await page.getByRole("button", { name: "View conditions" }).click();
     const forecast = zone(page, "Forecast");
     await expect(forecast.getByText(/National Weather Service\. Forecast fetched 4 hours ago\. Alerts checked 5 minutes ago\./)).toBeVisible();
-    await expect(forecast.getByText(/^Sunrise \d+:\d\d AM\. Sunset \d+:\d\d PM\.$/)).toBeVisible();
+    // Sunrise and sunset are two fields, each a label over a time.
+    await expect(forecast.getByText("Sunrise", { exact: true })).toBeVisible();
+    await expect(forecast.getByText(/^\d+:\d\d AM$/)).toBeVisible();
+    await expect(forecast.getByText(/^\d+:\d\d PM$/)).toBeVisible();
     await expect(forecast.locator("tbody tr")).toHaveCount(24);
     await expect(forecast.locator("thead th")).toHaveText(["Time", "Wind", "Waves", "Cloud", "Rain", "Air"]);
     await expect(forecast.locator("tbody tr").first()).toHaveText(/12 AM.*9 mph.*SW.*2 ft.*20%.*0%.*50 °F/);
     await expect(forecast.getByText("Waves are the National Weather Service forecast at the mid point, over 120 ft of water. A forecast, not a measurement.")).toBeVisible();
-    await expect(forecast.getByText(/Nearshore marine forecast, issued Oct 14, 9:06 AM/)).toBeVisible();
+    await expect(forecast.getByRole("heading", { name: "Nearshore marine forecast" })).toBeVisible();
+    await expect(forecast.getByText(/^Issued Oct 14, 9:06 AM\./)).toBeVisible();
     await expect(forecast.getByText(".REST OF TODAY...Southwest winds 10 to 20 knots. Waves 1 to 3 feet.")).toBeVisible();
     await expect(forecast.getByText("Stale", { exact: true })).toBeVisible();
     await expect(forecast.getByRole("link", { name: "See the current forecast at weather.gov" })).toHaveAttribute("href", "https://forecast.weather.gov/shmrn.php?mz=lmz849");
