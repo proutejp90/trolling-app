@@ -108,7 +108,7 @@ describe.skipIf(!url)("catalog seed job", () => {
       "catalog/example-lure-co/example-spoon/_model/1024.webp", "catalog/example-lure-co/example-spoon/_model/320.webp", "catalog/example-lure-co/example-spoon/_model/96.webp",
       "catalog/example-lure-co/example-spoon/example-frog-uv/1024.webp", "catalog/example-lure-co/example-spoon/example-frog-uv/320.webp", "catalog/example-lure-co/example-spoon/example-frog-uv/96.webp",
     ]);
-    const { rows } = await db.query("select storage_path, source_type, source_url, credit, rights_status, is_primary, width, height, colorway_id is not null as of_color from public.lure_photos where storage_path like 'catalog/example-lure-co/%' order by 1");
+    const { rows } = await db.query("select storage_path, source_type, source_url, credit, rights_status, is_primary, width, height, colorway_id is not null as of_color from public.lure_photos where storage_path like 'catalog/example-lure-co/%' order by colorway_id is not null, storage_path");
     expect(rows).toEqual([
       { storage_path: "catalog/example-lure-co/example-spoon/_model", source_type: "maker", source_url: "https://example.com/img/spoon.jpg", credit: "Example Lure Co.", rights_status: "unverified", is_primary: false, width: 300, height: 200, of_color: false },
       { storage_path: "catalog/example-lure-co/example-spoon/example-frog-uv", source_type: "maker", source_url: "https://example.com/img/example-frog.jpg", credit: "Example Lure Co.", rights_status: "unverified", is_primary: true, width: 1600, height: 900, of_color: true },
