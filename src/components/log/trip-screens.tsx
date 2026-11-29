@@ -1,17 +1,18 @@
 "use client";
 
-import { Check, CloudOff, CloudUpload, TriangleAlert } from "lucide-react";
+import { Check, CloudOff, CloudUpload, Thermometer, TriangleAlert } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { Chip } from "@/components/ui/chip";
 import { Button } from "@/components/ui/button";
-import { MutedPanel, Panel, PanelHeader } from "@/components/ui/panel";
-import { Choice } from "@/components/ui/choice";
+import { MutedPanel, Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
+import { CheckTile, Choice } from "@/components/ui/choice";
+import { DataField, FieldGrid } from "@/components/ui/data-field";
 import { LurePicture } from "@/components/ui/lure-picture";
 import { Stepper } from "@/components/ui/stepper";
 import { setupsForTrip, todaysRecFor } from "@/lib/last-rec";
 import type { Catalog } from "@/lib/log-store";
 import { addNote, addProbe, dismissHit, editTrip, endTrip, finishTrip, fishOn, presetLines, pull, resolveHit, setLine, startTrip, summary, undoHit, UNDO_SECONDS, type Clarity, type LineState, type LogState, type ProbeReading, type Setup, type SpeedSource, type TripState } from "@/lib/trip";
-import { attractors, defaultSetup, depthAndSpeed, downFor, LINE_NAMES, LURE_TYPES, luresFor, setupLine, SPECIES, takesAttractor, trollingSpeed, withType } from "@/lib/trip-view";
+import { attractors, defaultSetup, downFor, LINE_NAMES, LURE_TYPES, luresFor, setupLine, SPECIES, takesAttractor, trollingSpeed, withType } from "@/lib/trip-view";
 import { useNow, usePosition, useWakeLock } from "@/lib/use-boat";
 import type { SyncState } from "@/lib/use-log";
 
@@ -34,11 +35,11 @@ export function SyncBadge({ sync, waiting }: { sync: SyncState; waiting: number 
 }
 
 /** A labeled picker. The label is tied by id, so its name is the label alone and not the options inside it. */
-function Select({ label, value, onChange, options, none, strong }: { label: string; value: string | null; onChange: (v: string | null) => void; options: { id: string; name: string }[]; none?: string; strong?: boolean }) {
+function Select({ label, value, onChange, options, none }: { label: string; value: string | null; onChange: (v: string | null) => void; options: { id: string; name: string }[]; none?: string }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className={strong ? "text-ui" : "text-small text-ink-2"}>{label}</label>
+      <label htmlFor={id} className="wl-label">{label}</label>
       <select id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} className={inputClass}>
         {none ? <option value="">{none}</option> : null}
         {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
@@ -75,38 +76,25 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
   return (
     <Panel>
       <PanelHeader title="Start a trip" level="h2" />
-      <div className="flex flex-col gap-5 p-4">
-        <Select strong label="Port" value={port} onChange={(v) => setPort(v ?? port)} options={ports.map((p) => ({ id: p, name: p }))} />
+      <PanelBody className="flex flex-col gap-5">
+        <Select label="Port" value={port} onChange={(v) => setPort(v ?? port)} options={ports.map((p) => ({ id: p, name: p }))} />
         <fieldset className="flex flex-col gap-2" aria-label="Lines">
-          <span className="text-ui">Lines</span>
-          <p className="text-small text-ink-3">The lines you will run today. Each gets its own Fish on button.</p>
-          <div className="grid grid-cols-2 gap-2">
-            {LINE_NAMES.map((name) => {
-              const on = lines.includes(name);
-              return (
-                <label key={name} className={`flex min-h-touch cursor-pointer items-center gap-2 rounded-md border px-3 transition-colors duration-100 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${on ? "border-border-strong bg-lume-soft text-ink" : "border-border-strong bg-surface-2 text-ink-2 hover:border-border-strong"}`}>
-                  <input type="checkbox" checked={on} onChange={() => toggle(name)} className="sr-only" />
-                  <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border ${on ? "border-lume-edge bg-lume text-lume-ink" : "border-border-strong"}`}>{on ? <Check size={14} strokeWidth={3} /> : null}</span>
-                  <span className={on ? "font-medium" : ""}>{name}</span>
-                </label>
-              );
-            })}
+          <span className="wl-label">Lines</span>
+          <p className="text-small text-ink-2">The lines you will run today. Each gets its own Fish on button.</p>
+          <div className="wl-choices">
+            {LINE_NAMES.map((name) => <CheckTile key={name} checked={lines.includes(name)} onChange={() => toggle(name)}>{name}</CheckTile>)}
           </div>
         </fieldset>
         {advice ? (
-          <label className={`flex min-h-touch cursor-pointer items-center gap-2 rounded-md border px-3 transition-colors duration-100 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${useAdvice ? "border-border-strong bg-lume-soft text-ink" : "border-border-strong bg-surface-2 text-ink-2 hover:border-border-strong"}`}>
-            <input type="checkbox" checked={useAdvice} onChange={() => setUseAdvice(!useAdvice)} className="sr-only" />
-            <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border ${useAdvice ? "border-lume-edge bg-lume text-lume-ink" : "border-border-strong"}`}>{useAdvice ? <Check size={14} strokeWidth={3} /> : null}</span>
-            <span className={useAdvice ? "font-medium" : ""}>Start with today&apos;s {advice.rec.engine.setups.length === 1 ? "setup" : `${advice.rec.engine.setups.length} setups`}</span>
-          </label>
+          <CheckTile checked={useAdvice} onChange={() => setUseAdvice(!useAdvice)}>Start with today&apos;s {advice.rec.engine.setups.length === 1 ? "setup" : `${advice.rec.engine.setups.length} setups`}</CheckTile>
         ) : null}
         <Choice legend="Water clarity" hint="Asked once per trip. You can change it later." options={CLARITIES} value={clarity} onChange={setClarity} />
         <Choice legend="Speed comes from" options={SPEED_SOURCES} value={speedSource} onChange={setSpeedSource} />
         <div className="flex flex-col gap-2">
-          <Button variant="primary" size="touch" disabled={!lines.length} onClick={begin}>Start trip</Button>
-          <Button variant="quiet" size="touch" onClick={onCancel}>Cancel</Button>
+          <Button variant="primary" disabled={!lines.length} onClick={begin}>Start trip</Button>
+          <Button variant="quiet" onClick={onCancel}>Cancel</Button>
         </div>
-      </div>
+      </PanelBody>
     </Panel>
   );
 }
@@ -130,12 +118,12 @@ function SetLineForm({ line, start, catalog, phoneSpeed, onSave, onCancel }: { l
       ) : null}
       <Stepper label="Depth" value={setup.lure_depth_ft} onChange={(v) => set({ lure_depth_ft: v })} step={5} min={0} max={400} unit="ft" />
       <Stepper label="Speed" value={setup.speed_mph} onChange={(v) => set({ speed_mph: v })} step={0.1} min={0.5} max={6} unit="mph" digits={1} />
-      {phoneSpeed !== null && phoneSpeed !== setup.speed_mph ? <Button size="touch" onClick={() => set({ speed_mph: phoneSpeed })}>Use phone speed, {phoneSpeed.toFixed(1)} mph</Button> : null}
+      {phoneSpeed !== null && phoneSpeed !== setup.speed_mph ? <Button onClick={() => set({ speed_mph: phoneSpeed })}>Use phone speed, {phoneSpeed.toFixed(1)} mph</Button> : null}
       <Stepper label="Water depth" value={setup.water_depth_ft ?? null} onChange={(v) => set({ water_depth_ft: v })} step={10} min={10} max={1000} unit="ft" start={100} />
       <Stepper label="Break depth" value={setup.break_depth_ft ?? null} onChange={(v) => set({ break_depth_ft: v })} step={5} min={5} max={400} unit="ft" start={50} />
       <div className="flex flex-col gap-2">
-        <Button variant="primary" size="touch" onClick={() => onSave(setup)}>{line.current ? "Change it" : "Line down"}</Button>
-        <Button variant="quiet" size="touch" onClick={onCancel}>Cancel</Button>
+        <Button onClick={() => onSave(setup)}>{line.current ? "Change it" : "Line down"}</Button>
+        <Button variant="quiet" onClick={onCancel}>Cancel</Button>
       </div>
     </div>
   );
@@ -150,12 +138,12 @@ function HitPrompt({ line, index, now, apply }: { line: LineState; index: number
       <p role="status" className="text-ui">Fish on at {clock(hit.at)}.</p>
       <Select label="Species" value={species} onChange={(v) => setSpecies(v ?? species)} options={SPECIES.map((x) => ({ id: x.value, name: x.label }))} />
       <div className="grid grid-cols-2 gap-2">
-        <Button size="touch" onClick={() => apply((s) => resolveHit(s, index, "landed", species))}>Landed</Button>
-        <Button size="touch" onClick={() => apply((s) => resolveHit(s, index, "lost", null))}>Lost</Button>
+        <Button onClick={() => apply((s) => resolveHit(s, index, "landed", species))}>Landed</Button>
+        <Button onClick={() => apply((s) => resolveHit(s, index, "lost", null))}>Lost</Button>
       </div>
       {left > 0 && !line.current
-        ? <Button variant="quiet" size="touch" onClick={() => apply((s) => undoHit(s, index, stamp()))}>Undo Fish on ({left} s)</Button>
-        : <Button variant="quiet" size="touch" onClick={() => apply((s) => dismissHit(s, index))}>Skip</Button>}
+        ? <Button variant="quiet" onClick={() => apply((s) => undoHit(s, index, stamp()))}>Undo Fish on ({left} s)</Button>
+        : <Button variant="quiet" onClick={() => apply((s) => dismissHit(s, index))}>Skip</Button>}
     </div>
   );
 }
@@ -174,30 +162,33 @@ function LineCard({ trip, line, index, now, catalog, apply, position }: { trip: 
   const downLook = down?.finish_id ? catalog?.lures.find((l) => l.id === down.lure_id)?.finishes.find((f) => f.id === down.finish_id)?.look ?? null : null;
   return (
     <Panel>
-      <PanelHeader title={line.name} right={down ? <span className="text-small text-ink-2 tabular-nums">Down {downFor(down.started_at, now)}</span> : <span className="text-small text-ink-3">Up</span>} />
+      <PanelHeader title={line.name} right={down ? <Chip tone="lume">Down {downFor(down.started_at, now)}</Chip> : <Chip>Up</Chip>} />
       {line.hit ? <HitPrompt line={line} index={index} now={now} apply={apply} /> : null}
       {editing ? <SetLineForm line={line} start={start()} catalog={catalog} phoneSpeed={phoneSpeed} onSave={put} onCancel={() => setEditing(false)} />
         : down ? (
-          <div className="flex flex-col gap-3 p-4">
-            <div className="flex items-center gap-3">
+          <>
+            <div className="flex items-center gap-3 border-b border-border px-4 py-3">
               {/* The color in the water, drawn, when the angler picked one from the catalog. */}
-              {downLook ? <LurePicture picture={{ look: downLook, photo: null }} /> : null}
-              <div className="min-w-0">
-                <p className="text-ui">{setupLine(down, catalog)}</p>
-                <p className="text-ink-2 tabular-nums">{depthAndSpeed(down)}</p>
+              {downLook ? <LurePicture picture={{ look: downLook, photo: null }} size={44} /> : null}
+              <p className="min-w-0 text-ui">{setupLine(down, catalog)}</p>
+            </div>
+            <FieldGrid>
+              <DataField label="Depth" value={down.lure_depth_ft} unit="ft down" />
+              <DataField label="Speed" value={down.speed_mph.toFixed(1)} unit="mph" />
+            </FieldGrid>
+            <div className="flex flex-col gap-3 border-t border-border p-4">
+              {/* Fish on is the screen's primary action, 72px tall: one per line down, and nothing else here is lume-filled. */}
+              <Button variant="primary" size="touch-xl" aria-label={`Fish on, ${line.name}`} onClick={() => apply((s) => fishOn(s, index, stamp(), where()))}>Fish on</Button>
+              <div className="grid grid-cols-2 gap-2">
+                <Button onClick={() => setEditing(true)}>Change</Button>
+                <Button onClick={() => apply((s) => pull(s, index, stamp()))}>Pull, no hit</Button>
               </div>
             </div>
-            {/* Every Fish on is accent-filled: it is the one action that cannot be missed. */}
-            <Button variant="primary" size="touch-lg" aria-label={`Fish on, ${line.name}`} onClick={() => apply((s) => fishOn(s, index, stamp(), where()))}>Fish on</Button>
-            <div className="grid grid-cols-2 gap-2">
-              <Button size="touch" onClick={() => setEditing(true)}>Change</Button>
-              <Button size="touch" onClick={() => apply((s) => pull(s, index, stamp()))}>Pull, no hit</Button>
-            </div>
-          </div>
+          </>
         ) : (
           <div className="flex flex-col gap-2 p-4">
-            {line.last ? <Button size="touch" onClick={() => put(line.last!)}>Reset: {setupLine(line.last, catalog)}, {line.last.lure_depth_ft} ft</Button> : null}
-            <Button size="touch" onClick={() => setEditing(true)}>{line.last ? "Set something else" : "Set line"}</Button>
+            {line.last ? <Button onClick={() => put(line.last!)}>Reset: {setupLine(line.last, catalog)}, {line.last.lure_depth_ft} ft</Button> : null}
+            <Button onClick={() => setEditing(true)}>{line.last ? "Set something else" : "Set line"}</Button>
           </div>
         )}
     </Panel>
@@ -227,17 +218,17 @@ function ProbeForm({ trip, phoneSpeed, onSave, onCancel }: { trip: TripState; ph
           <fieldset key={i} aria-label={`Temperature ${i + 1}`} className="flex flex-col gap-2 border-t border-border pt-4">
             <Stepper label={`Depth ${i + 1}`} value={r.depth_ft} onChange={(v) => setRow(i, { depth_ft: v })} step={5} min={0} max={400} unit="ft" />
             <Stepper label={`Temperature ${i + 1}`} value={r.temp_f} onChange={(v) => setRow(i, { temp_f: v })} step={1} min={32} max={85} unit="°F" />
-            <Button variant="quiet" size="touch" onClick={() => setRows((now) => now.filter((_, k) => k !== i))}>Remove temperature {i + 1}</Button>
+            <Button variant="quiet" onClick={() => setRows((now) => now.filter((_, k) => k !== i))}>Remove temperature {i + 1}</Button>
           </fieldset>
         ))}
-        {rows.length < 6 ? <Button size="touch" onClick={addRow}>Add a temperature at depth</Button> : <p className="text-small text-ink-3">Six depths is the most a reading holds.</p>}
+        {rows.length < 6 ? <Button onClick={addRow}>Add a temperature at depth</Button> : <p className="text-small text-ink-3">Six depths is the most a reading holds.</p>}
         <div className="flex flex-col gap-4 border-t border-border pt-4">
           <Stepper label="Speed at the ball" value={ballSpeed} onChange={setBallSpeed} step={0.1} min={0.5} max={6} unit="mph" digits={1} start={phoneSpeed ?? 2.4} />
           <Stepper label="Ball depth" value={ballDepth} onChange={setBallDepth} step={5} min={5} max={400} unit="ft" start={breakFt ?? 50} />
         </div>
         <div className="flex flex-col gap-2">
-          <Button variant="primary" size="touch" disabled={!ready} onClick={() => onSave({ break_depth_ft: breakFt, profile: rows.length ? rows : null, speed_at_ball_mph: ballSpeed, ball_depth_ft: ballDepth, surface_speed_mph: phoneSpeed })}>Save reading</Button>
-          <Button variant="quiet" size="touch" onClick={onCancel}>Cancel</Button>
+          <Button variant="primary" disabled={!ready} onClick={() => onSave({ break_depth_ft: breakFt, profile: rows.length ? rows : null, speed_at_ball_mph: ballSpeed, ball_depth_ft: ballDepth, surface_speed_mph: phoneSpeed })}>Save reading</Button>
+          <Button variant="quiet" onClick={onCancel}>Cancel</Button>
         </div>
       </div>
     </Panel>
@@ -262,21 +253,15 @@ export function NoteForm({ options, apply, onDone }: { options: NoteAbout[]; app
       <PanelHeader title="Note" />
       <div className="flex flex-col gap-4 p-4">
         <div className="flex flex-col gap-1">
-          <label htmlFor={field} className="text-small text-ink-2">Your note</label>
+          <label htmlFor={field} className="wl-label">Your note</label>
           <textarea id={field} value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={4000} className="w-full rounded-md border border-border-strong bg-surface-2 p-3 text-body text-ink hover:border-border-strong" />
           <p className="text-small text-ink-3">Type it, or use the microphone on the keyboard.</p>
         </div>
         <Select label="About" value={key} onChange={(v) => setKey(v ?? key)} options={options.map((o) => ({ id: o.key, name: o.label }))} />
-        {chosen.pinnable ? (
-          <label className={`flex min-h-touch cursor-pointer items-center gap-2 rounded-md border px-3 transition-colors duration-100 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${pinned ? "border-border-strong bg-lume-soft text-ink" : "border-border-strong bg-surface-2 text-ink-2 hover:border-border-strong"}`}>
-            <input type="checkbox" checked={pinned} onChange={() => setPinned(!pinned)} className="sr-only" />
-            <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border ${pinned ? "border-lume-edge bg-lume text-lume-ink" : "border-border-strong"}`}>{pinned ? <Check size={14} strokeWidth={3} /> : null}</span>
-            <span className={pinned ? "font-medium" : ""}>Pin it: show it with my setups</span>
-          </label>
-        ) : null}
+        {chosen.pinnable ? <CheckTile checked={pinned} onChange={() => setPinned(!pinned)}>Pin it: show it with my setups</CheckTile> : null}
         <div className="flex flex-col gap-2">
-          <Button variant="primary" size="touch" disabled={!body.trim()} onClick={save}>Save note</Button>
-          <Button variant="quiet" size="touch" onClick={() => onDone(false)}>Cancel</Button>
+          <Button disabled={!body.trim()} onClick={save}>Save note</Button>
+          <Button variant="quiet" onClick={() => onDone(false)}>Cancel</Button>
         </div>
       </div>
     </Panel>
@@ -323,13 +308,22 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
         <SyncBadge sync={sync} waiting={waiting} />
       </div>
       {sync === "not_stored" ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">This phone would not store the log. Keep this page open until it shows Synced.</p> : null}
-      {/* Probe is one of the two 56px controls. It is not accent-filled: on this screen that is Fish on alone. */}
-      <Button size="touch-lg" onClick={() => setProbing(true)}>Probe</Button>
+      {/* Probe is the other 72px control. It is a secondary button: on this screen only Fish on is lume-filled. */}
+      <Button size="touch-xl" onClick={() => setProbing(true)}><Thermometer aria-hidden="true" /> Probe</Button>
       {/* The note form opens in place. Every line below stays as it is, Fish on included. */}
       {noting ? <NoteForm options={noteOptions} apply={apply} onDone={(saved) => { setNoting(false); setNoteSaved(saved); }} />
-        : <Button size="touch" onClick={() => { setNoting(true); setNoteSaved(false); }}>Add a note</Button>}
+        : <Button onClick={() => { setNoting(true); setNoteSaved(false); }}>Add a note</Button>}
       {noteSaved ? <p role="status" className="text-small text-ink-2">Note saved.</p> : null}
-      {trip.probe ? <p role="status" className="text-small text-ink-2">Your probe: {probeLine(trip.probe)}. New lines carry it, and your next setup uses it.</p> : null}
+      {trip.probe ? (
+        <Panel>
+          <PanelHeader title="Your probe" right={<Chip kind="source" tone="sonar">{clock(trip.probe.taken_at)}</Chip>} />
+          <FieldGrid>
+            <DataField label="Break" value={trip.probe.break_depth_ft} unit="ft" sub={trip.probe.break_depth_ft === null ? `${trip.probe.profile?.length ?? 0} temperatures` : undefined} />
+            <DataField label="At the ball" value={trip.probe.speed_at_ball_mph === null ? null : trip.probe.speed_at_ball_mph.toFixed(1)} unit="mph" sub={trip.probe.speed_at_ball_mph === null ? "Not entered" : undefined} />
+          </FieldGrid>
+          <p role="status" className="border-t border-border px-4 py-3 text-small text-ink-2">Your probe: {probeLine(trip.probe)}. New lines carry it, and your next setup uses it.</p>
+        </Panel>
+      ) : null}
       {trip.lines.map((line, i) => <LineCard key={line.name} trip={trip} line={line} index={i} now={now} catalog={catalog} apply={apply} position={position} />)}
       <Panel>
         <PanelHeader title="This trip" />
@@ -337,22 +331,22 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
           <div className="flex flex-col gap-4 p-4">
             <Choice legend="Water clarity" options={CLARITIES} value={trip.clarity} onChange={(clarity) => apply((s) => editTrip(s, { clarity }))} />
             <Choice legend="Speed comes from" options={SPEED_SOURCES} value={trip.speed_source} onChange={(speed_source) => apply((s) => editTrip(s, { speed_source }))} />
-            <Button size="touch" onClick={() => setEditing(false)}>Done</Button>
+            <Button onClick={() => setEditing(false)}>Done</Button>
           </div>
         ) : (
           <div className="flex min-h-touch items-center justify-between gap-3 pl-4 pr-1">
             <span className="text-ink-2">{trip.clarity ? `${CLARITIES.find((c) => c.value === trip.clarity)!.label} water` : "Clarity not set"} · {trip.speed_source === "probe" ? "probe speed" : "GPS speed"}</span>
-            <Button variant="quiet" size="touch" onClick={() => setEditing(true)}>Edit</Button>
+            <Button variant="quiet" onClick={() => setEditing(true)}>Edit</Button>
           </div>
         )}
       </Panel>
       {ending ? (
         <MutedPanel className="flex flex-col gap-3">
           <p>End the trip?{down ? ` ${down === 1 ? "The line still down closes" : `The ${down} lines still down close`} with no hit.` : ""}</p>
-          <Button size="touch" variant="danger" onClick={() => apply((s) => endTrip(s, stamp()))}>End trip</Button>
-          <Button size="touch" variant="quiet" onClick={() => setEnding(false)}>Keep fishing</Button>
+          <Button variant="danger" onClick={() => apply((s) => endTrip(s, stamp()))}>End trip</Button>
+          <Button variant="quiet" onClick={() => setEnding(false)}>Keep fishing</Button>
         </MutedPanel>
-      ) : <Button size="touch" onClick={() => setEnding(true)}>End trip</Button>}
+      ) : <Button onClick={() => setEnding(true)}>End trip</Button>}
     </>
   );
 }
@@ -360,24 +354,25 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
 export function TripSummary({ state, apply, sync, waiting }: { state: LogState; apply: Apply; sync: SyncState; waiting: number }) {
   const trip = state.trip!;
   const s = summary(state);
-  const row = (label: string, value: string) => (
-    <li className="flex min-h-touch items-center justify-between gap-3 px-4"><span className="text-ink-2">{label}</span><span className="text-ui tabular-nums">{value}</span></li>
-  );
   return (
     <>
       <Panel>
         <PanelHeader title="Trip ended" level="h2" right={<SyncBadge sync={sync} waiting={waiting} />} />
-        <ul className="divide-y divide-border">
-          {row("Port", trip.port)}
-          {row("On the water", `${clock(trip.started_at)} to ${clock(trip.ended_at!)}`)}
-          {row("Hours", s.hours.toFixed(1))}
-          {row("Passes", String(s.passes))}
-          {row("Hits", String(s.hits))}
-          {row("Landed", String(s.landed))}
-        </ul>
+        <FieldGrid>
+          <DataField label="Port" size="sm" value={trip.port} />
+          <DataField label="On the water" size="sm" value={`${clock(trip.started_at)} to ${clock(trip.ended_at!)}`} />
+        </FieldGrid>
+        <div className="border-t border-border">
+          <FieldGrid cols={4}>
+            <DataField label="Hours" value={s.hours.toFixed(1)} />
+            <DataField label="Passes" value={s.passes} />
+            <DataField label="Hits" value={s.hits} />
+            <DataField label="Landed" value={s.landed} />
+          </FieldGrid>
+        </div>
       </Panel>
       {sync !== "synced" ? <p className="text-small text-ink-2">The trip is saved on this phone and will sync when there is a signal. You can close the app.</p> : null}
-      <Button variant="primary" size="touch" onClick={() => apply(finishTrip)}>Done</Button>
+      <Button variant="primary" onClick={() => apply(finishTrip)}>Done</Button>
     </>
   );
 }

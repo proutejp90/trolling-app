@@ -13,6 +13,8 @@ import { monthName } from "@/lib/format";
 import { addDays, checkDate, dayStrip, nearestFirst, todayAt, type PortOption } from "@/lib/home";
 import { readLastRec, saveLastRec } from "@/lib/last-rec";
 import { accessToken } from "@/lib/supabase";
+import { isStale } from "@/lib/chips";
+import { reportStatus } from "@/lib/status";
 import { ConditionsView } from "./conditions-view";
 import { Result } from "./result";
 
@@ -294,6 +296,11 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     // Only the draft restarts the wait.
   }, [dateDraft]);
 
+  // The top bar's light: live while today's readings are fresh, stale once they are old. Another day has no live data to speak of.
+  const age = rec?.day.is_today ? rec.conditions.age_minutes : null;
+  const light = age === null || age === undefined || !rec ? null : isStale(age, rec.conditions.limits.stale_hours) ? "stale" as const : "live" as const;
+  useEffect(() => { reportStatus("conditions", light); return () => reportStatus("conditions", null); }, [light]);
+
   const needsDepth = rec?.questions.includes("depth") ?? false;
   const show = (f: QuestionField) => asked.includes(f);
   const fade = (f: QuestionField) => (late.includes(f) ? "fade-in" : "");
@@ -342,9 +349,9 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       <div className="flex items-center justify-between gap-3">
         <span className="text-ui" id="lines-label">Lines</span>
         <div className="flex items-center gap-2" role="group" aria-labelledby="lines-label">
-          <Button size="touch" aria-label="Fewer lines" disabled={lineCount <= 1} onClick={() => answerLines(Math.max(1, lineCount - 1))}><Minus size={20} strokeWidth={2.5} aria-hidden="true" /></Button>
+          <Button aria-label="Fewer lines" disabled={lineCount <= 1} onClick={() => answerLines(Math.max(1, lineCount - 1))}><Minus size={20} strokeWidth={2.5} aria-hidden="true" /></Button>
           <output className="w-8 text-center text-title-2 tabular-nums" aria-live="polite">{lineCount}</output>
-          <Button size="touch" aria-label="More lines" disabled={lineCount >= 12} onClick={() => answerLines(Math.min(12, lineCount + 1))}><Plus size={20} strokeWidth={2.5} aria-hidden="true" /></Button>
+          <Button aria-label="More lines" disabled={lineCount >= 12} onClick={() => answerLines(Math.min(12, lineCount + 1))}><Plus size={20} strokeWidth={2.5} aria-hidden="true" /></Button>
         </div>
       </div>
     );
@@ -359,7 +366,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
             {ports.map((p) => <option key={p.name} value={p.name}>{p.name}, {p.state}</option>)}
           </select>
         </label>
-        <Button size="touch" className="shrink-0 px-3" disabled={locating} onClick={useMyLocation}>
+        <Button className="shrink-0 px-3" disabled={locating} onClick={useMyLocation}>
           <LocateFixed size={20} strokeWidth={2.5} aria-hidden="true" /> Use my location
         </Button>
       </div>
@@ -402,7 +409,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
                       </>
                     ) : p.source === "Your answer" && p.data_value !== null && p.data_value !== p.value ? <p className="text-small text-ink-3">The data said {valueName(p.data_value).toLowerCase()} ({p.data_source}).</p> : null}
                   </div>
-                  <Button size="touch" aria-expanded={editing === p.field} onClick={() => setEditing(editing === p.field ? null : p.field)}>
+                  <Button aria-expanded={editing === p.field} onClick={() => setEditing(editing === p.field ? null : p.field)}>
                     {editing === p.field ? "Close" : "Change"}<span className="sr-only"> {FIELD_NAME[p.field].toLowerCase()}</span>
                   </Button>
                 </div>
@@ -413,8 +420,8 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         </Panel>
         <div className="flex flex-col gap-2">
           {errorLine}
-          <Button size="touch" onClick={resetAll}>Reset to the data</Button>
-          <Button variant="primary" size="touch" onClick={() => setStep("home")}>Done</Button>
+          <Button onClick={resetAll}>Reset to the data</Button>
+          <Button variant="primary" onClick={() => setStep("home")}>Done</Button>
         </div>
       </div>
     );
