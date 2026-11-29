@@ -533,6 +533,17 @@ Split in two. This part adds the parser and the nine tables beside the old ones.
 - **The log's lure picker** still shows one list of lures and one of colors. Every colorway can be logged, known color or not, including discontinued ones. The four-step picker (maker, model, size, color), recent picks first, and search by alias wait for real names: with one maker and one size each, four steps would only add taps.
 - **Not yet:** photos, the review queue, the merge tool, angler submissions on screen, grouping personal results by pattern.
 
+## Phase 5, part three: opening with no signal, and a trip that starts from the recommendation
+
+### Choices
+- **A service worker (`public/sw.js`) keeps a copy of each screen and its code as it is loaded**, and serves the copy when the network does not answer within 4 seconds. It never touches the app's data: requests under `/api` go straight to the network, and the log keeps its own queue. A screen has to have been opened once with a signal before it can open without one.
+- **It is registered only in production builds**, and it is switched off in every browser test but the airplane-mode ones, because it answers from its own copies and would hide what the other tests check.
+- **A sign-in that runs out with no signal does not lock the angler out.** The phone cannot renew it there, so the log opens under the angler the phone was last signed in as, keeps the trip under their id, and sends it once the sign-in is renewed. The server still checks the token on every entry.
+- **The last recommendation is kept on the phone.** With no signal, Home shows it for the same port and day and says when it is from. A different port or day shows the usual error.
+- **Starting a trip offers today's setups** when the phone has today's recommendation for that port, less than 18 hours old. Each setup waits on a line as its one-tap starting point: the middle of its depth range to the nearest 5 ft, at the spread's shared speed. Nothing is put in the water for the angler, because the lines are not down yet. A pass that starts from one carries the recommendation's id, which is how the spec says advice gets measured.
+- **Setups go to lines in rank order**, the first-ranked to the first line. Placing lures by rod is the spread builder's job, later.
+- **Not in this part:** Add to trip on a single setup card, an install prompt and app icon (the product has no name or icon yet), probe readings, notes, history and My data.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
