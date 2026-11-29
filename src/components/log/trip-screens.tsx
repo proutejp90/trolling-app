@@ -35,7 +35,7 @@ export function SyncBadge({ sync, waiting }: { sync: SyncState; waiting: number 
 }
 
 /** A labeled picker. The label is tied by id, so its name is the label alone and not the options inside it. */
-function Select({ label, value, onChange, options, none }: { label: string; value: string | null; onChange: (v: string | null) => void; options: { id: string; name: string }[]; none?: string }) {
+export function Select({ label, value, onChange, options, none }: { label: string; value: string | null; onChange: (v: string | null) => void; options: { id: string; name: string }[]; none?: string }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1">

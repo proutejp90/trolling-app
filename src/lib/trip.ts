@@ -40,7 +40,9 @@ export interface ProbeReading {
 export interface ProbeOp extends ProbeReading { type: "probe"; id: string; trip_id: string; taken_at: string; lat: number | null; lon: number | null }
 /** A note in the angler's own words, on a port, a lure, a trip, or standing alone as a pattern. */
 export interface NoteOp { type: "note"; id: string; subject_type: "port" | "lure" | "trip" | "pattern"; port: string | null; subject_id: string | null; body: string; pinned: boolean; written_at: string }
-export type Op = TripOp | PassOp | PassDeleteOp | ProbeOp | NoteOp;
+export interface ProbeDeleteOp { type: "probe_delete"; id: string }
+export interface NoteDeleteOp { type: "note_delete"; id: string }
+export type Op = TripOp | PassOp | PassDeleteOp | ProbeOp | ProbeDeleteOp | NoteOp | NoteDeleteOp;
 
 export interface LineState {
   name: string;
@@ -202,6 +204,8 @@ export function endTrip(s: LogState, at: string): LogState {
   return { ...s, trip: ended, outbox: [...s.outbox, ...closing, tripOp(ended)] };
 }
 
+/** Puts an edit or a removal made from history or My data on the queue, behind whatever is already waiting. */
+export const queue = (s: LogState, op: Op): LogState => ({ ...s, outbox: [...s.outbox, op] });
 export const finishTrip = (s: LogState): LogState => ({ ...s, trip: null });
 
 /** The one-screen summary. */
