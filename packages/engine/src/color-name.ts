@@ -30,7 +30,7 @@ export interface ParsedColorName {
 }
 
 const fold = (s: string) => s.toLowerCase().replace(/[\s\-_/]+/g, "");
-const words = (s: string) => s.split(/[\s\-]+/).filter(Boolean);
+const words = (s: string) => s.split(/[\s-]+/).filter(Boolean);
 const byLength = <T extends { words: string }>(list: T[]) => [...list].sort((a, b) => b.words.split(" ").length - a.words.split(" ").length);
 const FINISHES = byLength(FINISH_WORDS), MARKINGS = byLength(MARKING_WORDS);
 
