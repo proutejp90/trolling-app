@@ -1,0 +1,51 @@
+/* The admin shell, laid out with Meridian's tokens. Everything here sits inside .mr, so it never touches an angler screen. */
+.adm { display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); min-height: 100vh; }
+.adm[data-panel="open"] { grid-template-columns: var(--sidebar-width) minmax(0, 1fr) var(--panel-width); }
+.adm-side { display: flex; flex-direction: column; gap: var(--space-0-5); position: sticky; top: 0; height: 100vh; }
+.adm-side a { text-decoration: none; }
+.adm-main { min-width: 0; display: flex; flex-direction: column; }
+.adm-top { display: flex; align-items: center; gap: var(--space-3); height: var(--topbar-height); padding: 0 var(--space-6); border-bottom: 1px solid var(--border-subtle); background: var(--surface-1); position: sticky; top: 0; z-index: var(--z-sticky); }
+.adm-top h1 { margin: 0; font-size: 14px; line-height: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.adm-top .mr-input { width: 220px; margin-left: auto; }
+.adm-group { display: flex; align-items: center; gap: var(--space-2); height: 32px; padding: 0 var(--space-6); background: var(--surface-1); border-bottom: 1px solid var(--border-subtle); font-size: 11px; line-height: 14px; font-weight: 500; letter-spacing: 0.02em; color: var(--text-tertiary); position: sticky; top: var(--topbar-height); z-index: var(--z-sticky); }
+.adm-list { list-style: none; margin: 0; padding: 0; }
+.adm-row { width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--border-subtle); font: inherit; cursor: pointer; }
+.adm-row:focus-visible { outline: none; background: var(--surface-3); box-shadow: inset 2px 0 0 var(--focus); }
+.adm-row[aria-current="true"] { background: var(--accent-soft); }
+.adm-mono { font-family: var(--font-mono); font-size: 12px; line-height: 18px; }
+.adm-panel { border-left: 1px solid var(--border-subtle); background: var(--surface-1); position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.adm-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); height: var(--topbar-height); padding: 0 var(--space-4); border-bottom: 1px solid var(--border-subtle); }
+.adm-panel-head h2 { margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.adm-panel-body { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); }
+.adm-props { display: grid; grid-template-columns: 96px minmax(0, 1fr); margin: 0; }
+.adm-props dt, .adm-props dd { min-height: 32px; display: flex; align-items: center; margin: 0; }
+.adm-props dt { color: var(--text-tertiary); font-size: 12px; }
+.adm-code { margin: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); font-family: var(--font-mono); font-size: 12px; line-height: 18px; white-space: pre-wrap; word-break: break-word; color: var(--text-secondary); }
+.adm-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-12) var(--space-6); text-align: center; }
+.adm-empty h2 { margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; }
+.adm-empty p { margin: 0; color: var(--text-secondary); max-width: 420px; }
+.adm-toast { position: fixed; left: var(--space-4); bottom: var(--space-4); z-index: var(--z-toast); display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
+.adm-backdrop { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; justify-content: center; align-items: flex-start; padding-top: 14vh; background: var(--backdrop); }
+.adm-backdrop .mr-cmd { max-width: calc(100vw - 32px); }
+.adm-cmd-item { width: 100%; background: none; border: 0; font: inherit; text-align: left; }
+.adm-menu { display: none; }
+.adm-error { color: var(--danger); font-size: 12px; line-height: 16px; }
+.adm-note { color: var(--text-secondary); font-size: 14px; line-height: 22px; margin: 0; }
+.adm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Under 1024px the detail panel covers the content; under 768px the sidebar is a drawer. */
+@media (max-width: 1023px) {
+  .adm[data-panel="open"] { grid-template-columns: var(--sidebar-width) minmax(0, 1fr); }
+  .adm-panel { position: fixed; inset: 0 0 0 auto; width: min(100vw, var(--panel-width)); z-index: var(--z-popover); box-shadow: var(--shadow-lg); }
+}
+@media (max-width: 767px) {
+  .adm, .adm[data-panel="open"] { grid-template-columns: minmax(0, 1fr); }
+  .adm-side { position: fixed; inset: 0 auto 0 0; z-index: var(--z-popover); transform: translateX(-100%); box-shadow: var(--shadow-lg); }
+  .adm[data-nav="open"] .adm-side { transform: none; }
+  .adm-menu { display: inline-flex; }
+  .adm-top { padding: 0 var(--space-3); }
+  .adm-top .mr-input { width: 140px; }
+  .adm-panel { width: 100vw; }
+}
+@media (prefers-reduced-motion: no-preference) { .adm-side { transition: transform var(--dur-slow) var(--ease-out); } }
+.adm-backdrop input.mr-cmd-input { width: 100%; box-sizing: border-box; background: transparent; border: 0; border-bottom: 1px solid var(--border-subtle); font: inherit; font-size: 14px; outline: none; }
+.adm-backdrop input.mr-cmd-input::placeholder { color: var(--text-tertiary); }

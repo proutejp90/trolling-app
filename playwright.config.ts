@@ -5,6 +5,12 @@ export default defineConfig({
   testMatch: "*.spec.ts",
   globalSetup: "./e2e/global-setup.ts",
   fullyParallel: true,
+  // The admin tests turn rules off and change thresholds, which every other test's recommendations read.
+  // So they run alone, after the rest have finished, and at a desktop width: admin is a desktop tool.
+  projects: [
+    { name: "app", testIgnore: /admin\.spec\.ts$/ },
+    { name: "admin", testMatch: /admin\.spec\.ts$/, dependencies: ["app"], use: { viewport: { width: 1440, height: 900 } } },
+  ],
   reporter: "list",
   // The service worker is off for every test but the one that opens the app offline: it answers from its own copies, which would hide what a test is checking.
   use: { baseURL: "http://localhost:3210", viewport: { width: 390, height: 844 }, trace: "off", serviceWorkers: "block" },

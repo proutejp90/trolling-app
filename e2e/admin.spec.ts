@@ -1,0 +1,171 @@
+/**
+ * The owner's admin screens (Phase 6, part one): only the owner gets in; a rule turned off
+ * changes the next recommendation with no deploy; thresholds save; conflicts are listed.
+ */
+import { createSign, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+import pg from "pg";
+import { KEY_DIR } from "./global-setup";
+
+const PROJECT = "https://e2e.supabase.test";
+const NOW = "2026-10-14T14:00:00Z";
+const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
+function tokenFor(user: { id: string; email: string }) {
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const body = `${b64({ alg: "ES256", kid: "e2e", typ: "JWT" })}.${b64({ iss: `${PROJECT}/auth/v1`, aud: "authenticated", role: "authenticated", sub: user.id, email: user.email, exp })}`;
+  const sig = createSign("SHA256").update(body).sign({ key: readFileSync(join(KEY_DIR, "e2e-private.pem"), "utf8"), dsaEncoding: "ieee-p1363" });
+  return { token: `${body}.${sig.toString("base64url")}`, exp };
+}
+async function signIn(page: Page, user: { id: string; email: string }) {
+  const { token, exp } = tokenFor(user);
+  const session = { access_token: token, refresh_token: "e2e-refresh", token_type: "bearer", expires_in: 3600, expires_at: exp, user: { id: user.id, email: user.email, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {}, created_at: NOW } };
+  await page.addInitScript((s) => localStorage.setItem("sb-e2e-auth-token", JSON.stringify(s)), session);
+}
+
+test.describe.configure({ mode: "serial" });
+
+test.describe("admin", () => {
+  let db: pg.Client;
+  const owner = { id: randomUUID(), email: "adm-owner@example.com" }, angler = { id: randomUUID(), email: "adm-not-owner@example.com" };
+  const ask = { port: "Muskegon", date: "2026-10-14", answers: { clarity: "clear", sky: "bright", break_depth_ft: 60 } };
+  let saved: { rules: { code: string; enabled: boolean; version: number }[]; lines: unknown };
+  test.beforeAll(async () => {
+    db = new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/conditions" });
+    await db.connect();
+    await db.query("delete from auth.users where email in ($1, $2)", [owner.email, angler.email]);
+    await db.query("insert into auth.users (id, email) values ($1, $2), ($3, $4)", [owner.id, owner.email, angler.id, angler.email]);
+    await db.query("insert into public.app_admins (user_id) values ($1)", [owner.id]);
+    saved = { rules: (await db.query("select code, enabled, version from public.rules")).rows, lines: (await db.query("select value from public.thresholds where name = 'default_lines'")).rows[0].value };
+    const port = (await db.query("select id from public.ports where name = 'Muskegon'")).rows[0].id;
+    const finish = (await db.query("select id from public.colorways order by created_at limit 1")).rows[0].id;
+    await db.query("insert into public.rule_conflicts (rule_code, finish_id, finish_name, user_id, port_id, hits, passes) values ('R11', $1, 'Plain red', $2, $3, 3, 6)", [finish, angler.id, port]);
+  });
+  test.afterAll(async () => {
+    for (const r of saved.rules) await db.query("update public.rules set enabled = $2, version = $3 where code = $1", [r.code, r.enabled, r.version]);
+    await db.query("update public.thresholds set value = $1::jsonb where name = 'default_lines'", [JSON.stringify(saved.lines)]);
+    await db.query("delete from auth.users where email in ($1, $2)", [owner.email, angler.email]);
+    await db.end();
+  });
+  test.beforeEach(async ({ page }) => { await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" })); });
+
+  test("only the owner gets in: signed out is sent to sign in, another angler is told it is not theirs, and the API refuses both", async ({ page, request, browser }) => {
+    await page.goto("/admin");
+    await expect(page.getByRole("heading", { name: "Sign in first" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Go to sign-in" })).toHaveAttribute("href", "/log");
+    const other = await browser.newContext(), theirs = await other.newPage();
+    await theirs.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
+    await signIn(theirs, angler);
+    await theirs.goto("/admin");
+    await expect(theirs.getByRole("heading", { name: "This area is for the owner" })).toBeVisible();
+    await expect(theirs.getByText(/R11|default_lines/)).toHaveCount(0);
+    await other.close();
+    const asAngler = { authorization: `Bearer ${tokenFor(angler).token}` };
+    for (const path of ["/api/admin/overview"]) { expect((await request.get(path)).status()).toBe(401); expect((await request.get(path, { headers: asAngler })).status()).toBe(403); }
+    expect((await request.patch("/api/admin/rules/R11", { data: { enabled: false } })).status()).toBe(401);
+    expect((await request.patch("/api/admin/rules/R11", { headers: asAngler, data: { enabled: false } })).status()).toBe(403);
+    expect((await request.patch("/api/admin/thresholds/default_lines", { headers: asAngler, data: { value: 9 } })).status()).toBe(403);
+    expect((await db.query("select enabled from public.rules where code = 'R11'")).rows[0].enabled).toBe(true);
+  });
+
+  test("the owner turns a rule off and the next recommendation changes, with no deploy; Undo turns it back on", async ({ page, request }) => {
+    const fired = async () => ((await (await request.post("/api/recommend", { data: ask })).json()) as { engine: { fired: { code: string; stage: string }[] } }).engine.fired;
+    const target = (await fired()).find((f) => f.stage === "color")!.code;
+    await signIn(page, owner);
+    await page.goto("/admin");
+    await expect(page.getByRole("heading", { level: 1, name: "Rules" })).toBeVisible();
+    // The shell is Meridian's: a 240px sidebar, 36px rows, and its own colours kept inside it.
+    expect((await page.getByRole("navigation", { name: "Admin" }).boundingBox())!.width).toBe(240);
+    const row = page.locator(`[data-row="${target}"]`);
+    expect((await row.boundingBox())!.height).toBe(36);
+    await expect(row).toContainText("On");
+    // By keyboard: J moves down the rows, Enter opens the one in focus, Esc closes it.
+    await page.locator("[data-row]").first().focus();
+    await page.keyboard.press("j");
+    await expect(page.locator("[data-row]").nth(1)).toBeFocused();
+    await page.keyboard.press("k");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("complementary")).toBeVisible();
+    expect((await page.getByRole("complementary").boundingBox())!.width).toBe(360);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("complementary")).toHaveCount(0);
+
+    await row.click();
+    const panel = page.getByRole("complementary", { name: `Rule ${target}` });
+    await expect(panel.getByText("When", { exact: true })).toBeVisible();
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/rules-dark.png` });
+    await panel.getByRole("button", { name: /^Disable rule/ }).click();
+    await expect(row).toContainText("Off");
+    await expect(page.getByRole("status")).toContainText(`${target} disabled. The next recommendation uses it.`);
+    await expect.poll(async () => (await db.query("select enabled from public.rules where code = $1", [target])).rows[0].enabled).toBe(false);
+    expect((await fired()).map((f) => f.code)).not.toContain(target); // the acceptance: no deploy
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(row).toContainText("On");
+    await expect.poll(async () => (await db.query("select enabled from public.rules where code = $1", [target])).rows[0].enabled).toBe(true);
+    expect((await fired()).map((f) => f.code)).toContain(target);
+    // The filter narrows the list; / reaches it from the keyboard.
+    await page.keyboard.press("Escape");
+    await page.locator("body").press("/");
+    await expect(page.getByRole("searchbox", { name: "Filter rules" })).toBeFocused();
+    await page.keyboard.type(target);
+    await expect(page.locator("[data-row]").first()).toHaveAttribute("data-row", target);
+  });
+
+  test("the owner saves a threshold and the next recommendation reads it; a bad value is refused in words", async ({ page, request }) => {
+    await signIn(page, owner);
+    await page.goto("/admin");
+    // The command palette goes there from the keyboard.
+    await page.keyboard.press("Control+k");
+    const palette = page.getByRole("dialog", { name: "Search and go" });
+    await palette.getByRole("combobox").fill("thresh");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { level: 1, name: "Thresholds" })).toBeVisible();
+    // The two placeholders the spec names are marked as the owner's estimates, in words.
+    for (const name of ["murky_factor", "upwelling_wind_hours"]) await expect(page.locator(`[data-row="${name}"]`)).toContainText("Owner estimate");
+    await page.locator('[data-row="default_lines"]').click();
+    const panel = page.getByRole("complementary", { name: "Threshold default_lines" });
+    await panel.getByLabel("Value, lines").fill("six");
+    await panel.getByRole("button", { name: "Save value" }).click();
+    await expect(panel.getByRole("alert")).toHaveText("Enter a number.");
+    await panel.getByLabel("Value, lines").fill("6");
+    await panel.getByRole("button", { name: "Save value" }).click();
+    await expect(page.locator('[data-row="default_lines"]')).toContainText("6");
+    const rec = (await (await request.post("/api/recommend", { data: ask })).json()) as { engine: { lines: number } };
+    expect(rec.engine.lines).toBe(6);
+    // A range keeps its two ends.
+    await page.locator('[data-row="temp_band_f"]').click();
+    const band = page.getByRole("complementary", { name: "Threshold temp_band_f" });
+    await expect(band.getByLabel(/^Low, /)).toBeVisible();
+    await band.getByLabel(/^Low, /).fill("70");
+    await band.getByRole("button", { name: "Save value" }).click();
+    await expect(band.getByRole("alert")).toHaveText("The low end must not be above the high end.");
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/thresholds-dark.png` });
+  });
+
+  test("rule conflicts are listed with their counts and never say whose log; Meridian's colours stay out of the angler screens", async ({ page }) => {
+    await signIn(page, owner);
+    await page.goto("/admin");
+    await page.getByRole("navigation", { name: "Admin" }).getByRole("button", { name: /^Rule conflicts/ }).click();
+    const row = page.getByRole("list", { name: "Rule conflicts" }).getByRole("listitem");
+    await expect(row).toHaveText(/R11.*Plain red at Muskegon.*3 hits in 6 passes.*1 angler/);
+    await expect(page.locator("body")).not.toContainText(angler.email);
+    // Light theme by the sidebar switch, remembered.
+    await page.getByRole("button", { name: "Light theme" }).click();
+    await expect(page.locator(".mr")).toHaveAttribute("data-mr-theme", "light");
+    if (process.env.SHOT_DIR) {
+      await page.screenshot({ path: `${process.env.SHOT_DIR}/conflicts-light.png` });
+      await page.getByRole("navigation", { name: "Admin" }).getByRole("button", { name: /^Rules/ }).click();
+      await page.keyboard.press("Control+k");
+      await page.getByRole("combobox").fill("R1");
+      await page.screenshot({ path: `${process.env.SHOT_DIR}/palette-light.png` });
+      await page.keyboard.press("Escape");
+    }
+    // Inside the admin shell the accent is Meridian's; on an angler screen that token does not exist at all.
+    expect((await page.locator(".mr").evaluate((el) => getComputedStyle(el).getPropertyValue("--accent"))).trim()).not.toBe("");
+    await page.getByRole("link", { name: "Back to the app" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Get a starting setup" })).toBeVisible();
+    expect((await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--accent"))).trim()).toBe("");
+    expect(await page.locator(".mr").count()).toBe(0);
+  });
+});

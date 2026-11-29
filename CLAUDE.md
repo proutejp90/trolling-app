@@ -30,6 +30,7 @@ Mobile web app that gives a Lake Michigan salmon troller a starting spread: whic
 - `packages/engine`: the rules engine, `evaluate(context, rules, thresholds, catalog)`. Its last stage, `personal.ts`, re-orders what the rules allow from the signed-in angler's own passes (`context.personal_passes`, read by `src/server/log/personal.ts`); the Your log reasons are written there and attached in code, never by the model. Golden scenarios live in `packages/engine/test`. `color-name.ts` parses a maker's color name; its word lists are data in `color-words.ts`
 - `src/server`: `fetcher.ts` is the only module that fetches; `sources/` parse NDBC, Seagull and NWS; `jobs/refresh.ts` fills the cache; `jobs/stations.ts` finds Seagull's stations once a day; `conditions.ts` reads it
 - `src/server/agent`: the explaining agent. `schema.ts` (words only), `checks.ts` (server-side checks), `template.ts` (fallback), `prompt.ts` (versioned), `explain.ts` (retry and fallback). Bump `PROMPT_VERSION` on any prompt change and rerun `npm run evals`
+- `src/server/admin.ts` is the owner's side (rules, thresholds, rule conflicts); `admin-auth.ts` gates every `/api/admin` route on the sign-in token and the `app_admins` table
 - `src/server/auth.ts` checks the sign-in token; `src/server/log` is the log API. Every log statement names the angler's id from the token, because the server's connection bypasses row-level security
 - `src/lib/trip.ts` is the trip on the phone as pure steps; `src/lib/log-store.ts` keeps it in IndexedDB; `src/lib/use-log.ts` sends the queue. Screens in `src/components/log`. `src/lib/log-stats.ts` counts the log (stats, port view, export) and `src/lib/log-edit.ts` builds edits; `src/server/log/data.ts` reads one angler's whole log. `src/lib/log-charts.ts` holds the numbers for the log's charts, summed from the `personal_results` view's rows, which the sync refreshes whenever a pass changes
 - `jobs/lake_model`: the one Python program. It reads NOAA's lake model on GitHub Actions and posts profiles to `/api/jobs/model`. Tests: `python -m pytest` in that folder
@@ -42,7 +43,7 @@ Mobile web app that gives a Lake Michigan salmon troller a starting spread: whic
 
 ## Design system
 - Angler screens follow `design-system/waterline/README.md` and its tokens. Read a component's README there before building or changing it. `docs/WATERLINE.md` says how Waterline is applied to each screen; `docs/CONDITIONS-VIEW.md` replaces its section on the Conditions screen.
-- Admin screens follow `design-system/meridian/`. None exists yet.
+- Admin screens (`/admin`, `src/components/admin`) follow `design-system/meridian/`. Its tokens and `.mr-*` classes are generated into `src/styles/meridian.css` scoped to the `.mr` wrapper, because its token names overlap Waterline's; layout is in `src/styles/admin.css`. The Waterline rules below (48px targets, three themes) are for angler screens.
 - No hex values and no Tailwind default palette. Colors are Waterline's tokens: bg, surface-*, border, ink, lume, sonar, warn, alert, zone-*, and viz-1 to viz-5 for magnitude in charts.
 - Status is never shown by colour alone: every status has a word and an icon or shape.
 - Every tappable thing is at least 48px.

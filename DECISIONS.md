@@ -824,6 +824,27 @@ The engine's last stage. It re-orders what the rules already allow, using the si
 - **"Your log" is the engine's fourth tag** (`TAGS`), and a rule cannot carry it (`RULE_TAGS`).
 - **Not built:** a note when the log contradicts a lure type the rules dropped, and the admin list of conflicts.
 
+## Phase 6, part one: admin shell, rules, thresholds and rule conflicts (2026-11-30)
+
+Phase 6 is split into parts, one pull request each, as Phase 5 was. This part meets the phase's acceptance ("Owner can disable a rule and see the change in the next recommendation without a deploy"). Still to come: the rule edit form with version history and the test panel; catalog, port and station editors; the report review queue; the model error view; photo permissions; shop links; the accessibility pass.
+
+### Where the spec and the app pulled apart
+- **The default number of lines was stored under two names.** `default_lines` is what the engine reads; `lines_default` only labelled the value on screen. Editing one in admin would have left the other behind. `default_lines` is kept, the server reads it for the label too, and a migration removes `lines_default` (carrying over the owner's value first, if only that one had been changed).
+- **A rule has no name.** The list shows each rule in the words the angler reads when it fires (`REASONS`), and its source note in the detail panel. Rules with no such sentence show their source note.
+- **Meridian and Waterline share token names** (`surface-1`, `border`, `radius-sm`, `space-4`). Meridian's tokens and classes are generated into `src/styles/meridian.css` scoped to a `.mr` wrapper that only the admin shell renders, so neither system can leak into the other. A browser test checks that Meridian's accent does not exist on an angler screen. Its theme is `data-mr-theme` on that wrapper, separate from the angler screens' `data-theme`.
+
+### Choices the spec left open
+- **Who the owner is:** a row in `app_admins`. There is no screen to add one: it is added in the database, once. Every admin API route checks the sign-in token and that table before doing anything; signed out answers 401, any other angler 403.
+- **Where it lives:** `/admin`, linked from nowhere on the angler screens, and marked not to be indexed.
+- **What can change in this part:** a rule's on or off, and a threshold's value. A change to a rule bumps its version. A threshold keeps its shape: a range stays a range, a number a number.
+- **No deploy needed** because the ruleset is read from the table on every request; nothing caches it.
+- **Undo, not confirm:** turning a rule off shows a toast with Undo, as Meridian asks. The row changes at once and is put back if the save fails.
+- **Rule conflicts** are summed by rule, finish and port, with how many anglers, never which.
+- **Keyboard:** ⌘K or Ctrl K opens the palette (go to a screen, open a rule by code, switch theme); J and K or the arrows move through rows; Enter opens; Esc closes; / filters; E turns the focused rule on or off. Single keys are off while typing.
+- **Layout:** Meridian's shell: 240px sidebar, 44px top bar, 36px rows, 360px detail panel. Under 1024px the panel covers the content; under 768px the sidebar is a drawer.
+- **Fonts:** Inter and JetBrains Mono from `@fontsource`, loaded by the admin layout only.
+- **The admin browser tests run alone, after the rest,** in their own Playwright project at 1440px: they turn rules off and change thresholds that every other test's recommendations read.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

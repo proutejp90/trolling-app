@@ -259,7 +259,8 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const remembered = (f: "clarity" | "lines") => (input.remembered?.includes(f) ? "Your last answer" as const : "Your answer" as const);
   const answered = <T,>(answer: T | undefined, data: T | null, dataSource: DataSource | null) => (answer !== undefined && answer !== data ? "Your answer" as const : dataSource);
   const depthKind = engine.depth_source === "angler" ? "lure" : engine.depth_source === "R05" ? (level === 0 ? "probe" : level === 1 ? "buoy" : level === "1m" ? "model" : level === 3 ? "report" : "break") : engine.depth_source ? "default" : null;
-  const defaultLines = threshold("lines_default", 4);
+  // The one default the engine itself reads, so the "Default" label and the spread can never disagree.
+  const defaultLines = threshold("default_lines", 4);
   const prefilled: Prefilled[] = [
     // Today the clock names the window. "dark" before sunrise reads as first light, which is what was worked out.
     { field: "time_window", value: picked ?? (clock ? (clock.use === "first_light" ? "first_light" : clock.window) : conditions.time_window),
