@@ -641,6 +641,23 @@ The owner replaced Meridian with Waterline on every angler screen (`docs/WATERLI
 - **The component test page** is `/dev/components`. It answers 404 in a production build, which a browser test checks. Its screenshots are in `docs/waterline/part-b/`.
 - **Applied now or in Part C.** Panel, Chip, Button, ChoiceTile and StatusLight replaced what the screens already used, so every screen changed with this part. DataField, Gauge, ZoneBar, DayStrip and ListRow are new and are placed on the screens in Part C.
 
+## Waterline, part C: screens (2026-11-29)
+
+### Where the doc and the app pulled apart
+- **One primary button per screen, on the Active trip.** The doc says exactly one, and also that Fish on is the primary button. There is one Fish on per line in the water, so with four lines down there are four lume buttons. Kept: every line's Fish on is primary at 72px, because it is the one tap that cannot be missed. Everything else on that screen is not lume: Probe is secondary at 72px, and a form that opens in place (set a line, write a note) saves with a secondary button.
+- **Home with a setup showing has no primary button.** Nothing on that screen is "the step forward": the setup is already there. The primary button appears where there is a next step: Get setup before a port is picked, Show April 1 out of season, Done on Conditions in use.
+- **The ZoneBar needs bands the engine does not return.** The engine works out one depth range, not warm, target and cold water. The server now reads the bands off the same measured profile the depth came from (the angler's probe or a buoy's string) against the `temp_band_f` threshold, with the same straight-line reading the engine uses for the band's top, and sends them as `temp_bands`. Nothing is drawn from NOAA's model, a report, an answer or a month default, so most days show no bar. The marker is the middle of the lure's depth range.
+
+### Choices the doc left open
+- **Question groups.** "Your trip" holds where the fish are (August) ; "On the water" holds clarity, sky and wind; "Depth" holds the depth question. A group shows only when one of its questions is asked. The time window for a day other than today is its own panel, "When", always Done, because it is a choice with a default and never holds the setup back.
+- **The page's `h1`** on Home is the port and date, visible, at the top. The Result no longer carries its own. The log page's `h1` is "Your log", for screen readers only, since the top bar shows the same words.
+- **Day strip names.** Each day prints weekday over date ("Thu" over "15"); the first prints "Today". To a screen reader the first two are "Today" and "Tomorrow", and "Other" is "Another day".
+- **Plan panel.** The data-age chip sits under the confidence chip beside the gauge. The gauge's scale is 1 to 4 mph, set in Part B.
+- **Station rows.** The trailing value is the water temperature where the station has one, then wind speed, then wave height. The rest of its readings are the sub-line. A buoy's temperatures at depth are one line of text in the row; the chart above already draws the profile in use.
+- **Conditions panels.** Water, Wind and Forecast stay as headed groups, each made of panels with a header strip. The data credit is the screen's `footer`.
+- **Status light.** Home reports Live data while today's newest reading is inside the stale limit and Stale after it; a day other than today reports nothing. The log reports Sync failed when the phone cannot store the log or the server turned an entry away.
+- **Log.** A line in the water shows depth and speed as two DataFields. The probe in use is a panel with break and speed at the ball. The ended trip's numbers are DataFields. Trips are ListRows with hits as the trailing value. Checkboxes (lines, pin a note) are the choice tile with a square mark.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

@@ -2,6 +2,7 @@
  * Builds a recommendation: conditions from the cache, then the rules engine.
  * The agent joins in Phase 3; everything here works without it.
  */
+import { tempBands, type TempBand } from "@/lib/temp-bands";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { evaluate, type EngineContext, type EngineResult } from "@recommender/engine";
@@ -70,6 +71,8 @@ export interface Recommendation {
   conditions: Conditions;
   /** 0 to 5: where the depth came from, after the angler's answers are counted. */
   temp_source_level: number | "1m";
+  /** Warm, target and cold water by depth, when a measured profile (probe or buoy) set the depth. Null otherwise: nothing is drawn from a model or a default. */
+  temp_bands: TempBand[] | null;
   /** Where each input came from, for the result screen. */
   /** Which day this is and what kind of data it has. */
   day: { is_today: boolean; kind: DayKind; time_window: TimeOfDay | null; days_to_trip: number; updated_at: string | null };
@@ -293,8 +296,14 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     recommendation_id = rows[0].id;
   }
 
+  // Warm, target and cold water by depth, for the bar on each setup. Only from a measured profile that set the depth: a probe's or a buoy's.
+  const bandRange = ruleset.thresholds.find((t) => t.name === "temp_band_f")?.value;
+  const temp_bands = depthKind === "probe" || depthKind === "buoy"
+    ? tempBands(context.temp_profile, bandRange !== null && typeof bandRange === "object" && "min" in bandRange && "max" in bandRange ? { min: Number(bandRange.min), max: Number(bandRange.max) } : { min: NaN, max: NaN })
+    : null;
+
   return {
-    status, questions, engine, conditions, temp_source_level: level,
+    status, questions, engine, conditions, temp_source_level: level, temp_bands,
     day: { is_today: conditions.is_today, kind: conditions.day_kind, time_window: conditions.time_window, days_to_trip: conditions.days_to_trip, updated_at: updated },
     prefilled, clock, probe: found,
     notes: deps.db && deps.user && port.id ? await pinnedNotes(deps.db, deps.user.id, { id: port.id, name: port.name }, engine) : [],

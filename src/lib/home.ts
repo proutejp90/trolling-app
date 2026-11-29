@@ -37,12 +37,17 @@ export function addDays(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** The day strip: today, tomorrow and the next five days at the port. */
-export function dayStrip(today: string): { date: string; label: string }[] {
+/**
+ * The day strip: today, tomorrow and the next five days at the port. `label` is the day's full
+ * name, for screen readers; `weekday` and `day` are what the toggle prints, weekday over date.
+ */
+export function dayStrip(today: string): { date: string; label: string; weekday: string; day: string }[] {
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDays(today, i);
-    const label = i === 0 ? "Today" : i === 1 ? "Tomorrow" : `${new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })} ${Number(date.slice(8))}`;
-    return { date, label };
+    const weekday = new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+    const day = String(Number(date.slice(8)));
+    const label = i === 0 ? "Today" : i === 1 ? "Tomorrow" : `${weekday} ${day}`;
+    return { date, label, weekday: i === 0 ? "Today" : weekday, day };
   });
 }
 

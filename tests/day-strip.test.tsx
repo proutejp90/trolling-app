@@ -48,7 +48,7 @@ describe("DayStrip", () => {
     render(strip("2026-11-29", false, onChange, onOther));
     fireEvent.click(screen.getByRole("button", { name: /Wed/ }));
     expect(onChange).toHaveBeenCalledWith("2026-12-02");
-    fireEvent.click(screen.getByRole("button", { name: /Other/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Another day" }));
     expect(onOther).toHaveBeenCalledTimes(1);
   });
 });

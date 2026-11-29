@@ -4,7 +4,9 @@ import { ArrowUp, Check, ChevronRight, Clock } from "lucide-react";
 import type { Conditions, StationReading } from "@/server/conditions";
 import type { ForecastPanel as Panel_ } from "@/server/forecast-panel";
 import { Chip } from "@/components/ui/chip";
-import { MutedPanel, Panel, Zone } from "@/components/ui/panel";
+import { MutedPanel, Panel, PanelBody, PanelHeader, Zone } from "@/components/ui/panel";
+import { DataField, FieldGrid } from "@/components/ui/data-field";
+import { List, ListRow, TrailValue } from "@/components/ui/list-row";
 import { capBadges, isStale } from "@/lib/chips";
 import { ago, compassPoint, windFrom, windHistoryLine } from "@/lib/format";
 import type { ProbeStatus } from "@/server/log/probe";
@@ -13,44 +15,39 @@ import { MeasuredProfile, ModelProfile } from "./profile-chart";
 const hasWater = (r: StationReading) => r.water_temp_f !== null || r.wave_height_ft !== null || Boolean(r.temp_profile?.length);
 const hasWind = (r: StationReading) => r.wind_speed_mph !== null;
 
+/** One station: name and age on the left, its main reading on the right, and the rest beneath. */
 function StationRow({ r, staleHours, farther }: { r: StationReading; staleHours: number; farther: boolean }) {
   const badges = capBadges([
     ...(farther ? [<Chip key="unused" kind="source">Not used</Chip>] : r.used_for.map((u) => <Chip key={u} tone="lume" icon={Check}>Used for {u}</Chip>)),
     ...(isStale(r.age_minutes, staleHours) ? [<Chip key="stale" tone="warn" icon={Clock}>Stale</Chip>] : []),
     ...r.sources.map((s) => <Chip key={s} kind="source">{s}</Chip>),
   ]);
-  const values = [
-    r.water_temp_f !== null ? `Water ${r.water_temp_f} °F` : null,
-    r.wave_height_ft !== null ? `Waves ${r.wave_height_ft} ft` : null,
-    r.wind_speed_mph !== null ? `Wind ${r.wind_speed_mph} mph${r.wind_dir_deg !== null ? ` from ${windFrom(r.wind_dir_deg)}` : ""}` : null,
+  // The main reading is the water temperature where there is one, then the wind, then the waves.
+  const main = r.water_temp_f !== null ? "water" : r.wind_speed_mph !== null ? "wind" : r.wave_height_ft !== null ? "waves" : null;
+  const rest = [
+    main !== "water" && r.water_temp_f !== null ? `Water ${r.water_temp_f} °F` : null,
+    main !== "waves" && r.wave_height_ft !== null ? `Waves ${r.wave_height_ft} ft` : null,
+    r.wind_speed_mph !== null ? (main === "wind" ? (r.wind_dir_deg !== null ? `Wind from ${windFrom(r.wind_dir_deg)}` : null) : `Wind ${r.wind_speed_mph} mph${r.wind_dir_deg !== null ? ` from ${windFrom(r.wind_dir_deg)}` : ""}`) : null,
     r.air_temp_f !== null ? `Air ${r.air_temp_f} °F` : null,
   ].filter(Boolean);
+  const profile = r.temp_profile && r.temp_profile.length >= 3 ? r.temp_profile : null;
   return (
-    <li className="border-b border-border px-4 py-3 last:border-b-0">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="font-medium">{r.station}</span>
-        <span className="shrink-0 text-small tabular-nums text-ink-3">{r.distance_mi} mi</span>
-      </div>
-      <p className="text-small text-ink-3">{ago(r.age_minutes)}</p>
-      <p className="mt-1 text-ink-2 tabular-nums">{values.join(" · ") || "No readings the app uses."}</p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {badges.shown}
-        {badges.more ? <Chip>+{badges.more}</Chip> : null}
-      </div>
-      {r.temp_profile && r.temp_profile.length >= 3 ? (
-        <table className="mt-2 w-full text-small tabular-nums text-ink-2">
-          <caption className="pb-1 text-left text-ink-3">Temperature at depth</caption>
-          <tbody>
-            {r.temp_profile.map((p) => (
-              <tr key={p.depth_ft} className="border-t border-border">
-                <th scope="row" className="py-1 text-left font-normal">{p.depth_ft} ft</th>
-                <td className="py-1 text-right">{p.temp_f} °F</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : null}
-    </li>
+    <ListRow
+      title={<span>{r.station}</span>}
+      sub={
+        <>
+          {ago(r.age_minutes)}, {r.distance_mi} mi away
+          {rest.length || !main ? <span className="block">{rest.join(" · ") || "No readings the app uses."}</span> : null}
+          {profile ? <span className="block">At depth: {profile.map((p) => `${p.depth_ft} ft ${p.temp_f} °F`).join(" · ")}</span> : null}
+          <span className="wl-chiprow mt-2">{badges.shown}{badges.more ? <Chip>+{badges.more}</Chip> : null}</span>
+        </>
+      }
+      trail={
+        main === "water" ? <TrailValue value={r.water_temp_f!} unit="°F" sub="Water" />
+        : main === "wind" ? <TrailValue value={r.wind_speed_mph!} unit="mph" sub="Wind" />
+        : main === "waves" ? <TrailValue value={r.wave_height_ft!} unit="ft" sub="Waves" /> : undefined
+      }
+    />
   );
 }
 
@@ -75,7 +72,6 @@ export function AlertNotice({ alert, timeZone }: { alert: Panel_["alerts"][numbe
 /** The trip day's weather as stored. It gives no advice and no rating of the day. */
 function ForecastPanel({ c }: { c: Conditions }) {
   const p = c.forecast_panel, tz = p.time_zone;
-  const sun = c.sunrise && c.sunset ? `Sunrise ${clock(c.sunrise, tz)}. Sunset ${clock(c.sunset, tz)}.` : null;
   const stale = p.stale || p.alerts_stale;
   // Forecast waves by the hour they are for. A column shows only when a source gave them.
   const waveAt = new Map((p.forecast_waves?.hours ?? []).map((w) => [w.valid_at, w]));
@@ -84,19 +80,22 @@ function ForecastPanel({ c }: { c: Conditions }) {
     <>
       {p.alerts.map((a) => <AlertNotice key={a.headline} alert={a} timeZone={tz} />)}
       <Panel>
-        <div className="flex flex-col gap-2 border-b border-border p-4">
+        <PanelHeader title="By the hour" right={stale ? <Chip tone="warn" icon={Clock}>Stale</Chip> : undefined} />
+        {c.sunrise && c.sunset ? (
+          <div className="border-b border-border">
+            <FieldGrid>
+              <DataField label="Sunrise" value={clock(c.sunrise, tz)} />
+              <DataField label="Sunset" value={clock(c.sunset, tz)} />
+            </FieldGrid>
+          </div>
+        ) : null}
+        <div className="flex flex-col gap-2 border-b border-border px-4 py-3">
           <p className="text-small text-ink-3">
             National Weather Service.
             {p.fetched_at ? ` Forecast fetched ${ago(minutesSince(p.fetched_at, c.now))}.` : ""}
             {p.is_today && p.alerts_fetched_at ? ` Alerts checked ${ago(minutesSince(p.alerts_fetched_at, c.now))}.` : ""}
           </p>
-          {stale ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <Chip tone="warn" icon={Clock}>Stale</Chip>
-              <a href={p.more_url} target="_blank" rel="noreferrer" className="inline-flex min-h-touch items-center text-lume-text underline underline-offset-2">See the current forecast at weather.gov</a>
-            </div>
-          ) : null}
-          {sun ? <p className="text-ink-2 tabular-nums">{sun}</p> : null}
+          {stale ? <a href={p.more_url} target="_blank" rel="noreferrer" className="inline-flex min-h-touch items-center text-lume-text underline underline-offset-2">See the current forecast at weather.gov</a> : null}
         </div>
         {p.hours.length ? (
           <table className="w-full text-small tabular-nums text-ink-2">
@@ -140,17 +139,21 @@ function ForecastPanel({ c }: { c: Conditions }) {
         ) : null}
       </Panel>
       {p.observed_waves ? (
-        <Panel className="p-4">
-          <h3 className="text-small text-ink-3">Waves, observed</h3>
-          <p className="mt-1 text-ink-2 tabular-nums">
-            {p.observed_waves.height_ft} ft{p.observed_waves.period_s !== null ? `, ${p.observed_waves.period_s} second period` : ""} at {p.observed_waves.station}, {ago(p.observed_waves.age_minutes)}.
-          </p>
+        <Panel>
+          <PanelHeader title="Waves, observed" right={<Chip kind="source" tone="sonar">Measured</Chip>} />
+          <FieldGrid>
+            <DataField label="Height" value={p.observed_waves.height_ft} unit="ft" sub={`${p.observed_waves.station}, ${ago(p.observed_waves.age_minutes)}`} />
+            <DataField label="Period" value={p.observed_waves.period_s} unit="s" sub={p.observed_waves.period_s === null ? "Not reported" : undefined} />
+          </FieldGrid>
         </Panel>
       ) : null}
       {p.marine ? (
-        <Panel className="p-4">
-          <h3 className="text-small text-ink-3">Nearshore marine forecast{p.marine.issued_at ? `, issued ${dayAndTime(p.marine.issued_at, tz)}` : ""}</h3>
-          <div className="mt-2 flex flex-col gap-2 text-ink-2">{marineParagraphs(p.marine.text).map((para) => <p key={para}>{para}</p>)}</div>
+        <Panel>
+          <PanelHeader title="Nearshore marine forecast" />
+          <PanelBody className="flex flex-col gap-2 text-ink-2">
+            {p.marine.issued_at ? <p className="text-small text-ink-3">Issued {dayAndTime(p.marine.issued_at, tz)}. National Weather Service.</p> : null}
+            {marineParagraphs(p.marine.text).map((para) => <p key={para}>{para}</p>)}
+          </PanelBody>
         </Panel>
       ) : null}
     </>
@@ -177,8 +180,11 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
   const near = c.readings.filter((r) => r.in_range), far = c.readings.filter((r) => !r.in_range);
   // A station that reports both is listed under Water, with its wind on the same row.
   const water = near.filter(hasWater), wind = near.filter((r) => !hasWater(r) && hasWind(r));
-  const rows = (list: StationReading[], farther: boolean) => (
-    <Panel><ul>{list.map((r) => <StationRow key={`${r.source}/${r.station}`} r={r} staleHours={c.limits.stale_hours} farther={farther} />)}</ul></Panel>
+  const rows = (list: StationReading[], title: string, farther = false) => (
+    <Panel>
+      <PanelHeader title={title} right={<Chip>{list.length}</Chip>} />
+      <List>{list.map((r) => <StationRow key={`${r.source}/${r.station}`} r={r} staleHours={c.limits.stale_hours} farther={farther} />)}</List>
+    </Panel>
   );
   return (
     <div className="flex flex-col gap-8">
@@ -198,13 +204,13 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
         ) : null}
         {c.temp_profile && c.temp_station ? <MeasuredProfile source="Measured" who={`${c.temp_station.name}, ${c.temp_station.distance_mi} miles away`} minutesAgo={c.age_minutes} profile={c.temp_profile} breakFt={null} /> : null}
         {c.model ? <ModelProfile model={c.model} now={c.now} timeZone={c.forecast_panel.time_zone} /> : null}
-        {water.length ? rows(water, false) : c.model ? null : <p className="text-ink-2">No station within {c.limits.max_miles} miles has reported water temperature or waves in the last three days.</p>}
+        {water.length ? rows(water, "Water stations") : c.model ? null : <p className="text-ink-2">No station within {c.limits.max_miles} miles has reported water temperature or waves in the last three days.</p>}
       </Zone>
       <Zone label="Wind">
-        {wind.length ? rows(wind, false) : null}
-        <Panel className="p-4">
-          <h3 className="text-small text-ink-3">Last 48 hours</h3>
-          <p className="mt-1 text-ink-2">{windHistoryLine(c.wind_48h, c.days_to_trip)}</p>
+        {wind.length ? rows(wind, "Wind stations") : null}
+        <Panel>
+          <PanelHeader title="Last 48 hours" />
+          <PanelBody><p className="text-ink-2">{windHistoryLine(c.wind_48h, c.days_to_trip)}</p></PanelBody>
         </Panel>
       </Zone>
       <Zone label="Forecast">
@@ -217,10 +223,11 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
               <ChevronRight size={20} strokeWidth={2.5} aria-hidden="true" className="chevron shrink-0 text-ink-3 transition-transform duration-150" />
               Farther stations, not used
             </summary>
-            {rows(far, true)}
+            {rows(far, "Farther stations", true)}
           </details>
         ) : null}
-        <p className="text-small text-ink-3">Buoy data from NOAA NDBC and GLOS. Forecast from the National Weather Service. This app gives no navigation or safety guidance.</p>
+        {/* The data credit is the screen's footer line. */}
+        <footer className="border-t border-border pt-3 text-small text-ink-3">Buoy data from NOAA NDBC and GLOS. Forecast from the National Weather Service. This app gives no navigation or safety guidance.</footer>
       </div>
     </div>
   );

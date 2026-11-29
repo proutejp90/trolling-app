@@ -1,18 +1,21 @@
 "use client";
 
-import { ArrowLeft, LocateFixed, Minus, Plus, RefreshCw } from "lucide-react";
+import { ArrowLeft, CircleCheck, LocateFixed, Minus, Plus, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Prefilled, QuestionField, Recommendation } from "@/server/recommend";
 import type { Explanation } from "@/server/agent/schema";
 import { Chip, type ChipTone } from "@/components/ui/chip";
 import { Button } from "@/components/ui/button";
-import { Panel, PanelHeader } from "@/components/ui/panel";
+import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
+import { DayStrip } from "@/components/ui/day-strip";
 import { Choice } from "@/components/ui/choice";
 import { monthName } from "@/lib/format";
 import { addDays, checkDate, dayStrip, nearestFirst, todayAt, type PortOption } from "@/lib/home";
 import { readLastRec, saveLastRec } from "@/lib/last-rec";
 import { accessToken } from "@/lib/supabase";
-import { ConditionsView } from "./conditions-view";
+import { isStale } from "@/lib/chips";
+import { reportStatus } from "@/lib/status";
+import { AlertNotice, ConditionsView } from "./conditions-view";
 import { Result } from "./result";
 
 type Step = "home" | "questions" | "conditions";
@@ -293,6 +296,11 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     // Only the draft restarts the wait.
   }, [dateDraft]);
 
+  // The top bar's light: live while today's readings are fresh, stale once they are old. Another day has no live data to speak of.
+  const age = rec?.day.is_today ? rec.conditions.age_minutes : null;
+  const light = age === null || age === undefined || !rec ? null : isStale(age, rec.conditions.limits.stale_hours) ? "stale" as const : "live" as const;
+  useEffect(() => { reportStatus("conditions", light); return () => reportStatus("conditions", null); }, [light]);
+
   const needsDepth = rec?.questions.includes("depth") ?? false;
   const show = (f: QuestionField) => asked.includes(f);
   const fade = (f: QuestionField) => (late.includes(f) ? "fade-in" : "");
@@ -341,9 +349,9 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       <div className="flex items-center justify-between gap-3">
         <span className="text-ui" id="lines-label">Lines</span>
         <div className="flex items-center gap-2" role="group" aria-labelledby="lines-label">
-          <Button size="touch" aria-label="Fewer lines" disabled={lineCount <= 1} onClick={() => answerLines(Math.max(1, lineCount - 1))}><Minus size={20} strokeWidth={2.5} aria-hidden="true" /></Button>
+          <Button aria-label="Fewer lines" disabled={lineCount <= 1} onClick={() => answerLines(Math.max(1, lineCount - 1))}><Minus size={20} strokeWidth={2.5} aria-hidden="true" /></Button>
           <output className="w-8 text-center text-title-2 tabular-nums" aria-live="polite">{lineCount}</output>
-          <Button size="touch" aria-label="More lines" disabled={lineCount >= 12} onClick={() => answerLines(Math.min(12, lineCount + 1))}><Plus size={20} strokeWidth={2.5} aria-hidden="true" /></Button>
+          <Button aria-label="More lines" disabled={lineCount >= 12} onClick={() => answerLines(Math.min(12, lineCount + 1))}><Plus size={20} strokeWidth={2.5} aria-hidden="true" /></Button>
         </div>
       </div>
     );
@@ -353,12 +361,12 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     <div className="flex flex-col gap-1">
       <div className="flex items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="text-ui">Port</span>
+          <span className="wl-label">Port</span>
           <select value={value} onChange={(e) => onChange(e.target.value)} className={inputClass}>
             {ports.map((p) => <option key={p.name} value={p.name}>{p.name}, {p.state}</option>)}
           </select>
         </label>
-        <Button size="touch" className="shrink-0 px-3" disabled={locating} onClick={useMyLocation}>
+        <Button className="shrink-0 px-3" disabled={locating} onClick={useMyLocation}>
           <LocateFixed size={20} strokeWidth={2.5} aria-hidden="true" /> Use my location
         </Button>
       </div>
@@ -401,7 +409,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
                       </>
                     ) : p.source === "Your answer" && p.data_value !== null && p.data_value !== p.value ? <p className="text-small text-ink-3">The data said {valueName(p.data_value).toLowerCase()} ({p.data_source}).</p> : null}
                   </div>
-                  <Button size="touch" aria-expanded={editing === p.field} onClick={() => setEditing(editing === p.field ? null : p.field)}>
+                  <Button aria-expanded={editing === p.field} onClick={() => setEditing(editing === p.field ? null : p.field)}>
                     {editing === p.field ? "Close" : "Change"}<span className="sr-only"> {FIELD_NAME[p.field].toLowerCase()}</span>
                   </Button>
                 </div>
@@ -412,8 +420,8 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         </Panel>
         <div className="flex flex-col gap-2">
           {errorLine}
-          <Button size="touch" onClick={resetAll}>Reset to the data</Button>
-          <Button variant="primary" size="touch" onClick={() => setStep("home")}>Done</Button>
+          <Button onClick={resetAll}>Reset to the data</Button>
+          <Button variant="primary" onClick={() => setStep("home")}>Done</Button>
         </div>
       </div>
     );
@@ -437,9 +445,9 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           <h1 className="text-title-1" tabIndex={-1} data-screen-heading>Get a starting setup</h1>
           <p className="mt-2 text-ink-2">Pick a port to see which lures to run today, how deep and how fast, and why.</p>
         </div>
-        <Panel className="p-4">{portField(picked, setPicked)}</Panel>
+        <Panel><PanelBody>{portField(picked, setPicked)}</PanelBody></Panel>
         <div className="mt-auto flex flex-col gap-2 md:mt-0">
-          <Button type="submit" variant="primary" size="touch">Get setup</Button>
+          <Button type="submit" variant="primary">Get setup</Button>
           <p className="text-small text-ink-3">The season runs April through October.</p>
         </div>
       </form>
@@ -453,32 +461,27 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   // "Now" unless the angler picked a window for today from the dock.
   const todayWord = window_ ? valueName(window_).toLowerCase() : "now";
   const updated = rec?.day.updated_at ? new Date(rec.day.updated_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone }) : null;
-  const questions = (["clarity", "sky", "wind", "mode", "depth"] as const).filter(show);
+  // The questions in Waterline's groups, each its own panel. A group shows only when something in it is asked.
+  const groups = ([
+    { title: "Your trip", fields: ["mode"] }, { title: "On the water", fields: ["clarity", "sky", "wind"] }, { title: "Depth", fields: ["depth"] },
+  ] as const).map((g) => ({ title: g.title, fields: g.fields.filter(show), left: g.fields.filter((f) => show(f) && rec?.questions.includes(f)).length })).filter((g) => g.fields.length);
   return (
-    <div className="flex flex-1 flex-col gap-4">
-      {portField(portName, openPort)}
+    <div className="flex flex-1 flex-col gap-6">
+      {/* An active alert for the port's zone, word for word, above everything else on the page. */}
+      {rec?.status === "ok" ? rec.conditions.forecast_panel.alerts.map((al) => <AlertNotice key={al.headline} alert={al} timeZone={rec.conditions.forecast_panel.time_zone} />) : null}
+      {/* The page's one h1, ahead of every panel's heading. */}
+      <h1 className="text-title-1" tabIndex={-1} data-screen-heading>{portName}, {monthName(date)}</h1>
+      <Panel><PanelBody>{portField(portName, openPort)}</PanelBody></Panel>
 
-      <div className="flex flex-col gap-2">
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Day">
-          {strip.map((d) => (
-            <button
-              key={d.date} type="button" aria-pressed={d.date === date} onClick={() => { setOtherDate(false); pickDate(d.date); }}
-              className={`inline-flex h-touch shrink-0 items-center whitespace-nowrap rounded-md border px-3 transition-colors duration-100 ${d.date === date ? "border-border-strong bg-lume-soft font-medium text-ink" : "border-border-strong bg-surface-2 text-ink-2 hover:border-border-strong"}`}
-            >
-              {d.label}
-            </button>
-          ))}
-          <button
-            type="button" aria-pressed={otherDate || !inStrip} aria-expanded={otherDate || !inStrip} onClick={() => setOtherDate(!otherDate)}
-            className={`inline-flex h-touch shrink-0 items-center whitespace-nowrap rounded-md border px-3 transition-colors duration-100 ${!inStrip ? "border-border-strong bg-lume-soft font-medium text-ink" : "border-border-strong bg-surface-2 text-ink-2 hover:border-border-strong"}`}
-          >
-            {inStrip ? "Other date" : monthName(date)}
-          </button>
-        </div>
+      <div className="flex flex-col gap-3">
+        <DayStrip
+          days={strip} value={date} other={!inStrip} otherOpen={otherDate || !inStrip} otherLabel={inStrip ? "Another day" : monthName(date)}
+          onChange={(d) => { setOtherDate(false); pickDate(d); }} onOther={() => setOtherDate(!otherDate)}
+        />
         {otherDate || !inStrip ? (
           <div className="flex flex-col gap-1">
             <label className="flex flex-col gap-1">
-              <span className="text-ui">Date</span>
+              <span className="wl-label">Date</span>
               <input
                 type="date" value={dateDraft || date} aria-invalid={dateError ? true : undefined} aria-describedby={dateHelp} className={`${inputClass} ${dateError ? "border-alert" : ""}`}
                 onChange={(e) => { setDateDraft(e.target.value); setDateError(null); }}
@@ -491,28 +494,35 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         {offlineNote ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{offlineNote}</p> : null}
         {clockNotice && isToday ? <p role="status" className="rounded-md bg-sonar-soft p-3 text-sonar">{clockNotice}</p> : null}
         {isToday && rec?.clock?.after_evening && !window_ && rec.status !== "out_of_season" ? (
-          <Button size="touch" onClick={() => pickDate(addDays(today, 1))}>See tomorrow at first light</Button>
+          <Button onClick={() => pickDate(addDays(today, 1))}>See tomorrow at first light</Button>
         ) : null}
-        {!isToday && rec?.status !== "out_of_season" ? <Choice legend="Time on the water" value={window_ ?? "first_light"} onChange={setWindow} options={WINDOWS} /> : null}
         <div className="flex min-h-touch items-center justify-between gap-3">
           <p className="flex flex-wrap items-center gap-2 text-small text-ink-3" role="status">
             {rec?.day.kind === "past" ? <Chip kind="source">Past date</Chip> : null}
             {rec ? (isToday ? (updated ? `Today, ${todayWord}. Data updated ${updated}.` : `Today, ${todayWord}. No live data yet.`) : rec.day.kind === "past" ? "Shown for review, not as advice." : rec.day.kind === "beyond" ? "Forecasts do not reach this date." : "A forecast day.") : "Loading…"}
           </p>
-          <Button variant="quiet" size="touch" className="shrink-0 px-3" disabled={busy} onClick={() => void ask()}>
-            <RefreshCw size={20} strokeWidth={2.5} aria-hidden="true" /> Refresh
+          {/* Refresh is always a secondary button. */}
+          <Button className="shrink-0" disabled={busy} onClick={() => void ask()}>
+            <RefreshCw aria-hidden="true" /> Refresh
           </Button>
         </div>
       </div>
 
       {errorLine}
       <p role="status" aria-live="polite" className="sr-only">{late.length ? `Added: ${late.map((f) => QUESTION_NAME[f]).join(", ")}` : ""}</p>
-      {questions.length ? (
+      {/* Any day but today takes a time window. It is a choice, never a question that holds the setup back. */}
+      {!isToday && rec?.status !== "out_of_season" ? (
         <Panel>
-          <PanelHeader level="h2" title={questions.length === 1 ? "One question" : "A few questions"} right={<Chip tone={rec?.questions.length ? "neutral" : "lume"}>{rec?.questions.length ? `${rec.questions.length} left` : "Done"}</Chip>} />
-          {questions.map((f) => <div key={f} className={`${part} ${fade(f)}`}>{control(f)}</div>)}
+          <PanelHeader level="h2" title="When" right={<Chip tone="lume" icon={CircleCheck}>Done</Chip>} />
+          <PanelBody><Choice legend="Time on the water" value={window_ ?? "first_light"} onChange={setWindow} options={WINDOWS} /></PanelBody>
         </Panel>
       ) : null}
+      {groups.map((g) => (
+        <Panel key={g.title}>
+          <PanelHeader level="h2" title={g.title} right={g.left ? <Chip>{g.left} left</Chip> : <Chip tone="lume" icon={CircleCheck}>Done</Chip>} />
+          {g.fields.map((f) => <div key={f} className={`${part} ${fade(f)}`}>{control(f)}</div>)}
+        </Panel>
+      ))}
 
       {rec && (rec.status === "ok" || rec.status === "out_of_season") ? (
         <Result
@@ -521,10 +531,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           onConditions={() => setStep("conditions")} onEdit={() => { setEditing(null); setStep("questions"); }} onTryDate={pickDate}
         />
       ) : rec ? (
-        <div>
-          <h1 className="text-title-2" tabIndex={-1} data-screen-heading>{portName}, {monthName(date)}</h1>
-          <p className="mt-1 text-ink-2">Answer {rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.</p>
-        </div>
+        <p className="text-ink-2">Answer {rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.</p>
       ) : null}
     </div>
   );

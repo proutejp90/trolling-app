@@ -32,3 +32,14 @@ export function Choice<T extends string>({ legend, tag, hint, options, value, on
     </fieldset>
   );
 }
+
+/** One tile that is on or off: the same tile as a choice, with a square mark, around a real checkbox. */
+export function CheckTile({ checked, onChange, children }: { checked: boolean; onChange: () => void; children: ReactNode }) {
+  return (
+    <label className="wl-choice">
+      <input type="checkbox" checked={checked} onChange={onChange} />
+      <span aria-hidden="true" className="mark" style={{ borderRadius: "var(--radius-sm)" }}><Check strokeWidth={3} /></span>
+      <span>{children}</span>
+    </label>
+  );
+}
