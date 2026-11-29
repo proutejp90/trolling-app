@@ -71,3 +71,47 @@ export async function fetchText(url: string, opts: FetchOptions): Promise<Fetche
   }
   throw new Error(`Fetch failed for ${opts.key}: ${lastError instanceof Error ? lastError.message : String(lastError)}`);
 }
+
+export interface FetchedBytes { status: number; contentType: string; bytes: Uint8Array }
+
+/**
+ * A picture or other file, for the catalog seed job. One try and no cache: the job asks for each
+ * link once. A fixture holds the bytes as base64. A download over `maxBytes` is refused.
+ */
+export async function fetchBytes(url: string, opts: { key: string; timeoutMs?: number; maxBytes: number }): Promise<FetchedBytes> {
+  const fx = fixtureMode();
+  const path = fx ? fixturePath(fx.set, opts.key) : "";
+  if (fx?.mode === "replay") {
+    if (!existsSync(path)) throw new Error(`No fixture for ${opts.key} in set ${fx.set}. Tests never call live APIs.`);
+    const f = JSON.parse(readFileSync(path, "utf8")) as { status: number; content_type: string; base64: string };
+    return { status: f.status, contentType: f.content_type, bytes: new Uint8Array(Buffer.from(f.base64, "base64")) };
+  }
+  let res: Response;
+  try {
+    res = await fetch(url, { headers: { "User-Agent": process.env.NWS_USER_AGENT ?? "conditions-recommender", Accept: "image/*" }, signal: AbortSignal.timeout(opts.timeoutMs ?? 30_000) });
+  } catch (err) {
+    throw new Error(`Fetch failed for ${opts.key}: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  if (Number(res.headers.get("content-length") ?? 0) > opts.maxBytes) throw new Error(`Fetch refused for ${opts.key}: the file is too large`);
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if (bytes.byteLength > opts.maxBytes) throw new Error(`Fetch refused for ${opts.key}: the file is too large`);
+  const value = { status: res.status, contentType: res.headers.get("content-type") ?? "", bytes };
+  if (fx?.mode === "record") {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, JSON.stringify({ url, recorded_at: new Date().toISOString(), status: value.status, content_type: value.contentType, base64: Buffer.from(bytes).toString("base64") }));
+  }
+  return value;
+}
+
+/**
+ * Sends a file to the app's own storage. Never runs while fixtures replay: a test keeps its
+ * files in memory. The key is the caller's secret and goes nowhere but the header.
+ */
+export async function putBytes(url: string, bytes: Uint8Array, opts: { contentType: string; bearer: string; headers?: Record<string, string> }): Promise<{ status: number; body: string }> {
+  if (fixtureMode()?.mode === "replay") throw new Error("Nothing is uploaded while fixtures replay.");
+  const res = await fetch(url, {
+    method: "POST", body: Buffer.from(bytes), signal: AbortSignal.timeout(30_000),
+    headers: { "Content-Type": opts.contentType, Authorization: `Bearer ${opts.bearer}`, ...opts.headers },
+  });
+  return { status: res.status, body: await res.text() };
+}

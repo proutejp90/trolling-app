@@ -858,6 +858,31 @@ Phase 6 is split into parts, one pull request each, as Phase 5 was. This part me
 - **The sample is always the east shore**, as the app has only Michigan-side ports.
 - **Not in this part:** creating or deleting a rule, editing a threshold's note or unit, and a side-by-side diff of two versions.
 
+## Catalog seed job and photo storage (2026-11-30)
+
+Built so the real catalog and its pictures can go in the moment the owner supplies an approved file. No real catalog data was written here: `seed/catalog/example.catalog.json` is a made-up maker.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| The file | One JSON file, `seed/catalog/catalog.json`: patterns, then makers with their models, sizes, colors, part numbers and photos | The spec says steps A and B come from a file the owner approves and names no format. One file is one thing to approve |
+| Approval | The file carries `approved: { by, on }`. Without it the job only checks and prints | The spec's rule that nothing is collected or loaded without the owner's say |
+| Fetching | Only the photo links written in the file, one request each, no retry, no following of pages | "Fetches only URLs in the owner-approved seed file, no crawling" |
+| Running twice | Makers, models, sizes, patterns, colors and part numbers already in are left alone. For a color already in, only the page link, the date checked and "discontinued" are updated. A photo already on file, by where it is stored or by its link, is not fetched again | The spec's "re-running creates no duplicates", and so the owner's corrections in the admin are never overwritten by a re-run |
+| Color names | Each is read with `parseColorName` against the file's own patterns. `pattern` and `base_color` in the file override what the name gives, and mark the color as parsed | The maker's name stays untouched; the owner can correct a reading without an admin screen |
+| Pattern review | A pattern given a `base_color` in an approved file is stored as reviewed | The owner looked at it when approving the file |
+| Photo rights | `own` is owned. A maker's photo is "permission granted" when the maker has `photo_permission` in the file, otherwise unverified. A retailer's is unverified and must name the retailer | The four statuses in the spec. "Permission requested" is set by hand later, in the admin |
+| Sizes | 96, 320 and 1024 px on the long edge, WebP at quality 82, never enlarged. All three files are always written | The sizes the photo reader already asks for |
+| What is accepted | JPEG, PNG, WebP, AVIF or GIF up to 20 MB. Anything else is reported and skipped; the rest still load | A link that returns a web page or an SVG must not be stored as a photo |
+| Where photos live | `lure-photos/catalog/<maker>/<model>/<color or _model>/<size>.webp`, in a public bucket limited to WebP and 2 MB a file | Readable names; the reader builds the same address |
+| Angler photos | Not stored in this bucket. They will need a private bucket of their own | A public bucket can be read by anyone with the address |
+| The storage key | `SUPABASE_SERVICE_ROLE_KEY`, read only by the seed command, never by the app | The app has no need to write photos |
+| Running it | `npm run db:seed:catalog` (check only), `-- --apply` (write), and a "Seed catalog" GitHub workflow run by hand on `main` | The owner can load a file without a computer set up for it |
+| Placeholder lures | Left as they are. The file adds beside them | Rules and logged passes point at them. Retiring them is a separate step, once the real catalog is in |
+
+Not tested against the live storage service: the upload call follows Supabase's documented address and headers, and the first real run is its test.
+
+Left out: the admin review queue for color names, shop links, UPCs, and the angler's private photo bucket.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

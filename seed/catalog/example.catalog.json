@@ -1,0 +1,38 @@
+{
+  "approved": null,
+  "patterns": [
+    { "name": "Example Frog", "family": "frog", "aliases": ["Ex Frog", "Example Froggy"] }
+  ],
+  "makers": [
+    {
+      "name": "Example Lure Co.",
+      "website": "https://example.com",
+      "is_house_brand": false,
+      "models": [
+        {
+          "name": "Example Spoon",
+          "lure_type": "spoon",
+          "speed_min_mph": 2.2,
+          "speed_max_mph": 3.2,
+          "source_url": "https://example.com/spoons",
+          "sizes": [
+            { "label": "Standard", "length_in": 3.75 },
+            { "label": "Magnum", "length_in": 4.75 }
+          ],
+          "photo": { "url": "https://example.com/img/spoon.jpg", "source_type": "maker" },
+          "colorways": [
+            {
+              "name": "Example Frog UV",
+              "pattern": "Example Frog",
+              "source_url": "https://example.com/spoons/example-frog",
+              "checked_on": "2026-11-30",
+              "part_numbers": { "Standard": "EX-101", "Magnum": "EX-201" },
+              "photo": { "url": "https://example.com/img/example-frog.jpg", "source_type": "maker", "credit": "Example Lure Co." }
+            },
+            { "name": "Green Glow", "source_url": "https://example.com/spoons/green-glow", "checked_on": "2026-11-30" }
+          ]
+        }
+      ]
+    }
+  ]
+}
