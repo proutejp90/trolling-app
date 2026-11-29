@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState } from "react";
+import { Bars } from "@/components/charts/bars";
+import { ChartFrame } from "@/components/charts/frame";
 import { Button } from "@/components/ui/button";
+import { PanelBody } from "@/components/ui/panel";
+import { seasonColumns } from "@/lib/log-charts";
 import { Chip } from "@/components/ui/chip";
 import { List, ListRow, TrailValue } from "@/components/ui/list-row";
 import { MutedPanel, Panel, PanelHeader } from "@/components/ui/panel";
@@ -172,9 +176,31 @@ function Trips({ email, reloadKey, onOpen }: { email: string | null; reloadKey: 
     }
   }, []);
   useEffect(() => { void load(); }, [load, reloadKey]);
+  const season = seasonColumns(trips ?? [], Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const [picked, setPicked] = useState<string | null>(null);
+  const pickedTrip = trips?.find((t) => t.id === picked);
 
   return (
     <>
+      {trips !== null && !error ? (
+        <Panel>
+          <PanelHeader title="Season at a glance" level="h2" />
+          <PanelBody>
+            <ChartFrame
+              title="Passes and hits by trip" hint="Tap a column" source={`Your log · ${season.totals}`} empty={season.columns.length ? null : "No passes logged yet"}
+              table={{ caption: "Passes and hits by trip", head: ["Trip", "Passes", "Hits"], rows: season.columns.map((c) => [c.label, c.value, c.inner]) }}
+            >
+              <Bars label={`Passes and hits on each trip: ${season.totals}`} step={2} xLabels={season.columns.map((c) => c.shown)} items={season.columns} onPick={setPicked} />
+              <p className="flex flex-wrap gap-x-4 text-small text-ink-2">
+                <span className="flex items-center gap-1.5"><i aria-hidden="true" className="inline-block h-3 w-3 rounded-sm bg-viz-2" />Passes</span>
+                <span className="flex items-center gap-1.5"><i aria-hidden="true" className="inline-block h-3 w-1.5 rounded-sm bg-viz-5" />Hits</span>
+              </p>
+              {/* The first tap reads a column; this opens its trip. */}
+              {pickedTrip ? <Button onClick={() => onOpen(pickedTrip.id)}>Open the trip on {tripDay(pickedTrip.started_at)}</Button> : null}
+            </ChartFrame>
+          </PanelBody>
+        </Panel>
+      ) : null}
       <Panel>
         <PanelHeader title="Trips" level="h2" right={trips?.length ? <Chip>{trips.length}</Chip> : undefined} />
         {error ? (
