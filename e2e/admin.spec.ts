@@ -30,20 +30,23 @@ test.describe("admin", () => {
   let db: pg.Client;
   const owner = { id: randomUUID(), email: "adm-owner@example.com" }, angler = { id: randomUUID(), email: "adm-not-owner@example.com" };
   const ask = { port: "Muskegon", date: "2026-10-14", answers: { clarity: "clear", sky: "bright", break_depth_ft: 60 } };
-  let saved: { rules: { code: string; enabled: boolean; version: number }[]; lines: unknown };
+  let saved: { rules: Record<string, unknown>[]; lines: unknown };
   test.beforeAll(async () => {
     db = new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/conditions" });
     await db.connect();
     await db.query("delete from auth.users where email in ($1, $2)", [owner.email, angler.email]);
     await db.query("insert into auth.users (id, email) values ($1, $2), ($3, $4)", [owner.id, owner.email, angler.id, angler.email]);
     await db.query("insert into public.app_admins (user_id) values ($1)", [owner.id]);
-    saved = { rules: (await db.query("select code, enabled, version from public.rules")).rows, lines: (await db.query("select value from public.thresholds where name = 'default_lines'")).rows[0].value };
+    saved = { rules: (await db.query(`select code, priority, "when", recommend, tags, source_note, enabled, version from public.rules`)).rows, lines: (await db.query("select value from public.thresholds where name = 'default_lines'")).rows[0].value };
     const port = (await db.query("select id from public.ports where name = 'Muskegon'")).rows[0].id;
     const finish = (await db.query("select id from public.colorways order by created_at limit 1")).rows[0].id;
     await db.query("insert into public.rule_conflicts (rule_code, finish_id, finish_name, user_id, port_id, hits, passes) values ('R11', $1, 'Plain red', $2, $3, 3, 6)", [finish, angler.id, port]);
   });
   test.afterAll(async () => {
-    for (const r of saved.rules) await db.query("update public.rules set enabled = $2, version = $3 where code = $1", [r.code, r.enabled, r.version]);
+    await db.query("delete from public.rule_versions");
+    // Every rule goes back exactly as it was found, contents included, even when a test stopped half way.
+    for (const r of saved.rules) await db.query(`update public.rules set priority = $2, "when" = $3::jsonb, recommend = $4::jsonb, tags = $5, source_note = $6, enabled = $7, version = $8 where code = $1`, [r.code, r.priority, JSON.stringify(r.when), JSON.stringify(r.recommend), r.tags, r.source_note, r.enabled, r.version]);
+    await db.query("delete from public.rule_conflicts where user_id = $1", [angler.id]);
     await db.query("update public.thresholds set value = $1::jsonb where name = 'default_lines'", [JSON.stringify(saved.lines)]);
     await db.query("delete from auth.users where email in ($1, $2)", [owner.email, angler.email]);
     await db.end();
@@ -110,6 +113,82 @@ test.describe("admin", () => {
     await expect(page.getByRole("searchbox", { name: "Filter rules" })).toBeFocused();
     await page.keyboard.type(target);
     await expect(page.locator("[data-row]").first()).toHaveAttribute("data-row", target);
+  });
+
+  test("the owner edits a rule, tests the draft before saving, reads its history and puts an older version back", async ({ page, request }) => {
+    const fired = async () => ((await (await request.post("/api/recommend", { data: ask })).json()) as { engine: { fired: { code: string; stage: string }[] } }).engine.fired;
+    const target = (await fired()).find((f) => f.stage === "color")!.code;
+    await db.query("delete from public.rule_versions"); // the test before this one turned the same rule off and on
+    const was = (await db.query(`select priority, version, "when" from public.rules where code = $1`, [target])).rows[0];
+    await signIn(page, owner);
+    await page.goto("/admin");
+    await page.locator(`[data-row="${target}"]`).click();
+    const panel = page.getByRole("complementary", { name: `Rule ${target}` });
+
+    // Test: a sample typed in, run through the saved rules. Nothing is saved.
+    await panel.getByRole("tab", { name: "Test" }).click();
+    await panel.getByLabel("Date").fill("2026-10-14");
+    await panel.getByLabel("Break depth, ft").fill("60");
+    await panel.getByRole("button", { name: "Run sample" }).click();
+    const result = panel.getByRole("region", { name: "Result" });
+    await expect(result.getByText(`${target} fired`)).toBeVisible();
+    await expect(result).toContainText("60 to 80 ft");
+
+    // Edit: broken JSON is caught in words, and nothing is sent.
+    await panel.getByRole("tab", { name: /^Edit/ }).click();
+    await panel.getByLabel("When (JSON)").fill("{ not json");
+    await panel.getByRole("button", { name: "Save as new version" }).click();
+    await expect(panel.getByRole("alert")).toHaveText("When: this is not valid JSON. Check the braces, quotes and commas.");
+    // A condition the engine cannot read is refused by the server, in words.
+    await panel.getByLabel("When (JSON)").fill('{ "field": "sky", "op": "is", "value": "bright" }');
+    await panel.getByRole("button", { name: "Save as new version" }).click();
+    await expect(panel.getByRole("alert")).toContainText("When: that is not a condition the engine can read.");
+    expect((await db.query("select version from public.rules where code = $1", [target])).rows[0].version).toBe(was.version);
+
+    // A draft that can never be met, tested before it is saved: it stops firing in the draft run only.
+    await panel.getByLabel("When (JSON)").fill('{ "field": "sky", "op": "eq", "value": "never" }');
+    await panel.getByRole("button", { name: "Test this draft" }).click();
+    await panel.getByLabel("Date").fill("2026-10-14");
+    await panel.getByLabel("Break depth, ft").fill("60");
+    await panel.getByRole("button", { name: "Run sample" }).click();
+    await expect(panel.getByRole("region", { name: "With the saved rules" }).getByText(`${target} fired`)).toBeVisible();
+    await expect(panel.getByRole("region", { name: "With your draft" })).toContainText(`${target} did not fire condition not met`);
+    await expect(panel.getByText(/^Your draft (changes the spread|gives the same spread) for this sample\.$/)).toBeVisible();
+    expect((await fired()).map((f) => f.code)).toContain(target); // still the saved rule out in the app
+    // Nothing in the panel runs off its edge.
+    const edge = (await panel.boundingBox())!;
+    for (const field of await panel.locator("input, select, textarea, button").all()) { const b = await field.boundingBox(); if (b) expect(b.x + b.width).toBeLessThanOrEqual(edge.x + edge.width); }
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/rule-test-dark.png` });
+
+    // Save it: a new version, and the next recommendation no longer fires the rule.
+    await panel.getByRole("tab", { name: /^Edit/ }).click();
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/rule-edit-dark.png` });
+    await panel.getByLabel("Priority (higher wins within a stage)").fill(String(was.priority + 1));
+    await panel.getByRole("button", { name: "Save as new version" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "saved as version" })).toContainText(`${target} saved as version ${was.version + 1}. The next recommendation uses it.`);
+    expect((await fired()).map((f) => f.code)).not.toContain(target);
+
+    // History: the new version, and the rule as it was before, which can be put back.
+    await panel.getByRole("tab", { name: "History" }).click();
+    const versions = panel.getByRole("list", { name: `Versions of ${target}` }).getByRole("listitem");
+    await expect(versions).toHaveCount(2);
+    await expect(versions.first()).toContainText(`Version ${was.version + 1}`);
+    await expect(versions.first()).toContainText("Edited");
+    await expect(versions.first()).toContainText("Current");
+    await expect(versions.first()).toContainText(owner.email);
+    await expect(versions.nth(1)).toContainText("As it was before");
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/rule-history-dark.png` });
+    await versions.nth(1).getByRole("button", { name: `Restore version ${was.version}` }).click();
+    await expect(page.getByRole("status").filter({ hasText: "put back" })).toContainText(`${target}: version ${was.version} put back, as version ${was.version + 2}.`);
+    await expect(versions).toHaveCount(3);
+    const now = (await db.query(`select priority, version, "when" from public.rules where code = $1`, [target])).rows[0];
+    expect(now).toEqual({ priority: was.priority, version: was.version + 2, when: was.when });
+    expect((await fired()).map((f) => f.code)).toContain(target);
+    // The API refuses an angler here too.
+    const asAngler = { authorization: `Bearer ${tokenFor(angler).token}` };
+    expect((await request.get(`/api/admin/rules/${target}/history`, { headers: asAngler })).status()).toBe(403);
+    expect((await request.post("/api/admin/test", { headers: asAngler, data: { sample: { date: "2026-07-10" } } })).status()).toBe(403);
+    expect((await request.patch(`/api/admin/rules/${target}`, { headers: asAngler, data: { restore: 1 } })).status()).toBe(403);
   });
 
   test("the owner saves a threshold and the next recommendation reads it; a bad value is refused in words", async ({ page, request }) => {

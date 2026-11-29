@@ -845,6 +845,19 @@ Phase 6 is split into parts, one pull request each, as Phase 5 was. This part me
 - **Fonts:** Inter and JetBrains Mono from `@fontsource`, loaded by the admin layout only.
 - **The admin browser tests run alone, after the rest,** in their own Playwright project at 1440px: they turn rules off and change thresholds that every other test's recommendations read.
 
+## Phase 6, part two: the rule editor, version history and test panel (2026-11-30)
+
+### Choices the spec left open
+- **What can be edited:** a rule's priority, evidence tags, source note, its condition ("when") and what it recommends. Its code and stage are fixed: rule codes are cited in reasons, tests and stored recommendations, and a rule's stage decides how its "recommends" is read.
+- **The condition and the recommendation are edited as JSON.** The spec says "edit form" and does not ask for a visual condition builder. JSON that does not parse is caught on the screen; a condition the engine cannot read is refused by the server against the engine's own schema, with the allowed operators named. "Recommends" is checked only to be an object, as the engine's schema does: its keys differ by stage.
+- **A condition that reads a threshold that does not exist is refused.** The engine would skip such a rule without saying so.
+- **Version history** is a new table, `rule_versions`: what the rule was after each change, the kind of change (edited, turned on, turned off, restored), who made it and when. History starts with the first change made in admin; that first change also keeps the rule as it stood before, so nothing from the seed is lost.
+- **Restoring** makes the old contents a new version. Nothing in between is removed.
+- **Saving something identical** is not a new version.
+- **The test panel** runs a sample the owner types (date, sky, clarity, wind, where, break depth, lines) through the engine with the saved rules. It reads no live data and saves nothing. It says whether the rule being looked at fired, and when it did not, the engine's own reason. With unsaved edits it runs the draft beside the saved rules and says whether the spread changes. A break depth stands in for a measured profile (level 4); with none, month defaults (level 5).
+- **The sample is always the east shore**, as the app has only Michigan-side ports.
+- **Not in this part:** creating or deleting a rule, editing a threshold's note or unit, and a side-by-side diff of two versions.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

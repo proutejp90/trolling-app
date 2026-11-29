@@ -2,7 +2,11 @@
  * The owner's side of the app. Every function here is called only after the caller's sign-in
  * token has been checked and found in app_admins. Nothing in it is reachable by an angler.
  */
-interface Queryable { query: (text: string, values?: unknown[]) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number | null }> }
+import { conditionSchema, evaluate, OPS, RULE_TAGS, type EngineContext, type Rule } from "@recommender/engine";
+import { z } from "zod";
+import type { Queryable } from "./db";
+import { loadRuleset } from "./ruleset";
+
 
 /** True for a user the app_admins table names. There is no other way to be the owner. */
 export async function isAdmin(q: Queryable, userId: string): Promise<boolean> {
@@ -22,14 +26,163 @@ export async function listRules(q: Queryable): Promise<AdminRule[]> {
   return rows.map(ruleRow).sort((a, b) => a.code.localeCompare(b.code, "en", { numeric: true }));
 }
 
+const snapshotOf = (r: AdminRule) => ({ priority: r.priority, when: r.when, recommend: r.recommend, tags: r.tags, source_note: r.source_note, enabled: r.enabled });
+type Change = "edited" | "enabled" | "disabled" | "restored" | "before";
+
+/** Keeps one version of a rule. The first time a rule changes, what it was before is kept too. */
+async function record(q: Queryable, before: AdminRule, after: AdminRule, change: Change, userId: string | null): Promise<void> {
+  const insert = (r: AdminRule, c: Change, by: string | null) => q.query(
+    "insert into public.rule_versions (rule_code, version, change, snapshot, changed_by) values ($1, $2, $3, $4::jsonb, $5) on conflict (rule_code, version) do nothing",
+    [r.code, r.version, c, JSON.stringify(snapshotOf(r)), by]);
+  if (!(await q.query("select 1 from public.rule_versions where rule_code = $1 limit 1", [before.code])).rowCount) await insert(before, "before", null);
+  await insert(after, change, userId);
+}
+const oneRule = async (q: Queryable, code: string) => { const r = (await q.query(`select ${RULE_COLUMNS} from public.rules where code = $1`, [code])).rows[0]; return r ? ruleRow(r) : null; };
+
 /**
  * Turns a rule on or off. The next recommendation reads the table, so it takes effect at once.
- * A change bumps the rule's version; setting it to what it already is changes nothing. Null when no rule has that code.
+ * A change bumps the rule's version and is kept in its history; setting it to what it already is
+ * changes nothing. Null when no rule has that code.
  */
-export async function setRuleEnabled(q: Queryable, code: string, enabled: boolean): Promise<AdminRule | null> {
+export async function setRuleEnabled(q: Queryable, code: string, enabled: boolean, userId: string | null = null): Promise<AdminRule | null> {
+  const before = await oneRule(q, code);
+  if (!before) return null;
+  if (before.enabled === enabled) return before;
+  const after = ruleRow((await q.query(`update public.rules set enabled = $2, version = version + 1 where code = $1 returning ${RULE_COLUMNS}`, [code, enabled])).rows[0]!);
+  await record(q, before, after, enabled ? "enabled" : "disabled", userId);
+  return after;
+}
+
+export interface RuleEdit { priority: number; tags: string[]; source_note: string; when: unknown; recommend: Record<string, unknown> }
+const editSchema = z.object({
+  priority: z.number().int(), tags: z.array(z.enum(RULE_TAGS)).min(1).max(2), source_note: z.string().trim().min(1),
+  when: conditionSchema, recommend: z.record(z.unknown()),
+}).strict();
+const FIELD_ERROR: Record<string, string> = {
+  priority: "Priority: enter a whole number.",
+  tags: "Evidence: choose one or two of science, reports and lore.",
+  source_note: "Source: say where the rule comes from.",
+  when: `When: that is not a condition the engine can read. Each test needs a field, an op (${OPS.join(", ")}) and either a value or a threshold.`,
+  recommend: "Recommends: this must be an object, in braces.",
+};
+
+/** Checks an edit against the engine's own schema for a rule, and says what is wrong in words. A rule's code and stage cannot be edited. */
+export function ruleEdit(raw: unknown): { ok: true; value: RuleEdit } | { ok: false; error: string } {
+  const parsed = editSchema.safeParse(raw);
+  if (parsed.success) return { ok: true, value: raw as RuleEdit };
+  const field = String(parsed.error.issues[0]?.path[0] ?? "");
+  return { ok: false, error: FIELD_ERROR[field] ?? "Send priority, tags, source_note, when and recommend, and nothing else." };
+}
+
+/** The thresholds a condition reads, by name, without any dotted key ("temp_band_f.min" is temp_band_f). */
+export function thresholdsIn(when: unknown): string[] {
+  const out = new Set<string>();
+  const walk = (c: unknown) => {
+    if (!c || typeof c !== "object") return;
+    const o = c as Record<string, unknown>;
+    if (typeof o.threshold === "string") out.add(o.threshold.split(".")[0]!);
+    for (const key of ["all", "any"]) if (Array.isArray(o[key])) (o[key] as unknown[]).forEach(walk);
+    if (o.not) walk(o.not);
+  };
+  walk(when);
+  return [...out];
+}
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Saves an edit to a rule as a new version. A condition that reads a threshold that does not exist is refused: the engine would skip the rule in silence. */
+export async function updateRule(q: Queryable, code: string, raw: unknown, userId: string | null): Promise<{ ok: true; rule: AdminRule } | { ok: false; error: string }> {
+  const checked = ruleEdit(raw);
+  if (!checked.ok) return checked;
+  const edit = { ...checked.value, source_note: checked.value.source_note.trim() };
+  const before = await oneRule(q, code);
+  if (!before) return { ok: false, error: "No rule with that code." };
+  const names = thresholdsIn(edit.when);
+  if (names.length) {
+    const have = new Set((await q.query("select name from public.thresholds where name = any($1)", [names])).rows.map((r) => r.name as string));
+    const missing = names.find((n) => !have.has(n));
+    if (missing) return { ok: false, error: `When: there is no threshold named ${missing}.` };
+  }
+  if (before.priority === edit.priority && same(before.tags, edit.tags) && before.source_note === edit.source_note && same(before.when, edit.when) && same(before.recommend, edit.recommend)) return { ok: true, rule: before };
+  const after = ruleRow((await q.query(
+    `update public.rules set priority = $2, tags = $3, source_note = $4, "when" = $5::jsonb, recommend = $6::jsonb, version = version + 1 where code = $1 returning ${RULE_COLUMNS}`,
+    [code, edit.priority, edit.tags, edit.source_note, JSON.stringify(edit.when), JSON.stringify(edit.recommend)])).rows[0]!);
+  await record(q, before, after, "edited", userId);
+  return { ok: true, rule: after };
+}
+
+export interface RuleVersion { version: number; change: Change; snapshot: ReturnType<typeof snapshotOf>; changed_by: string | null; changed_at: string }
+/** A rule's versions, newest first, with who made each change. */
+export async function ruleHistory(q: Queryable, code: string): Promise<RuleVersion[]> {
   const { rows } = await q.query(
-    `update public.rules set enabled = $2, version = version + (case when enabled is distinct from $2 then 1 else 0 end) where code = $1 returning ${RULE_COLUMNS}`, [code, enabled]);
-  return rows[0] ? ruleRow(rows[0]) : null;
+    `select v.version, v.change, v.snapshot, u.email as changed_by, v.changed_at from public.rule_versions v left join auth.users u on u.id = v.changed_by
+     where v.rule_code = $1 order by v.version desc`, [code]);
+  return rows.map((r) => ({ version: Number(r.version), change: r.change as Change, snapshot: r.snapshot as RuleVersion["snapshot"], changed_by: (r.changed_by as string | null) ?? null, changed_at: new Date(r.changed_at as string).toISOString() }));
+}
+
+/** Puts an older version of a rule back. Nothing is rewound: the old contents become a new version, and the ones between stay in the history. */
+export async function restoreRule(q: Queryable, code: string, version: number, userId: string | null): Promise<{ ok: true; rule: AdminRule } | { ok: false; error: string }> {
+  const before = await oneRule(q, code);
+  if (!before) return { ok: false, error: "No rule with that code." };
+  const kept = (await q.query("select snapshot from public.rule_versions where rule_code = $1 and version = $2", [code, version])).rows[0];
+  if (!kept) return { ok: false, error: "That version is not in this rule's history." };
+  const s = kept.snapshot as RuleVersion["snapshot"];
+  const after = ruleRow((await q.query(
+    `update public.rules set priority = $2, tags = $3, source_note = $4, "when" = $5::jsonb, recommend = $6::jsonb, enabled = $7, version = version + 1 where code = $1 returning ${RULE_COLUMNS}`,
+    [code, s.priority, s.tags, s.source_note, JSON.stringify(s.when), JSON.stringify(s.recommend), s.enabled])).rows[0]!);
+  await record(q, before, after, "restored", userId);
+  return { ok: true, rule: after };
+}
+
+const sampleSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date: use YYYY-MM-DD."),
+  clarity: z.enum(["clear", "stained", "murky", "unknown"]).optional(), sky: z.enum(["bright", "overcast", "low_light"]).optional(),
+  wind_calm: z.boolean().optional(), mode: z.enum(["offshore", "staging"]).optional(),
+  break_depth_ft: z.number().min(0).max(400).optional(), lure_depth_ft: z.number().min(0).max(400).optional(), lines_available: z.number().int().min(1).max(12).optional(),
+  upwelling_likely: z.boolean().optional(),
+}).strict();
+export type Sample = z.infer<typeof sampleSchema>;
+export interface TestRun {
+  status: string; depth_ft: { min: number; max: number } | null; spread_speed_mph: { min: number; max: number } | null; lines: number;
+  setups: { rank: number; lure_type: string; lure_name: string; finish_name: string }[]; fired: string[]; skipped: { code: string; reason: string }[]; notes: string[];
+  /** What happened to the rule being looked at, when one was named. */
+  rule: { code: string; fired: boolean; why: string | null } | null;
+}
+
+/**
+ * Runs a sample through the engine with the saved rules, and, when a draft is given, again with
+ * that one rule replaced by the draft. Nothing is saved. The sample is conditions the owner
+ * types in, with no live data: a break depth stands in for a measured profile.
+ */
+export async function testRules(q: Queryable, sample: Sample, draft: { code: string; edit: unknown } | null, focus?: string | null): Promise<{ saved: TestRun; draft: TestRun | null }> {
+  const parsed = sampleSchema.safeParse(sample);
+  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message.includes("YYYY") ? "Date: use YYYY-MM-DD." : "That sample has a value the engine cannot read.");
+  const ruleset = await loadRuleset(q);
+  const s = parsed.data;
+  const context: EngineContext = {
+    date: s.date, shore: "east", temp_source_level: s.break_depth_ft !== undefined ? 4 : 5,
+    ...(s.clarity ? { clarity: s.clarity } : {}), ...(s.sky ? { sky: s.sky } : {}), ...(s.wind_calm !== undefined ? { wind_calm: s.wind_calm } : {}), ...(s.mode ? { mode: s.mode } : {}),
+    ...(s.break_depth_ft !== undefined ? { break_depth_ft: s.break_depth_ft } : {}), ...(s.lure_depth_ft !== undefined ? { lure_depth_ft: s.lure_depth_ft } : {}),
+    ...(s.lines_available ? { lines_available: s.lines_available } : {}), ...(s.upwelling_likely !== undefined ? { upwelling_likely: s.upwelling_likely } : {}),
+  };
+  const code = draft?.code ?? focus ?? null;
+  const run = (rules: Rule[]): TestRun => {
+    const r = evaluate(context, rules, ruleset.thresholds, ruleset.catalog);
+    const skip = r.skipped.find((x) => x.code === code), off = code ? rules.find((x) => x.code === code)?.enabled === false : false;
+    return {
+      status: r.status, depth_ft: r.depth_ft, spread_speed_mph: r.spread_speed_mph, lines: r.lines,
+      setups: r.setups.map((x) => ({ rank: x.rank, lure_type: x.lure_type, lure_name: x.lure_name, finish_name: x.finish_name })),
+      fired: r.fired.map((f) => f.code), skipped: r.skipped, notes: r.notes,
+      rule: code ? { code, fired: r.fired.some((f) => f.code === code), why: r.fired.some((f) => f.code === code) ? null : off ? "the rule is turned off" : skip?.reason ?? "it was not reached for this sample" } : null,
+    };
+  };
+  let withDraft: TestRun | null = null;
+  if (draft) {
+    const checked = ruleEdit(draft.edit);
+    if (!checked.ok) throw new Error(checked.error);
+    if (!ruleset.rules.some((r) => r.code === draft.code)) throw new Error("No rule with that code.");
+    withDraft = run(ruleset.rules.map((r) => (r.code === draft.code ? { ...r, ...checked.value, tags: checked.value.tags as Rule["tags"], when: checked.value.when as Rule["when"] } : r)));
+  }
+  return { saved: run(ruleset.rules), draft: withDraft };
 }
 
 export interface AdminThreshold { name: string; value: number | { min: number; max: number } | null; unit: string; is_owner_estimate: boolean; note: string; updated_at: string }
