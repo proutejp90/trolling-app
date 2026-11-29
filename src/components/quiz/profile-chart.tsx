@@ -3,7 +3,8 @@
 import { useState } from "react";
 import type { ModelView } from "@/server/model";
 import { Chip } from "@/components/ui/chip";
-import { Panel } from "@/components/ui/panel";
+import { DataField } from "@/components/ui/data-field";
+import { Panel, PanelHeader } from "@/components/ui/panel";
 
 const POINT_NAME = { near: "Near shore", mid: "Mid", off: "Offshore" } as const;
 type Point = ModelView["points"][number];
@@ -55,12 +56,8 @@ export function ModelProfile({ model, now, timeZone }: { model: ModelView; now: 
   const age = Math.round((new Date(now).getTime() - new Date(model.run_at).getTime()) / 3_600_000);
   return (
     <Panel>
+      <PanelHeader title="Temperature at depth" right={<Chip kind="source" tone="lume">{model.is_forecast ? "Modeled forecast" : "Modeled"}</Chip>} />
       <div className="flex flex-col gap-2 border-b border-border p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-ui">Temperature at depth</h3>
-          <Chip kind="source" tone="lume">Modeled</Chip>
-          {model.is_forecast ? <Chip kind="source" tone="lume">Forecast</Chip> : null}
-        </div>
         <p className="text-small text-ink-3">
           NOAA lake model{model.is_forecast ? `, forecast for ${when}` : ""}, run {age <= 0 ? "under an hour" : `${age} ${age === 1 ? "hour" : "hours"}`} ago. Modeled, not measured, and it can be wrong near shore.
         </p>
@@ -130,15 +127,12 @@ export function MeasuredProfile({ source, who, minutesAgo, profile, breakFt, not
   const deepest = Math.max(at ?? 0, ...points.map((p) => p.depth_ft));
   return (
     <Panel>
-      <div className="flex flex-col gap-2 border-b border-border p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-ui">Temperature at depth</h3>
-          <Chip kind="source" tone="sonar">{source}</Chip>
-        </div>
-        <p className="text-small text-ink-3">{who}{minutesAgo !== null ? `, ${minutes(minutesAgo)}` : ""}.{note ? ` ${note}` : ""}</p>
+      <PanelHeader title="Temperature at depth" right={<Chip kind="source" tone="sonar">{source}</Chip>} />
+      <div className="border-b border-border">
+        <DataField label="Break" value={at} unit="ft down" sub={at === null ? "No break in this reading" : undefined} />
       </div>
       <div className="p-4">
-        <p className="text-ink-2 tabular-nums">{at !== null ? `Break ${at} ft down.` : "No break in this reading."}</p>
+        <p className="text-small text-ink-3">{who}{minutesAgo !== null ? `, ${minutes(minutesAgo)}` : ""}.{note ? ` ${note}` : ""}</p>
         {points.length >= 2 ? (
           <>
             <div className="mt-2"><DepthChart point={{ profile: points, water_depth_ft: Math.ceil((deepest + 10) / 10) * 10, break_ft: at !== null ? { min: at, max: at } : null }} label={`${who}: water temperature by depth, ${points.length} readings down to ${deepest} feet`} /></div>

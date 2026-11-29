@@ -54,8 +54,8 @@ describe("day strip", () => {
   });
   it("lists today, tomorrow and the next five days, across a month end", () => {
     expect(dayStrip("2026-07-29")).toEqual([
-      { date: "2026-07-29", label: "Today" }, { date: "2026-07-30", label: "Tomorrow" }, { date: "2026-07-31", label: "Fri 31" },
-      { date: "2026-08-01", label: "Sat 1" }, { date: "2026-08-02", label: "Sun 2" }, { date: "2026-08-03", label: "Mon 3" }, { date: "2026-08-04", label: "Tue 4" },
+      { date: "2026-07-29", label: "Today", weekday: "Today", day: "29" }, { date: "2026-07-30", label: "Tomorrow", weekday: "Thu", day: "30" }, { date: "2026-07-31", label: "Fri 31", weekday: "Fri", day: "31" },
+      { date: "2026-08-01", label: "Sat 1", weekday: "Sat", day: "1" }, { date: "2026-08-02", label: "Sun 2", weekday: "Sun", day: "2" }, { date: "2026-08-03", label: "Mon 3", weekday: "Mon", day: "3" }, { date: "2026-08-04", label: "Tue 4", weekday: "Tue", day: "4" },
     ]);
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
   });
