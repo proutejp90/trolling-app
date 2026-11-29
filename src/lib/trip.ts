@@ -85,6 +85,18 @@ export function startTrip(s: LogState, input: { port: string; lines: string[]; c
   return { ...s, trip, outbox: [...s.outbox, tripOp(trip)] };
 }
 
+/**
+ * Loads a recommendation's setups onto the lines as their starting point. Nothing goes in the
+ * water: each line offers its setup, one tap from going down. A line that already has one keeps it.
+ */
+export function presetLines(s: LogState, setups: Setup[]): LogState {
+  const t = s.trip;
+  if (!t || t.ended_at || !setups.length) return s;
+  let next = 0;
+  const lines = t.lines.map((l) => (l.current || l.last || next >= setups.length ? l : { ...l, last: setupOf(setups[next++]!) }));
+  return { ...s, trip: { ...t, lines } };
+}
+
 /** Clarity and where speed is read from are asked once per trip and can be changed at any time. Later passes carry the new answer. */
 export function editTrip(s: LogState, change: { clarity?: Clarity | null; speed_source?: SpeedSource | null }): LogState {
   const t = s.trip;

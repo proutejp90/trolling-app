@@ -10,6 +10,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Choice } from "@/components/ui/choice";
 import { monthName } from "@/lib/format";
 import { addDays, checkDate, dayStrip, nearestFirst, todayAt, type PortOption } from "@/lib/home";
+import { readLastRec, saveLastRec } from "@/lib/last-rec";
 import { ConditionsView } from "./conditions-view";
 import { Result } from "./result";
 
@@ -76,6 +77,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const [editing, setEditing] = useState<Prefilled["field"] | null>(null);
   const [rec, setRec] = useState<Recommendation | null>(null);
   const [clockNotice, setClockNotice] = useState<string | null>(null);
+  const [offlineNote, setOfflineNote] = useState<string | null>(null);
   const seenWindow = useRef<{ key: string; window: string } | null>(null);
   const [asked, setAsked] = useState<QuestionField[]>([]);
   const [busy, setBusy] = useState(false);
@@ -185,7 +187,10 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         return;
       }
       setError(null);
+      setOfflineNote(null);
       setRec(body as Recommendation);
+      // Kept on the phone: a trip can start from these setups, and Home shows them when there is no signal.
+      saveLastRec(request.port, request.date, body as Recommendation);
       // The clock moved into another window while the screen was open: say so, once.
       const windowNow = (body as Recommendation).clock?.window ?? null, key = `${request.port}/${request.date}`;
       if (!request.time_window && windowNow && seenWindow.current?.key === key && seenWindow.current.window !== windowNow) setClockNotice(`It is now ${CLOCK_NAME[windowNow]}. The setup was updated.`);
@@ -199,7 +204,13 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         setAsked(askedNow.current);
       }
     } catch {
-      if (id === latest.current) setError("Couldn't build a setup. Check your connection and try again.");
+      if (id !== latest.current) return;
+      // No signal: the last setup this phone was given for this port and day is better than nothing, and it says how old it is.
+      const kept = readLastRec(request.port, request.date);
+      if (kept) {
+        setRec(kept.rec); setError(null);
+        setOfflineNote(`No signal. This is the setup from ${new Date(kept.saved_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}. Your log still works.`);
+      } else setError("Couldn't build a setup. Check your connection and try again.");
     } finally {
       if (id === latest.current) setBusy(false);
     }
@@ -472,6 +483,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
             <div id={dateHelp} className="text-small">{dateError ? <p role="alert" className="text-danger">{dateError}</p> : null}</div>
           </div>
         ) : null}
+        {offlineNote ? <p role="status" className="rounded-sm bg-warning-soft p-3 text-warning">{offlineNote}</p> : null}
         {clockNotice && isToday ? <p role="status" className="rounded-sm bg-info-soft p-3 text-info">{clockNotice}</p> : null}
         {isToday && rec?.clock?.after_evening && !window_ && rec.status !== "out_of_season" ? (
           <Button size="touch" onClick={() => pickDate(addDays(today, 1))}>See tomorrow at first light</Button>

@@ -289,3 +289,121 @@ test.describe("a trip on the water", () => {
     expect((await db.query("select 1 from public.trips where user_id = $1", [angler.id])).rowCount).toBe(1);
   });
 });
+
+// The one place the service worker is on: opening the app with no signal at all.
+test.describe("airplane mode", () => {
+  let db: pg.Client;
+  const angler = { id: randomUUID(), email: "e2e-offline@example.com" };
+  test.beforeAll(async () => {
+    db = new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/conditions" });
+    await db.connect();
+    await db.query("delete from auth.users where email = $1", [angler.email]);
+    await db.query("insert into auth.users (id, email) values ($1, $2)", [angler.id, angler.email]);
+  });
+  test.afterAll(async () => { await db.query("delete from auth.users where email = $1", [angler.email]); await db.end(); });
+  const card = (page: Page, line: string) => page.locator("section").filter({ has: page.getByRole("heading", { name: line, exact: true }) });
+  const passes = async () => (await db.query(
+    `select p.line_name, p.outcome, p.lure_type, p.lure_depth_ft::float as depth, p.speed_mph::float as speed, p.recommendation_id, p.lure_id, p.finish_id
+     from public.passes p join public.trips t on t.id = p.trip_id where t.user_id = $1 order by p.line_name, p.ended_at`, [angler.id])).rows;
+
+  /** A phone that has used the app once with a signal: signed in, a setup for Ludington on screen, and the app's own files kept. */
+  async function phone(browser: import("@playwright/test").Browser) {
+    const context = await browser.newContext({ serviceWorkers: "allow", viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await page.clock.setFixedTime(new Date(NOW));
+    await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
+    await signIn(page, angler);
+    await page.goto("/");
+    await page.getByLabel("Port").selectOption("Ludington");
+    await page.getByRole("button", { name: "Get setup" }).click();
+    // Answer whatever is asked. Which questions come up depends on what the cache holds for the port.
+    const answers: [string, string][] = [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]];
+    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("last-recommendation") ?? "null")?.rec?.status === "ok");
+    await expect(async () => {
+      for (const [group, option] of answers) {
+        const choice = page.getByRole("group", { name: group, exact: true }).getByRole("radio", { name: option, exact: true });
+        if (await choice.count() && !(await choice.isChecked())) await choice.check({ force: true });
+      }
+      const depth = page.getByLabel("Break depth, in feet");
+      if (await depth.count() && !(await depth.inputValue())) await depth.fill("60");
+      expect(await saved()).toBe(true);
+    }).toPass({ timeout: 15_000 });
+    // Once the service worker is in charge, each screen is opened again so it has a copy to fall back on.
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    await page.goto("/log");
+    await expect(page.getByRole("button", { name: "Start a trip" })).toBeVisible();
+    await page.goto("/");
+    await expect(page.getByText(/^Today, now\./)).toBeVisible();
+    await page.goto("/log");
+    await expect(page.getByRole("button", { name: "Start a trip" })).toBeVisible();
+    return { context, page };
+  }
+
+  test("a full trip logged with no signal, from an app opened with no signal, syncs once with nothing lost or doubled", async ({ browser }) => {
+    const { context, page } = await phone(browser);
+    await context.setOffline(true);
+
+    // The app opens: Home shows the last setup and says how old it is.
+    await page.goto("/");
+    await expect(page.getByText(/^No signal\. This is the setup from \d+:\d\d [AP]M\. Your log still works\.$/)).toBeVisible();
+    // And so does the log, with the port list and lures it kept.
+    await page.goto("/log");
+    await page.getByRole("button", { name: "Start a trip" }).click();
+    await expect(page.getByLabel("Port", { exact: true })).toHaveValue("Ludington");
+    const offer = page.getByRole("checkbox", { name: /^Start with today's \d setups?$/ });
+    await expect(offer).toBeChecked();
+    const lines = page.getByRole("group", { name: "Lines" });
+    await lines.getByText("Port diver").click();
+    await lines.getByText("Starboard diver").click();
+    await page.getByRole("button", { name: "Start trip" }).click();
+
+    // Today's setups wait on the lines, one tap from going down.
+    const port = card(page, "Port rigger"), star = card(page, "Starboard rigger");
+    await port.getByRole("button", { name: /^Reset: / }).click();
+    await star.getByRole("button", { name: /^Reset: / }).click();
+    await port.getByRole("button", { name: "Fish on, Port rigger" }).click();
+    await port.getByRole("button", { name: "Landed" }).click();
+    await port.getByRole("button", { name: /^Reset: / }).click();
+    await star.getByRole("button", { name: "Pull, no hit" }).click();
+
+    // The phone is closed and opened again, still with no signal. The trip is as it was left.
+    await page.reload();
+    await expect(card(page, "Port rigger").getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
+    await expect(page.getByText(/^Saved on this phone \(\d+\)$/)).toBeVisible();
+    await page.getByRole("button", { name: "End trip" }).click();
+    await page.getByRole("button", { name: "End trip" }).click();
+    await expect(page.getByRole("heading", { name: "Trip ended" })).toBeVisible();
+    expect((await db.query("select 1 from public.trips where user_id = $1", [angler.id])).rowCount).toBe(0);
+
+    // Back in range.
+    await context.setOffline(false);
+    await expect(page.getByText("Synced", { exact: true })).toBeVisible();
+    const rows = await passes();
+    expect(rows.map((r) => [r.line_name, r.outcome])).toEqual([["Port rigger", "landed"], ["Port rigger", "no_hit"], ["Starboard rigger", "no_hit"]]);
+    // Each pass carries the lure it was offered and the advice that prompted it.
+    for (const r of rows) {
+      expect(r.recommendation_id).not.toBeNull();
+      expect(r.lure_id).not.toBeNull();
+      expect(r.depth).toBeGreaterThan(0);
+    }
+    expect((await db.query("select ended_at from public.trips where user_id = $1", [angler.id])).rows).toHaveLength(1);
+    // Sending again changes nothing.
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(page.getByRole("listitem").filter({ hasText: "Ludington" })).toContainText("3 passes, 1 hit");
+    await context.close();
+  });
+
+  test("a sign-in that runs out while there is no signal does not lock the angler out of the log", async ({ browser }) => {
+    const { context, page } = await phone(browser);
+    // Hours later, far from shore: the sign-in has expired and cannot be renewed.
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem("sb-e2e-auth-token")!);
+      localStorage.setItem("sb-e2e-auth-token", JSON.stringify({ ...s, expires_at: Math.floor(Date.now() / 1000) - 3600 }));
+    });
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Start a trip" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in to log" })).toHaveCount(0);
+    await context.close();
+  });
+});
