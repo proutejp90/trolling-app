@@ -1,0 +1,320 @@
+/**
+ * The catalog seed job: reads a catalog file the owner has approved and loads it into the nine
+ * catalog tables, then stores one copy of each listed photo in three sizes.
+ *
+ * It collects nothing by itself. Every maker, model, color and photo link comes from the file;
+ * the only pages it fetches are the photo links written there, each one once. Running it again
+ * adds nothing that is already in.
+ */
+import sharp from "sharp";
+import { z } from "zod";
+import { parseColorName, type KnownPattern } from "@recommender/engine";
+import type { Queryable } from "../db";
+
+const BASE_COLORS = ["red", "orange", "yellow", "chartreuse", "green", "blue", "purple", "pink", "white", "black", "silver", "gold", "copper"] as const;
+const MARKINGS = ["none", "ladder", "lightning", "spatter", "dots", "stripe", "scale", "head"] as const;
+export const PHOTO_SIZES = [96, 320, 1024] as const;
+/** Larger than any product photo should be; a bigger download is refused, not stored. */
+export const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
+const PHOTO_FORMATS = ["jpeg", "png", "webp", "avif", "gif"];
+
+const text = z.string().trim().min(1);
+const photoSchema = z.object({
+  url: z.string().trim().optional(), file: z.string().trim().optional(),
+  source_type: z.enum(["own", "maker", "retailer"]), credit: text.optional(),
+}).strict();
+const fileSchema = z.object({
+  approved: z.object({ by: text, on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).strict().nullable().optional(),
+  patterns: z.array(z.object({
+    name: text, family: text.optional(), aliases: z.array(text).default([]),
+    base_color: z.enum(BASE_COLORS).optional(), secondary_color: z.enum(BASE_COLORS).optional(), marking: z.enum(MARKINGS).optional(),
+  }).strict()).default([]),
+  makers: z.array(z.object({
+    name: text, website: z.string().trim().optional(), is_house_brand: z.boolean().default(false),
+    photos_allowed: z.boolean().default(true),
+    photo_permission: z.object({ granted_by: text, granted_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), terms: z.string().optional() }).strict().optional(),
+    models: z.array(z.object({
+      name: text, lure_type: z.enum(["spoon", "plug", "attractor", "fly", "meat_rig"]),
+      attractor_kind: z.enum(["flasher", "dodger"]).optional(), body_style: text.optional(),
+      speed_min_mph: z.number().min(0).max(10).optional(), speed_max_mph: z.number().min(0).max(10).optional(),
+      source_url: z.string().trim().optional(), photo: photoSchema.optional(),
+      sizes: z.array(z.object({ label: text, length_in: z.number().positive().optional(), weight_oz: z.number().positive().optional() }).strict()).default([]),
+      colorways: z.array(z.object({
+        name: text, pattern: text.optional(), base_color: z.enum(BASE_COLORS).optional(), discontinued: z.boolean().default(false),
+        source_url: z.string().trim().optional(), checked_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+        part_numbers: z.record(text).default({}), photo: photoSchema.optional(),
+      }).strict()).default([]),
+    }).strict()),
+  }).strict()),
+}).strict();
+
+export interface PlannedPhoto {
+  maker: string; model: string; colorway: string | null;
+  url: string | null; file: string | null;
+  source_type: "own" | "maker" | "retailer"; credit: string | null;
+  rights_status: "owned" | "permission_granted" | "unverified"; storage_path: string;
+}
+export interface CatalogPlan {
+  problems: string[];
+  approved: { by: string; on: string } | null;
+  makers: { name: string; website: string | null; is_house_brand: boolean; photos_allowed: boolean; photo_permission: object | null }[];
+  models: { maker: string; name: string; lure_type: string; attractor_kind: string; body_style: string | null; speed_min_mph: number | null; speed_max_mph: number | null; source_url: string | null }[];
+  sizes: { maker: string; model: string; size_label: string; length_in: number | null; weight_oz: number | null }[];
+  patterns: { canonical_name: string; family: string | null; base_color: string | null; secondary_color: string | null; marking: string }[];
+  aliases: { pattern: string; alias: string }[];
+  colorways: {
+    maker: string; model: string; maker_color_name: string; pattern: string | null; finish_types: string[]; finish_strength: string;
+    back: string | null; blade_color: string | null; tape: string | null; base_color_override: string | null; edition: string;
+    discontinued: boolean; source_url: string | null; last_checked: string | null; parse_status: "parsed" | "needs_review";
+  }[];
+  skus: { maker: string; model: string; colorway: string; size: string; maker_code: string; shop_url: string | null }[];
+  photos: PlannedPhoto[];
+  counts: Record<"makers" | "models" | "sizes" | "patterns" | "aliases" | "colorways" | "skus" | "photos", number>;
+}
+
+/** A folder name made from a maker's, model's or color's name. */
+export function slug(name: string): string {
+  return name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "unnamed";
+}
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Reads a catalog file into the rows it would write, and lists in words everything wrong with it. Touches nothing. */
+export function planCatalog(input: unknown): CatalogPlan {
+  const plan: CatalogPlan = {
+    problems: [], approved: null, makers: [], models: [], sizes: [], patterns: [], aliases: [], colorways: [], skus: [], photos: [],
+    counts: { makers: 0, models: 0, sizes: 0, patterns: 0, aliases: 0, colorways: 0, skus: 0, photos: 0 },
+  };
+  if (!input || typeof input !== "object" || !Array.isArray((input as { makers?: unknown }).makers)) {
+    plan.problems.push("The file is not a catalog: it needs a list of makers.");
+    return plan;
+  }
+  const read = fileSchema.safeParse(input);
+  if (!read.success) {
+    plan.problems.push(...read.error.issues.map((i) => `${i.path.join(".") || "file"}: ${i.message}`));
+    return plan;
+  }
+  const file = read.data;
+  plan.approved = file.approved ?? null;
+
+  const known: KnownPattern[] = [];
+  for (const p of file.patterns) {
+    if (known.some((k) => same(k.canonical_name, p.name))) { plan.problems.push(`The pattern ${p.name} is listed twice.`); continue; }
+    known.push({ canonical_name: p.name, aliases: p.aliases });
+    plan.patterns.push({ canonical_name: p.name, family: p.family ?? null, base_color: p.base_color ?? null, secondary_color: p.secondary_color ?? null, marking: p.marking ?? "none" });
+    for (const alias of new Set(p.aliases)) plan.aliases.push({ pattern: p.name, alias });
+  }
+
+  const paths = new Map<string, string>();
+  const photo = (where: string, maker: (typeof file.makers)[number], model: string, colorway: string | null, p: z.infer<typeof photoSchema>) => {
+    if (p.url && p.file) return void plan.problems.push(`${where}: give the photo a link or a file, not both.`);
+    if (!p.url && !p.file) return void plan.problems.push(`${where}: the photo needs a link or a file.`);
+    if (p.file && p.source_type !== "own") return void plan.problems.push(`${where}: only your own photos can come from a file. Give a maker's or retailer's photo as a link.`);
+    if (p.url && !/^https:\/\/[^\s/]+\.[^\s/]+\//.test(p.url)) return void plan.problems.push(`${where}: the photo link must start with https://.`);
+    if (p.file && (p.file.startsWith("/") || p.file.split(/[\\/]/).includes(".."))) return void plan.problems.push(`${where}: the photo file must sit in the same folder as the catalog file, or under it.`);
+    if (p.source_type === "retailer" && !p.credit) return void plan.problems.push(`${where}: a retailer's photo needs a credit naming the retailer.`);
+    const storage_path = `catalog/${slug(maker.name)}/${slug(model)}/${colorway === null ? "_model" : slug(colorway)}`;
+    const taken = paths.get(storage_path);
+    if (taken) return void plan.problems.push(`${where}: its photo would be stored in the same place as the one for ${taken}. Rename one of them.`);
+    paths.set(storage_path, where);
+    plan.photos.push({
+      maker: maker.name, model, colorway, url: p.url ?? null, file: p.file ?? null, source_type: p.source_type,
+      credit: p.credit ?? (p.source_type === "maker" ? maker.name : null),
+      rights_status: p.source_type === "own" ? "owned" : p.source_type === "maker" && maker.photo_permission ? "permission_granted" : "unverified",
+      storage_path,
+    });
+  };
+
+  const makersSeen: string[] = [];
+  for (const maker of file.makers) {
+    if (makersSeen.some((n) => same(n, maker.name))) { plan.problems.push(`${maker.name} is listed twice.`); continue; }
+    makersSeen.push(maker.name);
+  }
+  const done = new Set<string>();
+  for (const maker of file.makers) {
+    if (done.has(maker.name.toLowerCase())) continue;
+    done.add(maker.name.toLowerCase());
+    plan.makers.push({ name: maker.name, website: maker.website || null, is_house_brand: maker.is_house_brand, photos_allowed: maker.photos_allowed, photo_permission: maker.photo_permission ?? null });
+    const modelsSeen: string[] = [];
+    for (const model of maker.models) {
+      const at = `${maker.name}, ${model.name}`;
+      if (modelsSeen.some((n) => same(n, model.name))) { plan.problems.push(`${maker.name}: ${model.name} is listed twice.`); continue; }
+      modelsSeen.push(model.name);
+      if (model.speed_min_mph !== undefined && model.speed_max_mph !== undefined && model.speed_min_mph > model.speed_max_mph) plan.problems.push(`${at}: the low speed is above the high speed.`);
+      if (model.attractor_kind && model.lure_type !== "attractor") plan.problems.push(`${at}: only an attractor is a flasher or a dodger.`);
+      plan.models.push({
+        maker: maker.name, name: model.name, lure_type: model.lure_type, attractor_kind: model.attractor_kind ?? "none", body_style: model.body_style ?? null,
+        speed_min_mph: model.speed_min_mph ?? null, speed_max_mph: model.speed_max_mph ?? null, source_url: model.source_url || null,
+      });
+      const sizes: string[] = [];
+      for (const s of model.sizes) {
+        if (sizes.some((n) => same(n, s.label))) { plan.problems.push(`${at}: the size ${s.label} is listed twice.`); continue; }
+        sizes.push(s.label);
+        plan.sizes.push({ maker: maker.name, model: model.name, size_label: s.label, length_in: s.length_in ?? null, weight_oz: s.weight_oz ?? null });
+      }
+      if (model.photo) photo(at, maker, model.name, null, model.photo);
+      const colors: string[] = [];
+      for (const c of model.colorways) {
+        const here = `${at}, ${c.name}`;
+        if (colors.some((n) => same(n, c.name))) { plan.problems.push(`${at}: ${c.name} is listed twice.`); continue; }
+        colors.push(c.name);
+        const parsed = parseColorName(c.name, model.lure_type, known);
+        let pattern = parsed.pattern;
+        if (c.pattern) {
+          const named = known.find((k) => same(k.canonical_name, c.pattern!));
+          if (named) pattern = named.canonical_name; else plan.problems.push(`${here}: there is no pattern named ${c.pattern} in this file.`);
+        }
+        plan.colorways.push({
+          maker: maker.name, model: model.name, maker_color_name: c.name, pattern, finish_types: parsed.finish_types, finish_strength: parsed.finish_strength,
+          back: parsed.back, blade_color: parsed.blade_color, tape: parsed.tape, base_color_override: c.base_color ?? parsed.base_color, edition: parsed.edition,
+          discontinued: c.discontinued, source_url: c.source_url || null, last_checked: c.checked_on ?? null,
+          // A color the file states outright, or a pattern it names, needs no second look.
+          parse_status: c.base_color || (c.pattern && pattern) ? "parsed" : parsed.parse_status,
+        });
+        for (const [size, code] of Object.entries(c.part_numbers)) {
+          const label = sizes.find((n) => same(n, size));
+          if (!label) { plan.problems.push(`${here}: a part number is given for size ${size}, which this model does not list.`); continue; }
+          plan.skus.push({ maker: maker.name, model: model.name, colorway: c.name, size: label, maker_code: code, shop_url: null });
+        }
+        if (c.photo) photo(here, maker, model.name, c.name, c.photo);
+      }
+    }
+  }
+  for (const k of Object.keys(plan.counts) as (keyof CatalogPlan["counts"])[]) plan.counts[k] = plan[k].length;
+  return plan;
+}
+
+export interface ApplyResult { added: CatalogPlan["counts"] }
+
+/**
+ * Writes a plan's rows. A row that is already there is left as it is, apart from the facts a
+ * re-check of the maker's page changes: the page link, the date checked and whether the color
+ * is still made. So the owner's later corrections in the admin are never overwritten.
+ * Call inside a transaction.
+ */
+export async function applyCatalog(q: Queryable, plan: CatalogPlan): Promise<ApplyResult> {
+  if (plan.problems.length) throw new Error(`The catalog file has ${plan.problems.length} problem${plan.problems.length === 1 ? "" : "s"}. Nothing was written.`);
+  if (!plan.approved) throw new Error("The catalog file is not approved. Fill in who approved it and when; nothing was written.");
+  const added = { makers: 0, models: 0, sizes: 0, patterns: 0, aliases: 0, colorways: 0, skus: 0, photos: 0 };
+  const one = async (sql: string, args: unknown[]) => (await q.query(sql, args)).rows[0] as { id: string } | undefined;
+  /** The id of the row just added, or of the one already there. */
+  const idOf = async (ins: { id: string } | undefined, sql: string, args: unknown[]) => ins?.id ?? (await one(sql, args))!.id;
+
+  const makerId = new Map<string, string>(), modelId = new Map<string, string>(), sizeId = new Map<string, string>(), patternId = new Map<string, string>();
+  for (const m of plan.makers) {
+    const ins = await one("insert into public.makers (name, website, is_house_brand, photos_allowed, photo_permission) values ($1, $2, $3, $4, $5) on conflict (name) do nothing returning id",
+      [m.name, m.website, m.is_house_brand, m.photos_allowed, m.photo_permission ? JSON.stringify(m.photo_permission) : null]);
+    if (ins) added.makers++;
+    makerId.set(m.name, await idOf(ins, "select id from public.makers where name = $1", [m.name]));
+  }
+  for (const m of plan.models) {
+    const ins = await one(
+      `insert into public.models (maker_id, name, lure_type, attractor_kind, body_style, speed_min_mph, speed_max_mph, source_url)
+       values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict (maker_id, name) do nothing returning id`,
+      [makerId.get(m.maker), m.name, m.lure_type, m.attractor_kind, m.body_style, m.speed_min_mph, m.speed_max_mph, m.source_url]);
+    if (ins) added.models++;
+    modelId.set(`${m.maker}\n${m.name}`, await idOf(ins, "select id from public.models where maker_id = $1 and name = $2", [makerId.get(m.maker), m.name]));
+  }
+  for (const s of plan.sizes) {
+    const model = modelId.get(`${s.maker}\n${s.model}`);
+    const ins = await one("insert into public.model_sizes (model_id, size_label, length_in, weight_oz) values ($1, $2, $3, $4) on conflict (model_id, size_label) do nothing returning id", [model, s.size_label, s.length_in, s.weight_oz]);
+    if (ins) added.sizes++;
+    sizeId.set(`${s.maker}\n${s.model}\n${s.size_label}`, await idOf(ins, "select id from public.model_sizes where model_id = $1 and size_label = $2", [model, s.size_label]));
+  }
+  for (const p of plan.patterns) {
+    let family: string | null = null;
+    if (p.family) {
+      family = await idOf(await one("insert into public.pattern_families (name) values ($1) on conflict (name) do nothing returning id", [p.family]),
+        "select id from public.pattern_families where name = $1", [p.family]);
+    }
+    // A base color written in an approved file has been looked at by the owner: that is the review.
+    const ins = await one(
+      `insert into public.patterns (canonical_name, family_id, base_color, secondary_color, marking, review_status)
+       values ($1, $2, $3, $4, $5, $6) on conflict (canonical_name) do nothing returning id`,
+      [p.canonical_name, family, p.base_color, p.secondary_color, p.marking, p.base_color ? "reviewed" : "unreviewed"]);
+    if (ins) added.patterns++;
+    patternId.set(p.canonical_name, await idOf(ins, "select id from public.patterns where canonical_name = $1", [p.canonical_name]));
+  }
+  for (const a of plan.aliases) {
+    const ins = await one("insert into public.pattern_aliases (pattern_id, alias) values ($1, $2) on conflict do nothing returning id", [patternId.get(a.pattern), a.alias]);
+    if (ins) added.aliases++;
+  }
+  const colorwayId = new Map<string, string>();
+  for (const c of plan.colorways) {
+    const model = modelId.get(`${c.maker}\n${c.model}`);
+    const ins = await one(
+      `insert into public.colorways (model_id, pattern_id, maker_color_name, finish_types, finish_strength, back, blade_color, tape, base_color_override, edition, discontinued, source_url, last_checked, parse_status)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) on conflict (model_id, maker_color_name) do nothing returning id`,
+      [model, c.pattern ? patternId.get(c.pattern) : null, c.maker_color_name, c.finish_types, c.finish_strength, c.back, c.blade_color, c.tape, c.base_color_override, c.edition, c.discontinued, c.source_url, c.last_checked, c.parse_status]);
+    if (ins) added.colorways++;
+    const id = await idOf(ins,
+      `update public.colorways set discontinued = $3, source_url = coalesce($4, source_url), last_checked = coalesce($5, last_checked)
+       where model_id = $1 and maker_color_name = $2 returning id`, [model, c.maker_color_name, c.discontinued, c.source_url, c.last_checked]);
+    colorwayId.set(`${c.maker}\n${c.model}\n${c.maker_color_name}`, id);
+  }
+  for (const s of plan.skus) {
+    const ins = await one("insert into public.skus (colorway_id, model_size_id, maker_code, shop_url) values ($1, $2, $3, $4) on conflict (colorway_id, model_size_id) do nothing returning id",
+      [colorwayId.get(`${s.maker}\n${s.model}\n${s.colorway}`), sizeId.get(`${s.maker}\n${s.model}\n${s.size}`), s.maker_code, s.shop_url]);
+    if (ins) added.skus++;
+  }
+  return { added };
+}
+
+export interface SizedPhoto { width: number; height: number; files: { px: (typeof PHOTO_SIZES)[number]; bytes: Buffer }[] }
+
+/** One picture in three sizes, by its long edge, as WebP. A small original is never blown up. */
+export async function sizePhoto(bytes: Uint8Array): Promise<SizedPhoto> {
+  if (bytes.byteLength > MAX_PHOTO_BYTES) throw new Error("the file is larger than 20 MB");
+  let meta: Awaited<ReturnType<ReturnType<typeof sharp>["metadata"]>>;
+  try { meta = await sharp(bytes).metadata(); } catch { throw new Error("it is not a picture this job can read"); }
+  if (!meta.format || !PHOTO_FORMATS.includes(meta.format) || !meta.width || !meta.height) throw new Error("it is not a JPEG, PNG, WebP, AVIF or GIF picture");
+  const turned = (meta.orientation ?? 1) >= 5;
+  const files = [];
+  for (const px of PHOTO_SIZES) {
+    files.push({ px, bytes: await sharp(bytes).rotate().resize(px, px, { fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer() });
+  }
+  return { width: turned ? meta.height : meta.width, height: turned ? meta.width : meta.height, files };
+}
+
+export interface PhotoStore { put(path: string, bytes: Uint8Array, contentType: string): Promise<void> }
+export interface PhotoDeps {
+  store: PhotoStore;
+  /** Fetches one photo link from the file. */
+  download(url: string, key: string): Promise<Uint8Array>;
+  /** Reads one of the owner's own photos, by its path beside the catalog file. */
+  readFile(path: string): Promise<Uint8Array>;
+}
+export interface PhotoResult { stored: number; already: number; failed: { photo: string; why: string }[] }
+
+/**
+ * Stores each photo in the plan that is not stored yet. A photo already on file, by where it is
+ * kept or by its link, is not fetched again. One photo failing does not stop the rest.
+ */
+export async function seedPhotos(q: Queryable, plan: CatalogPlan, deps: PhotoDeps): Promise<PhotoResult> {
+  if (plan.problems.length || !plan.approved) throw new Error("The catalog file is not ready: it has problems or is not approved. No photo was fetched.");
+  const out: PhotoResult = { stored: 0, already: 0, failed: [] };
+  for (const p of plan.photos) {
+    const name = `${p.maker}, ${p.model}${p.colorway ? `, ${p.colorway}` : ""}`;
+    try {
+      const have = await q.query("select 1 from public.lure_photos where storage_path = $1 or ($2::text is not null and source_url = $2)", [p.storage_path, p.url]);
+      if (have.rowCount) { out.already++; continue; }
+      const ids = (await q.query(
+        `select m.id as model_id, c.id as colorway_id from public.models m join public.makers k on k.id = m.maker_id
+         left join public.colorways c on c.model_id = m.id and c.maker_color_name = $3
+         where k.name = $1 and m.name = $2`, [p.maker, p.model, p.colorway])).rows[0];
+      if (!ids || (p.colorway && !ids.colorway_id)) throw new Error("its lure is not in the catalog yet");
+      const original = p.url ? await deps.download(p.url, p.storage_path) : await deps.readFile(p.file!);
+      const sized = await sizePhoto(original);
+      for (const f of sized.files) await deps.store.put(`${p.storage_path}/${f.px}.webp`, f.bytes, "image/webp");
+      // The row is written last, so a photo is on file only once all three sizes are stored.
+      await q.query(
+        `insert into public.lure_photos (colorway_id, model_id, storage_path, source_type, source_url, credit, rights_status, width, height, is_primary)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+           $1::uuid is not null and not exists (select 1 from public.lure_photos where colorway_id = $1 and is_primary))`,
+        [p.colorway ? ids.colorway_id : null, p.colorway ? null : ids.model_id, p.storage_path, p.source_type, p.url, p.credit, p.rights_status, sized.width, sized.height]);
+      out.stored++;
+    } catch (err) {
+      out.failed.push({ photo: name, why: err instanceof Error ? err.message : String(err) });
+    }
+  }
+  return out;
+}

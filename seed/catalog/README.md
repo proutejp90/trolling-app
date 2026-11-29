@@ -1,0 +1,52 @@
+# The lure catalog file
+
+The real catalog (makers, models, sizes, colors, part numbers and photos) goes into the app from one file that the owner writes and approves: `seed/catalog/catalog.json`. Nothing is collected by a script. The job reads the file, loads it, and fetches only the photo links written in it, each one once.
+
+`example.catalog.json` shows every field. It's a made-up maker, not real data.
+
+## Steps
+
+1. Copy `example.catalog.json` to `catalog.json` and replace its contents with real entries.
+2. Check it. This writes nothing and fetches nothing:
+   ```bash
+   npm run db:seed:catalog
+   ```
+   It lists every problem in words, every color name it couldn't place, and every photo link it would fetch.
+3. When the file is right, fill in `"approved": { "by": "your name", "on": "2026-12-01" }`.
+4. Load it, either way:
+   - **From GitHub:** commit the file to `main`, then run the "Seed catalog" workflow from the Actions tab with "apply" ticked.
+   - **From a computer:** `npm run db:seed:catalog -- --apply`, with `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set.
+
+Running it again is safe. Rows already in are left alone, and a photo already stored is not fetched again.
+
+## The file
+
+| Field | Meaning |
+|---|---|
+| `approved` | `null` until you approve the file. Then `{ "by", "on" }`. The job refuses to write without it. |
+| `patterns[]` | Named color patterns shared across makers: `name`, optional `family`, `aliases`, and `base_color`, `secondary_color`, `marking` when you know them. A `base_color` written here counts as reviewed. |
+| `makers[].name`, `website`, `is_house_brand` | The maker. |
+| `makers[].photos_allowed` | `false` hides all this maker's photos. |
+| `makers[].photo_permission` | `{ "granted_by", "granted_on", "terms" }` once the maker has said yes in writing. Its photos are then marked "permission granted". |
+| `models[]` | `name`, `lure_type` (spoon, plug, attractor, fly, meat_rig), `attractor_kind` (flasher or dodger), `speed_min_mph`, `speed_max_mph`, `source_url`, `sizes[]`, optional `photo`. |
+| `sizes[]` | `label` as the maker prints it, optional `length_in`, `weight_oz`. |
+| `colorways[].name` | The color name exactly as the maker prints it. It's never rewritten. Finish, back and pattern are read from it. |
+| `colorways[].pattern`, `base_color` | Set these only to correct what the name alone would give. |
+| `colorways[].source_url`, `checked_on` | The maker's page for this color and the date you checked it. |
+| `colorways[].part_numbers` | The maker's part number for each size: `{ "Magnum": "EX-201" }`. |
+| `colorways[].discontinued` | `true` marks a dropped color. It's never deleted. |
+| `photo` | One photo for a color, or one for a model (shown for colors with none). |
+
+## Photos
+
+A photo is `{ "url", "source_type", "credit" }` or, for your own, `{ "file", "source_type": "own" }`.
+
+| `source_type` | Where it comes from | Rights recorded |
+|---|---|---|
+| `own` | A file beside `catalog.json` (for example `photos/frog.jpg`), or a link | Owned. No credit line. |
+| `maker` | A link to the maker's own image | Permission granted if the maker has `photo_permission`; otherwise unverified. Credited to the maker. |
+| `retailer` | A link to a shop's image | Unverified. Needs a `credit` naming the shop. |
+
+- Links must start with `https://`. JPEG, PNG, WebP, AVIF or GIF, up to 20 MB.
+- Each photo is stored as three WebP files, 96, 320 and 1024 px on the long edge, in the `lure-photos` storage bucket. The link and the credit are kept with it.
+- Unverified photos show only while the `show_unverified_photos` setting is on. `PERMISSION-REQUEST.md` is a short note to send a maker.

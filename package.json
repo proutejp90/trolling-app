@@ -23,6 +23,7 @@
     "db:migrate": "tsx scripts/db.mts migrate",
     "db:seed": "tsx scripts/db.mts seed",
     "db:seed:sql": "tsx scripts/seed-sql.mts",
+    "db:seed:catalog": "tsx scripts/seed-catalog.mts",
     "db:reset": "tsx scripts/db.mts reset",
     "job:refresh": "tsx scripts/job-refresh.mts",
     "evals": "tsx scripts/run-evals.mts"

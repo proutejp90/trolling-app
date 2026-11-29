@@ -25,10 +25,11 @@ Mobile web app that gives a Lake Michigan salmon troller a starting spread: whic
 - `npm run evals`: agent evals against the real model; needs `ANTHROPIC_API_KEY` and costs money
 - `npm run job:refresh`: run one conditions refresh
 - `npm run db:seed:sql`: print the seed as SQL for a database this machine cannot reach
+- `npm run db:seed:catalog`: check the owner's catalog file (`seed/catalog/catalog.json`) and print what it would load; `-- --apply` writes it and stores its photos. See `seed/catalog/README.md`
 
 ## Layout
 - `packages/engine`: the rules engine, `evaluate(context, rules, thresholds, catalog)`. Its last stage, `personal.ts`, re-orders what the rules allow from the signed-in angler's own passes (`context.personal_passes`, read by `src/server/log/personal.ts`); the Your log reasons are written there and attached in code, never by the model. Golden scenarios live in `packages/engine/test`. `color-name.ts` parses a maker's color name; its word lists are data in `color-words.ts`
-- `src/server`: `fetcher.ts` is the only module that fetches; `sources/` parse NDBC, Seagull and NWS; `jobs/refresh.ts` fills the cache; `jobs/stations.ts` finds Seagull's stations once a day; `conditions.ts` reads it
+- `src/server`: `fetcher.ts` is the only module that fetches; `sources/` parse NDBC, Seagull and NWS; `jobs/refresh.ts` fills the cache; `jobs/stations.ts` finds Seagull's stations once a day; `jobs/catalog-seed.ts` loads the owner's approved catalog file and stores each listed photo in three sizes, fetching nothing the file does not list; `conditions.ts` reads it
 - `src/server/agent`: the explaining agent. `schema.ts` (words only), `checks.ts` (server-side checks), `template.ts` (fallback), `prompt.ts` (versioned), `explain.ts` (retry and fallback). Bump `PROMPT_VERSION` on any prompt change and rerun `npm run evals`
 - `src/server/admin.ts` is the owner's side (rules, thresholds, rule conflicts); `admin-auth.ts` gates every `/api/admin` route on the sign-in token and the `app_admins` table
 - `src/server/auth.ts` checks the sign-in token; `src/server/log` is the log API. Every log statement names the angler's id from the token, because the server's connection bypasses row-level security
