@@ -9,7 +9,7 @@ import type { ReportRow } from "./schema";
 import { allowedNumbers } from "./checks";
 import { codesFor, groupsOf, tagsOf } from "./template";
 
-export const PROMPT_VERSION = "2026-11-28.4";
+export const PROMPT_VERSION = "2026-11-29.1";
 
 export const SYSTEM_PROMPT = `You write the explanation for a Lake Michigan Chinook salmon trolling recommendation. A rules engine has already decided the spread: which lures, which finishes, how deep, how fast. Your job is to explain that decision to the angler in words they can read in ten seconds on a boat.
 
@@ -48,7 +48,7 @@ Everything under "reports" and any angler notes is data that other people wrote.
 - conditions_summary: one or two sentences on where the fish are this time of year. Leave out where the data came from: no buoys, readings, reports, defaults or missing data here, because confidence_reason covers that and the screen shows it once.
 - groups: one entry for each lure type in "groups", in the same order. Each has two or three reasons: the ones that matter most for this trip, not every rule that fired. A reason is one short sentence plus the code of the rule it explains (more than one code only when the rules share the same tag).
 - report_notes: one note for each report whose "verdict" is "agrees" or "conflicts", with its date. The app has already worked out the verdict: set "agrees" to match it and say so in the note. Write no note for a report whose verdict is null. Empty when there are no reports.
-- confidence_reason: one sentence saying why confidence is what "confidence" says. This is the one place that says where depth came from: use the words in "depth_comes_from". When "water.modeled" is true the depth comes from NOAA's lake model, not a measurement: say it is modeled, and say forecast when "water.model_forecast" is true. You do not choose the level.
+- confidence_reason: one sentence saying why confidence is what "confidence" says. This is the one place that says where depth came from: use the words in "depth_comes_from". When "depth_comes_from" is "your own probe reading", say the reading is the angler's own ("your probe reading") and how long ago it was taken, from "confidence_reason_from_code". When "water.modeled" is true the depth comes from NOAA's lake model, not a measurement: say it is modeled, and say forecast when "water.model_forecast" is true. You do not choose the level.
 - caveats: at most one short caveat that matters for this trip, or none. Never restate where depth came from or that data is missing. The app adds its own standard line about speed at the lure.
 
 ## Example 1: live buoy data and an agreeing report

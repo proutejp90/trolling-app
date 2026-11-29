@@ -59,7 +59,7 @@ export function allowedNumbers(engine: EngineResult, conditions: Conditions, dat
 
 export interface CheckResult { ok: boolean; problems: string[] }
 
-export function checkAgentOutput(out: AgentOutput, engine: EngineResult, conditions: Conditions, date: string, reports: ReportRow[], alsoFrom: string[] = []): CheckResult {
+export function checkAgentOutput(out: AgentOutput, engine: EngineResult, conditions: Conditions, date: string, reports: ReportRow[], alsoFrom: string[] = [], opts: { ownReading?: boolean } = {}): CheckResult {
   const problems: string[] = [];
   const fired = new Set(engine.fired.map((f) => f.code));
   const types = groupsOf(engine);
@@ -105,6 +105,8 @@ export function checkAgentOutput(out: AgentOutput, engine: EngineResult, conditi
   prose("confidence reason", out.confidence_reason, anywhere);
   // A depth from NOAA's lake model must be called modeled, or a forecast, in the one place the source is said.
   if (conditions.temp_source_level === "1m" && !/model|forecast/i.test(out.confidence_reason)) problems.push("confidence reason: the depth is modeled and the reason does not say so");
+  // A depth from the angler's own probe reading must be called theirs, in the same place.
+  if (opts.ownReading && !(/\byour\b/i.test(out.confidence_reason) && /probe|reading/i.test(out.confidence_reason))) problems.push("confidence reason: the depth is from the angler's own probe reading and the reason does not say so");
   out.caveats.forEach((c, i) => prose(`caveat ${i + 1}`, c, anywhere));
   const reportDates = new Set(reports.map((r) => r.report_date));
   out.report_notes.forEach((n, i) => {

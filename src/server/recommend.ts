@@ -15,6 +15,7 @@ import { clockReading, type ClockReading } from "./clock";
 import { confidenceFor } from "./confidence";
 import type { Queryable } from "./db";
 import { localDate } from "./forecast-panel";
+import { latestProbe, probeMessage, type ProbeStatus } from "./log/probe";
 import { bundledRuleset, loadRuleset, type Ruleset } from "./ruleset";
 import { sunTimes } from "./sun";
 
@@ -25,6 +26,8 @@ export const recommendInput = z.object({
   time_window: z.enum(["now", "first_light", "morning", "midday", "evening"]).optional(),
   /** The phone's own clock when it asked. For today it names the time window, if it agrees with the server's within a few minutes. */
   device_time: z.string().datetime({ offset: true }).optional(),
+  /** Where the boat is, if the phone knows. A probe reading counts only within range of it. Never stored. */
+  position: z.object({ lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) }).strict().optional(),
   /** The first quiz's windows. Still accepted. */
   time_of_day: z.enum(["before_sunrise", "early", "day", "after_sunset"]).optional(),
   /** Answers the device remembered from an earlier visit, so they are labeled "Your last answer". */
@@ -51,7 +54,7 @@ export type QuestionField = "clarity" | "sky" | "wind" | "mode" | "depth";
 export interface Prefilled {
   field: "time_window" | "sky" | "wind" | "clarity" | "mode" | "lines" | "depth" | "water_point";
   value: string | number | null;
-  source: DataSource | "Report" | "Your phone" | "Your answer" | "Your last answer" | null;
+  source: DataSource | "Report" | "Your phone" | "Your probe" | "Your answer" | "Your last answer" | null;
   /** What the data gave before any answer. Null when no source has this value. */
   data_value: string | number | null;
   data_source: DataSource | "Your phone" | null;
@@ -70,9 +73,11 @@ export interface Recommendation {
   day: { is_today: boolean; kind: DayKind; time_window: TimeOfDay | null; days_to_trip: number; updated_at: string | null };
   /** Every condition in use, with its source. */
   prefilled: Prefilled[];
+  /** The signed-in angler's newest probe reading and whether it set the depth. Null for anyone else, and when there is none. */
+  probe: ProbeStatus | null;
   /** Today only: what the clock said when this was worked out, and when the window next changes. */
   clock: ClockReading | null;
-  sources: { sky: "forecast" | "you" | "time of day" | null; wind: "forecast" | "buoy" | "you" | null; depth: string; depth_kind: "buoy" | "model" | "report" | "break" | "lure" | "default" | null };
+  sources: { sky: "forecast" | "you" | "time of day" | null; wind: "forecast" | "buoy" | "you" | null; depth: string; depth_kind: "probe" | "buoy" | "model" | "report" | "break" | "lure" | "default" | null };
   /** Michigan DNR report rows from the last 21 days, this port's and its neighbors', one per report, each with its verdict. */
   reports: (ReportRow & { verdict: Verdict; distance_mi: number })[];
   /** False for a date the reports say nothing about: the past, or beyond the forecast horizon. */
@@ -92,15 +97,15 @@ export interface Recommendation {
 }
 
 /** Same port, date, hour and answers give the same key, so an explanation is reused for 30 minutes. */
-export function cacheKey(input: RecommendInput, now: Date): string {
+export function cacheKey(input: RecommendInput, now: Date, userId?: string | null): string {
   const a = input.answers ?? {};
   const answers = Object.fromEntries(Object.entries(a).sort(([x], [y]) => x.localeCompare(y)));
-  return createHash("sha256").update(JSON.stringify([input.port.toLowerCase(), input.date, input.time_window ?? input.time_of_day ?? null, answers, now.toISOString().slice(0, 13)])).digest("hex").slice(0, 32);
+  return createHash("sha256").update(JSON.stringify([input.port.toLowerCase(), input.date, input.time_window ?? input.time_of_day ?? null, answers, now.toISOString().slice(0, 13), ...(userId ? [userId] : [])])).digest("hex").slice(0, 32);
 }
 
 export class UnknownPortError extends Error {}
 
-export async function recommend(raw: RecommendInput, deps: { db: Queryable | null; now: Date; store?: boolean }): Promise<Recommendation> {
+export async function recommend(raw: RecommendInput, deps: { db: Queryable | null; now: Date; store?: boolean; user?: { id: string } | null }): Promise<Recommendation> {
   const input = recommendInput.parse(raw);
   const ruleset = deps.db ? await loadRuleset(deps.db) : bundledRuleset();
   const port = ruleset.ports.find((p) => p.id === input.port || p.name.toLowerCase() === input.port.toLowerCase());
@@ -131,6 +136,14 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   // The angler's answer always wins: they are looking at the sky and the water.
   const sky = a.sky ?? conditions.sky ?? undefined;
   const windCalm = a.wind ? a.wind === "calm" : conditions.wind_calm ?? undefined;
+  // Level 0: the signed-in angler's own probe reading, today only, while it is fresh and near the boat.
+  // A break depth typed for this request is newer still, so it wins.
+  const found = deps.db && deps.user && conditions.is_today
+    ? await latestProbe(deps.db, deps.user.id, deps.now, { maxAgeHours: limit("probe_max_age_h", 3), maxMiles: limit("probe_max_miles", 5) }, input.position ?? null)
+    : null;
+  const probe = found?.used && a.break_depth_ft === undefined && a.lure_depth_ft === undefined ? found : null;
+  const unused = found && !found.used ? probeMessage(found) : null;
+  if (unused) conditions.messages.push(unused);
   // A break depth the angler gives beats the model and a surface reading, but not a buoy's measured profile.
   const useAnglerBreak = conditions.temp_source_level !== 1 && a.break_depth_ft !== undefined;
   // Recent DNR reports speak for today and the days just ahead, not for a date months off or in the past.
@@ -139,8 +152,8 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     ? await loadReportRows(deps.db, port, deps.now, Number(ruleset.thresholds.find((t) => t.name === "report_max_age_days")?.value ?? 21), Number(ruleset.thresholds.find((t) => t.name === "report_neighbor_miles")?.value ?? 30))
     : [];
   // Level 3: a temperature break stated in a recent report, used when no profile and no answer gives one.
-  const fromReport = !useAnglerBreak && (conditions.temp_source_level === 2 || conditions.temp_source_level === 5) ? reportBreak(nearby) : null;
-  const level = conditions.temp_source_level === 1 ? 1 : useAnglerBreak ? 4 : fromReport ? 3 : conditions.temp_source_level;
+  const fromReport = !probe && !useAnglerBreak && (conditions.temp_source_level === 2 || conditions.temp_source_level === 5) ? reportBreak(nearby) : null;
+  const level = probe ? 0 : conditions.temp_source_level === 1 ? 1 : useAnglerBreak ? 4 : fromReport ? 3 : conditions.temp_source_level;
   const modeled = level === "1m" ? conditions.model : null;
   const modelPoint = conditions.model?.points.find((p) => p.label === conditions.model!.point) ?? null;
   // In August the water fished settles offshore or staging, when the model gives its depth. Otherwise it is asked.
@@ -149,11 +162,12 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
 
   const context: EngineContext = {
     date: input.date, shore: port.shore, temp_source_level: level as EngineContext["temp_source_level"],
-    ...(conditions.temp_profile && !useAnglerBreak ? { temp_profile: conditions.temp_profile } : {}),
+    ...(probe ? (probe.profile && probe.profile.length >= 3 ? { temp_profile: [...probe.profile].sort((x, y) => x.depth_ft - y.depth_ft) } : {})
+      : conditions.temp_profile && !useAnglerBreak ? { temp_profile: conditions.temp_profile } : {}),
     ...(modeled && modelPoint ? { profile_resolution_ft: modelPoint.layer_ft } : {}),
     // The model shows an upwelling directly. The wind rule is the fallback when it has nothing to compare.
     ...(modeled && modeled.upwelling !== null ? { upwelling_likely: modeled.upwelling } : {}),
-    ...(useAnglerBreak ? { break_depth_ft: a.break_depth_ft } : fromReport ? { break_depth_ft: fromReport.break_depth_ft! } : {}),
+    ...(probe ? { break_depth_ft: probe.break_depth_ft! } : useAnglerBreak ? { break_depth_ft: a.break_depth_ft } : fromReport ? { break_depth_ft: fromReport.break_depth_ft! } : {}),
     ...(a.lure_depth_ft !== undefined ? { lure_depth_ft: a.lure_depth_ft } : {}),
     ...(conditions.wind_history.length ? { wind_history: conditions.wind_history } : {}),
     ...(sky ? { sky } : {}), ...(windCalm !== undefined ? { wind_calm: windCalm } : {}),
@@ -186,17 +200,18 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const threshold = (name: string, fallback: number) => Number(ruleset.thresholds.find((t) => t.name === name)?.value ?? fallback);
   const freshHours = threshold("obs_fresh_hours", 3), staleHours = threshold("obs_stale_hours", 6);
   // A lure depth the angler typed is their answer, level 4 on the ladder, whatever the buoys say.
-  const confidenceLevel = engine.depth_source === "angler" ? 4 : (level as 1 | "1m" | 2 | 3 | 4 | 5);
+  const confidenceLevel = engine.depth_source === "angler" ? 4 : (level as 0 | 1 | "1m" | 2 | 3 | 4 | 5);
   // Whether a report agrees or conflicts is worked out in code. The angler's log joins in Phase 5b.
   const reports = onePerReport(nearby).map((r) => ({ ...r, verdict: judge(r, engine) }));
   const evidence = evidenceFrom(reports), judged = reports.find((r) => r.verdict !== null);
   const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
   const reportLine = judged ? (judged.verdict === "agrees" ? ` The ${day(judged.report_date)} Michigan DNR report for ${judged.port} agrees.` : ` The ${day(judged.report_date)} Michigan DNR report for ${judged.port} had fish at a different depth.`) : "";
   const noReport = judged ? "" : " No recent fishing report to check it against.";
-  const confidence = confidenceFor({ level: confidenceLevel, ageHours, freshHours, staleHours, dayKind: conditions.day_kind, evidence });
+  const confidence = confidenceFor({ level: confidenceLevel, ageHours: probe ? probe.minutes_ago / 60 : ageHours, freshHours, staleHours, dayKind: conditions.day_kind, evidence });
   const old = ageHours !== null && ageHours > freshHours ? `, read ${Math.round(ageHours)} hours ago` : "";
   const confidence_reason =
     (engine.depth_source === "angler" ? "Depth is the lure depth you gave, not a measurement."
+    : level === 0 ? `Depth comes from your own probe reading, taken ${probe!.minutes_ago} minute${probe!.minutes_ago === 1 ? "" : "s"} ago.`
     : level === 4 ? `Depth comes from the break depth you gave. ${conditions.messages[0] ?? ""}`.trim()
     : level === 3 ? `Depth comes from the temperature break in the ${day(fromReport!.report_date)} Michigan DNR report for ${fromReport!.port}, not a measurement taken today.`
     : level === 5 ? conditions.messages[0] ?? "Results use month defaults."
@@ -209,7 +224,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const dataWind = conditions.wind_calm === null ? null : conditions.wind_calm ? "calm" : "breezy";
   const remembered = (f: "clarity" | "lines") => (input.remembered?.includes(f) ? "Your last answer" as const : "Your answer" as const);
   const answered = <T,>(answer: T | undefined, data: T | null, dataSource: DataSource | null) => (answer !== undefined && answer !== data ? "Your answer" as const : dataSource);
-  const depthKind = engine.depth_source === "angler" ? "lure" : engine.depth_source === "R05" ? (level === 1 ? "buoy" : level === "1m" ? "model" : level === 3 ? "report" : "break") : engine.depth_source ? "default" : null;
+  const depthKind = engine.depth_source === "angler" ? "lure" : engine.depth_source === "R05" ? (level === 0 ? "probe" : level === 1 ? "buoy" : level === "1m" ? "model" : level === 3 ? "report" : "break") : engine.depth_source ? "default" : null;
   const defaultLines = threshold("lines_default", 4);
   const prefilled: Prefilled[] = [
     // Today the clock names the window. "dark" before sunrise reads as first light, which is what was worked out.
@@ -221,7 +236,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     { field: "clarity", value: a.clarity ?? null, source: a.clarity ? remembered("clarity") : null, data_value: null, data_source: null },
     ...(engine.mode ? [{ field: "mode" as const, value: engine.mode, source: a.mode && month === 8 ? "Your answer" as const : "Default" as const, data_value: month === 8 ? null : engine.mode, data_source: month === 8 ? null : "Default" as const }] : []),
     { field: "lines", value: a.lines ?? defaultLines, source: a.lines && a.lines !== defaultLines ? remembered("lines") : "Default", data_value: defaultLines, data_source: "Default" },
-    { field: "depth", value: engine.depth_ft ? `${engine.depth_ft.min} to ${engine.depth_ft.max} ft down` : null, source: depthKind === "buoy" ? "Measured" : depthKind === "model" ? "Modeled" : depthKind === "report" ? "Report" : depthKind === "default" ? "Default" : depthKind ? "Your answer" : null, data_value: null, data_source: null },
+    { field: "depth", value: engine.depth_ft ? `${engine.depth_ft.min} to ${engine.depth_ft.max} ft down` : null, source: depthKind === "probe" ? "Your probe" : depthKind === "buoy" ? "Measured" : depthKind === "model" ? "Modeled" : depthKind === "report" ? "Report" : depthKind === "default" ? "Default" : depthKind ? "Your answer" : null, data_value: null, data_source: null },
     // The water fished: one of the model's three sample points. Shown only when the model has them.
     ...(conditions.model ? [{ field: "water_point" as const, value: conditions.model.point, source: a.water_point && a.water_point !== "mid" ? "Your answer" as const : "Default" as const, data_value: "mid", data_source: "Default" as const }] : []),
   ];
@@ -232,9 +247,10 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   let recommendation_id: string | null = null;
   if (deps.db && port.id && status === "ok" && deps.store !== false) {
     const { rows } = await deps.db.query(
-      `insert into public.recommendations (port_id, requested_for, cache_key, context, engine_output, temp_source_level, confidence, used_fallback)
-       values ($1, $2, $3, $4, $5, $6, $7, true) returning id`,
-      [port.id, input.date, cacheKey(input, deps.now), JSON.stringify({ input, context, overrides, conditions: { ...conditions, readings: undefined } }), JSON.stringify(engine), String(level), confidence],
+      `insert into public.recommendations (port_id, requested_for, cache_key, context, engine_output, temp_source_level, confidence, used_fallback, user_id)
+       values ($1, $2, $3, $4, $5, $6, $7, true, $8) returning id`,
+      // A result that used the angler's own reading is theirs: it is keyed to them and never served to anyone else.
+      [port.id, input.date, cacheKey(input, deps.now, probe ? deps.user!.id : null), JSON.stringify({ input: { ...input, position: undefined }, context, overrides, conditions: { ...conditions, readings: undefined } }), JSON.stringify(engine), String(level), confidence, probe ? deps.user!.id : null],
     );
     recommendation_id = rows[0].id;
   }
@@ -242,12 +258,12 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   return {
     status, questions, engine, conditions, temp_source_level: level,
     day: { is_today: conditions.is_today, kind: conditions.day_kind, time_window: conditions.time_window, days_to_trip: conditions.days_to_trip, updated_at: updated },
-    prefilled, clock,
+    prefilled, clock, probe: found,
     sources: {
       sky: a.sky ? "you" : conditions.sky === "low_light" ? "time of day" : conditions.sky ? "forecast" : null,
       wind: a.wind ? "you" : conditions.wind_source === "Measured" ? "buoy" : conditions.wind_calm !== null ? "forecast" : null,
       depth_kind: depthKind,
-      depth: engine.depth_source === "angler" ? "the lure depth you gave" : engine.depth_source === "R05" ? (level === 1 ? `the ${conditions.temp_station?.name} temperature profile` : level === "1m" ? "NOAA's lake model" : level === 3 ? `the ${day(fromReport!.report_date)} Michigan DNR report` : "the break depth you gave") : engine.depth_source ? "month defaults" : "nothing yet",
+      depth: engine.depth_source === "angler" ? "the lure depth you gave" : engine.depth_source === "R05" ? (level === 0 ? "your own probe reading" : level === 1 ? `the ${conditions.temp_station?.name} temperature profile` : level === "1m" ? "NOAA's lake model" : level === 3 ? `the ${day(fromReport!.report_date)} Michigan DNR report` : "the break depth you gave") : engine.depth_source ? "month defaults" : "nothing yet",
     },
     inputs: { sky: sky ?? null, wind_calm: windCalm ?? null, clarity: a.clarity ?? null },
     traits: Object.fromEntries(engine.setups.map((x) => {
@@ -271,15 +287,16 @@ export { explainInput };
  */
 export async function explainRecommendation(
   raw: z.input<typeof explainInput>,
-  deps: { db: Queryable | null; now: Date; call?: ModelCall | null; model?: string | null },
+  deps: { db: Queryable | null; now: Date; call?: ModelCall | null; model?: string | null; user?: { id: string } | null },
 ): Promise<{ explanation: Explanation; cached: boolean; attempts: number; rejections: string[][] }> {
   const { recommendation_id, ...input } = explainInput.parse(raw);
-  const rec = await recommend(input, { db: deps.db, now: deps.now, store: false });
+  const rec = await recommend(input, { db: deps.db, now: deps.now, store: false, user: deps.user });
   const call = deps.call === undefined ? (agentConfigured() ? callModel : null) : deps.call;
   const model = deps.model === undefined ? (agentConfigured() ? agentModel() : null) : deps.model;
   if (rec.status !== "ok" || !call) return { explanation: rec.explanation, cached: false, attempts: 0, rejections: [] };
 
-  const key = cacheKey(input, deps.now);
+  const ownReading = rec.temp_source_level === 0;
+  const key = cacheKey(input, deps.now, ownReading ? deps.user!.id : null);
   if (deps.db) {
     const hit = await deps.db.query(
       `select agent_output from public.recommendations
@@ -291,7 +308,7 @@ export async function explainRecommendation(
   }
 
   const result = await explain(
-    { port: rec.conditions.port.name, date: input.date, engine: rec.engine, conditions: rec.conditions, confidence: rec.confidence, confidenceReason: rec.confidence_reason, depthSource: rec.sources.depth, reports: rec.reports },
+    { port: rec.conditions.port.name, date: input.date, engine: rec.engine, conditions: rec.conditions, confidence: rec.confidence, confidenceReason: rec.confidence_reason, depthSource: rec.sources.depth, reports: rec.reports, ownReading },
     { call, model },
   );
   const fromAgent = result.explanation.source === "agent";

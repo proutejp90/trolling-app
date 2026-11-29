@@ -8,6 +8,7 @@
  */
 import { z } from "zod";
 import type { Queryable } from "../db";
+import { probeBreakFt, recordProbeCheck } from "./probe";
 
 const id = z.string().uuid();
 const when = z.string().datetime({ offset: true });
@@ -51,11 +52,21 @@ const passOp = z.object({
 
 const passDelete = z.object({ type: z.literal("pass_delete"), id }).strict();
 
+/** A probe reading: temperature at up to six depths, or only the break, with speed at the ball. */
+const probeOp = z.object({
+  type: z.literal("probe"), id, trip_id: id.nullish(), taken_at: when,
+  lat: z.number().min(-90).max(90).nullish(), lon: z.number().min(-180).max(180).nullish(),
+  profile: z.array(z.object({ depth_ft: z.number().min(0).max(400), temp_f: z.number().min(32).max(85) }).strict()).min(1).max(6).nullish(),
+  break_depth_ft: z.number().min(0).max(400).nullish(),
+  speed_at_ball_mph: z.number().min(0).max(10).nullish(), surface_speed_mph: z.number().min(0).max(10).nullish(), ball_depth_ft: z.number().min(0).max(400).nullish(),
+}).strict().refine((p) => Boolean(p.profile?.length) || (p.break_depth_ft !== null && p.break_depth_ft !== undefined));
+const probeDelete = z.object({ type: z.literal("probe_delete"), id }).strict();
+
 /** Each entry is checked on its own, so one bad entry cannot hold back the rest of a day's log. */
 export const syncInput = z.object({ ops: z.array(z.unknown()).min(1).max(200) }).strict();
 
 /** True when one entry is in a shape the server takes. For tests of what the phone queues. */
-export const validOp = (raw: unknown) => [tripOp, passOp, passDelete].some((schema) => schema.safeParse(raw).success);
+export const validOp = (raw: unknown) => [tripOp, passOp, passDelete, probeOp, probeDelete].some((schema) => schema.safeParse(raw).success);
 
 type TripOp = z.infer<typeof tripOp>;
 type PassOp = z.infer<typeof passOp>;
@@ -98,6 +109,16 @@ export async function applyOps(q: Queryable, userId: string, ops: unknown[], now
       // Removing a pass that is already gone, or was never this angler's, changes nothing and says so quietly.
       await q.query("delete from public.passes p using public.trips t where p.id = $1 and t.id = p.trip_id and t.user_id = $2", [op.data.id, userId]);
       results.push({ ...base, status: "saved" });
+    } else if (base.type === "probe") {
+      const op = probeOp.safeParse(raw);
+      if (!op.success || tooLate(op.data.taken_at)) { refuse("invalid"); continue; }
+      const outcome = await saveProbe(q, userId, op.data);
+      if (outcome === "saved") results.push({ ...base, status: "saved" }); else refuse(outcome);
+    } else if (base.type === "probe_delete") {
+      const op = probeDelete.safeParse(raw);
+      if (!op.success) { refuse("invalid"); continue; }
+      await q.query("delete from public.probe_readings where id = $1 and user_id = $2", [op.data.id, userId]);
+      results.push({ ...base, status: "saved" });
     } else refuse("invalid");
   }
   return { results };
@@ -119,6 +140,25 @@ async function saveTrip(q: Queryable, userId: string, t: TripOp): Promise<"saved
     [t.id, userId, port.id, t.started_at, t.ended_at ?? null, JSON.stringify(t.lines), t.clarity ?? null, t.speed_source ?? null, t.notes ?? null]);
   // No row changed: the id belongs to another angler's trip. The answer does not say so.
   return rowCount ? "saved" : "unknown_trip";
+}
+
+async function saveProbe(q: Queryable, userId: string, p: z.infer<typeof probeOp>): Promise<"saved" | Reason> {
+  if (p.trip_id && !(await q.query("select 1 from public.trips where id = $1 and user_id = $2", [p.trip_id, userId])).rowCount) return "unknown_trip";
+  const { rowCount } = await q.query(
+    `insert into public.probe_readings (id, user_id, trip_id, taken_at, lat, lon, profile, break_depth_ft, speed_at_ball_mph, surface_speed_mph, ball_depth_ft)
+     values ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11)
+     on conflict (id) do update set trip_id = excluded.trip_id, taken_at = excluded.taken_at, lat = excluded.lat, lon = excluded.lon, profile = excluded.profile,
+       break_depth_ft = excluded.break_depth_ft, speed_at_ball_mph = excluded.speed_at_ball_mph, surface_speed_mph = excluded.surface_speed_mph, ball_depth_ft = excluded.ball_depth_ft
+     where probe_readings.user_id = $2`,
+    [p.id, userId, p.trip_id ?? null, p.taken_at, p.lat ?? null, p.lon ?? null, p.profile?.length ? JSON.stringify(p.profile) : null, p.break_depth_ft ?? null,
+      p.speed_at_ball_mph ?? null, p.surface_speed_mph ?? null, p.ball_depth_ft ?? null]);
+  if (!rowCount) return "taken";
+  // Where the reading sits near one of the lake model's sample points, the model is checked against it.
+  try {
+    const maxMiles = Number((await q.query("select value from public.thresholds where name = 'model_check_max_miles'")).rows[0]?.value ?? 5);
+    await recordProbeCheck(q, { taken_at: p.taken_at, lat: p.lat ?? null, lon: p.lon ?? null, break_ft: probeBreakFt({ break_depth_ft: p.break_depth_ft ?? null, profile: p.profile ?? null }) }, maxMiles);
+  } catch (err) { console.error("no model check for a probe reading", err); }
+  return "saved";
 }
 
 async function savePass(q: Queryable, userId: string, p: PassOp, now: Date, opts: SyncOptions): Promise<"saved" | "references_dropped" | Reason> {
