@@ -106,3 +106,22 @@ describe("the station card", () => {
 describe("dateLabel", () => {
   it("names the plan's day", () => expect(dateLabel("2026-07-15")).toBe("Plan · Wed Jul 15"));
 });
+
+describe("Where it runs in the water", () => {
+  it("ticks the depth axis every 10 ft in shallow water, wider in deep water, and ends at the bottom", async () => {
+    const { depthTicks } = await import("../src/lib/dashboard");
+    expect(depthTicks(62)).toEqual([0, 10, 20, 30, 40, 50, 62]);
+    expect(depthTicks(120)).toEqual([0, 20, 40, 60, 80, 100, 120]);
+    expect(depthTicks(200)).toEqual([0, 50, 100, 150, 200]);
+    expect(depthTicks(58)).toEqual([0, 10, 20, 30, 40, 50, 58]);
+    expect(depthTicks(54)).toEqual([0, 10, 20, 30, 40, 54]);
+  });
+  it("reads the temperature at a depth off the profile, between readings", async () => {
+    const { tempAt } = await import("../src/lib/dashboard");
+    const profile = [{ depth_ft: 0, temp_f: 47 }, { depth_ft: 40, temp_f: 45 }, { depth_ft: 60, temp_f: 40 }];
+    expect(tempAt(profile, 0)).toBe(47);
+    expect(tempAt(profile, 50)).toBe(42.5);
+    expect(tempAt(profile, 80)).toBe(40);
+    expect(tempAt([], 10)).toBeNull();
+  });
+});

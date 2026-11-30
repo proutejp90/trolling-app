@@ -2,7 +2,7 @@
 
 import { useDesk } from "@/lib/use-desk";
 import { Dashboard } from "./dashboard";
-import { ArrowLeft, ChevronDown, CircleCheck, Clock, LocateFixed, Minus, Plus, RefreshCw } from "lucide-react";
+import { ArrowLeft, ChevronDown, CircleCheck, Clock, LocateFixed, Minus, Plus } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Prefilled, QuestionField, Recommendation } from "@/server/recommend";
 import type { Explanation } from "@/server/agent/schema";
@@ -510,22 +510,6 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
             {rec ? (isToday ? (updated ? `Today, ${todayWord}. Data updated ${updated}.` : `Today, ${todayWord}. No live data yet.`) : rec.day.kind === "past" ? "Shown for review, not as advice." : rec.day.kind === "beyond" ? "Forecasts do not reach this date." : "A forecast day.") : "Loading…"}
           </p>
   );
-  const refresh = (
-    <>
-          {/* Refresh is always a secondary button. */}
-          <Button className="shrink-0" disabled={busy} onClick={() => void ask()}>
-            <RefreshCw aria-hidden="true" /> Refresh
-          </Button>
-    </>
-  );
-  // The desktop dashboard keeps its controls as they were.
-  const controls = (
-    <div className="flex flex-col gap-3">
-      {dayControls}
-      {notices}
-      <div className="flex min-h-touch items-center justify-between gap-3">{statusText}{refresh}</div>
-    </div>
-  );
   /** The question panels. On the phone, a group shows only while it is wanted; the When panel only with the full set. */
   const panelsFor = (list: typeof groups, when: boolean) => (
     <>
@@ -561,6 +545,22 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     // Back to the top of the page, where the new port's name now is.
     requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-screen-heading]")?.focus({ preventScroll: true }));
   };
+  // The data's freshness, in the top bar. Tapping it does what Refresh did.
+  const fresh = rec ? freshness({ updated_at: rec.day.updated_at, now: rec.conditions.now, stale_hours: rec.conditions.limits.stale_hours, is_today: rec.day.is_today }, timeZone) : null;
+  const alerts = rec ? rec.conditions.forecast_panel.alerts : [];
+  const freshChip = fresh ? (
+    <button type="button" className={`wl-chip home-fresh ${fresh.stale ? "wl-chip-warn" : "wl-glass-control"}`} data-fresh={fresh.stale ? "stale" : "fresh"} disabled={busy} onClick={() => void ask()} aria-label={`Refresh. ${fresh.stale ? "Stale, from" : "From"} ${fresh.text.replace("Stale · ", "")}`}>
+      <Clock aria-hidden="true" size={14} strokeWidth={2.5} />{fresh.text}
+    </button>
+  ) : null;
+  // The desktop's day row: the strip, the date field, the notices, and on another day what kind of day it is.
+  const deskControls = (
+    <div className="flex flex-col gap-3">
+      {dayControls}
+      {isToday ? <div className="sr-only">{statusText}</div> : statusText}
+      {notices}
+    </div>
+  );
   const result = (desk: boolean) => (rec && rec.status === "ok" ? (
     <Result
       rec={rec} explanation={agentWords ?? rec.explanation} writing={explaining && !agentWords} desk={desk}
@@ -590,14 +590,11 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           </label>
         }
         above={errorLine} status={<p role="status" aria-live="polite" className="sr-only">{late.length ? `Added: ${late.map((f) => QUESTION_NAME[f]).join(", ")}` : ""}</p>}
-        season={<SeasonNote rec={rec} />}
-        controls={controls} questions={questionPanels} rest={result(true)}
+        season={<SeasonNote rec={rec} />} fresh={freshChip}
+        controls={deskControls} questions={questionPanels} rest={result(true)}
       />
     );
   }
-  // The data's freshness, in the top bar. Tapping it does what Refresh did.
-  const fresh = rec ? freshness({ updated_at: rec.day.updated_at, now: rec.conditions.now, stale_hours: rec.conditions.limits.stale_hours, is_today: rec.day.is_today }, timeZone) : null;
-  const alerts = rec ? rec.conditions.forecast_panel.alerts : [];
   return (
     <div className="home-top">
       {/* 1. Where, and how fresh the data is. The port name opens the port choice. */}
@@ -605,11 +602,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         <button type="button" className="home-port" aria-expanded={portOpen} onClick={() => setPortOpen(!portOpen)} data-port-button>
           {portName}<ChevronDown aria-hidden="true" size={20} strokeWidth={2.5} className={portOpen ? "rotate-180" : ""} />
         </button>
-        {fresh ? (
-          <button type="button" className={`wl-chip home-fresh ${fresh.stale ? "wl-chip-warn" : "wl-glass-control"}`} data-fresh={fresh.stale ? "stale" : "fresh"} disabled={busy} onClick={() => void ask()} aria-label={`Refresh. ${fresh.stale ? "Stale, from" : "From"} ${fresh.text.replace("Stale · ", "")}`}>
-            <Clock aria-hidden="true" size={14} strokeWidth={2.5} />{fresh.text}
-          </button>
-        ) : null}
+        {freshChip}
       </div>
       {portOpen ? <Panel><PanelBody>{portField(portName, pickPort)}</PanelBody></Panel> : null}
 

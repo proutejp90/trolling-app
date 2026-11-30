@@ -4,7 +4,7 @@
 :root .home-pill { min-height: var(--touch); padding: 0 var(--space-4); cursor: pointer; }
 .home-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); }
 .home-said { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); }
-.home-edit { min-height: var(--touch); padding: 0 var(--space-3); border: 0; background: none; color: var(--lume-text); font: inherit; font-weight: 600; cursor: pointer; border-radius: var(--radius-md); }
+.home-edit { min-height: var(--touch); padding: 0 var(--space-3); border: 0; background: none; color: var(--on-glass-lume-text); font: inherit; font-weight: 600; cursor: pointer; border-radius: var(--radius-md); }
 
 
 /* The small wind line in the closed Forecast header. Too wide for the narrowest phones. */
@@ -32,7 +32,7 @@
 .home-spread-count { min-width: 2.2em; font-size: 24px; line-height: 28px; }
 .home-spread-pic img, .home-spread-pic svg, .home-spread-pic > * { border-radius: 12px; }
 .home-answer-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 0 var(--space-2) 0 var(--space-4); border-top: var(--stroke-hairline) solid var(--glass-hair); background: var(--glass-strip); }
-.home-link { min-height: var(--touch); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-md); background: none; color: var(--lume-text); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.home-link { min-height: var(--touch); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-md); background: none; color: var(--on-glass-lume-text); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .home-now { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
 .home-now-tile { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-3); border-radius: 22px; }
 .home-now-num { margin: 0; font-size: 28px; line-height: 32px; color: var(--ink); white-space: nowrap; }

@@ -1109,6 +1109,16 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **In cold water a lake-model day is not "modeled" to the AI** (prompt 2026-11-30.2). The depth is the cold-water rules' own, so the facts no longer say the water is modeled there, and the check that a modeled depth be called modeled does not apply. Before this, live answers for Muskegon were rejected once and then said both that the depth was modeled and that it came from the cold-water rules.
 - **Eight cold-water cases join the eval suite**, including a July upwelling that must stay Chinook and a cold-season pier report. The evals were not run for this change: they need `ANTHROPIC_API_KEY` as a GitHub secret, which is not set, or a key in this environment, which there is none of.
 
+## Desktop Plan: the answer first
+
+- **Built from the owner's canvas board "Desktop · Plan (12-column)"**, read from the canvas on 2026-11-30. No written doc came with it, so the board is the reference and the phone's HOME-TOP rules (no new number, nothing removed) carry over.
+- **Order:** header (date, port as the h1, target species and the rules line; on the right the port select, the freshness chip and Start a trip), the day strip, each advisory as one row, then Run this today (8 columns) beside On the water now (4), the forecast (8) beside Next 4 hours (4), and Water column, Why the app thinks so and Lure details (4 each). The setup cards in full, Left out, reports, tips and Good to know follow under the rows, as before.
+- **Run this today** has speed and lure depth as two inner-glass numbers with chips for lines, break and water depth; one row per lure type; and "Where it runs in the water", one bar per lure type from the surface to the bottom with the break as a band. The temperatures either side of the break and at the surface and bottom are read off the same profile the water column draws. Where the water is mixed, it says so.
+- **On the water now** shares its arithmetic with the phone's tiles, so the two always agree.
+- **Why the app thinks so** also carries what the plan card used to: the data-age chip, the confidence reason, the chips that say what the setup is based on, the Your log box, "Writing reasons…" and Change conditions. "Why this setup" on the answer card opens every reason there.
+- **Left the desktop:** the speed gauge, the per-type lure tiles, the Break and Water fished tiles (their numbers are on Run this today), and the station's 48-hour card. The station trends stay one click away on the Conditions screen's station cards. The Refresh button is replaced by the freshness chip, as on the phone.
+- **Small text on inner glass inside a glass card is ink, not ink-2**: over two layers of glass the grey measured 3.6:1 in Night. The card links ("Why this setup", "Full conditions") use the darker on-glass green, on the phone too.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

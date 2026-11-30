@@ -1,34 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { CloudSun, LayoutDashboard, NotebookPen } from "lucide-react";
+import { Clock, CloudSun, LayoutDashboard, NotebookPen } from "lucide-react";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import type { Recommendation } from "@/server/recommend";
 import type { Explanation } from "@/server/agent/schema";
 import { StatusLight } from "@/components/status-light";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { TrendSpark } from "@/components/charts/trend-spark";
 import { WaterColumnChart } from "@/components/charts/water-column";
 import { Chip } from "@/components/ui/chip";
 import { ForecastChart } from "@/components/ui/forecast-chart";
 import { ForecastTable } from "@/components/ui/forecast-table";
-import { dateLabel, depthScale, lureTiles, planRow, rangeWords, stationRows, topReasons, usedStation, windowCard } from "@/lib/dashboard";
+import { dateLabel, topReasons, windowCard } from "@/lib/dashboard";
+import { conditionChips, dataAge } from "@/lib/chips";
 import { chartLabel, chartScale, forecastSummary, hourLabel, hourRows, timeRange, timeWindow } from "@/lib/forecast-view";
 import { ago } from "@/lib/format";
-import { AlertNotice } from "./conditions-view";
-import { columnFor, PlanPanel } from "./result";
-import { DepthBar } from "./depth-bar";
-
-const POINT_NAME = { near: "Near-shore point", mid: "Mid point", off: "Offshore point" } as const;
+import { columnFor } from "./result";
+import { AdvisoryRow } from "./home-answer";
+import { LureDetailsCard, RunCard, WaterNowCard } from "./desk-plan";
 
 /** A card on the dashboard's grid. It spans whole columns, stretches to its row, and keeps its footer at the bottom. */
-function Card({ span, title, right, children, foot, tile = false, label, className = "" }: {
-  span: 2 | 4 | 6 | 8 | 12; title?: string; right?: ReactNode; children: ReactNode; foot?: ReactNode;
+function Card({ span, title, right, children, foot, tile = false, label, className = "", id }: {
+  id?: string; span: 2 | 4 | 6 | 8 | 12; title?: string; right?: ReactNode; children: ReactNode; foot?: ReactNode;
   /** A tile is inner glass with a 22px radius; a card is a glass panel at 28px. */ tile?: boolean; label?: string; className?: string;
 }) {
   const heading = useId();
   return (
-    <section data-card data-span={span} aria-labelledby={title ? heading : undefined} aria-label={title ? undefined : label} className={`dash-card ${tile ? "dash-tile wl-glass-inner" : "wl-panel wl-glass-panel"} ${className}`}>
+    <section id={id} data-card data-span={span} aria-labelledby={title ? heading : undefined} aria-label={title ? undefined : label} className={`dash-card ${tile ? "dash-tile wl-glass-inner" : "wl-panel wl-glass-panel"} ${className}`}>
       {title ? <header className="dash-head"><h2 id={heading} className="wl-panel-title">{title}</h2>{right}</header> : null}
       <div className="dash-body">{children}</div>
       {foot ? <footer className="dash-foot">{foot}</footer> : null}
@@ -48,44 +46,38 @@ function useFootTable({ caption, children }: { caption: string; children: ReactN
  * evidence, on one twelve-column grid. Every number on it is one the phone screens already show;
  * whatever the rows do not hold is passed in and laid out under them, so nothing is hidden.
  */
-export function Dashboard({ rec, explanation, writing, portName, date, portControl, onConditions, onEdit, above, status, season, controls, questions, rest }: {
+export function Dashboard({ rec, explanation, writing, portName, date, portControl, onConditions, onEdit, above, status, season, fresh, controls, questions, rest }: {
   rec: Recommendation; explanation: Explanation; writing: boolean; portName: string; date: string;
   /** The port select, the same ports as Home. */ portControl: ReactNode; onConditions: () => void; onEdit: () => void;
   /** A notice that sits above everything, such as an error. It takes a row only when there is one. */ above?: ReactNode;
   /** The period's targets, which rules applied, and the cold-water notices. */ season?: ReactNode;
+  /** The data's freshness, a chip that refreshes when tapped. */ fresh?: ReactNode;
   /** Words for a screen reader only, such as a question that was just added. */ status?: ReactNode;
-  /** The day strip, the date field and Refresh. */ controls: ReactNode; /** The question panels. */ questions: ReactNode; /** The rest of the phone result. */ rest: ReactNode;
+  /** The day strip, the date field and the notices. */ controls: ReactNode; /** The question panels. */ questions: ReactNode; /** The rest of the phone result. */ rest: ReactNode;
 }) {
   // The phone's top bar is hidden while the dashboard is up: the rail does its job.
   useEffect(() => { document.documentElement.dataset.dash = ""; return () => { delete document.documentElement.dataset.dash; }; }, []);
   const c = rec.conditions, p = c.forecast_panel, tz = p.time_zone, result = rec.engine;
-  const alertsFirst = Boolean(rec.notices?.alerts_first) && p.alerts.length > 0;
   const window = p.is_today ? null : timeWindow(c.time_window, c.sunrise, c.sunset);
   const now = p.is_today ? c.now : null;
   const { column, point, mixed } = columnFor(rec);
-  const tiles = lureTiles(result.setups), row = planRow(tiles.length);
-  const waterDepth = point?.water_depth_ft ?? null;
-  const scale = depthScale(waterDepth, [...tiles.map((t) => t.depth), ...(column.break_ft ? [column.break_ft] : [])]);
-  const showWater = row.water && waterDepth !== null && Boolean(c.model);
-  // The plan row always fills twelve columns: a tile with no neighbour takes the neighbour's two.
-  const breakSpan = row.breakTile ? (row.water && !showWater ? 4 : 2) : 0;
+  // The plan's words, now in Why the app thinks so: how old the data is, what the setup is based on, and the angler's own log.
+  const age = dataAge(c.age_minutes, c.limits.fresh_hours, c.temp_source_level === "1m" ? { forecast: Boolean(c.model?.is_forecast) } : null);
+  const chips = conditionChips({ water: { temp_f: c.water_temp_surface_f, has_station: c.surface_source === "Measured", modeled: c.surface_source === "Modeled" }, inputs: rec.inputs, sources: rec.sources, upwelling: Boolean(result.upwelling_likely) });
+  const own = result.personal ?? null;
+  const scrollTo = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start", behavior: globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+  const toCard = (type: string) => scrollTo(`setup-${type}`);
   const waves = p.forecast_waves?.hours ?? null;
   const rows = hourRows(p.hours, waves, c.sunrise, c.sunset, tz);
   const summary = forecastSummary(p.hours, waves, p.observed_waves, now, window);
   const card = windowCard(p.hours, waves, window, now, tz);
   const why = topReasons(explanation.groups);
-  const station = usedStation(c.readings), trends = station ? stationRows(station, tz) : [];
   const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz });
   const fetched = p.fetched_at ? `NWS · fetched ${ago(Math.max(0, Math.round((Date.parse(c.now) - Date.parse(p.fetched_at)) / 60_000)))}` : "National Weather Service";
   const forecastTable = useFootTable({ caption: "Forecast by hour", children: <ForecastTable rows={rows} waves={Boolean(waves)} /> });
-  const stationTable = useFootTable({ caption: station ? `${station.station}, last 48 hours` : "Station", children: trends.map((t) => (
-    <table key={t.label} className="w-full text-small tabular-nums text-ink-2">
-      <caption className="py-2 text-left font-semibold text-ink">{t.title} by hour</caption>
-      <thead><tr className="text-left"><th scope="col" className="py-1 font-medium">Hour</th><th scope="col" className="py-1 font-medium">{t.unit}</th></tr></thead>
-      <tbody>{t.table.map(([hour, value]) => <tr key={hour} className="border-t border-border"><th scope="row" className="py-1 text-left font-normal">{hour}</th><td className="py-1">{value}</td></tr>)}</tbody>
-    </table>
-  )) });
   const [allReasons, setAllReasons] = useState(false), reasonsId = useId();
+  // Why this setup on the answer card opens every reason and goes to them.
+  const toWhy = () => { setAllReasons(true); scrollTo("desk-why"); };
   return (
     <div className="dash">
       <nav className="dash-rail wl-panel wl-glass-panel" aria-label="Screens">
@@ -112,65 +104,35 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
 
       <div className="dash-grid" data-dash-grid>
         {above ? <div data-span={12} className="flex flex-col gap-4">{above}</div> : null}
-        {/* 1. Header: the day, the place, and the one step forward. Each card names its own source in its footer. */}
+        {/* 1. Header: the day, the place, who the setup is for; on the right the port, the data's freshness and the one step forward. */}
         <header data-span={12} className="dash-header">
-          <div className="min-w-0">
-            <p className="wl-label">{dateLabel(date)}</p>
-            <h1 className="text-title-1" tabIndex={-1} data-screen-heading>{portName}</h1>
-            {status}
+          <div className="flex min-w-0 flex-col gap-2">
+            <div>
+              <p className="wl-label">{dateLabel(date)}</p>
+              <h1 className="text-title-1" tabIndex={-1} data-screen-heading>{portName}</h1>
+              {status}
+            </div>
+            {season}
           </div>
           <div className="flex flex-wrap items-center justify-end gap-3">
             {portControl}
-            {window ? <span className="wl-chip wl-glass-control dash-pill" data-your-time><span className="wl-ember-dot" aria-hidden="true" />Your time {timeRange(window, tz)}</span> : null}
+            {fresh}
             <Link href="/log?start=1" className="wl-btn wl-btn-primary dash-start">Start a trip</Link>
           </div>
         </header>
-        {/* The season: who the setup is for and which rules built it. In cold water an alert moves up here from the forecast card. */}
-        {season || alertsFirst ? (
-          <div data-span={12} className="flex flex-col gap-4">
-            {alertsFirst ? p.alerts.map((al) => <AlertNotice key={al.headline} alert={al} timeZone={tz} />) : null}
-            {season}
-          </div>
-        ) : null}
+        {/* 2. The day, and on another day the angler's hours. */}
+        <div data-span={12} className="flex flex-col gap-3">
+          {controls}
+          {window ? <span className="wl-chip wl-glass-control dash-pill self-start" data-your-time><span className="wl-ember-dot" aria-hidden="true" />Your time {timeRange(window, tz)}</span> : null}
+        </div>
+        {/* 3. Each active alert, one row each, above the answer. */}
+        {p.alerts.length ? <div data-span={12} className="flex flex-col gap-2">{p.alerts.map((al) => <AdvisoryRow key={al.headline} alert={al} now={c.now} timeZone={tz} />)}</div> : null}
 
-        {/* 2. The plan: what to run. */}
-        <PlanPanel rec={rec} explanation={explanation} writing={writing} onConditions={onConditions} onEdit={onEdit} className="dash-card dash-plan" />
-        {tiles.map((t) => (
-          <Card key={t.type} span={row.lure} tile label={t.name}>
-            <div className="flex items-start justify-between gap-2">
-              <h2 className="text-title-2">{t.name}</h2>
-              <Chip>{t.lines} {t.lines === 1 ? "line" : "lines"}</Chip>
-            </div>
-            <div data-tile-depth={t.type}><span className="wl-label">Depth</span><p className="dash-num dash-num-lg wl-num"><span className="dash-num-value">{rangeWords(t.depth)}</span><span className="wl-unit">ft down</span></p></div>
-            <div data-tile-speed={t.type}><span className="wl-label">Speed at the lure</span><p className="dash-num dash-num-md wl-num"><span className="dash-num-value">{rangeWords(t.speed, 1)}</span><span className="wl-unit">mph</span></p></div>
-            <div className="mt-auto flex flex-col gap-1">
-              <DepthBar range={t.depth} scale={scale} tone="viz-4" label={`${t.name}: ${rangeWords(t.depth).replace("–", " to ")} ft down, in ${scale} ft`} />
-              {t.top ? <p className="font-data text-label-sm uppercase text-lume-text"><span aria-hidden="true">▲ </span>Top pick</p> : null}
-            </div>
-          </Card>
-        ))}
-        {breakSpan ? (
-          <Card span={breakSpan as 2 | 4} tile label="Break">
-            <h2 className="text-title-2">Break</h2>
-            <div data-tile-break><span className="wl-label">Depth</span><p className="dash-num dash-num-lg wl-num"><span className="dash-num-value">{column.break_ft ? rangeWords(column.break_ft) : "—"}</span>{column.break_ft ? <span className="wl-unit">ft</span> : null}</p></div>
-            <div className="mt-auto flex flex-col gap-1">
-              <DepthBar range={column.break_ft} scale={scale} tone="lume" label={column.break_ft ? `The break: ${rangeWords(column.break_ft).replace("–", " to ")} ft, in ${scale} ft` : mixed ? "No break: the water is mixed" : "No break to draw"} />
-              <p className="text-small text-ink-2" data-break-note>{column.break_ft ? column.source_line : mixed ? `No break: the water is mixed, ${mixed.min_f} to ${mixed.max_f} °F from top to bottom.` : "No temperature profile to read a break from."}</p>
-            </div>
-          </Card>
-        ) : null}
-        {showWater ? (
-          <Card span={2} tile label="Water fished">
-            <h2 className="text-title-2">Water fished</h2>
-            <div data-tile-water><span className="wl-label">Depth</span><p className="dash-num dash-num-lg wl-num"><span className="dash-num-value">{waterDepth}</span><span className="wl-unit">ft</span></p></div>
-            <div className="mt-auto flex flex-col gap-1">
-              <DepthBar range={{ min: 0, max: waterDepth! }} scale={scale} tone="viz-1" label={`${waterDepth} ft of water`} />
-              <p className="text-small text-ink-2">{POINT_NAME[c.model!.point]} · NOAA lake model</p>
-            </div>
-          </Card>
-        ) : null}
+        {/* 4. The answer, and the water it is for. */}
+        <RunCard rec={rec} column={column} waterFt={point?.water_depth_ft ?? null} mixed={mixed} date={date} isToday={p.is_today} onLure={toCard} onWhy={toWhy} />
+        <WaterNowCard rec={rec} date={date} updated={rec.day.updated_at ? clock(rec.day.updated_at) : null} onConditions={onConditions} />
 
-        {/* 3. The weather. */}
+        {/* 5. The weather. */}
         <Card
           span={8} title="Forecast · next 24 hours" right={<span className="wl-label">{p.forecast_waves ? "Wind, sky, rain, waves" : "Wind, sky, rain"}</span>}
           foot={<><span className="text-small text-ink-2">{fetched}{p.stale ? " · stale" : ""}</span>{forecastTable.button}</>}
@@ -197,18 +159,29 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
               <div className="dash-field"><span className="wl-label">Sunset</span><p className="dash-num dash-num-sm wl-num"><span className="dash-num-value">{clock(c.sunset)}</span></p></div>
             </div>
           ) : null}
-          {/* A warning is never see-through. */}
-          {alertsFirst ? null : p.alerts.map((al) => <AlertNotice key={al.headline} alert={al} timeZone={tz} />)}
         </Card>
 
-        {/* 4. The evidence. */}
+        {/* 6. The evidence. */}
         <Card span={4} title="Water column">
           {result.setups.length ? <WaterColumnChart column={column} /> : <p className="text-ink-2">Nothing in the catalog passes the rules for these conditions.</p>}
         </Card>
         <Card
-          span={4} title="Why the app thinks so"
-          foot={why.total ? <button type="button" className="wl-btn wl-btn-ghost -mx-4" aria-expanded={allReasons} aria-controls={reasonsId} onClick={() => setAllReasons(!allReasons)}>All {why.total} {why.total === 1 ? "reason" : "reasons"}</button> : undefined}
+          id="desk-why" span={4} title="Why the app thinks so" right={why.total ? <span className="wl-label">{why.total} {why.total === 1 ? "reason" : "reasons"}</span> : undefined}
+          foot={why.total ? <><button type="button" className="wl-btn wl-btn-ghost -mx-4" onClick={onEdit}>Change conditions</button><button type="button" className="home-link -mr-2" aria-expanded={allReasons} aria-controls={reasonsId} onClick={() => setAllReasons(!allReasons)}>All {why.total} {why.total === 1 ? "reason" : "reasons"}</button></> : undefined}
         >
+          {/* How sure, how old the data is, and why: the plan's words, which used to sit beside the gauge. */}
+          <div className="flex flex-col gap-2">
+            <span className="flex flex-wrap gap-2"><Chip tone={age.tone} icon={Clock}>{age.text}</Chip></span>
+            <p className="text-small text-ink-2">{explanation.confidence_reason}</p>
+            {writing ? <p role="status" aria-live="polite" className="flex items-center gap-2 text-small text-ink-3"><span aria-hidden="true" className="pulse h-2 w-2 rounded-full bg-lume" />Writing reasons…</p> : <p role="status" aria-live="polite" className="sr-only" />}
+            <ul className="wl-chiprow" aria-label="What the setup is based on">{chips.map((chip) => <li key={chip.text} className="flex"><Chip kind="source" tone={chip.tone}>{chip.text}</Chip></li>)}</ul>
+            {own && (own.status !== "too_few" || own.passes > 0) ? (
+              <div data-your-log className="flex flex-col items-start gap-1 rounded-md bg-surface-1 p-3">
+                <Chip tone="ember">Your log</Chip>
+                <p className="text-small text-ink-2">{own.status === "too_few" ? `${own.passes} of ${own.passes + own.needed} passes at this depth, near here, around this time of year. ${own.needed} more before your own results are used.` : own.status === "applied" ? `Your own results moved ${own.best!.level === "finish" ? own.best!.name : own.best!.name.toLowerCase()} to the top.` : `${own.passes} passes at this depth, near here, around this time of year. The rules' order stands.`}</p>
+              </div>
+            ) : null}
+          </div>
           {why.total ? (
             <>
               <ul className="flex list-none flex-col gap-2 p-0" aria-label="What these reasons rest on">
@@ -223,7 +196,7 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
                 <p className="wl-label">Top reasons</p>
                 <ul className="mt-2 flex list-none flex-col gap-3 p-0" data-top-reasons>
                   {(allReasons ? why.all.map((r) => ({ text: r.text, kinds: r.kinds })) : why.top).map((r) => (
-                    <li key={r.text} className="flex items-start gap-3"><span className="flex w-20 shrink-0 flex-col items-start gap-1">{r.kinds.map((k) => <Chip key={k} tone={k === "Science" ? "sonar" : k === "Reports" ? "warn" : k === "Your log" ? "ember" : "neutral"}>{k}</Chip>)}</span><span className="text-ink-2">{r.text}</span></li>
+                    <li key={r.text} className="flex items-start gap-3"><span className="flex w-20 shrink-0 flex-col items-start gap-1">{r.kinds.map((k) => <Chip key={k} tone={k === "Science" ? "sonar" : k === "Reports" ? "warn" : k === "Your log" ? "ember" : "neutral"}>{k}</Chip>)}</span><span className="text-small text-ink-2">{r.text}</span></li>
                   ))}
                 </ul>
                 <p id={reasonsId} role="status" className="sr-only">{allReasons ? `Showing all ${why.total} reasons.` : ""}</p>
@@ -231,21 +204,9 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
             </>
           ) : <p className="text-ink-2">No reasons to show for this setup.</p>}
         </Card>
-        <Card
-          span={4} title={station ? `${station.station} · 48 hours` : "Station · 48 hours"}
-          foot={station ? <><span className="text-small text-ink-2">{station.sources.join(" and ")} · measured · updated {ago(station.age_minutes)}</span>{trends.length ? stationTable.button : null}</> : undefined}
-        >
-          {station && trends.length ? trends.map((t) => (
-            <div key={t.label} className="flex flex-col gap-1" data-station-row={t.label}>
-              <div className="flex items-baseline justify-between gap-3"><span className="wl-label">{t.label}</span><p className="dash-num dash-num-md wl-num"><span className="dash-num-value">{t.value}</span><span className="wl-unit">{t.unit}</span></p></div>
-              <TrendSpark points={t.points} label={`${t.title} at ${station.station} over the last 48 hours, latest ${t.value} ${t.unit}`} />
-            </div>
-          )) : <p className="text-ink-2">{station ? "This station has reported nothing the app charts in the last 48 hours." : "No station in range was read for this setup."}</p>}
-          {stationTable.table}
-        </Card>
+        <LureDetailsCard rec={rec} onOpenAll={() => toCard(result.setups[0]?.lure_type ?? "")} />
 
         {/* Everything else the phone result shows, under the rows: the day and its questions, then the spread in full. */}
-        <section data-card data-span={12} aria-label="Day" className="dash-card wl-panel wl-glass-panel"><div className="dash-body">{controls}</div></section>
         {questions}
         {rest}
       </div>

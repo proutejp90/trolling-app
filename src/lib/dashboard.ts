@@ -107,3 +107,23 @@ export function stationRows(r: Station, timeZone: string): StationRow[] {
 
 /** "Plan · Wed Jul 15", from the plan's date. */
 export const dateLabel = (date: string) => `Plan · ${new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).replace(",", "")}`;
+
+/** Ticks for a depth axis from the surface to `scale` ft: every 10 ft in shallow water, 20 or 50 in deeper, and the bottom itself. A tick too close to the bottom is left out. */
+export function depthTicks(scale: number): number[] {
+  const step = scale <= 70 ? 10 : scale <= 150 ? 20 : 50;
+  const ticks: number[] = [];
+  for (let d = 0; d < scale && scale - d >= step * 0.6; d += step) ticks.push(d);
+  return [...ticks, scale];
+}
+
+/** The temperature at a depth, read off a profile between its readings. Null with no profile; the nearest end beyond it. */
+export function tempAt(profile: readonly { depth_ft: number; temp_f: number }[], depth: number): number | null {
+  const p = [...profile].sort((a, b) => a.depth_ft - b.depth_ft);
+  if (!p.length) return null;
+  if (depth <= p[0]!.depth_ft) return p[0]!.temp_f;
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1]!, b = p[i]!;
+    if (depth <= b.depth_ft) return Math.round((a.temp_f + ((depth - a.depth_ft) / (b.depth_ft - a.depth_ft)) * (b.temp_f - a.temp_f)) * 10) / 10;
+  }
+  return p[p.length - 1]!.temp_f;
+}

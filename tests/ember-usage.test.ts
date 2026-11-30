@@ -28,7 +28,8 @@ describe("ember is used only as small marks", () => {
     const soft = sources.filter(({ text }) => /--ember-soft/.test(text)).map((s) => s.file);
     expect(soft).toEqual([]); // only the generated waterline.css sets it, on .wl-chip-ember
     const chip = sources.filter(({ text }) => /wl-chip-ember|tone="ember"|tone: "ember"/.test(text)).map((s) => s.file).sort();
-    expect(chip).toEqual(["src/app/dev/components/gallery.tsx", "src/components/quiz/result.tsx", "src/components/ui/chip.tsx"]); // the test page, the result screen, and the chip itself
+    // The test page, the result screen, the dashboard (its Why the app thinks so card carries the same Your log box), and the chip itself.
+    expect(chip).toEqual(["src/app/dev/components/gallery.tsx", "src/components/quiz/dashboard.tsx", "src/components/quiz/result.tsx", "src/components/ui/chip.tsx"]);
   });
   it("as a fill it is only the three marks: the dot, the bar and the underline", () => {
     const fills = sources.flatMap(({ file, text }) => [...text.matchAll(/([^{}\n]*)\{[^{}]*(?:background|border|outline|box-shadow)[^;{}]*var\(--ember(?:-edge)?\)[^{}]*\}/g)].map((m) => `${file}: ${m[1]!.trim()}`));
