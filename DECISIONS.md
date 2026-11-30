@@ -1025,6 +1025,7 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **Cold-water speed.** No number is set, so a body bait takes the whole of the two summer plug ranges (R17 and R18) and the reasons say so. C08 shows as a tip.
 - **C09 carries a weight of 0.05**, which puts it under every other color rule. "Gold" is matched as a base color; the placeholder catalog has none.
 - **Targets and where-to-fish come from the spec's table** and live in the engine (`season.ts`), not in a table the owner can edit yet.
+- **The cold-water notice is removed (2026-11-30).** The owner asked for it to go. The app again gives no cold-water safety guidance; the ice note and the regulations note stay, inside the season details. The entry below is kept for history.
 - **The cold-water notice replaces an earlier rule.** Until now the app gave no safety guidance. The spec asks for one standing notice below 50 °F, so it is shown, word for word from the spec, whenever the cold-water rules apply or the surface reads below the line (including a summer upwelling). The app still never rates a day or says a launch is open.
 - **Alerts were already at the top of the phone screen.** On the desktop dashboard they move from the forecast card to the top in the cold season.
 - **The regulations link** is the Michigan DNR's own short link, `michigan.gov/dnrdigests`, which lands on its regulation summaries. It was checked on 2026-11-30.
@@ -1067,3 +1068,14 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
 - Rule version history for the admin screen: `rules.version` exists; a history table arrives with the editor in Phase 6.
+
+
+## The season section (2026-11-30)
+
+The owner asked for the species part of the result to be more visual and less in the way.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Targets | One row: "Targets" and a chip per species, each with a fish icon and its name, first target first in `sonar`, the rest neutral. A screen reader hears the same sentence as before ("Brown trout, steelhead and coho") | A row of chips takes one line where a title and paragraphs took four. Order carries the ranking, so colour never does it alone |
+| Rules and notes | One closed row under the chips, "Cold-water rules" or "Chinook rules" with a snowflake or fish icon and, when a station or the model decided, "· surface 46 °F". It opens to where to fish, the season line, the ice note and the regulations note with its link | They're worth reading once, not every time. The row is a native `details`, 48px tall, so it opens by tap and keyboard |
+| Summer | With the Chinook rules and nothing to explain, only the chips show | Nothing else needs saying |

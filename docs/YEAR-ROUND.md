@@ -64,7 +64,7 @@ Which report lines count, by season:
 
 **Cold-water safety and rules notes**
 
-- When the surface temperature is below 50 °F, show a standing cold-water notice on the recommendation: water this cold is dangerous within minutes, wear a life jacket, and tell someone the plan.
+- ~~When the surface temperature is below 50 °F, show a standing cold-water notice.~~ Removed by the owner on 2026-11-30: the app shows no cold-water safety notice.
 - The app cannot see ice at a launch or in a harbor. Say so in winter, and never describe a launch as open.
 - Small-craft and gale alerts already show from the forecast. In the cold months they move to the top of the screen.
 - The app does not state what may be kept. It links to the current Michigan Fishing Regulations. It notes that lake trout seasons differ by area and that some ports have special November rules, such as single-pointed hooks, and tells the angler to check.
@@ -72,7 +72,7 @@ Which report lines count, by season:
 **Tests**
 
 - Every date of the year returns a recommendation for every seeded port. No date returns out of season.
-- A January date at Grand Haven names brown trout first, leads with body baits, includes no salmon plug and no meat rig, and shows the cold-water notice.
+- A January date at Grand Haven names brown trout first, leads with body baits, includes no salmon plug and no meat rig.
 - A March 20 date gives a lure depth no deeper than 15 ft.
 - A July date is unchanged from today's result for the same inputs.
 - With the last DNR report 25 days old, the report shows with its date and a paused notice, and no Reports rule fires from it.

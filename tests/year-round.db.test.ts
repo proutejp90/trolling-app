@@ -62,7 +62,7 @@ describe.skipIf(!url)("year-round recommendations", () => {
     }
   }, 240_000);
 
-  it("January at Grand Haven: brown trout first, body baits lead, no salmon plug, no meat rig, and the cold-water notice", async () => {
+  it("January at Grand Haven: brown trout first, body baits lead, no salmon plug, no meat rig, and the ice note", async () => {
     const { catalog } = await loadRuleset(db);
     const r = await recommend({ port: "Grand Haven", date: "2027-01-15", answers }, { db, now: new Date("2027-01-15T15:00:00Z"), store: false });
     expect(r.status).toBe("ok");
@@ -75,7 +75,6 @@ describe.skipIf(!url)("year-round recommendations", () => {
       expect(["plug", "spoon"]).toContain(s.lure_type);
       if (s.lure_type === "plug") expect(isBodyBait(lure(s.lure_id)), s.lure_name).toBe(true);
     }
-    expect(r.notices.cold_water).toMatch(/dangerous within minutes.*life jacket.*plan/);
     expect(r.notices.ice).toMatch(/cannot see ice/);
     expect(r.notices).toMatchObject({ regulations: true, alerts_first: true });
     // The templates speak: the agent's prompt is written for Chinook.
@@ -99,7 +98,6 @@ describe.skipIf(!url)("year-round recommendations", () => {
     expect(cold.season.station?.days).toBe(7);
     expect(cold.season.line).toMatch(/^Cold-water rules apply\. The surface at .+ averaged 48 °F over the last 7 days, below the 50 °F line\.$/);
     expect(cold.engine.fired.map((f) => f.code)).toContain("C01");
-    expect(cold.notices.cold_water).not.toBeNull();
     // No ice sentence in May.
     expect(cold.notices.ice).toBeNull();
 
@@ -109,7 +107,7 @@ describe.skipIf(!url)("year-round recommendations", () => {
     expect(warm.season).toMatchObject({ cold: false, basis: "measured", temp_f: 52, period: "chinook" });
     expect(warm.season.line).toMatch(/^Chinook rules apply\. .* averaged 52 °F .* not below the 50 °F line\.$/);
     expect(warm.engine.fired.map((f) => f.code)).toContain("R01");
-    expect(warm.notices).toEqual({ cold_water: null, ice: null, regulations: false, alerts_first: false });
+    expect(warm.notices).toEqual({ ice: null, regulations: false, alerts_first: false });
   });
 
   it("one cold day in a week that averages 53 °F does not switch the rules", async () => {
@@ -117,8 +115,8 @@ describe.skipIf(!url)("year-round recommendations", () => {
     await surface(now, [44, 55, 54, 55, 54, 55, 54]);
     const r = await recommend({ port: "Grand Haven", date: "2027-05-04", answers }, { db, now, store: false });
     expect(r.season).toMatchObject({ cold: false, basis: "measured", temp_f: 53 });
-    // The surface today is under the line, so the standing notice still shows.
-    expect(r.notices.cold_water).not.toBeNull();
+    // No cold-water notice of any kind: the owner removed it.
+    expect(r.notices).not.toHaveProperty("cold_water");
   });
 
   it("a July day with a 45 °F surface after an upwelling still gets the Chinook rules", async () => {
@@ -128,7 +126,6 @@ describe.skipIf(!url)("year-round recommendations", () => {
     expect(r.season).toMatchObject({ cold: false, basis: "summer_guard" });
     expect(r.season.line).toMatch(/Chinook rules apply\. The surface is 45 °F, but from June 1 to September 30/);
     expect(r.engine.fired.map((f) => f.code)).toContain("R02");
-    expect(r.notices.cold_water).not.toBeNull();
   });
 
   it("with too few days from a station, the lake model decides and the screen says it is modeled", async () => {

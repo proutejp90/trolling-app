@@ -1,6 +1,6 @@
 /**
  * The words the result screen uses for the season (docs/YEAR-ROUND.md): which rules applied and what decided it,
- * the period's targets, and the cold-water notices. Pure, so the sentences can be tested without a screen.
+ * the period's targets, and the cold-season notes. Pure, so the sentences can be tested without a screen.
  * No sentence here rates the day or says a launch is open.
  */
 import type { Season } from "@recommender/engine";
@@ -36,7 +36,6 @@ export function seasonLine(season: Pick<Season, "cold" | "basis" | "temp_f">, st
   return `${rules}. No surface temperature is available for this date, so the calendar decided: the cold-water rules run from ${dayName(limits.start)} to ${dayName(limits.end)}.`;
 }
 
-export const COLD_WATER_NOTICE = "Water this cold is dangerous within minutes. Wear a life jacket, and tell someone your plan.";
 export const ICE_NOTICE = "The app cannot see ice. It does not know whether a launch or harbor is open.";
 export const REGULATIONS_NOTE = "The app does not say what may be kept. Lake trout seasons differ by area, and some ports have special November rules, such as single-pointed hooks. Check before you go.";
 /** The Michigan DNR's own short link to its regulation summaries, which hold the current Fishing Regulations. */
