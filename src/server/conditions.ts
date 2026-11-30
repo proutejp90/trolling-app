@@ -71,7 +71,8 @@ export interface Conditions {
   sky_source: DataSource | null;
   wind_source: DataSource | null;
   /** The freshness thresholds, in hours, so the screens never carry their own numbers. */
-  limits: { fresh_hours: number; stale_hours: number; max_miles: number };
+  /** The least a column must cool top to bottom, in °F, to have a break: the same rule for the model and a buoy's string. */
+  limits: { fresh_hours: number; stale_hours: number; max_miles: number; break_min_drop_f: number };
   forecast: { valid_at: string; sky_cover_pct: number | null; wind_dir_deg: number | null; wind_speed_mph: number | null; hazards: { phenomenon: string; significance: string }[] } | null;
   /** True when a cached forecast hour falls near any of the four times of day on the trip date. */
   forecast_covers_date: boolean;
@@ -261,7 +262,7 @@ export function buildConditions(input: {
   // NOAA's lake model: used when no buoy profile is, for today and for the days its forecast reaches.
   const { view: model, stale_hours: modelStaleHours } = modelView({
     rows: input.model ?? [], tripTime, now, point: input.waterPoint ?? "mid",
-    maxAgeHours: num(thresholds, "model_max_age_h", 24), upwellingDropF: num(thresholds, "model_upwelling_drop_f", 2),
+    maxAgeHours: num(thresholds, "model_max_age_h", 24), upwellingDropF: num(thresholds, "model_upwelling_drop_f", 2), breakMinDropF: num(thresholds, "break_min_drop_f", 2),
     trend: { rows: input.breakRows ?? [], tripDate: date, timeZone, horizonDays },
   });
   const modelPoint = model?.points.find((p) => p.label === model.point) ?? null;
@@ -384,7 +385,7 @@ export function buildConditions(input: {
     temp_station: source ? { name: source.station_name, source: source.source, distance_mi: Number(source.distance_mi) } : null,
     observations_at: source?.observed_at.toISOString() ?? null, age_minutes: source ? ageMin(source.observed_at) : level === "1m" ? Math.round(model!.age_hours * 60) : null,
     stale: source ? !fresh(source) : false,
-    wind_history: windHistory, wind_station: windStation, wind_48h: wind48h, wind_strip: { station: (chosen ?? best)?.name ?? null, hours: (chosen ?? best)?.strip ?? [] }, days_to_trip: daysToTrip, is_today: isToday, day_kind: dayKind, time_window: window, sky_source: skySource, wind_source: windSource, limits: { fresh_hours: num(thresholds, "obs_fresh_hours", 3), stale_hours: staleHours, max_miles: maxMiles }, forecast, forecast_covers_date: forecastCoversDate, sky, wind_calm: windCalm,
+    wind_history: windHistory, wind_station: windStation, wind_48h: wind48h, wind_strip: { station: (chosen ?? best)?.name ?? null, hours: (chosen ?? best)?.strip ?? [] }, days_to_trip: daysToTrip, is_today: isToday, day_kind: dayKind, time_window: window, sky_source: skySource, wind_source: windSource, limits: { fresh_hours: num(thresholds, "obs_fresh_hours", 3), stale_hours: staleHours, max_miles: maxMiles, break_min_drop_f: num(thresholds, "break_min_drop_f", 2) }, forecast, forecast_covers_date: forecastCoversDate, sky, wind_calm: windCalm,
     light_period: light, hours_after_sunrise: hoursAfterSunrise, sunrise: sun?.sunrise.toISOString() ?? null, sunset: sun?.sunset.toISOString() ?? null,
     messages, readings,
   };
@@ -423,7 +424,8 @@ export async function loadConditions(q: Queryable, port: PortRow, date: string, 
   ) : { rows: [] };
   // The break alone, without the profiles, for today and the days the forecast reaches: the trend chart's line.
   const breaks = trip ? await q.query(
-    `select mp.label, mp.bottom_depth_m, pr.valid_at, pr.break_depth_m
+    `select mp.label, mp.bottom_depth_m, pr.valid_at, pr.break_depth_m,
+            (select (max((x->>'temp_c')::numeric) - min((x->>'temp_c')::numeric)) * 9 / 5 from jsonb_array_elements(pr.profile) x) as drop_f
      from public.model_points mp join public.model_profiles pr on pr.model_point_id = mp.id
      where mp.port_id = $1 and pr.valid_at between $2 and $3`,
     [port.id, new Date(now.getTime() - 24 * 3_600_000), new Date(now.getTime() + (Number(thresholds.find((t) => t.name === "forecast_horizon_days")?.value ?? 5) + 1) * 86_400_000)],
@@ -437,7 +439,7 @@ export async function loadConditions(q: Queryable, port: PortRow, date: string, 
   return buildConditions({
     port, date, timeOfDay, now, thresholds, connected: true, buoysInRange: linked.rows[0].n, marine: zone.rows[0] ?? null, waterPoint,
     waveForecasts: waves.rows.map((r) => ({ ...r, bottom_depth_m: Number(r.bottom_depth_m), wave_height_m: n(r.wave_height_m), peak_period_s: n(r.peak_period_s), direction_deg: n(r.direction_deg) })),
-    breakRows: breaks.rows.map((r) => ({ label: r.label, bottom_depth_m: Number(r.bottom_depth_m), valid_at: r.valid_at, break_depth_m: n(r.break_depth_m) })),
+    breakRows: breaks.rows.map((r) => ({ label: r.label, bottom_depth_m: Number(r.bottom_depth_m), valid_at: r.valid_at, break_depth_m: n(r.break_depth_m), drop_f: n(r.drop_f) })),
     model: modelRows.rows.map((r) => ({ ...r, bottom_depth_m: Number(r.bottom_depth_m), surface_temp_c: n(r.surface_temp_c), break_depth_m: n(r.break_depth_m), band_depth_m: n(r.band_depth_m) })),
     observations: obs.rows.map((r) => ({ ...r, lat: Number(r.lat), lon: Number(r.lon), distance_mi: Number(r.distance_mi), wind_dir_deg: n(r.wind_dir_deg), wind_speed_ms: n(r.wind_speed_ms), wave_height_m: n(r.wave_height_m), wave_period_s: n(r.wave_period_s), air_temp_c: n(r.air_temp_c), water_temp_c: n(r.water_temp_c) })),
     forecasts: fc.rows.map((r) => ({ ...r, precip_pct: n(r.precip_pct), air_temp_c: n(r.air_temp_c), sky_cover_pct: n(r.sky_cover_pct), wind_dir_deg: n(r.wind_dir_deg), wind_speed_ms: n(r.wind_speed_ms) })),

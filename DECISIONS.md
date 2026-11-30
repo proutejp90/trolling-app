@@ -1070,6 +1070,13 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **The job tries again.** A NOAA file that reads as damaged, and an upload the app or the network fails, are each tried three times, a little longer apart. A refusal (a bad token or a bad request) is not retried. Uploads are upserts, so sending one twice changes nothing.
 - **`model_max_age_h` is 24, up from 12**, by the owner's go-ahead. This changes build-spec scenario G26, which had a 15-hour-old run skipped: that run is now used, with its age said, and a run older than a day is skipped. The migration raises only the seeded value, so a value the owner has set in admin is left alone.
 
+## No break in mixed water
+
+- **The problem.** The spec defines the break as the steepest temperature drop, with no minimum. In late fall the near-shore water is mixed: on 2026-11-30 the Muskegon near point ran 47.1 to 46.6 °F from the surface to the bottom, yet the app showed a break at 39–42 ft, drawn from a step of a fraction of a degree. The cold-water rules made it more visible, since they fish the near point.
+- **The rule.** A column has a break only when it cools at least `break_min_drop_f` (2 °F, owner's estimate, editable in admin) from its warmest to its coldest layer. Otherwise the screens say "No break: the water is mixed, 46.6 to 47.1 °F from top to bottom." It applies to the lake model's points, today's break beside a forecast, the break trend, and a buoy's string. A break the angler enters from a probe is always shown.
+- **The engine is unchanged.** It finds its own break from a profile for rule R05 in the Chinook season, where a mixed column is rare and the temperature band usually sets the depth first. The cold-water rules do not read the break.
+- **The phone Home has no break card.** The Home layout spec gives tiles only for lure types; the break shows in the water column below them. The desktop dashboard has a Break tile.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

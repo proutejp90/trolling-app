@@ -94,6 +94,16 @@ export function evidenceShare(reasons: readonly { tags: readonly string[] }[]): 
   return { total: reasons.length, rows: TAGS.map(([tag, label]) => ({ tag, label, count: reasons.filter((r) => r.tags.includes(tag)).length })) };
 }
 
+/**
+ * A measured profile's break: its steepest drop, unless the readings span less than `minDropF` from top to bottom.
+ * Then the water is mixed and there is no break, by the same rule the lake model's points follow.
+ */
+export function profileBreak(profile: readonly { depth_ft: number; temp_f: number }[], minDropF: number): number | null {
+  const t = profile.map((p) => p.temp_f);
+  if (t.length < 2 || Math.max(...t) - Math.min(...t) < minDropF - 1e-9) return null;
+  return steepest(profile);
+}
+
 /** The steepest drop in a measured profile, as the depth halfway between the two readings either side of it. */
 export function steepest(profile: readonly { depth_ft: number; temp_f: number }[]): number | null {
   let best: { rate: number; depth: number } | null = null;

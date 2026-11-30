@@ -18,8 +18,10 @@ export interface ModelPoint {
   valid_at: string;
   profile: { depth_ft: number; temp_f: number }[];
   surface_temp_f: number | null;
-  /** The steepest drop, as a range one model layer thick. Null when the water does not cool with depth. */
+  /** The steepest drop, as a range one model layer thick. Null when the water does not cool with depth, or cools too little to call a break. */
   break_ft: Range | null;
+  /** Set when the column is mixed: it cools less than the minimum from the surface to the bottom, so there is no break. The coldest and warmest layers, in °F. */
+  mixed: { min_f: number; max_f: number } | null;
   /** One model layer's thickness here: the finest the model can place anything. */
   layer_ft: number;
 }
@@ -49,12 +51,25 @@ export function asRange(depthM: number, bottomM: number): Range {
   return { min: Math.max(0, Math.round(at - half)), max: Math.min(feet(bottomM), Math.round(at + half)) };
 }
 
-export function toPoint(row: ModelRow): ModelPoint {
+/** How much the column cools from its warmest layer above to its coldest below, in °F. */
+const coolingF = (profile: { depth_m: number; temp_c: number }[]) => {
+  const t = [...profile].sort((a, b) => a.depth_m - b.depth_m).map((p) => p.temp_c);
+  return t.length < 2 ? 0 : (Math.max(...t) - Math.min(...t)) * 9 / 5;
+};
+
+/**
+ * One sample point as the screens read it. The job reports the steepest step in every column, but in mixed water
+ * that step is a fraction of a degree, not a break. Below `minDropF` from top to bottom, no break is shown.
+ */
+export function toPoint(row: ModelRow, minDropF = 0): ModelPoint {
+  const temps = row.profile.map((p) => round(cToF(p.temp_c)));
+  const mixed = row.profile.length >= 2 && coolingF(row.profile) < minDropF - 1e-9;
   return {
     label: row.label, water_depth_ft: feet(Number(row.bottom_depth_m)), valid_at: row.valid_at.toISOString(),
     profile: row.profile.map((p) => ({ depth_ft: feet(p.depth_m), temp_f: round(cToF(p.temp_c)) })),
     surface_temp_f: row.surface_temp_c === null ? null : round(cToF(Number(row.surface_temp_c))),
-    break_ft: row.break_depth_m === null ? null : asRange(Number(row.break_depth_m), Number(row.bottom_depth_m)),
+    break_ft: row.break_depth_m === null || mixed ? null : asRange(Number(row.break_depth_m), Number(row.bottom_depth_m)),
+    mixed: mixed ? { min_f: Math.min(...temps), max_f: Math.max(...temps) } : null,
     layer_ft: Math.max(1, Math.round(mToFt(Number(row.bottom_depth_m) / LAYERS))),
   };
 }
@@ -83,6 +98,8 @@ export function modelView(input: {
   rows: ModelRow[]; tripTime: Date | null; now: Date; point: PointLabel; maxAgeHours: number;
   /** How much colder the near-shore surface must be than a day earlier to call an upwelling, in °F. */
   upwellingDropF: number;
+  /** The least a column must cool from top to bottom, in °F, for its steepest step to count as a break. */
+  breakMinDropF?: number;
   /** For the break trend: the chosen point's breaks over the coming days, the trip's date, and how far forecasts are used. */
   trend?: { rows: BreakRow[]; tripDate: string; timeZone: string; horizonDays: number };
 }): { view: ModelView | null; stale_hours: number | null } {
@@ -112,15 +129,15 @@ export function modelView(input: {
     stale_hours: null,
     view: {
       run_at: new Date(newestRun).toISOString(), age_hours: round(ageHours, 1), is_forecast: later,
-      point: chosen.label, points: points.map(toPoint),
-      break_today_ft: later && todayRow && todayRow.break_depth_m !== null ? asRange(Number(todayRow.break_depth_m), Number(todayRow.bottom_depth_m)) : null,
+      point: chosen.label, points: points.map((p) => toPoint(p, input.breakMinDropF ?? 0)),
+      break_today_ft: later && todayRow && todayRow.break_depth_m !== null && coolingF(todayRow.profile) >= (input.breakMinDropF ?? 0) - 1e-9 ? asRange(Number(todayRow.break_depth_m), Number(todayRow.bottom_depth_m)) : null,
       upwelling,
-      break_trend: input.trend ? breakTrend({ ...input.trend, now, tripTime, point: chosen.label }) : [],
+      break_trend: input.trend ? breakTrend({ ...input.trend, now, tripTime, point: chosen.label, breakMinDropF: input.breakMinDropF ?? 0 }) : [],
     },
   };
 }
 
-export interface BreakRow { label: PointLabel; bottom_depth_m: number; valid_at: Date; break_depth_m: number | null }
+export interface BreakRow { label: PointLabel; bottom_depth_m: number; valid_at: Date; break_depth_m: number | null; /** How much the column cools top to bottom, in °F. Left out, the break stands. */ drop_f?: number | null }
 export interface BreakDay {
   date: string; /** True for a day after today: the model's forecast, not its picture of now. */ is_forecast: boolean; is_trip: boolean;
   /** The break as a range one model layer thick. Null on a day the water does not cool with depth. */ break_ft: Range | null; mid_ft: number | null;
@@ -132,7 +149,7 @@ const dateAt = (d: Date, timeZone: string) => new Intl.DateTimeFormat("en-CA", {
  * horizon. Each day is read at the trip's time of day, so the days compare like with like.
  * A day with no profile within three hours of that time is left out, not guessed.
  */
-export function breakTrend(input: { rows: BreakRow[]; now: Date; tripDate: string; tripTime: Date | null; point: PointLabel; timeZone: string; horizonDays: number }): BreakDay[] {
+export function breakTrend(input: { rows: BreakRow[]; now: Date; tripDate: string; tripTime: Date | null; point: PointLabel; timeZone: string; horizonDays: number; breakMinDropF?: number }): BreakDay[] {
   const { now, timeZone } = input;
   const rows = input.rows.filter((r) => r.label === input.point);
   if (!rows.length) return [];
@@ -146,7 +163,8 @@ export function breakTrend(input: { rows: BreakRow[]; now: Date; tripDate: strin
     const row = nearest(rows as unknown as ModelRow[], at, 3 * 3_600_000) as unknown as BreakRow | null;
     if (!row) continue;
     const date = dateAt(at, timeZone);
-    const range = row.break_depth_m === null ? null : asRange(Number(row.break_depth_m), Number(row.bottom_depth_m));
+    const mixed = row.drop_f != null && row.drop_f < (input.breakMinDropF ?? 0) - 1e-9;
+    const range = row.break_depth_m === null || mixed ? null : asRange(Number(row.break_depth_m), Number(row.bottom_depth_m));
     out.push({ date, is_forecast: d > 0, is_trip: date === input.tripDate, break_ft: range, mid_ft: range ? Math.round((range.min + range.max) / 2) : null });
   }
   return out;

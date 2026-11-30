@@ -101,3 +101,46 @@ describe("break depth across the coming days", () => {
     expect(trend({ rows: [] })).toEqual([]);
   });
 });
+
+describe("a mixed column has no break", () => {
+  // Late November near shore: 46.6 to 47.1 °F from the surface to the bottom. The steepest step is noise, not a break.
+  const mixed = (validAt: Date, spreadC = 0.28): ModelRow => ({
+    ...row("near", validAt, { bottomM: 18.9 }),
+    profile: Array.from({ length: 20 }, (_, k) => ({ depth_m: Math.round(((k + 0.5) / 20) * 18.9 * 100) / 100, temp_c: 8.4 - (k === 12 ? spreadC : k > 12 ? spreadC : 0) })),
+    surface_temp_c: 8.4, break_depth_m: 12.3,
+  });
+
+  it("a column that cools less than the minimum from top to bottom shows no break, and says it is mixed", () => {
+    const p = toPoint(mixed(now), 2);
+    expect(p.break_ft).toBeNull();
+    expect(p.mixed).toEqual({ min_f: 46.6, max_f: 47.1 });
+  });
+  it("a column with a real drop keeps its break and is not called mixed", () => {
+    const p = toPoint(row("mid", now), 2);
+    expect(p.break_ft).toEqual({ min: 35, max: 45 });
+    expect(p.mixed).toBeNull();
+  });
+  it("the line is the threshold: exactly the minimum counts as a break", () => {
+    // 1.11 °C is 2.0 °F.
+    expect(toPoint(mixed(now, 1.12), 2).break_ft).not.toBeNull();
+    expect(toPoint(mixed(now, 1.0), 2).break_ft).toBeNull();
+  });
+  it("the view carries the minimum to every point and to today's break", () => {
+    const { view: v } = view([mixed(now), row("mid", now), row("off", now)], { point: "near", breakMinDropF: 2 });
+    expect(v!.points.find((x) => x.label === "near")!.break_ft).toBeNull();
+    expect(v!.points.find((x) => x.label === "mid")!.break_ft).not.toBeNull();
+  });
+  it("the break trend leaves out a day whose column is mixed", () => {
+    const rowsAt = [0, 24, 48].map((h) => ({ label: "near" as const, bottom_depth_m: 18.9, valid_at: hours(h), break_depth_m: 12.3, drop_f: h === 24 ? 0.5 : 6 }));
+    const t = breakTrend({ rows: rowsAt, now, tripDate: "2026-05-10", tripTime: now, point: "near", timeZone: "America/Detroit", horizonDays: 2, breakMinDropF: 2 });
+    expect(t.map((d) => d.break_ft === null)).toEqual([false, true, false]);
+  });
+});
+
+describe("a buoy's steepest drop, by the same rule", () => {
+  it("is no break when the readings span less than the minimum", async () => {
+    const { profileBreak } = await import("../src/lib/water-column");
+    expect(profileBreak([{ depth_ft: 0, temp_f: 47.1 }, { depth_ft: 30, temp_f: 46.9 }, { depth_ft: 60, temp_f: 46.6 }], 2)).toBeNull();
+    expect(profileBreak([{ depth_ft: 0, temp_f: 60 }, { depth_ft: 30, temp_f: 58 }, { depth_ft: 50, temp_f: 48 }, { depth_ft: 80, temp_f: 45 }], 2)).toBe(40);
+  });
+});
