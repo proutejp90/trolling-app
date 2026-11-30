@@ -262,7 +262,7 @@ export function buildConditions(input: {
   // NOAA's lake model: used when no buoy profile is, for today and for the days its forecast reaches.
   const { view: model, stale_hours: modelStaleHours } = modelView({
     rows: input.model ?? [], tripTime, now, point: input.waterPoint ?? "mid",
-    maxAgeHours: num(thresholds, "model_max_age_h", 12), upwellingDropF: num(thresholds, "model_upwelling_drop_f", 2), breakMinDropF: num(thresholds, "break_min_drop_f", 2),
+    maxAgeHours: num(thresholds, "model_max_age_h", 24), upwellingDropF: num(thresholds, "model_upwelling_drop_f", 2), breakMinDropF: num(thresholds, "break_min_drop_f", 2),
     trend: { rows: input.breakRows ?? [], tripDate: date, timeZone, horizonDays },
   });
   const modelPoint = model?.points.find((p) => p.label === model.point) ?? null;
