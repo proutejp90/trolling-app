@@ -596,7 +596,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     );
   }
   // The data's freshness, in the top bar. Tapping it does what Refresh did.
-  const fresh = rec ? freshness({ updated_at: rec.day.updated_at, age_minutes: rec.day.is_today ? rec.conditions.age_minutes : null, stale_hours: rec.conditions.limits.stale_hours, is_today: rec.day.is_today }, timeZone) : null;
+  const fresh = rec ? freshness({ updated_at: rec.day.updated_at, now: rec.conditions.now, stale_hours: rec.conditions.limits.stale_hours, is_today: rec.day.is_today }, timeZone) : null;
   const alerts = rec ? rec.conditions.forecast_panel.alerts : [];
   return (
     <div className="home-top">

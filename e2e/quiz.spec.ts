@@ -1053,11 +1053,12 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await screens(page, "home-top-details", [390]);
     });
 
-    test("the freshness chip says Stale in words when the data is old, and refreshes when tapped", async ({ page }) => {
+    test("the freshness chip says Stale in words when the last refresh is old, and refreshes when tapped", async ({ page }) => {
       await page.route("**/api/recommend", async (route) => {
         try {
           const res = await route.fetch(); const body = await res.json();
-          if (body.conditions) body.conditions.age_minutes = 400;
+          // The last refresh seven hours before now: the chip's own clock, not the water reading's.
+          if (body.day && body.conditions) body.day.updated_at = new Date(Date.parse(body.conditions.now) - 7 * 3_600_000).toISOString();
           await route.fulfill({ response: res, json: body });
         } catch { /* the page moved on */ }
       });
