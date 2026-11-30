@@ -315,4 +315,14 @@ describe("cold water", () => {
     expect(r.explanation.source).toBe("agent");
     expect(r.explanation.groups[0]!.reasons.at(-1)!.text).toMatch(/No cold-water speed is set yet/);
   });
+
+  it("in cold water with the lake model on hand, the depth is the cold-water rules', and the reason need not say modeled", () => {
+    const model = { run_at: "2027-01-15T06:00:00Z", age_hours: 7, is_forecast: false, point: "near", points: [], break_today_ft: null, break_trend: [], upwelling: null };
+    const modeledCold = { ...coldConditions, temp_source_level: "1m" as const, model } as unknown as typeof coldConditions;
+    expect(checkAgentOutput(coldGood(), cold, modeledCold, coldDate, []).ok).toBe(true);
+    const facts = buildFacts({ port: "Grand Haven", date: coldDate, engine: cold, conditions: modeledCold, confidence: "low", confidenceReason: "x", depthSource: "the cold-water rules", reports: [] });
+    expect(facts.water.modeled).toBe(false);
+    // In summer the rule stands: a modeled depth must be called modeled.
+    expect(checkAgentOutput(good(), engine, { ...conditions, temp_source_level: "1m" as const, model } as unknown as typeof conditions, date, []).problems.join(" ")).toMatch(/modeled and the reason does not say so/);
+  });
 });

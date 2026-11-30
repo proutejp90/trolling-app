@@ -10,7 +10,7 @@ import type { ReportRow } from "./schema";
 import { allowedNumbers } from "./checks";
 import { codesFor, groupsOf, tagsOf } from "./template";
 
-export const PROMPT_VERSION = "2026-11-30.1";
+export const PROMPT_VERSION = "2026-11-30.2";
 
 export const SYSTEM_PROMPT = `You write the explanation for a Lake Michigan trout and salmon trolling recommendation. A rules engine has already decided the spread: which lures, which finishes, how deep, how fast. Your job is to explain that decision to the angler in words they can read in ten seconds on a boat.
 
@@ -87,6 +87,7 @@ Output:
 /** The facts for one recommendation, as the JSON the model reads. */
 export function buildFacts(input: { port: string; date: string; engine: EngineResult; conditions: Conditions; confidence: string; confidenceReason: string; depthSource: string; reports: ReportRow[] }) {
   const { engine, conditions } = input;
+  const coldDepth = Boolean(engine.season?.cold) && engine.depth_source !== "angler";
   return {
     port: input.port, date: input.date, mode: engine.mode,
     // Which rules built the spread and the fish they are for. Name only these fish.
@@ -107,7 +108,8 @@ export function buildFacts(input: { port: string; date: string; engine: EngineRe
       surface_station: conditions.surface_station?.name ?? null, surface_read_minutes_ago: conditions.surface_station?.age_minutes ?? null,
       read_minutes_ago: conditions.age_minutes, stale: conditions.stale, has_profile: Boolean(conditions.temp_profile),
       wind_history_from: conditions.wind_station, forecast_sky_cover_pct: conditions.forecast?.sky_cover_pct ?? null,
-      modeled: conditions.temp_source_level === "1m", model_forecast: conditions.temp_source_level === "1m" && Boolean(conditions.model?.is_forecast),
+      // "Modeled" means the depth came from NOAA's lake model. In cold water it comes from the cold-water rules instead.
+      modeled: conditions.temp_source_level === "1m" && !coldDepth, model_forecast: conditions.temp_source_level === "1m" && !coldDepth && Boolean(conditions.model?.is_forecast),
       model_run_hours_ago: conditions.temp_source_level === "1m" ? Math.round(conditions.model!.age_hours) : null,
       what_the_app_does_not_know: conditions.messages,
     },
