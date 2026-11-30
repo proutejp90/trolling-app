@@ -6,11 +6,14 @@
  * a launch is open. The owner removed the cold-water safety notice (2026-11-30).
  */
 import { ChevronDown, ExternalLink, Fish, Snowflake } from "lucide-react";
+import { useState } from "react";
 import { Chip } from "@/components/ui/chip";
 import { REGULATIONS_LINK_TEXT, REGULATIONS_NOTE, REGULATIONS_URL, targetsLine } from "@/lib/year-round";
 import type { Recommendation } from "@/server/recommend";
 
 export function SeasonNote({ rec }: { rec: Recommendation }) {
+  // The details are drawn only while open, so closed text never sits hidden on the page.
+  const [open, setOpen] = useState(false);
   const season = rec.season, notices = rec.notices;
   // A result kept on the phone from before this was built has neither.
   if (!season || !notices) return null;
@@ -32,13 +35,13 @@ export function SeasonNote({ rec }: { rec: Recommendation }) {
         </ol>
       </div>
       {more ? (
-        <details className="group" data-season-more>
+        <details className="group" data-season-more open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
           <summary className="flex min-h-touch cursor-pointer list-none items-center gap-2 text-small text-ink-2 [&::-webkit-details-marker]:hidden">
             <RulesIcon aria-hidden="true" size={16} strokeWidth={2.5} className="shrink-0" />
             <span>{season.cold ? "Cold-water rules" : "Chinook rules"}{decided}</span>
             <ChevronDown aria-hidden="true" size={16} strokeWidth={2.5} className="shrink-0 transition-transform group-open:rotate-180" />
           </summary>
-          <div className="flex flex-col gap-2 pb-2 text-small text-ink-2">
+          {open ? <div className="flex flex-col gap-2 pb-2 text-small text-ink-2">
             {season.cold ? <p>{season.where}</p> : null}
             {season.line ? <p data-season-line>{season.line}</p> : null}
             {notices.ice ? <p data-ice>{notices.ice}</p> : null}
@@ -50,7 +53,7 @@ export function SeasonNote({ rec }: { rec: Recommendation }) {
                 </a>
               </div>
             ) : null}
-          </div>
+          </div> : null}
         </details>
       ) : null}
     </section>
