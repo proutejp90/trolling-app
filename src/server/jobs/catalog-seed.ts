@@ -297,6 +297,31 @@ export function storageAuth(key: string): { apikey: string; bearer?: string } {
   return key.startsWith("sb_") ? { apikey: key } : { apikey: key, bearer: key };
 }
 
+export type StorageKeyKind = "secret" | "service_role" | "publishable" | "anon" | "unknown";
+/** What sort of key this is, from its shape alone. Says nothing that would help anyone guess it. */
+export function storageKeyKind(key: string): StorageKeyKind {
+  if (key.startsWith("sb_secret_")) return "secret";
+  if (key.startsWith("sb_publishable_")) return "publishable";
+  const parts = key.split(".");
+  if (parts.length === 3 && key.startsWith("eyJ")) {
+    try {
+      const role = (JSON.parse(Buffer.from(parts[1]!, "base64url").toString("utf8")) as { role?: string }).role;
+      if (role === "service_role") return "service_role";
+      if (role === "anon") return "anon";
+    } catch { /* not a token after all */ }
+  }
+  return "unknown";
+}
+/** Why a key cannot store photos, in words for the owner; null when it can. */
+export function storageKeyProblem(key: string): string | null {
+  switch (storageKeyKind(key)) {
+    case "secret": case "service_role": return null;
+    case "publishable": return "SUPABASE_SERVICE_ROLE_KEY holds a publishable key (it starts sb_publishable_). That key can read but not write. Use a secret key (sb_secret_...) or the legacy service_role key.";
+    case "anon": return "SUPABASE_SERVICE_ROLE_KEY holds the anon key. That key can read but not write. Use the service_role key, or a secret key (sb_secret_...).";
+    default: return `SUPABASE_SERVICE_ROLE_KEY is not a Supabase API key: it is ${key.length} characters and starts with neither sb_secret_ nor eyJ. It may be the JWT secret, the database password, or a key copied only in part. Use a secret key (sb_secret_...) or the legacy service_role key from Project Settings, API Keys.`;
+  }
+}
+
 export interface PhotoDeps {
   store: PhotoStore;
   /** Fetches one photo link from the file. */

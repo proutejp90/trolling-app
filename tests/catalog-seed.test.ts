@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { planCatalog, slug, storageAuth } from "../src/server/jobs/catalog-seed";
+import { planCatalog, slug, storageAuth, storageKeyKind, storageKeyProblem } from "../src/server/jobs/catalog-seed";
 
 const example = JSON.parse(readFileSync("seed/catalog/example.catalog.json", "utf8"));
 const clone = () => JSON.parse(JSON.stringify(example));
@@ -95,5 +95,22 @@ describe("storageAuth", () => {
   it("sends a legacy service_role key as a bearer too, and a new secret key in apikey alone", () => {
     expect(storageAuth("eyJhbGciOi.payload.sig")).toEqual({ apikey: "eyJhbGciOi.payload.sig", bearer: "eyJhbGciOi.payload.sig" });
     expect(storageAuth("sb_secret_abc")).toEqual({ apikey: "sb_secret_abc" });
+  });
+});
+
+describe("storageKeyKind", () => {
+  const jwt = (role: string) => `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({ role })).toString("base64url")}.sig`;
+  it("tells the keys that can write from the ones that cannot, by shape", () => {
+    expect([storageKeyKind("sb_secret_abc"), storageKeyKind("sb_publishable_abc"), storageKeyKind(jwt("service_role")), storageKeyKind(jwt("anon")), storageKeyKind("a-long-jwt-secret-or-password"), storageKeyKind("eyJ.notjson.x")])
+      .toEqual(["secret", "publishable", "service_role", "anon", "unknown", "unknown"]);
+  });
+  it("says in words why a key cannot store photos, without repeating the key", () => {
+    expect(storageKeyProblem("sb_secret_abc")).toBeNull();
+    expect(storageKeyProblem(jwt("service_role"))).toBeNull();
+    expect(storageKeyProblem("sb_publishable_abc")).toMatch(/publishable key .* can read but not write/);
+    expect(storageKeyProblem(jwt("anon"))).toMatch(/anon key/);
+    const odd = storageKeyProblem("hunter2hunter2hunter2")!;
+    expect(odd).toMatch(/is not a Supabase API key: it is 21 characters/);
+    expect(odd).not.toContain("hunter2");
   });
 });

@@ -13,7 +13,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import pg from "pg";
 import { fetchBytes, putBytes } from "../src/server/fetcher";
-import { applyCatalog, MAX_PHOTO_BYTES, PhotoStoreError, planCatalog, seedPhotos, storageAuth } from "../src/server/jobs/catalog-seed";
+import { applyCatalog, MAX_PHOTO_BYTES, PhotoStoreError, planCatalog, seedPhotos, storageAuth, storageKeyProblem } from "../src/server/jobs/catalog-seed";
 
 const args = process.argv.slice(2);
 const apply = args.includes("--apply");
@@ -64,9 +64,10 @@ try {
   await db.query("commit");
   console.log("Added:", Object.entries(added).filter(([k]) => k !== "photos").map(([k, n]) => `${k} ${n}`).join(", "));
 
-  const base = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, ""), key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+  const base = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, ""), key = (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim();
   if (!plan.photos.length) console.log("The file lists no photos.");
   else if (!base || !key) console.log(`Photos not stored: NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are needed. ${plan.photos.length} wait for the next run.`);
+  else if (storageKeyProblem(key)) { console.error(`Photos not stored. ${storageKeyProblem(key)} No photo was fetched; ${plan.photos.length} wait for the next run.`); process.exitCode = 1; }
   else {
     const out = await seedPhotos(db, plan, {
       store: {
