@@ -1190,6 +1190,8 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 
 ## Trout body baits and the dodger (docs/TROUT-CATALOG.md)
 
+- **Approved 2026-11-30.** The owner approved all 171 rows as proposed. On a body bait or a dodger the approved base, the colour of the side, decides over a colour word in the name (Wally Diver "Chrome Blue" is silver, a chrome body), as the proposal's body-bait rules say; the four salmon names the owner approved as "name wins" are unchanged. 294 catalog colours can now be recommended.
+
 - **Loaded into the catalog file, waiting for review:** Bay Rat Short Shallow Diver, Yakima Mag Lip, Cotton Cordell Wally Diver and Rapala Jointed as plugs (stickbait or crankbait), and the Luhr Jensen Jensen Dodger as an attractor (dodger). 171 colours, 160 with a FishUSA photo, each with its own pattern and the proposed base colour, `needs_review`. Nothing is recommended on their colour until the owner approves a row (`approved = yes` in `seed/catalog/trout/trout_base_colors_proposed.csv`).
 - **Left out:** Spin-N-Glo. Its lure type, `spin_body`, is not one the catalog holds, and the file gives it no colours. `trout_lures.csv` was not supplied and is not needed to load the catalog.
 - **Not built, and reported:** the brown trout rules B01 to B09 and lake trout rules L01 to L08 the proposal leans on do not exist, and the app has no way to choose brown or lake trout as a target. Until they do, these body baits are offered only in the cold season, by the cold-water rules C01 to C09 (as the stand-in stickbaits and crankbaits were), and the dodger is never offered.
