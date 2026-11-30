@@ -136,20 +136,24 @@ describe("where raw colours may live", () => {
 });
 
 describe("glass classes", () => {
-  it("apply in every theme: no glass rule is scoped to one", () => {
+  it("apply in every theme: the only glass rules that name a theme are Day's rim", () => {
     const rules = [...additions.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) => m[1]!.trim()).filter((sel) => /\.wl-glass-/.test(sel));
     expect(rules.length).toBeGreaterThanOrEqual(8);
-    for (const sel of rules) expect(/data-theme/.test(sel), sel).toBe(false);
+    expect(rules.filter((sel) => /data-theme/.test(sel))).toEqual([
+      '[data-theme="day"] :is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control, .wl-topbar)::after',
+      '[data-theme="day"] .wl-glass-panel',
+      '[data-theme="day"] :is(.wl-glass-inner, .wl-glass-control)',
+    ]);
   });
   it("draw the panel, the inner card and the control from the glass variables, with the sheen and the rim under the words", () => {
     const rule = (sel: string) => { const at = additions.indexOf(`${sel} {`); expect(at, sel).toBeGreaterThan(-1); return additions.slice(at).split("}")[0]!.replace(/\s+/g, " "); };
-    expect(rule(":root .wl-glass-panel")).toMatch(/border-radius: 28px; background: var\(--glass-panel\); box-shadow: var\(--glass-highlight\), 0 0 0 1px var\(--glass-rim-line\), var\(--glass-shadow\);/);
-    expect(rule(":root .wl-glass-inner")).toMatch(/border-radius: 20px; background: var\(--glass-inner\); box-shadow: var\(--glass-highlight\), 0 0 0 1px var\(--glass-rim-line\);/);
+    expect(rule(":root .wl-glass-panel")).toMatch(/border-radius: 28px; background: var\(--glass-panel\); box-shadow: var\(--glass-highlight\), var\(--glass-shadow\);/);
+    expect(rule(":root .wl-glass-inner")).toMatch(/border-radius: 20px; background: var\(--glass-inner\); box-shadow: var\(--glass-highlight\);/);
     expect(rule(":root .wl-hour.wl-glass-inner")).toMatch(/border-radius: 22px/);
     expect(rule(":root .wl-glass-control")).toMatch(/border-radius: 9999px; background: var\(--glass-control\);/);
     expect(rule(":root :is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control)")).toMatch(/border: 1px solid var\(--glass-edge\); -webkit-backdrop-filter: var\(--glass-blur\); backdrop-filter: var\(--glass-blur\);/);
     expect(rule(":root :is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control)::before")).toMatch(/z-index: -1; .*background: var\(--glass-sheen\); pointer-events: none;/);
-    expect(rule(":is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control, .wl-topbar)::after")).toMatch(/z-index: -1; border-radius: inherit; box-shadow: var\(--glass-rim\); pointer-events: none;/);
+    expect(rule('[data-theme="day"] :is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control, .wl-topbar)::after')).toMatch(/z-index: -1; border-radius: inherit; box-shadow: var\(--glass-rim\); pointer-events: none;/);
   });
   it("small text on glass is ink-2, and accent words on glass read the on-glass colours", () => {
     expect(additions).toMatch(/:root :is\(\.wl-glass-panel, \.wl-glass-inner\) :is\(\.wl-label, \.wl-unit, \.wl-rank, \.text-ink-3\) \{ color: var\(--ink-2\); \}/);

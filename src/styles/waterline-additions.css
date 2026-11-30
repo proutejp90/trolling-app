@@ -319,8 +319,14 @@
   background: var(--glass-sheen);
   pointer-events: none;
 }
-/* Day's rim, inside the surface. Like the sheen it sits over the fill and under everything written on it. */
-:is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control, .wl-topbar)::after {
+/*
+ * Day's rim (docs/WATERLINE-3.md, A4): a bright top edge and a soft shade at the bottom inside the surface, and a
+ * faint dark line outside it. Like the sheen it sits over the fill and under everything written on it.
+ * These three rules are the only glass rules that name a theme. They are Day's alone so that Night and Red light
+ * are drawn by exactly the rules they had before: an empty extra layer still shifted a few pixels of gradient by
+ * one level. With glass turned off, the rim's variables are "none" and "transparent", so they draw nothing.
+ */
+[data-theme="day"] :is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control, .wl-topbar)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -333,13 +339,13 @@
 :root .wl-glass-panel {
   border-radius: 28px;
   background: var(--glass-panel);
-  box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-rim-line), var(--glass-shadow);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
 }
 /* Cards inside a panel, and hour cards (22px). No shadow. */
 :root .wl-glass-inner {
   border-radius: 20px;
   background: var(--glass-inner);
-  box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-rim-line);
+  box-shadow: var(--glass-highlight);
 }
 :root .wl-hour.wl-glass-inner { border-radius: 22px; }
 /*
@@ -352,7 +358,7 @@
 :root .wl-glass-control {
   border-radius: 9999px;
   background: var(--glass-control);
-  box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-rim-line);
+  box-shadow: var(--glass-highlight);
 }
 
 /*
@@ -376,7 +382,7 @@
 /* The pill's edge is drawn inside it, so the bar is 56px tall, edge included. With glass off the edge is transparent and the hairline under the bar shows. */
 :root .wl-topbar {
   border-width: 0 0 var(--topbar-hairline, 0px);
-  box-shadow: inset 0 0 0 1px var(--topbar-side-edge), var(--glass-highlight), 0 0 0 1px var(--glass-rim-line), var(--glass-shadow);
+  box-shadow: inset 0 0 0 1px var(--topbar-side-edge), var(--glass-highlight), var(--glass-shadow);
 }
 :root .wl-topbar::before {
   content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--glass-sheen); pointer-events: none;
@@ -448,3 +454,8 @@ body.wl { background: var(--scene); }
 :root :is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control, .wl-topbar) :is(.text-lume-text, .wl-btn-ghost):not(.text-ink) { color: var(--on-glass-lume-text); }
 :root :is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control, .wl-topbar) .text-sonar { color: var(--on-glass-sonar); }
 :root :is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control, .wl-topbar) .text-ember-text { color: var(--on-glass-ember-text); }
+
+/* Day's rim, outside: the faint dark line, added to each surface's own highlight and shadow. */
+[data-theme="day"] .wl-glass-panel { box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-rim-line), var(--glass-shadow); }
+[data-theme="day"] :is(.wl-glass-inner, .wl-glass-control) { box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-rim-line); }
+[data-theme="day"] .wl-topbar { box-shadow: inset 0 0 0 1px var(--topbar-side-edge), var(--glass-highlight), 0 0 0 1px var(--glass-rim-line), var(--glass-shadow); }

@@ -40,7 +40,9 @@ test.describe("glass", () => {
       // The sheen and the rim are their own layers, under the words.
       for (const kind of ["panel", "inner", "control"]) {
         const layers = await page.locator(`[data-glass="${kind}"]`).evaluate((el) => { const b = getComputedStyle(el, "::before"), a = getComputedStyle(el, "::after"); return { sheen: b.backgroundImage, zs: [b.zIndex, a.zIndex], events: [b.pointerEvents, a.pointerEvents], rim: a.boxShadow }; });
-        expect(layers).toMatchObject({ zs: ["-1", "-1"], events: ["none", "none"] });
+        // The sheen is under the words in every theme; the rim layer exists in Day alone.
+        expect([layers.zs[0], layers.events[0]]).toEqual(["-1", "none"]);
+        if (g.rim) expect([layers.zs[1], layers.events[1]]).toEqual(["-1", "none"]);
         expect(layers.sheen).toContain(`linear-gradient(135deg, ${g.sheen}`);
         // Day's rim: a bright top edge and a soft shade at the bottom, inside the surface, and a faint dark line outside it.
         if (g.rim) { expect(layers.rim).toContain("rgba(255, 255, 255, 0.55) 0px 0px 0px 1px inset"); expect(layers.rim).toContain("rgba(15, 23, 32, 0.1) 0px -10px 20px -14px inset"); }

@@ -13,10 +13,15 @@ export async function screens(page: Page, name: string) {
   const still = await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; animation: none !important; }" });
   const theme = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
   for (const width of [390, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
     for (const t of ["night", "day", "red"]) {
+      // The window is made as tall as the page and photographed whole. A full-page capture stitches the page
+      // from pieces, and now and then leaves a frosted surface unpainted in one of them.
+      await page.setViewportSize({ width, height: 900 });
       await page.evaluate((v) => { document.documentElement.setAttribute("data-theme", v); window.scrollTo(0, 0); for (const strip of document.querySelectorAll(".wl-days")) strip.scrollLeft = 0; }, t);
-      await page.screenshot({ path: `${dir}/${name}-${width}-${t}.png`, fullPage: true, animations: "disabled" });
+      const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+      await page.setViewportSize({ width, height: Math.min(Math.max(tall, 900), 12_000) });
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(null)))));
+      await page.screenshot({ path: `${dir}/${name}-${width}-${t}.png`, animations: "disabled" });
     }
   }
   await page.evaluate((v) => document.documentElement.setAttribute("data-theme", v ?? "night"), theme);
