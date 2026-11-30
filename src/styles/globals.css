@@ -1,6 +1,7 @@
 @import "./tokens.css";
 @import "./waterline.css";
 @import "./waterline-additions.css";
+@import "./dashboard.css";
 
 @tailwind base;
 @tailwind components;

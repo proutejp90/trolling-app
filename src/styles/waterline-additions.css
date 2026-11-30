@@ -61,6 +61,7 @@
   --on-glass-lume-text: var(--lume-text);
   --on-glass-sonar: var(--sonar);
   --on-glass-ember-text: var(--ember-text);
+  --on-scene-ink-3: var(--ink-3);
   /* The top bar is a floating pill: 10px from the top, 12px from each side, and it stays put as the page scrolls. */
   --topbar-position: sticky;
   --topbar-gap-top: 10px;
@@ -117,6 +118,8 @@
   --on-glass-lume-text: #3f5c00;
   --on-glass-sonar: #00566f;
   --on-glass-ember-text: #963200;
+  /* Small grey text on the bare page: over Day's tinted scene ink-3 measured as low as 3.4:1, so it steps up to ink-2 there. */
+  --on-scene-ink-3: var(--ink-2);
   /* The top bar is a floating pill: 10px from the top, 12px from each side, and it stays put as the page scrolls. */
   --topbar-position: sticky;
   --topbar-gap-top: 10px;
@@ -169,6 +172,7 @@
   --on-glass-lume-text: var(--lume-text);
   --on-glass-sonar: var(--sonar);
   --on-glass-ember-text: var(--ember-text);
+  --on-scene-ink-3: var(--ink-3);
   /* The top bar is a floating pill: 10px from the top, 12px from each side, and it stays put as the page scrolls. */
   --topbar-position: sticky;
   --topbar-gap-top: 10px;
@@ -213,6 +217,8 @@
     --on-glass-lume-text: var(--lume-text);
     --on-glass-sonar: var(--sonar);
     --on-glass-ember-text: var(--ember-text);
+    --on-scene-ink-3: var(--ink-3);
+  --on-scene-ink-3: var(--ink-3);
     --topbar-position: static;
     --topbar-gap-top: 0px;
     --topbar-gap-x: 0px;
@@ -250,6 +256,8 @@
     --on-glass-lume-text: var(--lume-text);
     --on-glass-sonar: var(--sonar);
     --on-glass-ember-text: var(--ember-text);
+    --on-scene-ink-3: var(--ink-3);
+  --on-scene-ink-3: var(--ink-3);
     --topbar-position: static;
     --topbar-gap-top: 0px;
     --topbar-gap-x: 0px;
@@ -287,6 +295,8 @@
     --on-glass-lume-text: var(--lume-text);
     --on-glass-sonar: var(--sonar);
     --on-glass-ember-text: var(--ember-text);
+    --on-scene-ink-3: var(--ink-3);
+  --on-scene-ink-3: var(--ink-3);
     --topbar-position: static;
     --topbar-gap-top: 0px;
     --topbar-gap-x: 0px;
@@ -459,3 +469,9 @@ body.wl { background: var(--scene); }
 [data-theme="day"] .wl-glass-panel { box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-rim-line), var(--glass-shadow); }
 [data-theme="day"] :is(.wl-glass-inner, .wl-glass-control) { box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-rim-line); }
 [data-theme="day"] .wl-topbar { box-shadow: inset 0 0 0 1px var(--topbar-side-edge), var(--glass-highlight), 0 0 0 1px var(--glass-rim-line), var(--glass-shadow); }
+
+/*
+ * Small grey text on the bare page, outside any glass. Only Day's value differs from the token.
+ * Inside glass the stronger rule above already makes it ink-2 in every theme.
+ */
+body.wl :is(.wl-label, .wl-unit, .wl-rank, .text-ink-3) { color: var(--on-scene-ink-3); }

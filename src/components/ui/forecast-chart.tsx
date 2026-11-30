@@ -3,6 +3,7 @@ import { useId } from "react";
 import { lineSegments, niceTicks, smoothPath } from "@/lib/chart-math";
 import type { HourRow, Span } from "@/lib/forecast-view";
 import { compassPoint } from "@/lib/format";
+import { SkyIcon } from "./sky-icon";
 
 /**
  * An addition to Waterline: the forecast hours as a meteogram, after the owner's board
@@ -14,7 +15,13 @@ import { compassPoint } from "@/lib/format";
  * The plot is an SVG that stretches to the panel; the words around it are text, so they stay a
  * readable size at any width. The same numbers are in the table under the chart.
  */
-export function ForecastChart({ rows, top, now, window, label, peak: peakNote }: {
+export function ForecastChart({ rows, top, now, window, label, peak: peakNote, desk = false }: {
+  /**
+   * On the desktop dashboard: no frame of its own (the card is the frame), a 72px gutter on the left for row
+   * labels, and four rows under the hours, one value an hour: sky, rain, waves and wind. They stand in for the
+   * hour strip there, so the wind is not shown three times.
+   */
+  desk?: boolean;
   /** The day's highest wind and its hour, as the summary field above the chart gives them, so the two always agree. */ peak?: { mph: number; hour: string } | null;
   rows: HourRow[]; /** The top of the wind scale, in mph. */ top: number;
   /** The moment "now", when the date is today. */ now: number | null;
@@ -37,13 +44,13 @@ export function ForecastChart({ rows, top, now, window, label, peak: peakNote }:
   const runs = lineSegments(rows.map((r, i) => ({ x: i + 0.5, y: r.wind_mph === null ? null : y(r.wind_mph) })));
   const ticks = niceTicks(0, top, 3).filter((t) => t > 0 && t < top);
   return (
-    <div className="wl-chart-frame wl-glass-inner">
+    <div className={desk ? "wl-chart-desk" : "wl-chart-frame wl-glass-inner"}>
       <div className="mb-2 flex items-baseline justify-between gap-3">
         <span className="wl-label">Wind by hour · mph</span>
         {peakNote ? <span className="wl-label" data-peak>Peak {peakNote.mph} at {peakNote.hour}</span> : null}
       </div>
       <div role="img" aria-label={label} className="select-none">
-        <div aria-hidden="true">
+        <div aria-hidden="true" className={desk ? "wl-chart-gutter" : undefined}>
           {/* Every third hour, a dial pointing where the wind blows, and the compass point it comes from. */}
           <div style={cols} className="h-11">
             {rows.map((r, i) => (
@@ -91,7 +98,7 @@ export function ForecastChart({ rows, top, now, window, label, peak: peakNote }:
             ) : null}
           </div>
           {/* Forecast waves in feet, every third hour, when a source gave them. */}
-          {hasWaves ? (
+          {hasWaves && !desk ? (
             <div style={cols} className="h-5 items-center border-b border-border">
               {rows.map((r, i) => <span key={r.valid_at} className="flex justify-center overflow-visible whitespace-nowrap font-data text-ink-2" style={{ fontSize: 13, lineHeight: "18px" }}>{third(i) && r.wave_ft !== null ? `${r.wave_ft} ft` : ""}</span>)}
             </div>
@@ -101,6 +108,21 @@ export function ForecastChart({ rows, top, now, window, label, peak: peakNote }:
           </div>
         </div>
       </div>
+      {desk ? (
+        <div className="wl-chart-gutter wl-chart-rows">
+          {([
+            ["Sky", (r) => <SkyIcon kind={r.sky.icon} size={18} label={`${r.hour}, ${r.sky.label}`} />, ""],
+            ["Rain %", (r) => (r.rain_pct === null ? "" : r.rain_pct), "text-sonar"],
+            ...(hasWaves ? [["Waves ft", (r: HourRow) => (r.wave_ft === null ? "" : r.wave_ft), "text-ink-2"] as const] : []),
+            ["Wind mph", (r) => (r.wind_mph === null ? "" : r.wind_mph), "text-ink"],
+          ] as readonly (readonly [string, (r: HourRow) => React.ReactNode, string])[]).map(([name, cell, tone]) => (
+            <div key={name} style={cols} className="wl-chart-row" role="group" aria-label={`${name} by hour`} data-row={name}>
+              <span className="wl-chart-row-label font-data text-label-sm uppercase text-ink-2" aria-hidden="true">{name}</span>
+              {rows.map((r) => <span key={r.valid_at} data-hour={r.hour} className={`flex items-center justify-center overflow-visible whitespace-nowrap font-data text-label-sm ${tone}`}><span className="sr-only">{name === "Sky" ? "" : `${r.hour}: `}</span>{cell(r)}</span>)}
+            </div>
+          ))}
+        </div>
+      ) : null}
       {/* What the marks mean. Only the ones on this chart are listed. */}
       <ul className="wl-legend" aria-label="Chart key">
         {band ? <li><span className="wl-ember-bar" aria-hidden="true" />Your time</li> : null}

@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
  * With SHOT_DIR set, saves the whole screen at 390px and 1440px in Night, Day and Red light, for a
  * pull request. Without it, this does nothing.
  */
-export async function screens(page: Page, name: string) {
+export async function screens(page: Page, name: string, widths: number[] = [390, 1440]) {
   const dir = process.env.SHOT_DIR;
   if (!dir) return;
   const size = page.viewportSize() ?? { width: 390, height: 844 };
@@ -12,7 +12,7 @@ export async function screens(page: Page, name: string) {
   const was = await page.evaluate(() => ({ y: window.scrollY, strips: [...document.querySelectorAll(".wl-days")].map((el) => el.scrollLeft) }));
   const still = await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; animation: none !important; }" });
   const theme = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
-  for (const width of [390, 1440]) {
+  for (const width of widths) {
     for (const t of ["night", "day", "red"]) {
       // The window is made as tall as the page and photographed whole. A full-page capture stitches the page
       // from pieces, and now and then leaves a frosted surface unpainted in one of them.

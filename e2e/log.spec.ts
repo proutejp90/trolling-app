@@ -103,6 +103,17 @@ test.describe("the log", () => {
     expect((await request.get("/api/log/trips", { headers: { authorization: `Bearer ${forged}` } })).status()).toBe(401);
   });
 
+  test("Start a trip from the dashboard opens the log at Start trip, once, and tidies the address", async ({ page }) => {
+    await signIn(page, angler);
+    await page.goto("/log?start=1");
+    await expect(page.getByRole("heading", { name: "Start a trip", level: 2 })).toBeVisible();
+    await expect(page).toHaveURL(/\/log$/);
+    // The wish was used: opening the log again shows the log.
+    await page.goto("/log");
+    await expect(page.getByRole("button", { name: "Start a trip" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Start a trip", level: 2 })).toHaveCount(0);
+  });
+
   test("a signed-in angler sees their own trips and nobody else's", async ({ page, request }) => {
     const token = await signIn(page, angler);
     await page.goto("/log");

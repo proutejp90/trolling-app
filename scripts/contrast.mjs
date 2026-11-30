@@ -77,6 +77,14 @@ const onGlass = ["ink", "ink-2", "on-glass-lume-text", "on-glass-sonar", "on-gla
 let failed = 0;
 for (const theme of THEMES) {
   const t = block(theme);
+  // Text on the bare page: the scene's worst glow for that theme, with no glass over it.
+  const glows = [...t.scene.matchAll(/(#[0-9a-f]{6})/gi)].map((m) => m[1]).sort((p, q) => lum(p) - lum(q));
+  const bare = theme === "day" ? glows[0] : glows[glows.length - 1];
+  for (const fg of ["ink", "ink-2", "on-scene-ink-3"]) {
+    const r = ratio(t[fg], bare);
+    if (r < 4.5) failed++;
+    console.log(`${theme.padEnd(5)} scene ${fg.padEnd(19)} on bare    ${bare} ${r.toFixed(2)} ${r < 4.5 ? "UNDER 4.5" : ""}`);
+  }
   const glass = glassGrounds(theme, t);
   for (const [ground, hex] of Object.entries(glass)) {
     for (const fg of [...onGlass, ...(ground === "panel" ? ["on-glass-ink-3"] : [])]) {

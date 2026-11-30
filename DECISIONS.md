@@ -983,6 +983,33 @@ The owner asked for the Forecast panel on the canvas board "Forecast · liquid g
 | "Night is pixel-for-pixel unchanged" | Checked by photographing the code on `main` and this branch the same way and comparing every pixel: all ten Night screenshots are identical | The WATERLINE-2 screenshots could not be the reference: they caught icons mid-fade and the hour strip at another scroll position, and full-page captures sometimes left a frosted surface unpainted |
 | Screenshots | The window is made as tall as the page and photographed whole, with fades off and strips at their start | The steadier capture this needed |
 
+## Waterline 3, part B: the desktop dashboard (2026-11-30)
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Where it applies | The Home step, once it holds a result with a setup, on a window at least 1024px wide. The doc calls it the Quiz's `questions` step | The result lives on Home; `questions` is the screen for changing answers. Out of season, the questions screen, Conditions and the log keep the phone column |
+| How the switch is made | A media query read in the browser picks one layout to draw. The phone's top bar is hidden by a rule that applies only while the dashboard is up | Drawing both and hiding one would have put two `h1`s and two of every control on the page |
+| What goes under the rows | The day strip, the date field and Refresh in one 12-column card; each question panel as a 4-column card; then the rest of the phone result (the summary, notes, speed by lure type, the setup cards at 4 columns each, Left out, reports, tips, Good to know) on the same columns | "Don't hide anything that's on the phone result. If something doesn't fit the rows above, add it under them" |
+| Advisories | In the card beside the forecast, as the doc says, and not also above the header | Each thing appears once |
+| The plan row's columns | The plan is 4. Lure tiles are 2 each, or 4 for a single lure type. Break is 2. Water fished is 2 when two columns are left. With four lure types there is no room for Break either | The doc's cases, as one rule that always sums to twelve |
+| Water fished with no model | The tile is left out and Break takes its two columns | **Left out when the data is missing:** the water's depth at the chosen point comes from NOAA's lake model. With no model run there is no such number, and the doc says to leave a tile out, not invent one |
+| Break with no profile | The tile shows a dash and "No temperature profile to read a break from." | A break the angler typed is theirs, not a reading; the phone shows it only as a source chip, and so does the plan card |
+| Depth bars | From 0 to the water's depth, or to the deepest lure or break when that is deeper or the water's depth is not known. The end is labelled with that number | A bar must hold what is drawn on it |
+| Tile numbers on narrow tiles | The number never wraps. At 1024px a tile is about 100px inside, so the unit drops to the line under the number, whole | Rule 7: numbers use `nowrap`. "60–80 FT DOWN" at 36px does not fit on one line there |
+| "Next 4 hours" | The four hours from the top of the current hour, when the day is today. Wind, waves, rain and air as the range across them, with the same sub-lines as "During your time" | The doc names the card; these are ranges of numbers the hour strip already shows |
+| Air | A range and "Highest at 1 PM", like rain | The doc adds Air to the card |
+| Why the app thinks so | Every reason once, across lure types, in the order the phone gives them. The counts by kind are of those reasons. "All 8 reasons" opens the rest in place | The phone gives the counts per lure type; the dashboard has one card |
+| Station · 48 hours | The station the result took the water from, else the one it took the wind from. Rows only for readings that station has | "The station the result used". A wind-only station has one row |
+| The station's trend | A new chart piece, `TrendSpark`: 56px tall, tap or arrow keys to read an hour, "NO DATA" in a gap of more than six hours | The phone's sparkline cannot be read by tap, and the doc says every chart can |
+| Forecast rows | Sky, Rain %, Waves ft and Wind mph, one value an hour. The rain row prints the number without its sign, since the row's label carries it. Waves has a row only when a source gave waves | At 1024px an hour is about 20px wide |
+| Start a trip | A link to `/log?start=1`. The log remembers the wish on the device for 30 minutes, opens Start trip once the angler is signed in, and tidies the address | The doc. A sign-in can come back in another tab, so the address alone would lose it |
+| The rail's foot | The theme button, then the status light, then the time the data was updated | The status light shows only when something is wrong, as in the phone's top bar. The time is always there |
+| The rail on a long page | Its glass runs the content's full height, as the doc says. What is in it stays in view as the page scrolls | Otherwise the theme control would be a long scroll away |
+| App mark | A small drawn mark: a ring with two waves | The app had no mark. **For the owner:** replace it when there is a real one |
+| Evidence tags | 48px wide as well as tall, on the phone too | "Lore" was 42px wide. Every target is 48px |
+| Small grey text on Day's bare page | It reads `--on-scene-ink-3`, which is `ink-2` in Day and `ink-3` elsewhere | **Found while checking the dashboard, and it affected the phone screens merged in part A:** over Day's tinted scene `ink-3` measured 4.47:1 and 4.05:1 on the phone and 3.44:1 on the dashboard's date label. Nothing on glass was affected. A browser check now measures all text outside glass in every theme |
+| Not on the dashboard | The "Use my location" button. It is on Home, one step back | The header has room for the port select the doc names |
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
