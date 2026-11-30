@@ -437,7 +437,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     );
   }
 
-  if (step === "conditions" && rec) {
+  if (step === "conditions" && rec && !desk) {
     return (
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         {back("home")}
@@ -576,19 +576,25 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     />
   ) : null);
   // From 1024px wide the result is a dashboard. Everything on the phone result is on it; nothing new is worked out for it.
+  // The port select on the desktop screens, the same ports as Home.
+  const deskPort = (
+    <label className="dash-port">
+      <span className="sr-only">Port</span>
+      <select value={portName} onChange={(e) => openPort(e.target.value)} className={`${inputClass} wl-glass-control`}>
+        {ports.map((p) => <option key={p.name} value={p.name}>{p.name}, {p.state}</option>)}
+      </select>
+    </label>
+  );
+  if (step === "conditions" && rec && desk) {
+    const updated = rec.day.updated_at ? new Date(rec.day.updated_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: rec.conditions.forecast_panel.time_zone }) : null;
+    return <ConditionsView c={rec.conditions} probe={rec.probe} desk={{ date, portControl: deskPort, fresh: freshChip, onPlan: () => setStep("home"), updated }} />;
+  }
   if (desk && rec?.status === "ok") {
     return (
       <Dashboard
         rec={rec} explanation={agentWords ?? rec.explanation} writing={explaining && !agentWords} portName={portName} date={date}
         onConditions={() => setStep("conditions")} onEdit={() => { setEditing(null); setStep("questions"); }}
-        portControl={
-          <label className="dash-port">
-            <span className="sr-only">Port</span>
-            <select value={portName} onChange={(e) => openPort(e.target.value)} className={`${inputClass} wl-glass-control`}>
-              {ports.map((p) => <option key={p.name} value={p.name}>{p.name}, {p.state}</option>)}
-            </select>
-          </label>
-        }
+        portControl={deskPort}
         above={errorLine} status={<p role="status" aria-live="polite" className="sr-only">{late.length ? `Added: ${late.map((f) => QUESTION_NAME[f]).join(", ")}` : ""}</p>}
         season={<SeasonNote rec={rec} />} fresh={freshChip}
         controls={deskControls} questions={questionPanels} rest={result(true)}

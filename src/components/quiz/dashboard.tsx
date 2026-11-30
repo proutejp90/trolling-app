@@ -1,47 +1,20 @@
 "use client";
 
-import { FathomMark } from "@/components/fathom-logo";
 import Link from "next/link";
-import { Clock, CloudSun, LayoutDashboard, NotebookPen } from "lucide-react";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { Clock } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
 import type { Recommendation } from "@/server/recommend";
 import type { Explanation } from "@/server/agent/schema";
-import { StatusLight } from "@/components/status-light";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { WaterColumnChart } from "@/components/charts/water-column";
 import { Chip } from "@/components/ui/chip";
-import { ForecastChart } from "@/components/ui/forecast-chart";
-import { ForecastTable } from "@/components/ui/forecast-table";
-import { dateLabel, topReasons, windowCard } from "@/lib/dashboard";
+import { dateLabel, topReasons } from "@/lib/dashboard";
 import { conditionChips, dataAge } from "@/lib/chips";
-import { chartLabel, chartScale, forecastSummary, hourLabel, hourRows, timeRange, timeWindow } from "@/lib/forecast-view";
-import { ago } from "@/lib/format";
+import { timeRange, timeWindow } from "@/lib/forecast-view";
 import { columnFor } from "./result";
 import { AdvisoryRow } from "./home-answer";
 import { LureDetailsCard, RunCard, WaterNowCard } from "./desk-plan";
+import { Card, DeskForecast, DeskRail, useDeskPage } from "./desk-shell";
 import { reasonsByType } from "@/lib/dashboard";
-
-/** A card on the dashboard's grid. It spans whole columns, stretches to its row, and keeps its footer at the bottom. */
-function Card({ span, title, right, children, foot, tile = false, label, className = "", id }: {
-  id?: string; span: 2 | 4 | 6 | 8 | 12; title?: string; right?: ReactNode; children: ReactNode; foot?: ReactNode;
-  /** A tile is inner glass with a 22px radius; a card is a glass panel at 28px. */ tile?: boolean; label?: string; className?: string;
-}) {
-  const heading = useId();
-  return (
-    <section id={id} data-card data-span={span} aria-labelledby={title ? heading : undefined} aria-label={title ? undefined : label} className={`dash-card ${tile ? "dash-tile wl-glass-inner" : "wl-panel wl-glass-panel"} ${className}`}>
-      {title ? <header className="dash-head"><h2 id={heading} className="wl-panel-title">{title}</h2>{right}</header> : null}
-      <div className="dash-body">{children}</div>
-      {foot ? <footer className="dash-foot">{foot}</footer> : null}
-    </section>
-  );
-}
-
-/** A depth bar: a thin track from the surface to the water's depth, with one range drawn on it. */
-/** A table kept behind a capsule in a card's footer. Every chart keeps its table. */
-function useFootTable({ caption, children }: { caption: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false), id = useId();
-  return { button: <button type="button" className="wl-table-toggle wl-glass-control flex min-h-touch cursor-pointer items-center" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>Show as a table</button>, table: <div id={id} hidden={!open} className="dash-table" role="region" aria-label={caption}>{open ? children : null}</div> };
-}
 
 /**
  * The result as a desktop dashboard, from 1024px wide: what to run, then the weather, then the
@@ -58,10 +31,9 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
   /** The day strip, the date field and the notices. */ controls: ReactNode; /** The question panels. */ questions: ReactNode; /** The rest of the phone result. */ rest: ReactNode;
 }) {
   // The phone's top bar is hidden while the dashboard is up: the rail does its job.
-  useEffect(() => { document.documentElement.dataset.dash = ""; return () => { delete document.documentElement.dataset.dash; }; }, []);
+  useDeskPage();
   const c = rec.conditions, p = c.forecast_panel, tz = p.time_zone, result = rec.engine;
   const window = p.is_today ? null : timeWindow(c.time_window, c.sunrise, c.sunset);
-  const now = p.is_today ? c.now : null;
   const { column, point, mixed } = columnFor(rec);
   // The plan's words, now in Why the app thinks so: how old the data is, what the setup is based on, and the angler's own log.
   const age = dataAge(c.age_minutes, c.limits.fresh_hours, c.temp_source_level === "1m" ? { forecast: Boolean(c.model?.is_forecast) } : null);
@@ -69,35 +41,15 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
   const own = result.personal ?? null;
   const scrollTo = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start", behavior: globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
   const toCard = (type: string) => scrollTo(`setup-${type}`);
-  const waves = p.forecast_waves?.hours ?? null;
-  const rows = hourRows(p.hours, waves, c.sunrise, c.sunset, tz);
-  const summary = forecastSummary(p.hours, waves, p.observed_waves, now, window);
-  const card = windowCard(p.hours, waves, window, now, tz);
   const why = topReasons(explanation.groups);
   const byType = reasonsByType(explanation.groups, result.setups);
   const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz });
-  const fetched = p.fetched_at ? `NWS · fetched ${ago(Math.max(0, Math.round((Date.parse(c.now) - Date.parse(p.fetched_at)) / 60_000)))}` : "National Weather Service";
-  const forecastTable = useFootTable({ caption: "Forecast by hour", children: <ForecastTable rows={rows} waves={Boolean(waves)} /> });
   const [allReasons, setAllReasons] = useState(false), reasonsId = useId();
   // Why this setup on the answer card opens every reason and goes to them.
   const toWhy = () => { setAllReasons(true); scrollTo("desk-why"); };
   return (
     <div className="dash">
-      <nav className="dash-rail wl-panel wl-glass-panel" aria-label="Screens">
-        <div className="dash-rail-inner">
-          <span className="dash-mark"><FathomMark size={32} /></span>
-          <ul className="dash-nav">
-            <li><button type="button" className="dash-nav-item" aria-current="page"><LayoutDashboard size={22} strokeWidth={2.5} aria-hidden="true" /><span>Plan</span></button></li>
-            <li><button type="button" className="dash-nav-item" onClick={onConditions}><CloudSun size={22} strokeWidth={2.5} aria-hidden="true" /><span>Conditions</span></button></li>
-            <li><Link href="/log" className="dash-nav-item"><NotebookPen size={22} strokeWidth={2.5} aria-hidden="true" /><span>Your log</span></Link></li>
-          </ul>
-          <div className="dash-rail-foot">
-            <ThemeToggle />
-            <StatusLight />
-            {rec.day.updated_at ? <span className="text-center font-data text-label-sm text-ink-2">{clock(rec.day.updated_at)}</span> : null}
-          </div>
-        </div>
-      </nav>
+      <DeskRail current="plan" onConditions={onConditions} updated={rec.day.updated_at ? clock(rec.day.updated_at) : null} />
 
       <div className="dash-grid" data-dash-grid>
         {above ? <div data-span={12} className="flex flex-col gap-4">{above}</div> : null}
@@ -130,33 +82,7 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
         <WaterNowCard rec={rec} date={date} updated={rec.day.updated_at ? clock(rec.day.updated_at) : null} onConditions={onConditions} />
 
         {/* 5. The weather. */}
-        <Card
-          span={8} title="Forecast · next 24 hours" right={<span className="wl-label">{p.forecast_waves ? "Wind, sky, rain, waves" : "Wind, sky, rain"}</span>}
-          foot={<><span className="text-small text-ink-2">{fetched}{p.stale ? " · stale" : ""}</span>{forecastTable.button}</>}
-        >
-          {rows.length ? (
-            <ForecastChart desk rows={rows} top={chartScale(p.hours)} now={now ? Date.parse(now) : null} window={window} label={chartLabel(p.hours, summary, tz)} peak={summary.peak ? { mph: Math.round(summary.peak.mph), hour: hourLabel(summary.peak.valid_at, tz) } : null} />
-          ) : <p className="text-ink-2">No forecast covers that time.</p>}
-          {forecastTable.table}
-        </Card>
-        <Card
-          span={4} title={card?.title ?? "Next 4 hours"} right={card ? <span className="wl-chip wl-glass-control">{card.yours ? <span className="wl-ember-dot" aria-hidden="true" /> : null}{card.hours}</span> : undefined}
-          foot={<span className="text-small text-ink-2">National Weather Service · forecast{c.sunrise ? " · sun times worked out for the port" : ""}</span>}
-        >
-          {card ? (
-            <div className="dash-fields" data-window-card>
-              {card.fields.map((f) => (
-                <div key={f.label} className="dash-field"><span className="wl-label">{f.label}</span><p className="dash-num dash-num-md wl-num"><span className="dash-num-value">{f.value}</span>{f.value === "—" ? null : <span className="wl-unit">{f.unit}</span>}</p><p className="text-small text-ink-2">{f.sub}</p></div>
-              ))}
-            </div>
-          ) : <p className="text-ink-2">No forecast covers that time.</p>}
-          {c.sunrise && c.sunset ? (
-            <div className="dash-fields">
-              <div className="dash-field"><span className="wl-label">Sunrise</span><p className="dash-num dash-num-sm wl-num"><span className="dash-num-value">{clock(c.sunrise)}</span></p></div>
-              <div className="dash-field"><span className="wl-label">Sunset</span><p className="dash-num dash-num-sm wl-num"><span className="dash-num-value">{clock(c.sunset)}</span></p></div>
-            </div>
-          ) : null}
-        </Card>
+        <DeskForecast c={c} />
 
         {/* 6. The evidence. */}
         <Card span={4} title="Water column">

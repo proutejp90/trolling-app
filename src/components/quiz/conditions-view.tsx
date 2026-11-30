@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Clock, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Conditions, StationReading } from "@/server/conditions";
 import type { ForecastPanel as Panel_ } from "@/server/forecast-panel";
 import { Chip, ChipRow } from "@/components/ui/chip";
@@ -21,6 +21,8 @@ import { alertOffice, marinePeriods } from "@/lib/marine";
 import { useSections } from "@/lib/use-sections";
 import type { ProbeStatus } from "@/server/log/probe";
 import { MeasuredProfile, ModelProfile } from "./profile-chart";
+import { AdvisoryRow } from "./home-answer";
+import { Card, DeskForecast, DeskRail, useDeskPage } from "./desk-shell";
 
 const hasWater = (r: StationReading) => r.water_temp_f !== null || r.wave_height_ft !== null || Boolean(r.temp_profile?.length);
 const hasWind = (r: StationReading) => r.wind_speed_mph !== null;
@@ -125,12 +127,41 @@ function Marine({ marine, timeZone }: { marine: NonNullable<Panel_["marine"]>; t
 }
 export { marineParagraphs } from "@/lib/marine";
 
+/** The marine forecast on the desktop: three periods side by side, the rest behind one button. Word for word, as on the phone. */
+function DeskMarine({ marine }: { marine: NonNullable<Panel_["marine"]> }) {
+  const [all, setAll] = useState(false);
+  const m = marinePeriods(marine.text);
+  // Named periods go side by side; any text without a period name stays above them, word for word.
+  const named = m.periods.filter((x) => x.name), loose = m.periods.filter((x) => !x.name);
+  const shown = all ? named : named.slice(0, 3);
+  return (
+    <>
+      {m.lead.length ? <span className="sr-only">{m.lead.join(" ")}</span> : null}
+      {m.headlines.map((h) => <p key={h} className="m-4 rounded-md bg-warn-soft p-3 text-ink">{h}</p>)}
+      {loose.map((x, i) => <p key={`${x.text.slice(0, 24)}${i}`} className="px-4 pb-3 text-small text-ink-2">{x.text}</p>)}
+      <dl className="dash-marine">
+        {shown.map((period, i) => (
+          <div key={`${period.name ?? period.text.slice(0, 24)}${i}`}>
+            <dt className="wl-label">{period.name}</dt>
+            <dd className="text-ink">{period.text}</dd>
+          </div>
+        ))}
+      </dl>
+      {named.length > 3 ? <Button variant="quiet" className="self-start" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show the first 3 periods" : `Show all ${named.length} periods`}</Button> : null}
+    </>
+  );
+}
+
+/** What the desktop Conditions screen needs from the page around it. */
+export type DeskFrame = { date: string; portControl: ReactNode; fresh: ReactNode; onPlan: () => void; updated: string | null };
+
 const SECTIONS = { forecast: true, depth: true, water: false, wind: false, wind48: false, marine: false, far: false };
 type Section = keyof typeof SECTIONS;
 
 /** The raw inputs, folded into sections. Each closed section still says its key reading. */
-export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: ProbeStatus | null }) {
+export function ConditionsView({ c, probe = null, desk = null }: { c: Conditions; probe?: ProbeStatus | null; /** From 1024px: the rail and the twelve-column grid. */ desk?: DeskFrame | null }) {
   const { open, toggle, setAll } = useSections<Section>("conditions-sections", SECTIONS);
+  useDeskPage(Boolean(desk));
   // A station row opens that station's card: its last 48 hours, charted.
   const [station, setStation] = useState<string | null>(null);
   const p = c.forecast_panel, tz = p.time_zone;
@@ -158,7 +189,8 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
   const anyOpen = shown.some((k) => open[k]);
   const section = (id: Section) => ({ open: open[id], onToggle: () => toggle(id) });
   const opened = station ? c.readings.find((r) => `${r.source}/${r.station}` === station) : undefined;
-  if (opened) return <StationCard r={opened} timeZone={tz} onBack={() => setStation(null)} />;
+  const card = opened ? <StationCard r={opened} timeZone={tz} onBack={() => setStation(null)} /> : null;
+  if (card && !desk) return card;
   // The 48 hours behind the wind sentence, as a strip: which hours came from the north or east.
   const strip = c.wind_strip, stripMissing = strip.hours.length ? 48 - strip.hours.length : 0;
   const stripCounted = strip.hours.filter((h) => fromNorthOrEast(h.dir_deg)).length;
@@ -167,6 +199,102 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
   const trend = c.model?.break_trend ?? [], trendDays = trend.filter((d) => d.mid_ft !== null);
   const dayName = (date: string, i: number) => (i === 0 && !trend[0]!.is_forecast ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }));
   const pointWord = { near: "near-shore", mid: "mid", off: "offshore" } as const;
+  const profiles = (
+    <>
+        {/* Where the depth came from, and what the app does not know, ahead of the profiles. */}
+        {c.messages.length ? <ul className="flex list-disc flex-col gap-2 border-b border-border py-3 pl-9 pr-4 text-ink-2">{c.messages.map((m) => <li key={m}>{m}</li>)}</ul> : null}
+        {/* Best source first: the angler's own probe, then a buoy's measured profile, then the model. Each names its source and age. */}
+        {probe ? (
+          <MeasuredProfile
+            bare source="Your probe" who="Your probe reading" minutesAgo={probe.minutes_ago} profile={probe.profile} breakFt={probe.break_depth_ft}
+            note={probe.used ? "It sets the depth of your setup." : c.messages.find((m) => m.startsWith("Your probe reading")) ?? "It was not used for your setup."}
+          />
+        ) : null}
+        {c.temp_profile && c.temp_station ? <MeasuredProfile bare source="Measured" who={`${c.temp_station.name}, ${c.temp_station.distance_mi} miles away`} minutesAgo={c.age_minutes} profile={c.temp_profile} breakFt={null} /> : null}
+        {c.model ? <ModelProfile bare model={c.model} now={c.now} timeZone={tz} /> : null}
+        {!probe && !c.temp_profile && !c.model ? <p className="p-4 text-ink-2">No source has temperature at depth for this port and day.</p> : null}
+        {!water.length && !c.model ? <p className="border-t border-border p-4 text-ink-2">No station within {c.limits.max_miles} miles has reported water temperature or waves in the last three days.</p> : null}
+    </>
+  );
+  // The break at the sample point over the coming days, charted.
+  const breakChart = (title: string, wrap = "border-t border-border p-4") => (c.model && trendDays.length >= 2 ? (
+          <div className={wrap}>
+            <ChartFrame
+              title={title} hint="Tap to read"
+              source={`NOAA lake model, ${pointWord[c.model.point]} point.${trend.some((d) => !d.is_forecast) ? " Today is modeled;" : ""} ${trend.some((d) => !d.is_forecast) ? "later" : "These"} days are forecast. Not measured.`}
+              table={{ caption: "Break depth by day", head: ["Day", "From", "To"], rows: trend.map((d, i) => [`${dayName(d.date, i)}${d.is_trip ? " (your trip)" : ""}${d.is_forecast ? ", forecast" : ""}`, d.break_ft ? `${d.break_ft.min} ft` : "No break", d.break_ft ? `${d.break_ft.max} ft` : ""]) }}
+            >
+              <Line
+                label={`Break depth for ${trend.length} days, deeper is lower${trend.some((d) => d.is_trip) ? ", with your trip day marked" : ""}`} invert unit="FT" endLabel={false} maxGap={1.5}
+                mark={trend.findIndex((d) => d.is_trip && d.mid_ft !== null) >= 0 ? trend.findIndex((d) => d.is_trip) : null} format={(v) => `${Math.round(v)}`}
+                points={trend.map((d, i) => ({ x: i, y: d.mid_ft, lo: d.break_ft?.min ?? null, hi: d.break_ft?.max ?? null, tap: d.break_ft ? `${dayName(d.date, i)}: break ${d.break_ft.min} to ${d.break_ft.max} ft${d.is_forecast ? ", forecast" : ", modeled"}` : "" }))}
+                xTicks={trend.map((d, i) => ({ x: i, label: dayName(d.date, i) }))}
+              />
+            </ChartFrame>
+          </div>
+        
+  ) : null);
+  const wind48 = (
+    <>
+        {strip.hours.length ? (
+          <div className="p-4">
+            <ChartFrame
+              title="Wind direction by hour" hint="Tap an hour" source={`${strip.station}, measured. Filled hours had wind from the north or east.`}
+              table={{ caption: "Wind direction and speed by hour", head: ["Hour", "From", "Speed"], rows: strip.hours.map((h) => [hourAt(h.hours_ago), windFrom(h.dir_deg), h.speed_mph === null ? null : `${h.speed_mph} mph`]) }}
+            >
+              <WindStrip
+                hours={strip.hours} label={`Wind direction over the last 48 hours at ${strip.station}: ${stripCounted} of ${strip.hours.length} hours from the north or east`}
+                describe={(h) => `${hourAt(h.hours_ago)}: from ${windFrom(h.dir_deg)}${h.speed_mph === null ? "" : `, ${h.speed_mph} mph`}`}
+              />
+              <p className="text-ink-2">{stripCounted} of {strip.hours.length} hours from the north or east{stripMissing ? `. ${stripMissing} ${stripMissing === 1 ? "hour" : "hours"} missing` : ""}.</p>
+            </ChartFrame>
+          </div>
+        ) : <p className="p-4 text-ink-2">{windSentence}</p>}
+    </>
+  );
+  if (desk) {
+    // The desktop screen: the same sections as the phone, laid out as cards on the twelve-column grid, all open.
+    const hasTrend = Boolean(c.model && trendDays.length >= 2);
+    const both = water.length > 0 && wind.length > 0;
+    const count = (n: number) => <span className="wl-label">{n} {n === 1 ? "station" : "stations"}</span>;
+    const dayWord = new Date(`${desk.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).replace(",", "");
+    return (
+      <div className="dash">
+        <DeskRail current="conditions" onPlan={desk.onPlan} updated={desk.updated} />
+        <div className="dash-grid" data-dash-grid>
+          <header data-span={12} className="dash-header">
+            <div className="min-w-0">
+              <p className="wl-label">Conditions · {dayWord}</p>
+              <h1 className="text-title-1" tabIndex={-1} data-screen-heading>{c.port.name}</h1>
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-3">{desk.portControl}{desk.fresh}</div>
+          </header>
+          {yourTime ? <div data-span={12}><span className="wl-chip wl-glass-control dash-pill" data-your-time><span className="wl-ember-dot" aria-hidden="true" />Your time {timeRange(yourTime, tz)}</span></div> : null}
+          {p.alerts.length ? <div data-span={12} className="flex flex-col gap-2">{p.alerts.map((al) => <AdvisoryRow key={al.headline} alert={al} now={c.now} timeZone={tz} />)}</div> : null}
+          {card ? <div data-span={12}>{card}</div> : (
+            <>
+              <DeskForecast c={c} />
+              <Card span={hasTrend ? 4 : 8} title="Temperature at depth" right={<span className="wl-label">{probe?.used ? "Your probe" : c.temp_profile ? "Measured" : point ? "Modeled" : "No source"}</span>} flush>
+                {profiles}
+              </Card>
+              {hasTrend ? <Card span={4} title="Break depth, coming days" flush>{breakChart("Break depth, ft", "p-4")}</Card> : null}
+              <Card span={4} title="Wind, last 48 hours" right={<span className="wl-label">Measured</span>} flush>{wind48}</Card>
+              {water.length ? <Card span={both ? 6 : 12} title="Water stations" right={count(water.length)} flush>{both ? rows(water) : <div className="dash-rows-2">{rows(water)}</div>}</Card> : null}
+              {wind.length ? <Card span={both ? 6 : 12} title="Wind stations" right={count(wind.length)} flush>{both ? rows(wind) : <div className="dash-rows-2">{rows(wind)}</div>}</Card> : null}
+              {p.marine ? (
+                <Card span={12} title="Nearshore marine forecast" right={p.marine.issued_at ? <span className="wl-label">Issued {dayAndTime(p.marine.issued_at, tz)}</span> : undefined} flush
+                  foot={<span className="text-small text-ink-2">National Weather Service · word for word</span>}>
+                  <DeskMarine marine={p.marine} />
+                </Card>
+              ) : null}
+              {far.length ? <Card span={12} title="Farther stations, not used" right={count(far.length)} flush><div className="dash-rows-2">{rows(far, true)}</div></Card> : null}
+            </>
+          )}
+          <footer data-span={12} className="border-t border-border pt-3 text-small text-ink-3">Buoy data from NOAA NDBC and GLOS. Forecast from the National Weather Service. This app gives no navigation or safety guidance.</footer>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3">
@@ -182,53 +310,13 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
       {p.alerts.map((a) => <AlertNotice key={a.headline} alert={a} timeZone={tz} />)}
       <Collapsible title="Forecast" summary={forecastLine} {...section("forecast")}><Forecast c={c} /></Collapsible>
       <Collapsible title="Temperature at depth" summary={depthLine} {...section("depth")}>
-        {/* Where the depth came from, and what the app does not know, ahead of the profiles. */}
-        {c.messages.length ? <ul className="flex list-disc flex-col gap-2 border-b border-border py-3 pl-9 pr-4 text-ink-2">{c.messages.map((m) => <li key={m}>{m}</li>)}</ul> : null}
-        {/* Best source first: the angler's own probe, then a buoy's measured profile, then the model. Each names its source and age. */}
-        {probe ? (
-          <MeasuredProfile
-            bare source="Your probe" who="Your probe reading" minutesAgo={probe.minutes_ago} profile={probe.profile} breakFt={probe.break_depth_ft}
-            note={probe.used ? "It sets the depth of your setup." : c.messages.find((m) => m.startsWith("Your probe reading")) ?? "It was not used for your setup."}
-          />
-        ) : null}
-        {c.temp_profile && c.temp_station ? <MeasuredProfile bare source="Measured" who={`${c.temp_station.name}, ${c.temp_station.distance_mi} miles away`} minutesAgo={c.age_minutes} profile={c.temp_profile} breakFt={null} /> : null}
-        {c.model ? <ModelProfile bare model={c.model} now={c.now} timeZone={tz} /> : null}
-        {c.model && trendDays.length >= 2 ? (
-          <div className="border-t border-border p-4">
-            <ChartFrame
-              title="Break depth, coming days" hint="Tap to read"
-              source={`NOAA lake model, ${pointWord[c.model.point]} point.${trend.some((d) => !d.is_forecast) ? " Today is modeled;" : ""} ${trend.some((d) => !d.is_forecast) ? "later" : "These"} days are forecast. Not measured.`}
-              table={{ caption: "Break depth by day", head: ["Day", "From", "To"], rows: trend.map((d, i) => [`${dayName(d.date, i)}${d.is_trip ? " (your trip)" : ""}${d.is_forecast ? ", forecast" : ""}`, d.break_ft ? `${d.break_ft.min} ft` : "No break", d.break_ft ? `${d.break_ft.max} ft` : ""]) }}
-            >
-              <Line
-                label={`Break depth for ${trend.length} days, deeper is lower${trend.some((d) => d.is_trip) ? ", with your trip day marked" : ""}`} invert unit="FT" endLabel={false} maxGap={1.5}
-                mark={trend.findIndex((d) => d.is_trip && d.mid_ft !== null) >= 0 ? trend.findIndex((d) => d.is_trip) : null} format={(v) => `${Math.round(v)}`}
-                points={trend.map((d, i) => ({ x: i, y: d.mid_ft, lo: d.break_ft?.min ?? null, hi: d.break_ft?.max ?? null, tap: d.break_ft ? `${dayName(d.date, i)}: break ${d.break_ft.min} to ${d.break_ft.max} ft${d.is_forecast ? ", forecast" : ", modeled"}` : "" }))}
-                xTicks={trend.map((d, i) => ({ x: i, label: dayName(d.date, i) }))}
-              />
-            </ChartFrame>
-          </div>
-        ) : null}
-        {!probe && !c.temp_profile && !c.model ? <p className="p-4 text-ink-2">No source has temperature at depth for this port and day.</p> : null}
-        {!water.length && !c.model ? <p className="border-t border-border p-4 text-ink-2">No station within {c.limits.max_miles} miles has reported water temperature or waves in the last three days.</p> : null}
+        {profiles}
+        {breakChart("Break depth, coming days")}
       </Collapsible>
       {water.length ? <Collapsible title="Water stations" summary={waterLine} {...section("water")}>{rows(water)}</Collapsible> : null}
       {wind.length ? <Collapsible title="Wind stations" summary={windLine} {...section("wind")}>{rows(wind)}</Collapsible> : null}
       <Collapsible title="Wind, last 48 hours" summary={windSentence} {...section("wind48")}>
-        {strip.hours.length ? (
-          <div className="p-4">
-            <ChartFrame
-              title="Wind direction by hour" hint="Tap an hour" source={`${strip.station}, measured. Filled hours had wind from the north or east.`}
-              table={{ caption: "Wind direction and speed by hour", head: ["Hour", "From", "Speed"], rows: strip.hours.map((h) => [hourAt(h.hours_ago), windFrom(h.dir_deg), h.speed_mph === null ? null : `${h.speed_mph} mph`]) }}
-            >
-              <WindStrip
-                hours={strip.hours} label={`Wind direction over the last 48 hours at ${strip.station}: ${stripCounted} of ${strip.hours.length} hours from the north or east`}
-                describe={(h) => `${hourAt(h.hours_ago)}: from ${windFrom(h.dir_deg)}${h.speed_mph === null ? "" : `, ${h.speed_mph} mph`}`}
-              />
-              <p className="text-ink-2">{stripCounted} of {strip.hours.length} hours from the north or east{stripMissing ? `. ${stripMissing} ${stripMissing === 1 ? "hour" : "hours"} missing` : ""}.</p>
-            </ChartFrame>
-          </div>
-        ) : <p className="p-4 text-ink-2">{windSentence}</p>}
+        {wind48}
       </Collapsible>
       {p.marine ? (
         <Collapsible title="Nearshore marine forecast" summary={[p.marine.issued_at ? `Issued ${dayAndTime(p.marine.issued_at, tz)}` : null, `${marinePeriods(p.marine.text).periods.length} periods`].filter(Boolean).join(" · ")} {...section("marine")}>

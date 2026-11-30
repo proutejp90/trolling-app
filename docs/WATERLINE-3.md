@@ -129,7 +129,7 @@ Today every angler screen is a 448px phone column (`max-w-md`), centered even on
 
 ### B1. Where it applies
 
-- Only the result (the Quiz's `questions` step once `rec` exists). Home, the questions, the separate Conditions step and the log keep their phone column at every width, centered.
+- The result (the Quiz's `questions` step once `rec` exists) and, since Nov 2026, the Conditions step (B6). Home, the questions and the log keep their phone column at every width, centered.
 - The dashboard is built from data the result already has: `rec`, `rec.conditions` and `forecast_panel`. No new API call and no new number. If a tile below needs a value that isn't in `rec`, leave the tile out and say so in the pull request.
 - It works in all three themes, in glass (Part A).
 
@@ -191,6 +191,19 @@ Every chart keeps its table. Tapping or clicking any chart still reads its value
 - Don't add new figures, scores or summaries. Every number on the dashboard is one the phone screens already show.
 - Don't hide anything that's on the phone result. If something doesn't fit the rows above, add it under them.
 - One `h1` and one lume button on the screen.
+
+### B6. Desktop Conditions (added Nov 2026)
+
+From 1024px the Conditions step uses the same rail (Conditions current) and grid, following the board "Desktop · Conditions (12-column)". Every section is an open card; there are no collapsibles. The content is the phone Conditions screen's, built from the same pieces in `conditions-view.tsx`, with no new number.
+
+- Header: "Conditions · day" over the port name (the one `h1`), with the port select and the freshness chip on the right. No lume button.
+- The angler's hours (ember dot) and each advisory row, as on the Plan screen.
+- Forecast · next 24 hours (8) and Next 4 hours with the sun times (4): the same two cards as the Plan screen (`DeskForecast` in `desk-shell.tsx`).
+- Temperature at depth (4), Break depth, coming days (4) and Wind, last 48 hours (4). With no break forecast, Temperature at depth takes 8.
+- Water stations (6) and Wind stations (6); one alone takes 12 and lists its stations two across.
+- Nearshore marine forecast (12): named periods three across, word for word, the rest behind "Show all N periods".
+- Farther stations, not used (12), two across. Then the data credit.
+- A station row still opens that station's card, in a full-width row under the header.
 
 ### Part B acceptance
 

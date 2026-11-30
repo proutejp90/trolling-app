@@ -1209,3 +1209,7 @@ The owner asked for the species part of the result to be more visual and less in
 - Logo: the depth bar wordmark with lume under the O, and an F mark for icons (docs/BRAND.md). Chosen by the owner on the logo canvas.
 - Added a web manifest and home-screen icons, so "Add to Home Screen" shows Fathom with its icon.
 
+## Desktop Conditions (Nov 2026)
+- The Conditions step gets the desktop layout from 1024px, so the rail and grid don't disappear when the angler opens it. It follows the owner's board "Desktop · Conditions (12-column)" with today's real sections (docs/WATERLINE-3.md, B6). The rail, the card frame and the two forecast cards moved into `src/components/quiz/desk-shell.tsx`, which Plan and Conditions share.
+- The board's break-depth bars and Next 4 hours are drawn with the components the app already has (the break line chart, the Plan screen's Next 4 hours card), so no number is new.
+

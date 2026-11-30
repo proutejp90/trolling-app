@@ -1536,12 +1536,15 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await page.keyboard.press("Tab");
       expect(await page.evaluate(() => { const el = document.activeElement!, c = getComputedStyle(el); return [el.textContent, c.outlineStyle, c.outlineWidth]; })).toEqual(["Conditions", "solid", "3px"]);
       await page.keyboard.press("Enter");
-      await expect(page.getByRole("heading", { level: 1, name: "Conditions at Ludington" })).toBeVisible();
-      // The Conditions step keeps its phone column, with the top bar back.
-      await expect(d).toHaveCount(0);
-      await expect(page.locator(".wl-topbar")).toBeVisible();
-      await page.getByRole("button", { name: "Back" }).click();
-      await expect(d).toBeVisible();
+      // Conditions is a desktop screen too: the same rail, Conditions current, and its sections as open cards on the grid.
+      await expect(page.getByRole("heading", { level: 1, name: "Ludington" })).toBeVisible();
+      await expect(rail.getByRole("button", { name: "Conditions" })).toHaveAttribute("aria-current", "page");
+      await expect(page.locator(".wl-topbar")).toBeHidden();
+      for (const name of ["Forecast · next 24 hours", "Temperature at depth", "Wind, last 48 hours"]) await expect(page.locator("[data-dash-grid]").getByRole("heading", { level: 2, name })).toBeVisible();
+      await expect(page.locator("[data-dash-grid] [aria-expanded]").filter({ hasText: /^Forecast/ })).toHaveCount(0);
+      await rail.getByRole("button", { name: "Plan" }).click();
+      await expect(rail.getByRole("button", { name: "Plan" })).toHaveAttribute("aria-current", "page");
+      await expect(d.getByRole("heading", { name: "Run this today" })).toBeVisible();
       // The port select: the same ports as Home, changed with the keyboard.
       const port = d.getByLabel("Port");
       await page.getByRole("heading", { level: 1 }).focus();
