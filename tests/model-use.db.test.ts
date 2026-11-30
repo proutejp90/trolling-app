@@ -128,14 +128,24 @@ describe.skipIf(!url)("lake model in the recommendation", () => {
     expect(await recordModelChecks(db, thresholds, now)).toBe(0);
   });
 
-  it("G26: a run fifteen hours old is skipped, the ladder falls to the next level, and the result says so", async () => {
+  it("G26: a run older than a day is skipped, the ladder falls to the next level, and the result says so", async () => {
     const now = new Date("2026-05-10T14:00:00Z");
-    await model(muskegon, new Date(now.getTime() - 15 * 3_600_000), [{ at: now, breakFt: 40 }]);
+    await model(muskegon, new Date(now.getTime() - 27 * 3_600_000), [{ at: now, breakFt: 40 }]);
     const r = await recommend({ port: "Muskegon", date: "2026-05-10", answers }, { db, now });
     expect(r.temp_source_level).toBe(5);
     expect(r.conditions.model).toBeNull();
-    expect(r.conditions.messages).toContain("NOAA's lake model was last run 15 hours ago, so it was not used.");
+    expect(r.conditions.messages).toContain("NOAA's lake model was last run 27 hours ago, so it was not used.");
     expect(r.confidence).toBe("low");
+  });
+
+  it("a run fifteen hours old is still used, and the result says how old it is", async () => {
+    // The limit was 12 hours until the job that reads the model proved able to miss a turn. An older run still forecasts this hour.
+    const now = new Date("2026-05-10T14:00:00Z");
+    await model(muskegon, new Date(now.getTime() - 15 * 3_600_000), [{ at: now, breakFt: 40 }]);
+    const r = await recommend({ port: "Muskegon", date: "2026-05-10", answers }, { db, now });
+    expect(r.temp_source_level).toBe("1m");
+    expect(r.conditions.model).toMatchObject({ age_hours: 15 });
+    expect(r.confidence_reason).toMatch(/NOAA's lake model.*15 hours ago.*modeled/);
   });
 
   it("G27: three days ahead uses the forecast profile for that time, labeled forecast, with today's break beside it", async () => {
