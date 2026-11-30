@@ -6,12 +6,12 @@ This doc adds three things to Waterline, all from the owner's design review on N
 
 - **Ember**, a vibrant orange that means "this is yours". It's used sparingly, as small marks only.
 - **Sky colours**, so the forecast's weather icons are colour-coded.
-- **Glass**, a frosted, see-through surface in the spirit of Apple's Liquid Glass, used in the Night theme only. Day and Red light stay flat.
+- **Glass**, a frosted, see-through surface in the spirit of Apple's Liquid Glass, used in all three themes: dark smoked glass at Night, frosted white in Day, dark red in Red light.
 - **A desktop dashboard** for the result, at 1024px and wider.
 
 WATERLINE Parts A–C, CONDITIONS-VIEW and DATA-VIZ are already built; this builds on them. It changes how things look, never what they say or decide.
 
-Design reference: the owner's canvas "Conditions Recommender: Data Viz Designs" (https://claude.ai/artifact/H4jwQeTpmC16qA7T5M577k). The boards for this doc are "Forecast · liquid glass, less orange" and the bottom row, marked "· Glass (neutral)" (Result, Conditions, Station card, My data, Trip history), and "Desktop dashboard (neutral glass)" for Part D. The board "Forecast · your time in ember" is the earlier, heavier use of orange: don't copy it. The canvas needs the owner's sign-in, so this doc spells out every value. Where the two disagree, this doc wins.
+Design reference: the owner's canvas "Conditions Recommender: Data Viz Designs" (https://claude.ai/artifact/H4jwQeTpmC16qA7T5M577k). The boards for this doc are "Forecast · liquid glass, less orange" (with its Day and Red light versions) and the bottom row, marked "· Glass (neutral)" (Result, Conditions, Station card, My data, Trip history), and "Desktop dashboard (neutral glass)" (with its Day and Red light versions) for Part D. The board "Forecast · your time in ember" is the earlier, heavier use of orange: don't copy it. The canvas needs the owner's sign-in, so this doc spells out every value. Where the two disagree, this doc wins.
 
 ## Prompts to paste into Claude Code
 
@@ -26,7 +26,6 @@ Parts B, C and D: the same prompt, with the part's letter, each after the one be
 - The engine, the rules, the agent, every API and every word on every screen.
 - The app never judges conditions. No colour, word or icon says calm, rough, good, bad, safe or unsafe. Sky colours describe the sky (sun is yellow, rain is blue), and every icon has its own shape and an `aria-label`, so colour never carries meaning alone.
 - Lume (chartreuse) still means "do this": one primary button per screen, NOW markers, selected states.
-- Day and Red light look exactly as they do today, apart from the sky colours and ember marks.
 - 48px tap targets. AA contrast for text in all three themes.
 
 ---
@@ -38,8 +37,8 @@ Parts B, C and D: the same prompt, with the part's letter, each after the one be
 `CLAUDE.md` says "no hex values" and lists Waterline's colours without ember. This doc is the owner's decision to add to that, so change `CLAUDE.md` before any code:
 
 - In "Design system", add `ember` to the colour list, with "ember means 'yours' and is used only as small marks (docs/WATERLINE-2.md, B3)".
-- Add: "`src/styles/waterline-additions.css` holds Waterline additions the owner approved in a spec but that aren't in the design system artifact yet (sky colours, glass, the Night scene). It is the only file outside `tokens.css` allowed hex values. Remove each entry once the artifact has it."
-- Add: "Glass is Night only. Day and Red light stay flat."
+- Add: "`src/styles/waterline-additions.css` holds Waterline additions the owner approved in a spec but that aren't in the design system artifact yet (sky colours, glass, the scenes). It is the only file outside `tokens.css` allowed hex values. Remove each entry once the artifact has it."
+- Add: "Glass is used in all three themes, from the tokens in `waterline-additions.css`."
 - Add the new file to the Layout list.
 
 ### A1. Ember
@@ -70,44 +69,55 @@ Each one meets 3:1 against `surface-2` in its theme: sun 12.2, moon 10.4 at Nigh
 
 `sky-sun` is not `warn`. Status colours stay reserved for status.
 
-### A3. Glass (new, Night only)
+### A3. Glass (new, all three themes)
 
-Add these to `src/styles/waterline-additions.css`. In Night they make a frosted surface; in Day and Red light they resolve to today's flat surfaces, so the same classes work in every theme.
+Add these to `src/styles/waterline-additions.css`, per theme. Glass is used in Night, Day and Red light: dark smoked glass at Night, frosted white glass in Day, dark red glass in Red light. The same classes work in every theme.
 
-| Token | Night | Day and Red light |
-|---|---|---|
-| `--scene` | the backdrop below | `var(--bg)` |
-| `--glass-panel` | `linear-gradient(180deg, rgb(18 24 30 / .62), rgb(10 14 18 / .55))` | `var(--surface-2)` |
-| `--glass-inner` | `linear-gradient(180deg, rgb(255 255 255 / .07), rgb(255 255 255 / .025))` | `var(--surface-1)` |
-| `--glass-control` | `rgb(255 255 255 / .08)` | `var(--surface-2)` |
-| `--glass-edge` | `rgb(255 255 255 / .14)` | `var(--border)` |
-| `--glass-highlight` | `inset 0 1px 0 rgb(255 255 255 / .28)` | `none` |
-| `--glass-shadow` | `0 10px 30px rgb(0 0 0 / .45)` | `none` |
-| `--glass-blur` | `blur(28px) saturate(170%)` | `none` |
-| `--glass-strip` | `rgb(255 255 255 / .035)` | `var(--surface-1)` |
-| `--glass-hair` | `rgb(255 255 255 / .10)` | `var(--border)` |
-| `--glass-track` | `rgb(255 255 255 / .09)` | `var(--surface-3)` |
-| `--glass-night` | `rgb(0 0 0 / .28)` | `var(--surface-1)` |
+| Token | Night | Day | Red light |
+|---|---|---|---|
+| `--glass-panel` | `linear-gradient(180deg, rgb(18 24 30 / .62), rgb(10 14 18 / .55))` | `linear-gradient(180deg, rgb(255 255 255 / .70), rgb(255 255 255 / .52))` | `linear-gradient(180deg, rgb(34 7 6 / .62), rgb(16 3 2 / .55))` |
+| `--glass-inner` | `linear-gradient(180deg, rgb(255 255 255 / .07), rgb(255 255 255 / .025))` | `linear-gradient(180deg, rgb(255 255 255 / .60), rgb(255 255 255 / .38))` | `linear-gradient(180deg, rgb(255 122 107 / .06), rgb(255 122 107 / .02))` |
+| `--glass-control` | `rgb(255 255 255 / .08)` | `rgb(255 255 255 / .62)` | `rgb(255 122 107 / .08)` |
+| `--glass-edge` | `rgb(255 255 255 / .14)` | `rgb(255 255 255 / .90)` | `rgb(255 122 107 / .22)` |
+| `--glass-highlight` | `inset 0 1px 0 rgb(255 255 255 / .28)` | `inset 0 1px 0 rgb(255 255 255 / .95)` | `inset 0 1px 0 rgb(255 150 140 / .22)` |
+| `--glass-shadow` | `0 10px 30px rgb(0 0 0 / .45)` | `0 10px 30px rgb(15 23 32 / .12)` | `0 10px 30px rgb(0 0 0 / .50)` |
+| `--glass-sheen` | `rgb(255 255 255 / .16)` | `rgb(255 255 255 / .75)` | `rgb(255 122 107 / .14)` |
+| `--glass-blur` | `blur(28px) saturate(170%)` | same | same |
+| `--glass-strip` | `rgb(255 255 255 / .035)` | `rgb(5 7 10 / .025)` | `rgb(255 122 107 / .04)` |
+| `--glass-hair` | `rgb(255 255 255 / .10)` | `rgb(5 7 10 / .10)` | `rgb(255 122 107 / .16)` |
+| `--glass-track` | `rgb(255 255 255 / .09)` | `rgb(5 7 10 / .08)` | `rgb(255 122 107 / .12)` |
+| `--glass-night` | `rgb(0 0 0 / .28)` | `rgb(5 7 10 / .05)` | `rgb(0 0 0 / .45)` |
+| `--scene` | the Night scene below | the Day scene below | the Red scene below |
 
 `--glass-strip` is a panel's header strip and any band that is `surface-1` inside a panel today. `--glass-hair` replaces `border` for hairlines inside glass (between data fields, list rows, chart grid lines). `--glass-track` replaces `surface-3` for gauge, meter and bar tracks. `--glass-night` shades night hours in charts, where `surface-1` does today; daylight hours get no fill.
 
-**The Night scene** is the page background behind the glass. Glass needs something behind it to blur; on pure black it disappears. It's kept close to neutral, graphite and slate with only a faint trace of teal, so blue stays reserved for data and the charts are the brightest things on the screen. Five soft radial glows on a near-black base:
+Inside glass, chart overlays that are white at Night (direction dials, the "your time" wash, grid lines) use `ink` at the same low opacity in Day, and `ink` (red) in Red light. Rings around dots use `bg`.
+
+**The scenes** are the page backgrounds behind the glass. Glass needs something behind it to blur; on a flat colour it disappears. Each is kept close to neutral, so blue stays reserved for data and the charts are the brightest things on the screen. Five soft radial glows on a base, the same shapes in every theme:
 
 ```css
 --scene:
-  radial-gradient(120% 22% at 10% 0%,  #1c2227 0%, transparent 60%),
-  radial-gradient(90% 20% at 100% 25%, #16201f 0%, transparent 60%),
-  radial-gradient(100% 22% at 0% 55%,  #1a1e24 0%, transparent 60%),
-  radial-gradient(90% 20% at 100% 80%, #171c20 0%, transparent 60%),
-  radial-gradient(100% 18% at 10% 100%, #161d1e 0%, transparent 60%),
-  #050607;
+  radial-gradient(120% 22% at 10% 0%,  A 0%, transparent 60%),
+  radial-gradient(90% 20% at 100% 25%, B 0%, transparent 60%),
+  radial-gradient(100% 22% at 0% 55%,  C 0%, transparent 60%),
+  radial-gradient(90% 20% at 100% 80%, D 0%, transparent 60%),
+  radial-gradient(100% 18% at 10% 100%, E 0%, transparent 60%),
+  BASE;
 ```
 
-The glows are sized as a share of the page's height, so long screens get more of them. Don't make the scene bluer or brighter, and don't add a warm glow: the owner tried both and turned them down.
+| | A | B | C | D | E | BASE |
+|---|---|---|---|---|---|---|
+| Night | #1c2227 | #16201f | #1a1e24 | #171c20 | #161d1e | #050607 |
+| Day | #d9e1e8 | #dbe8e3 | #e1e4ee | #dce3e9 | #dbe8e3 | #e8ecf0 |
+| Red light | #220606 | #1c0505 | #1e0606 | #1a0404 | #1c0505 | #000000 |
 
-These six hexes are approved here and live only in `waterline-additions.css`. Allow that one file in `scripts/lint-design.mjs`'s hex rule, with a comment saying why.
+The glows are sized as a share of the page's height, so long screens get more of them. Don't make a scene bluer or brighter, and don't add a warm glow: the owner tried both and turned them down. Red light stays black and red only, so night vision is kept.
 
-**Turning glass off.** Glass falls back to flat Night surfaces (`surface-2` panels, `surface-1` inner cards, `border` edges, no blur, `bg` instead of the scene) when any of these is true:
+These hexes are approved here and live only in `waterline-additions.css`. Allow that one file in `scripts/lint-design.mjs`'s hex rule, with a comment saying why.
+
+**Contrast, measured.** Over the darkest part of the Day scene and the brightest part of the Night and Red scenes, text passes AA on panels and inner cards in every theme, with one exception: `ink-3` on `.wl-glass-inner` is 4.6:1 at Night and 4.5:1 in Red light, too close, so small labels on inner glass use `ink-2` in all themes (B1). In Day every text token is at least 5.5:1 on glass.
+
+**Turning glass off.** In any theme, glass falls back to that theme's flat surfaces (`surface-2` panels, `surface-1` inner cards, `border` edges, no blur, `bg` instead of the scene) when any of these is true:
 
 - `@media (prefers-reduced-transparency: reduce)`
 - `@media (prefers-contrast: more)`
@@ -115,7 +125,7 @@ These six hexes are approved here and live only in `waterline-additions.css`. Al
 
 ### Part A acceptance
 
-- `ember-*`, `sky-*` and the glass variables exist in all three themes; Day and Red light glass values are the flat surfaces above.
+- `ember-*`, `sky-*`, the glass variables and the scenes exist in all three themes, with the values above.
 - `npm run tokens:check`, `npm run lint`, `npm run typecheck`, `npm test` all pass. The only hex values outside `tokens.css` are the scene and sky values in `waterline-additions.css`.
 - `scripts/contrast.mjs` checks the sky colours at 3:1 and passes.
 - No screen looks different yet.
@@ -132,13 +142,13 @@ Three classes in `waterline-additions.css`, used instead of the flat panel style
 - **`.wl-glass-inner`:** cards inside a panel ("During your time", the chart's frame, the sky key) and hour cards. Radius 20px (hour cards 22px), `--glass-inner` fill, same edge and highlight, no shadow.
 - **`.wl-glass-control`:** pills, chips, the collapse button, "Show as a table". Radius full, `--glass-control` fill, same edge and highlight.
 
-Every glass surface also gets a soft sheen with a `::before`: `linear-gradient(135deg, rgb(255 255 255 / .16) 0%, transparent 28%, transparent 72%, rgb(255 255 255 / .06) 100%)`, `pointer-events: none`, Night only.
+Every glass surface also gets a soft sheen with a `::before`: `linear-gradient(135deg, rgb(255 255 255 / .16) 0%, transparent 28%, transparent 72%, rgb(255 255 255 / .06) 100%)`, `pointer-events: none`, using `--glass-sheen` for the first stop. The sheen sits under the content: give the surface's children `position: relative; z-index: 1`, or the sheen fades titles in the top-left corner (most visible in Day).
 
 **Contrast on glass.** Measured over the brightest part of the scene, text on `.wl-glass-panel` passes AA for `ink`, `ink-2`, `ink-3`, `lume`, `ember-text` and `sonar`. On `.wl-glass-inner`, `ink-3` only just passes (4.6:1), and a brighter spot behind the glass would push it under, so small labels on inner glass use `ink-2` instead. Add a Playwright check that samples text on inner glass at Night.
 
 ### B2. Top bar as glass
 
-At Night the top bar is a floating pill: 56px tall, 10px from the top and 12px from each side, `.wl-glass-control` styling with the panel shadow. It stays sticky. Day and Red light keep today's full-width bar.
+In every theme the top bar is a floating pill: 56px tall, 10px from the top and 12px from each side, `.wl-glass-control` styling with the panel shadow. It stays sticky.
 
 ### B3. Ember marks
 
@@ -184,8 +194,8 @@ Under the hour strip's legend, an inner-glass card titled "Sky key" (`label`) li
 
 ### Part B acceptance
 
-- The three glass classes render as glass at Night and as today's flat surfaces in Day and Red light.
-- With `prefers-reduced-transparency: reduce` emulated in Playwright, Night is flat.
+- The three glass classes render as glass in Night, Day and Red light.
+- With `prefers-reduced-transparency: reduce` emulated in Playwright, every theme is flat.
 - `tests/ember-usage.test.ts` passes.
 - `skyIcon()` returns all eight kinds on fixtures, and its tests were written first.
 - Every sky icon has an `aria-label`, and the rain % is still printed under each one.
@@ -198,19 +208,19 @@ Under the hour strip's legend, an inner-glass card titled "Sky key" (`label`) li
 
 Match the board "Forecast · liquid glass, less orange":
 
-- **Page:** the Night scene (A3) behind everything.
+- **Page:** the theme's scene (A3) behind everything.
 - **Under the title:** a glass pill with an ember dot and "Your time 6–10 AM" (the angler's chosen time), and the existing "Forecast · NWS" source pill.
 - **Forecast panel:** `.wl-glass-panel`. The collapse chevron sits in a 36px glass circle inside the 56px header button.
 - **"During your time" card:** `.wl-glass-inner`. Title in `ink`, and a glass pill on the right with an ember dot and the time range. The three fields (Wind, Waves, Rain) keep their numbers and sub-lines.
 - **Wind chart,** inside a `.wl-glass-inner` frame. Today's `ForecastChart` (`src/components/ui/forecast-chart.tsx`) draws one bar per hour. Redraw it as a smooth area line, in every theme:
   - **Line:** one smooth line through each hour's wind speed (a Catmull-Rom curve through the points, clamped so it never dips below zero), 2.5px in `viz-5`. The scale tops out at 25 mph or the day's highest wind, whichever is larger. One colour only.
-  - **Area:** under the line, down to the zero line. At Night a gradient from `viz-5` at 45% at the top to `viz-1` at 5% at the baseline; in Day and Red light `viz-1` at 70%.
-  - **Gridlines:** dashed at 10 and 20 mph, labelled at the left edge in `label-sm`, and a solid zero line. At Night they use `--glass-hair`; otherwise `border`.
+  - **Area:** under the line, down to the zero line. A gradient from `viz-5` at 45% at the top to `viz-1` at 5% at the baseline, in every theme.
+  - **Gridlines:** dashed at 10 and 20 mph, labelled at the left edge in `label-sm`, and a solid zero line. They use `--glass-hair`.
   - **Direction dials:** a row above the chart. Every third hour gets a 22px circle holding an arrow in `ink` that points downwind, with the compass letters (where the wind comes from) under it in `label-sm`. At Night the circle is white at 8% with a white edge at 18%; otherwise `surface-3`.
   - **Now:** when the date is today, a dashed 2px `lume` line at the current hour, a 10px `lume` dot on the curve ringed in `bg`, and the current speed with "NOW" beside the dot.
   - **Peak:** a 10px `viz-5` dot ringed in `bg` at the day's highest wind, with "22 PEAK" above it. If peak and Now are the same hour, show Now only.
-  - **Day and night:** night hours get `--glass-night` (at Night, black at 28%; otherwise `surface-1`). Daylight hours have no fill.
-  - **Your time:** a white overlay at 5% at Night (none in Day and Red light) and a 3px `ember` bar along the top, with "YOUR TIME" in `ember-text`, `label-sm`, under it. This replaces today's `lume-soft` band and "Your time" label.
+  - **Day and night:** night hours get `--glass-night`. Daylight hours have no fill.
+  - **Your time:** a 5% overlay (white at Night, `ink` at 3.5% in Day, red in Red light) and a 3px `ember` bar along the top, with "YOUR TIME" in `ember-text`, `label-sm`, under it. This replaces today's `lume-soft` band and "Your time" label.
   - **Hour labels** every third hour under the zero line; **waves** under them, "WAVES FT" then the height every third hour, only when `forecast_waves` exists.
   - **Header:** "Wind by hour · mph" in `label` on the left, "Peak 22 at 10 PM" in `label-sm` on the right.
   - Keep today's `aria-label` summary, tap-to-read and the table. In Red light the Now line and peak dot are the same red as the line, so their words carry them.
@@ -218,13 +228,13 @@ Match the board "Forecast · liquid glass, less orange":
 - **Legend:** Your time (a 14px × 3px ember bar), Now (lume line), Night (dark swatch).
 - **"Show as a table":** a `.wl-glass-control` capsule, 48px tall, lume text.
 
-### C2. Every other angler screen at Night
+### C2. Every other angler screen, in every theme
 
-On every screen: the Night scene behind the page, the floating top bar (B2), panels as `.wl-glass-panel`, cards inside panels as `.wl-glass-inner`, chips, pills, selects and secondary buttons as `.wl-glass-control`, and the swaps below. Where a screen has no "yours" marks today, don't add any. Nothing moves, and no number or word changes.
+On every screen: the theme's scene behind the page, the floating top bar (B2), panels as `.wl-glass-panel`, cards inside panels as `.wl-glass-inner`, chips, pills, selects and secondary buttons as `.wl-glass-control`, and the swaps below. Where a screen has no "yours" marks today, don't add any. Nothing moves, and no number or word changes.
 
 The swaps, everywhere inside glass:
 
-| Today | At Night with glass |
+| Today | With glass |
 |---|---|
 | `surface-1` header strips and bands inside a panel | `--glass-strip` |
 | `border` hairlines inside a panel, and chart grid lines | `--glass-hair` |
@@ -248,11 +258,11 @@ Per screen:
 
 ### Part C acceptance
 
-- Screenshots of Result, Conditions (Forecast open), the station card, My data and Trip history at 390px and 1440px, in Night, Day and Red light, are attached to the pull request. Night shows glass; Day and Red light look as they did before this doc, apart from sky colours and ember marks.
+- Screenshots of Result, Conditions (Forecast open), the station card, My data and Trip history at 390px and 1440px, in Night, Day and Red light, are attached to the pull request. All three themes show glass, matching the Forecast and Desktop dashboard boards in Night, Day and Red light.
 - Every screen still has exactly one lume button and one `h1`.
 - Ember appears only in the B3 forms.
-- NWS advisories, data marks and the lume button are solid at Night; only surfaces are glass.
-- Text contrast is AA on every screen in all three themes, including text on inner glass at Night.
+- NWS advisories, data marks and the lume button are solid in every theme; only surfaces are glass.
+- Text contrast is AA on every screen in all three themes, including text on inner glass.
 - The airplane-mode Playwright tests still pass.
 
 ---
@@ -265,7 +275,7 @@ Today every angler screen is a 448px phone column (`max-w-md`), centered even on
 
 - Only the result (the Quiz's `questions` step once `rec` exists). Home, the questions, the separate Conditions step and the log keep their phone column at every width, centered.
 - The dashboard is built from data the result already has: `rec`, `rec.conditions` and `forecast_panel`. No new API call and no new number. If a tile below needs a value that isn't in `rec`, leave the tile out and say so in the pull request.
-- It works in all three themes. At Night it's glass; in Day and Red light the same layout is flat.
+- It works in all three themes, in glass.
 
 ### D2. Layout and grid
 
@@ -339,7 +349,7 @@ Every chart keeps its table. Tapping or clicking any chart still reads its value
 
 ## Open for the owner
 
-- **Glass in Day:** this doc keeps Day flat, because glass is harder to read in bright sun. Say so if you want to try it.
+- **Glass in bright sun:** Day uses glass, as the owner asked. If it's hard to read on the water at midday, the reduced-transparency fallback already gives a flat Day; a quick toggle could be added later.
 - **Thunderstorms:** if the forecast data doesn't carry the NWS short forecast, the storm icon never shows until that's added.
 - **Desktop beyond the result:** this doc gives a dashboard only to the result. Say so if Conditions or the log should get desktop layouts too.
 - **Waterline artifact:** the sky colours, glass tokens and glass classes should be added to the Waterline design system so the repo copy matches.
