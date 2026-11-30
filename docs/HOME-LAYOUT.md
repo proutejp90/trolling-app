@@ -33,7 +33,7 @@ From top to bottom on the phone:
 6. **"Your setup"** (a `label` heading), then the `PlanPanel` as today.
 7. **Lure tiles:** one tile per lure type in the spread, two across (one tile alone spans the width; three or more wrap two per row). Each is inner glass with the type name, the line count ("2 lines"), Depth (`data-lg`), Speed and a small depth bar (a 6px `--glass-track` for 0 to the water depth, with the type's range in `viz-4`). The engine's top pick shows "▲ Top pick" in `lume-text`. Tapping a tile scrolls to that type's `SetupCard`, the same way tapping a lure in the water column does (`toLure`). Every number is one the setup cards already show.
 8. **Forecast,** a `Collapsible` (see 2), **closed by default**.
-9. **Everything else the phone result shows today, in its current order:** the water column with speed by lure type, the setup cards, "Left out", the notes and the rest. Nothing is removed.
+9. **Everything else the phone result shows today, in its current order:** the water column with speed by lure type, the setup cards, the notes and the rest. (The owner removed the "Left out" panel on 2026-11-30.) Nothing is removed.
 10. **Full conditions:** at the bottom, a full-width glass control (56px, pill-shaped) reading "Full conditions" with a chevron, going to the Conditions step. "View conditions" in the plan panel stays.
 
 The `SeasonNote` and "Your notes" stay where `Result` puts them today.

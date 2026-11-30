@@ -240,7 +240,6 @@ export function Result({ rec, explanation, writing, modeAnswered, onConditions, 
   // Which "Why this setup" is open. Tapping a lure in the water column goes to its card.
   const isOpen = (type: string, i: number) => openType[type] ?? i === 0;
   const toLure = (type: string) => document.getElementById(`setup-${type}`)?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  const leftOut = [...result.dropped_types.map((d) => d.reason), ...result.dropped_lures.map((d) => `${d.name}: ${d.reason}`), ...result.notes];
   return (
     <div className={desk ? "dash-rest" : "flex flex-col gap-8"}>
       {/* Zone 1, the plan. No label: it is the top of the page. */}
@@ -309,12 +308,6 @@ export function Result({ rec, explanation, writing, modeAnswered, onConditions, 
             <PanelHeader title="No setup fits" />
             <PanelBody><p className="text-ink-2">Nothing in the catalog passes the rules for these conditions.</p></PanelBody>
           </Panel>
-        ) : null}
-        {leftOut.length ? (
-          <MutedPanel>
-            <h3 className="wl-panel-title">Left out</h3>
-            <ul className="mt-2 flex list-disc flex-col gap-2 pl-5 text-ink-2">{leftOut.map((text) => <li key={text}>{text}</li>)}</ul>
-          </MutedPanel>
         ) : null}
       </Zone>
 
