@@ -1010,6 +1010,28 @@ The owner asked for the Forecast panel on the canvas board "Forecast · liquid g
 | Small grey text on Day's bare page | It reads `--on-scene-ink-3`, which is `ink-2` in Day and `ink-3` elsewhere | **Found while checking the dashboard, and it affected the phone screens merged in part A:** over Day's tinted scene `ink-3` measured 4.47:1 and 4.05:1 on the phone and 3.44:1 on the dashboard's date label. Nothing on glass was affected. A browser check now measures all text outside glass in every theme |
 | Not on the dashboard | The "Use my location" button. It is on Home, one step back | The header has room for the port select the doc names |
 
+## Year-round recommendations, part 1 (docs/YEAR-ROUND.md)
+
+Part 1 is the engine, the season decision, the cold-water rules and the screens. Part 2, reports through the year, is not built yet.
+
+- **Two rule sets, told apart by species.** C01 to C09 are filed under the species `cold_water` and run only in the cold season. In it, the Chinook location, depth, presentation and tip rules stand down; the color, light and speed rules run all year, as the spec says. No existing rule row was edited.
+- **A day of the year is a number.** `cold_season_start` is 1101 and `cold_season_end` is 415 (month times 100 plus day), so they fit the thresholds table as it is.
+- **A station's average needs four of the seven days** (`cold_season_min_days`, owner's estimate, not in the spec). With fewer, the lake model decides. The model gives one figure, its surface temperature for the trip time, not a seven-day average, and the screen says it is modeled. Past dates and dates beyond the forecast use the calendar.
+- **Winter has no depth rule in the spec.** C02 covers March to mid-April and C03 late October and November. For any other cold day (December to February, a cold May) C01 gives the top `cold_lure_depth_max_ft`, so every date returns a setup. Owner to confirm.
+- **"About halfway down" is 40 to 60 percent of the water fished** (C03). It needs the depth of the water, which comes from the lake model's near point. Without it, C01's fallback is used and the result says C03 was skipped.
+- **Warm water outside April to October borrows the nearest Chinook month.** A 54 °F week in early November uses October's rules and the result says so.
+- **Flasher and fly "only as a single line" is said, not placed.** C04 ranks body baits and spoons, so a flasher and fly never enters the cold spread; the rule's note states the one-line limit.
+- **Body baits.** A plug whose `body_style` is `stickbait` or `crankbait`. Summer spreads never pick one; the cold spread picks nothing else for its plug lines, one of each shape. Two placeholders are seeded with no tested speed. The screens call them "Body bait".
+- **Cold-water speed.** No number is set, so a body bait takes the whole of the two summer plug ranges (R17 and R18) and the reasons say so. C08 shows as a tip.
+- **C09 carries a weight of 0.05**, which puts it under every other color rule. "Gold" is matched as a base color; the placeholder catalog has none.
+- **Targets and where-to-fish come from the spec's table** and live in the engine (`season.ts`), not in a table the owner can edit yet.
+- **The cold-water notice replaces an earlier rule.** Until now the app gave no safety guidance. The spec asks for one standing notice below 50 °F, so it is shown, word for word from the spec, whenever the cold-water rules apply or the surface reads below the line (including a summer upwelling). The app still never rates a day or says a launch is open.
+- **Alerts were already at the top of the phone screen.** On the desktop dashboard they move from the forecast card to the top in the cold season.
+- **The regulations link** is the Michigan DNR's own short link, `michigan.gov/dnrdigests`, which lands on its regulation summaries. It was checked on 2026-11-30.
+- **The explaining agent is off in the cold season.** Its prompt and evals are written for Chinook. Cold results use the templated reasons until the prompt is updated and the evals rerun, which needs the API key.
+- **Reports are not used in the cold season yet.** The stored report lines are about Chinook. Part 2 stores the species on every line and filters by the period's targets.
+- **The Out of season card, "Show April 1" and the Home line about the season are removed.**
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

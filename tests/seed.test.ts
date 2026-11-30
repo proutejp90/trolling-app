@@ -1,3 +1,4 @@
+import { isBodyBait } from "@recommender/engine";
 import { describe, expect, it } from "vitest";
 import { ruleSchema, thresholdSchema, SETUP_LURE_TYPES, type Condition } from "@recommender/engine";
 import { lures } from "../seed/lures";
@@ -96,10 +97,11 @@ describe("seed catalog, ports and stations", () => {
     expect(types.has("attractor")).toBe(true); // meat rigs need one too
   });
 
-  it("gives a shop link only to house-brand lures, and marks plugs house brand", () => {
+  it("gives a shop link only to house-brand lures, and marks salmon plugs house brand", () => {
     for (const l of lures) {
       if (l.shop_url) expect(l.is_house_brand, l.name).toBe(true);
-      expect(l.is_house_brand, l.name).toBe(l.lure_type === "plug");
+      // Body baits are plugs in the catalog too, but they are not the owner's own line.
+      expect(l.is_house_brand, l.name).toBe(l.lure_type === "plug" && !isBodyBait(l));
       expect(l.finishes.length, l.name).toBeGreaterThan(0);
     }
   });

@@ -53,13 +53,14 @@ describe.skipIf(!url)("live conditions from the cache", () => {
   });
 
   it("winter: with every buoy pulled it falls to level 5 and says so", async () => {
-    const now = "2026-04-10T14:00:00Z";
+    // After April 15, so with no temperature the calendar gives the Chinook rules and their month default.
+    const now = "2026-04-20T14:00:00Z";
     const summary = await refresh("winter", now);
     expect(summary.errors).toEqual([]);
     expect(summary.stations.filter((s) => s.readings > 0)).toEqual([]);
     expect(summary.stations.find((s) => s.id === "45161")?.note).toBe("no file: pulled for the season");
 
-    const r = await recommend({ port: "Muskegon", date: "2026-04-10", time_of_day: "day", answers: { clarity: "clear", sky: "bright", wind: "breezy" } }, { db, now: new Date(now) });
+    const r = await recommend({ port: "Muskegon", date: "2026-04-20", time_of_day: "day", answers: { clarity: "clear", sky: "bright", wind: "breezy" } }, { db, now: new Date(now) });
     expect(r).toMatchObject({ status: "ok", temp_source_level: 5, confidence: "low" });
     expect(r.confidence_reason).toBe("Live water data is unavailable until buoys return. Results use month defaults.");
     expect(r.conditions.temp_station).toBeNull();
@@ -109,9 +110,13 @@ describe.skipIf(!url)("live conditions from the cache", () => {
     expect(typeof c.wind_calm).toBe("boolean");
     expect(["Measured", "Forecast"]).toContain(c.wind_source);
     expect(c.wind_station).not.toBeNull(); // an airport or shore station, since the buoy's wind sensor is gone
-    // Late November is out of season: the engine says so and nothing is asked.
+    // Late November used to be out of season. Now the cold-water rules answer, and the forecast still fills in sky and wind.
     const r = await recommend({ port: "Muskegon", date: "2026-11-28" }, { db, now: new Date(now) });
-    expect(r).toMatchObject({ status: "out_of_season", questions: [] });
+    expect(r.season.cold).toBe(true);
+    expect(r.questions).not.toContain("sky");
+    expect(r.questions).not.toContain("wind");
+    expect(r.questions).not.toContain("depth");
+    expect(r.engine.setups.length).toBeGreaterThan(0);
   });
 
   it("forecast panel: stores the zone, the marine text and the alert, and shows them for today only", async () => {

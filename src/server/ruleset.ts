@@ -32,7 +32,7 @@ export function rulePattern(row: { marking: string | null; secondary_color: stri
 /** The catalog in the engine's terms: a lure is a size of a model, a finish is a colorway whose base color is known. */
 export const CATALOG_LURES_SQL = `
   select s.id, m.lure_type, k.name as maker, m.name as model, s.size_label, m.is_generic, k.is_house_brand, s.length_in as size_in,
-         m.speed_min_mph, m.speed_max_mph, (s.active and m.active and k.active) as active, s.model_id,
+         m.speed_min_mph, m.speed_max_mph, m.body_style, (s.active and m.active and k.active) as active, s.model_id,
          (select count(*) from public.model_sizes x where x.model_id = m.id and x.active)::int as sizes
   from public.model_sizes s join public.models m on m.id = s.model_id join public.makers k on k.id = m.maker_id
   order by m.lure_type, s.length_in nulls last, k.name, m.name`;
@@ -57,7 +57,7 @@ export async function loadRuleset(q: Queryable): Promise<Ruleset> {
     ports: ports.rows as PortRow[],
     catalog: {
       lures: lures.rows.map((l): CatalogLure => ({
-        id: l.id, lure_type: l.lure_type, name: lureName(l), is_house_brand: l.is_house_brand, active: l.active,
+        id: l.id, lure_type: l.lure_type, name: lureName(l), is_house_brand: l.is_house_brand, active: l.active, body_style: l.body_style ?? null,
         size_in: n(l.size_in), speed_min_mph: n(l.speed_min_mph), speed_max_mph: n(l.speed_max_mph),
         // A colorway whose base color nobody has confirmed can be listed and logged, never recommended on color.
         finishes: finishes.rows.filter((f) => f.model_id === l.model_id && f.eligible).map((f) => ({

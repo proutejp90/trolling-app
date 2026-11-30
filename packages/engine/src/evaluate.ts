@@ -7,6 +7,7 @@
  */
 import type { Rule, Threshold } from "./schema";
 import { applyPersonal } from "./personal";
+import { BODY_BAIT_STYLES, isBodyBait, monthDay, seasonFor } from "./season";
 import { evalCondition, readRange, readThreshold, referencesField, thresholdMap, type Fields, type ThresholdMap } from "./conditions";
 import type {
   Catalog, CatalogFinish, CatalogLure, EngineContext, EngineResult, FiredRule, Mode, Range,
@@ -21,6 +22,12 @@ const FALLBACK_ORDER: SetupLureType[] = ["spoon", "plug", "flasher_fly", "meat_r
 /** The thresholds a murky-water rule rescales: how deep each color still shows. */
 const COLOR_BANDS = ["red_max_ft", "orange_max_ft", "yellow_max_ft", "green_max_ft", "blue_max_ft"];
 const TYPE_LABEL: Record<SetupLureType, string> = { spoon: "Spoons", flasher_fly: "Flasher and fly", meat_rig: "Meat rigs", plug: "Plugs" };
+/** The species the cold-water rules are filed under. Every other rule belongs to the Chinook set. */
+export const COLD_SPECIES = "cold_water";
+/** Stages whose Chinook rules stand down in the cold season. Color and speed rules run all year. */
+const SUMMER_ONLY_STAGES = ["location", "depth", "presentation", "tip"];
+const SUMMER_MODES: Mode[] = ["staging", "offshore"];
+const MONTH_NAME = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const fmt = (r: Range) => `${r.min.toFixed(1)} to ${r.max.toFixed(1)} mph`;
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -92,10 +99,11 @@ interface ColorOutcome {
   excluded: { finish: CatalogFinish; rule_code: string }[];
 }
 
-function finishMatchesRanker(rec: Record<string, unknown>, f: CatalogFinish): boolean {
+function finishMatchesRanker(rec: Record<string, unknown>, f: CatalogFinish, lureType: string): boolean {
+  const forType = asArray<string>((rec.rank_first_colors_for as Record<string, unknown> | undefined)?.[lureType]);
   const base =
     asArray<string>(rec.rank_first_finishes).some((t) => f.finish_types.includes(t as never)) ||
-    asArray<string>(rec.rank_first_colors).includes(f.color_family) ||
+    asArray<string>(rec.rank_first_colors).includes(f.color_family) || forType.includes(f.color_family) ||
     (f.pattern !== null && asArray<string>(rec.rank_first_patterns).includes(f.pattern));
   const backs = asArray<string>(rec.with_back_colors);
   if (!backs.length) return base;
@@ -129,16 +137,17 @@ function colorStage(lure: CatalogLure, colorRules: Rule[], fields: Fields, t: Th
     const rule_codes: string[] = [];
     for (const rule of colorRules) {
       if (evalCondition(rule.when, { ...fields, finish_types: f.finish_types }, t).value !== true) continue;
-      const weight = TAG_WEIGHT[strongest(rule.tags)];
+      // A rule on thin evidence can carry a weight below 1, which makes it a tie-breaker under every other rule.
+      const weight = TAG_WEIGHT[strongest(rule.tags)] * (typeof rule.recommend.weight === "number" ? rule.recommend.weight : 1);
       let hit = false;
-      if (finishMatchesRanker(rule.recommend, f)) { score += weight; hit = true; }
+      if (finishMatchesRanker(rule.recommend, f, lure.lure_type)) { score += weight; hit = true; }
       if (f.pattern !== null && asArray<string>(rule.recommend.prefer_patterns).includes(f.pattern)) { score += weight * 0.5; hit = true; }
       if (hit) rule_codes.push(rule.code);
     }
     ranked.push({ finish: f, finish_id: f.id, name: f.name, score: score - index * 1e-6, rule_codes });
   });
   ranked.sort((a, b) => b.score - a.score);
-  return { ranked: ranked.map((r) => ({ ...r, score: Math.round(r.score * 10) / 10 })), excluded };
+  return { ranked: ranked.map((r) => ({ ...r, score: Math.round(r.score * 100) / 100 })), excluded };
 }
 
 /** Line i takes the best unused finish from score tier i, so a spread shows the top picks of each tier. */
@@ -165,6 +174,9 @@ function pickAcrossTiers<T extends { score: number }>(ranked: T[], count: number
 export function evaluate(context: EngineContext, rules: Rule[], thresholds: Threshold[], catalog: Catalog): EngineResult {
   const t = thresholdMap(thresholds);
   const month = Number(context.date.slice(5, 7));
+  const season = seasonFor(context.date, context.season_temp, t);
+  // Warm water outside April to October has no Chinook rules of its own, so the nearest month's are used and the result says so.
+  const ruleMonth = season.cold ? month : month > 10 ? 10 : month < 4 ? 4 : month;
   const fired: FiredRule[] = [];
   const skipped: SkippedRule[] = [];
   const notes: string[] = [];
@@ -175,7 +187,7 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   const hasTempData = sourceRank <= 4 && (breakDepth !== null || (context.temp_profile?.length ?? 0) >= 2);
 
   const fields: Fields = {
-    month, shore: context.shore, mode: context.mode, temp_source_level: context.temp_source_level,
+    month: ruleMonth, month_day: monthDay(context.date), cold_season: season.cold, shore: context.shore, mode: context.mode, temp_source_level: context.temp_source_level,
     has_temp_data: hasTempData, upwelling_likely: upwelling, water_depth_ft: context.water_depth_ft,
     lure_temp_f: context.lure_temp_f, sky: context.sky, wind_calm: context.wind_calm,
     // Unknown clarity is a value, not a gap: a finish allowed only in clear water stays out until clarity is known.
@@ -184,16 +196,21 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   };
 
   const result: EngineResult = {
-    status: "ok", month, mode: null, alternative_mode: null, location_note: null, depth_ft: null, depth_source: null,
+    status: "ok", season, month, mode: null, alternative_mode: null, location_note: null, depth_ft: null, depth_source: null,
     water_depth_ft: null, upwelling_likely: upwelling, spread_speed_mph: null,
     lines: context.lines_available ?? readThreshold(t, "default_lines") ?? 4,
     setups: [], finish_ranking: {}, excluded_finishes: [], dropped_types: [], dropped_lures: [],
     attractor_size_in: null, color_band_factor: 1, tips: [], notes, fired, skipped, personal: null,
   };
 
+  if (ruleMonth !== month) notes.push(`${MONTH_NAME[month]} has no Chinook rules of its own. ${MONTH_NAME[ruleMonth]}'s are used, because the water is not yet cold.`);
   const live = rules.filter((r) => {
-    if (!r.enabled) skipped.push({ code: r.code, reason: "disabled" });
-    return r.enabled;
+    if (!r.enabled) { skipped.push({ code: r.code, reason: "disabled" }); return false; }
+    // The cold-water rules run only in the cold season. In it, the summer rules that place Chinook and build
+    // their spread stand down; the color, light and speed rules keep working all year.
+    if (r.species === COLD_SPECIES && !season.cold) { skipped.push({ code: r.code, reason: "only in the cold season" }); return false; }
+    if (r.species !== COLD_SPECIES && season.cold && SUMMER_ONLY_STAGES.includes(r.stage)) { skipped.push({ code: r.code, reason: "not in the cold season" }); return false; }
+    return true;
   });
   const stage = (name: Rule["stage"]) => live.filter((r) => r.stage === name).sort(byPriority);
   const fire = (r: Rule, note?: string) => {
@@ -215,12 +232,12 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   // --- Location --------------------------------------------------------------
   const location = firing(stage("location"))[0];
   if (!location) {
-    result.status = "out_of_season";
-    notes.push("The rules cover April through October. Nothing is recommended outside the season.");
+    notes.push("No location rule applies to this date, so there is nothing to build a spread on.");
     return result;
   }
   fire(location);
-  const mode: Mode = context.mode ?? (location.recommend.mode as Mode);
+  // The angler's choice of water is a summer question. In the cold season the location rule sets it.
+  const mode: Mode = (season.cold ? undefined : context.mode) ?? (location.recommend.mode as Mode);
   fields.mode = mode;
   result.mode = mode;
   result.alternative_mode = (location.recommend.alternative_mode as Mode | undefined) ?? null;
@@ -229,13 +246,32 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   // --- Depth -----------------------------------------------------------------
   let depth: Range | null = null;
   const depthRules = stage("depth");
+  const declaresDepth = (r: Rule) => Boolean(r.recommend.depth_ft || r.recommend.depth_max_threshold || r.recommend.depth_fraction_of_water);
+  /** A depth a rule states outright: a range, the top of the water down to a threshold, or a share of the water fished. */
+  const fixedDepth = (r: Rule): Range | null => {
+    const stated = asRange(r.recommend.depth_ft);
+    if (stated) return { ...stated };
+    if (typeof r.recommend.depth_max_threshold === "string") {
+      const max = readThreshold(t, r.recommend.depth_max_threshold);
+      return max === null ? null : { min: 0, max };
+    }
+    const share = asRange(r.recommend.depth_fraction_of_water);
+    if (share && context.water_depth_ft !== undefined) return { min: Math.round(context.water_depth_ft * share.min), max: Math.round(context.water_depth_ft * share.max) };
+    return null;
+  };
+  const waterDepth = (r: Rule): Range | null => {
+    const names = r.recommend.water_depth_thresholds as { min: string; max: string } | undefined;
+    if (!names) return asRange(r.recommend.water_depth_ft);
+    const min = readThreshold(t, names.min), max = readThreshold(t, names.max);
+    return min === null || max === null ? null : { min, max };
+  };
   if (context.lure_depth_ft !== undefined) {
     depth = { min: context.lure_depth_ft, max: context.lure_depth_ft };
     result.depth_source = "angler";
     for (const r of depthRules) skipped.push({ code: r.code, reason: "the angler gave the lure depth" });
   } else {
     const firedDepth = firing(depthRules);
-    const base = firedDepth.find((r) => r.recommend.depth_ft || r.recommend.depth_from);
+    const base = firedDepth.find((r) => r.recommend.depth_from || fixedDepth(r));
     if (base?.recommend.depth_from) {
       const band = readRange(t, "temp_band_f");
       const start = (band ? bandEntry(context, band.max) : null) ?? breakDepth;
@@ -247,14 +283,18 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
         fire(base);
       }
     } else if (base) {
-      depth = { ...asRange(base.recommend.depth_ft)! };
+      depth = fixedDepth(base)!;
       result.depth_source = base.code;
-      result.water_depth_ft = asRange(base.recommend.water_depth_ft);
+      result.water_depth_ft = waterDepth(base);
       fire(base);
     }
-    for (const r of firedDepth) if (r !== base && (r.recommend.depth_ft || r.recommend.depth_from)) skipped.push({ code: r.code, reason: `a higher-priority depth rule applied (${base!.code})` });
-    if (!depth && asRange(location.recommend.depth_ft)) {
-      depth = { ...asRange(location.recommend.depth_ft)! };
+    for (const r of firedDepth) {
+      if (r === base || !(declaresDepth(r) || r.recommend.depth_from)) continue;
+      if (declaresDepth(r) && !fixedDepth(r)) skipped.push({ code: r.code, reason: r.recommend.depth_fraction_of_water ? "the depth of the water fished is not known" : "its depth threshold has no value" });
+      else if (base) skipped.push({ code: r.code, reason: `a higher-priority depth rule applied (${base.code})` });
+    }
+    if (!depth && fixedDepth(location)) {
+      depth = fixedDepth(location)!;
       result.depth_source = location.code;
     }
     // Shifts apply to defaults. A measured break already reflects the upwelling.
@@ -302,6 +342,10 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
     if (typeof r.recommend.note === "string") notes.push(r.recommend.note);
   }
 
+  /** Body styles a rule asks of the plugs. With none asked, plugs are salmon plugs and body baits stay out. */
+  const plugStyles = pres.flatMap((r) => asArray<string>(r.recommend.plug_body_styles));
+  const smaller = new Set<string>(pres.flatMap((r) => asArray<string>(r.recommend.prefer_smaller)));
+
   const order: SetupLureType[] = [];
   const typeRules = new Map<SetupLureType, Set<string>>();
   const credit = (type: SetupLureType, code: string) => {
@@ -335,7 +379,7 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
       if (!order.includes(type as SetupLureType)) extras.set(type as SetupLureType, n);
     }
     const from = r.recommend.add_from_month as { month: number; lure_type: SetupLureType; lines: number; require_finishes?: string[] } | undefined;
-    if (from && month >= from.month) {
+    if (from && ruleMonth >= from.month) {
       credit(from.lure_type, r.code);
       if (!order.includes(from.lure_type)) {
         extras.set(from.lure_type, from.lines);
@@ -354,17 +398,30 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
 
   // --- Speed per lure type and usable lures ------------------------------------
   const speedRules = stage("speed");
-  const typeSpeedRule = new Map<SetupLureType, string>();
+  const typeSpeedRule = new Map<SetupLureType, string[]>();
   const typeBand = (type: SetupLureType): Range | null => {
     const rule = firing(speedRules, { lure_type: type }, false).find((r) => asRange(r.recommend.speed_mph));
-    if (rule) { fire(rule); typeSpeedRule.set(type, rule.code); return asRange(rule.recommend.speed_mph); }
+    if (rule) { fire(rule); typeSpeedRule.set(type, [rule.code]); return asRange(rule.recommend.speed_mph); }
+    if (mode === "nearshore") {
+      // No cold-water speed is set. Until one is, a type whose speed rules are written for summer water takes the whole of their ranges.
+      const summer = SUMMER_MODES.flatMap((m) => firing(speedRules, { lure_type: type, mode: m }, false).filter((r) => asRange(r.recommend.speed_mph)));
+      if (summer.length) {
+        summer.forEach((r) => fire(r));
+        typeSpeedRule.set(type, [...new Set(summer.map((r) => r.code))]);
+        const bands = summer.map((r) => asRange(r.recommend.speed_mph)!);
+        return { min: Math.min(...bands.map((b) => b.min)), max: Math.max(...bands.map((b) => b.max)) };
+      }
+    }
     return readRange(t, `speed_${type}_mph`);
   };
   const lureBand = (l: CatalogLure): Range | null =>
     l.speed_min_mph !== null && l.speed_max_mph !== null ? { min: l.speed_min_mph, max: l.speed_max_mph } : null;
   const mainType = (type: SetupLureType) => (type === "flasher_fly" ? "fly" : type);
   const needsAttractor = (type: SetupLureType) => type === "flasher_fly" || type === "meat_rig";
-  const activeLures = (catalogType: string) => catalog.lures.filter((l) => l.lure_type === catalogType && l.active !== false && l.finishes.some((f) => f.active !== false));
+  const activeLures = (catalogType: string) => catalog.lures.filter((l) => l.lure_type === catalogType && l.active !== false && l.finishes.some((f) => f.active !== false) &&
+    (catalogType !== "plug" || (plugStyles.length ? plugStyles.includes(l.body_style ?? "") : !isBodyBait(l))));
+  const wantsBodyBaits = plugStyles.length > 0 && plugStyles.every((x) => BODY_BAIT_STYLES.includes(x));
+  const label = (type: SetupLureType) => (type === "plug" && wantsBodyBaits ? "Body baits" : TYPE_LABEL[type]);
   const attractors = () => {
     const all = activeLures("attractor");
     const size = result.attractor_size_in;
@@ -375,10 +432,10 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   interface Candidate { type: SetupLureType; band: Range; lures: CatalogLure[] }
   const candidate = (type: SetupLureType): Candidate | null => {
     const band = typeBand(type);
-    if (!band) { drop(type, `${TYPE_LABEL[type]} have no speed range set.`); return null; }
+    if (!band) { drop(type, `${label(type)} have no speed range set.`); return null; }
     const all = activeLures(mainType(type));
     if (!all.length || (needsAttractor(type) && !attractors().length)) {
-      drop(type, `The catalog has no active ${needsAttractor(type) && all.length ? "attractor" : TYPE_LABEL[type].toLowerCase()} to run.`);
+      drop(type, `The catalog has no active ${needsAttractor(type) && all.length ? "attractor" : label(type).toLowerCase()} to run.`);
       return null;
     }
     const lures = all.filter((l) => {
@@ -526,36 +583,41 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
     if (!count) continue;
     const lures = [...c.lures].filter((l) => { const lb = lureBand(l); return !lb || overlap(lb, finalSpread); });
     if (!lures.length) { drop(c.type, `No ${TYPE_LABEL[c.type].toLowerCase()} in the catalog hold their action at the spread speed of ${fmt(finalSpread)}.`); continue; }
-    if (preferSmaller) lures.sort((a, b) => (a.size_in ?? 99) - (b.size_in ?? 99));
-    const lure = lures[0]!;
-    const { ranked: rankedFinishes, breaks } = finishesFor(lure, requireFinishes.get(c.type) ?? []);
-    if (!rankedFinishes.length) { drop(c.type, `${lure.name} has no finish to run.`); continue; }
-    result.finish_ranking[c.type] = rankedFinishes.map(({ finish_id, name, score, rule_codes }) => ({ finish_id, name, score, rule_codes }));
-    const picks = pickAcrossTiers(rankedFinishes.map((r) => ({ ...r })), count);
+    if (preferSmaller || smaller.has(c.type)) lures.sort((a, b) => (a.size_in ?? 99) - (b.size_in ?? 99));
+    // Body baits come in more than one shape. A rule that asks for several gets one of each across its lines, in the order it names them.
+    const shapes = c.type === "plug" && plugStyles.length > 1 ? plugStyles.map((style) => lures.find((l) => l.body_style === style)).filter((l): l is CatalogLure => Boolean(l)) : [];
+    const run = shapes.length > 1 ? shapes.slice(0, count) : [lures[0]!];
+    for (const [vi, lure] of run.entries()) {
+      const share = Math.floor(count / run.length) + (vi < count % run.length ? 1 : 0);
+      const { ranked: rankedFinishes, breaks } = finishesFor(lure, requireFinishes.get(c.type) ?? []);
+      if (!rankedFinishes.length) { drop(c.type, `${lure.name} has no finish to run.`); continue; }
+      if (vi === 0) result.finish_ranking[c.type] = rankedFinishes.map(({ finish_id, name, score, rule_codes }) => ({ finish_id, name, score, rule_codes }));
+      const picks = pickAcrossTiers(rankedFinishes.map((r) => ({ ...r })), share);
 
-    let attractor: CatalogLure | null = null;
-    let attractorFinish: CatalogFinish | null = null;
-    if (needsAttractor(c.type)) {
-      attractor = attractors()[0]!;
-      attractorFinish = finishesFor(attractor, []).ranked[0]?.finish ?? null;
-    }
-    const lb = lureBand(lure);
-    const speed = (lb && overlap(lb, finalSpread)) || finalSpread;
-    for (const pick of picks) {
-      const colorCodes = [...new Set([...firedColor.filter((r) => r.recommend.allow_all_colors || r.recommend.exclude_colors || r.recommend.allow_colors).map((r) => r.code), ...pick.rule_codes])];
-      result.setups.push({
-        rank: result.setups.length + 1,
-        lure_type: c.type, lure_id: lure.id, lure_name: lure.name,
-        finish_id: pick.finish_id, finish_name: pick.name,
-        attractor_id: attractor?.id ?? null, attractor_name: attractor?.name ?? null,
-        attractor_finish_id: attractorFinish?.id ?? null, attractor_finish_name: attractorFinish?.name ?? null,
-        leader_in: attractor && c.type === "flasher_fly" ? leaderFor(attractor) : null,
-        depth_ft: { ...depth },
-        speed_mph: { min: round1(speed.min), max: round1(speed.max) },
-        position: deepest.has(c.type) ? "deepest" : null,
-        rule_codes: [...new Set([...shared, ...(typeRules.get(c.type) ?? []), ...colorCodes, ...(typeSpeedRule.has(c.type) ? [typeSpeedRule.get(c.type)!] : [])])],
-        breaks_rule: breaks,
-      });
+      let attractor: CatalogLure | null = null;
+      let attractorFinish: CatalogFinish | null = null;
+      if (needsAttractor(c.type)) {
+        attractor = attractors()[0]!;
+        attractorFinish = finishesFor(attractor, []).ranked[0]?.finish ?? null;
+      }
+      const lb = lureBand(lure);
+      const speed = (lb && overlap(lb, finalSpread)) || finalSpread;
+      for (const pick of picks) {
+        const colorCodes = [...new Set([...firedColor.filter((r) => r.recommend.allow_all_colors || r.recommend.exclude_colors || r.recommend.allow_colors).map((r) => r.code), ...pick.rule_codes])];
+        result.setups.push({
+          rank: result.setups.length + 1,
+          lure_type: c.type, lure_id: lure.id, lure_name: lure.name, body_style: lure.body_style ?? null,
+          finish_id: pick.finish_id, finish_name: pick.name,
+          attractor_id: attractor?.id ?? null, attractor_name: attractor?.name ?? null,
+          attractor_finish_id: attractorFinish?.id ?? null, attractor_finish_name: attractorFinish?.name ?? null,
+          leader_in: attractor && c.type === "flasher_fly" ? leaderFor(attractor) : null,
+          depth_ft: { ...depth },
+          speed_mph: { min: round1(speed.min), max: round1(speed.max) },
+          position: deepest.has(c.type) ? "deepest" : null,
+          rule_codes: [...new Set([...shared, ...(typeRules.get(c.type) ?? []), ...colorCodes, ...(typeSpeedRule.get(c.type) ?? [])])],
+          breaks_rule: breaks,
+        });
+      }
     }
   }
   // --- Personal results: last, and only for an angler whose own passes were given ---

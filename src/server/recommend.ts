@@ -7,7 +7,9 @@ import type { PersonalPass } from "@recommender/engine";
 import { tempBands, type TempBand } from "@/lib/temp-bands";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { evaluate, type EngineContext, type EngineResult } from "@recommender/engine";
+import { evaluate, seasonFor, thresholdMap, type EngineContext, type EngineResult, type Season } from "@recommender/engine";
+import { COLD_WATER_NOTICE, ICE_NOTICE, seasonLine } from "@/lib/year-round";
+import { seasonReading } from "./season";
 import { agentConfigured, agentModel, callModel } from "./agent/client";
 import { explain, type ModelCall } from "./agent/explain";
 import type { Explanation, ReportRow } from "./agent/schema";
@@ -66,7 +68,14 @@ export interface Prefilled {
 }
 
 export interface Recommendation {
-  status: "ok" | "needs_input" | "out_of_season";
+  status: "ok" | "needs_input";
+  /**
+   * Which rules applied, the Chinook rules or the cold-water rules, with the station behind a measured average
+   * and the sentence that says what decided it. The line is null in summer when there is nothing to say.
+   */
+  season: Season & { station: { name: string; distance_mi: number; days: number } | null; line: string | null };
+  /** Standing notices for cold water. The app cannot see ice and never says a launch is open. */
+  notices: { cold_water: string | null; ice: string | null; regulations: boolean; alerts_first: boolean };
   /** Only the questions the data could not answer. */
   questions: QuestionField[];
   engine: EngineResult;
@@ -89,7 +98,7 @@ export interface Recommendation {
   notes: AnglerNote[];
   /** Today only: what the clock said when this was worked out, and when the window next changes. */
   clock: ClockReading | null;
-  sources: { sky: "forecast" | "you" | "time of day" | null; wind: "forecast" | "buoy" | "you" | null; depth: string; depth_kind: "probe" | "buoy" | "model" | "report" | "break" | "lure" | "default" | null };
+  sources: { sky: "forecast" | "you" | "time of day" | null; wind: "forecast" | "buoy" | "you" | null; depth: string; depth_kind: "probe" | "buoy" | "model" | "report" | "break" | "lure" | "default" | "cold" | null };
   /** Michigan DNR report rows from the last 21 days, this port's and its neighbors', one per report, each with its verdict. */
   reports: (ReportRow & { verdict: Verdict; distance_mi: number })[];
   /** False for a date the reports say nothing about: the past, or beyond the forecast horizon. */
@@ -156,9 +165,15 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const picked = input.time_window && input.time_window !== "now" ? input.time_window : input.time_of_day;
   // In the dark before sunrise the angler is planning the morning, so today's first light is used.
   const window: TimeOfDay = picked ?? clock?.use ?? "now";
-  const conditions = deps.db && port.id
+  let conditions = deps.db && port.id
     ? await loadConditions(deps.db, port, input.date, window, deps.now, ruleset.thresholds, a.water_point)
     : buildConditions({ port, date: input.date, timeOfDay: window, now: deps.now, observations: [], forecasts: [], thresholds: ruleset.thresholds, connected: false });
+  // Which rules apply is decided on the surface temperature: a station's average over the last days, then the lake model, then the calendar.
+  const reading = await seasonReading(deps.db, port.id, conditions, deps.now, { days: limit("cold_season_avg_days", 7), minDays: limit("cold_season_min_days", 4), maxMiles: limit("station_max_miles", 25) });
+  const season = seasonFor(input.date, reading.temp, thresholdMap(ruleset.thresholds));
+  // C01: in cold water the water fished is the model's near point, unless the angler chose another.
+  const coldPoint = season.cold && !a.water_point && conditions.model !== null;
+  if (coldPoint && deps.db && port.id && conditions.model!.point !== "near") conditions = await loadConditions(deps.db, port, input.date, window, deps.now, ruleset.thresholds, "near");
 
   // The angler's answer always wins: they are looking at the sky and the water.
   const sky = a.sky ?? conditions.sky ?? undefined;
@@ -174,7 +189,8 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   // A break depth the angler gives beats the model and a surface reading, but not a buoy's measured profile.
   const useAnglerBreak = conditions.temp_source_level !== 1 && a.break_depth_ft !== undefined;
   // Recent DNR reports speak for today and the days just ahead, not for a date months off or in the past.
-  const reportsApply = conditions.day_kind === "today" || conditions.day_kind === "forecast";
+  // The report lines kept so far are about Chinook, so in the cold season none is used until the reports follow the period's targets.
+  const reportsApply = (conditions.day_kind === "today" || conditions.day_kind === "forecast") && !season.cold;
   const nearby = deps.db && reportsApply
     ? await loadReportRows(deps.db, port, deps.now, Number(ruleset.thresholds.find((t) => t.name === "report_max_age_days")?.value ?? 21), Number(ruleset.thresholds.find((t) => t.name === "report_neighbor_miles")?.value ?? 30))
     : [];
@@ -203,6 +219,9 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     ...(conditions.hours_after_sunrise !== null ? { hours_after_sunrise: conditions.hours_after_sunrise } : {}),
     ...(a.mode && month === 8 ? { mode: a.mode } : modeFromWater ? { mode: modeFromWater } : {}),
     ...(a.lines ? { lines_available: a.lines } : {}),
+    ...(reading.temp ? { season_temp: reading.temp } : {}),
+    // The cold-water depth rule for late fall reads the depth of the water fished.
+    ...(season.cold && modelPoint ? { water_depth_ft: modelPoint.water_depth_ft } : {}),
   };
   // The signed-in angler's own passes near here around this time of year. With them, the engine's last stage can
   // re-order what the rules allow. They are read for this angler alone and are never stored with the recommendation.
@@ -219,22 +238,22 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     new Set((["clear", "stained", "murky", "unknown"] as const).map((clarity) => spreadOf(evaluate({ ...context, clarity }, ruleset.rules, ruleset.thresholds, ruleset.catalog)))).size > 1;
 
   const questions: QuestionField[] = [];
-  if (engine.status !== "out_of_season") {
-    if (!a.clarity && (clarityMatters || engine.status !== "ok")) questions.push("clarity");
-    // Asked only when no source supplied them.
-    if (!sky) questions.push("sky");
-    if (windCalm === undefined) questions.push("wind");
-    if (month === 8 && !a.mode && !modeFromWater) questions.push("mode");
-    if (engine.status === "needs_input") questions.push("depth");
-  }
-  const status = engine.status === "out_of_season" ? "out_of_season" : questions.length ? "needs_input" : "ok";
+  if (!a.clarity && (clarityMatters || engine.status !== "ok")) questions.push("clarity");
+  // Asked only when no source supplied them.
+  if (!sky) questions.push("sky");
+  if (windCalm === undefined) questions.push("wind");
+  if (month === 8 && !a.mode && !modeFromWater) questions.push("mode");
+  if (engine.status === "needs_input") questions.push("depth");
+  const status = questions.length ? "needs_input" : "ok";
+  // In cold water the depth is the cold-water rules' own, whatever the buoys and the model say about a break.
+  const coldDepth = engine.season.cold && engine.depth_source !== "angler";
 
   // Confidence is computed here, in code. The agent only ever writes the reason.
   const ageHours = conditions.age_minutes === null ? null : conditions.age_minutes / 60;
   const threshold = (name: string, fallback: number) => Number(ruleset.thresholds.find((t) => t.name === name)?.value ?? fallback);
   const freshHours = threshold("obs_fresh_hours", 3), staleHours = threshold("obs_stale_hours", 6);
   // A lure depth the angler typed is their answer, level 4 on the ladder, whatever the buoys say.
-  const confidenceLevel = engine.depth_source === "angler" ? 4 : (level as 0 | 1 | "1m" | 2 | 3 | 4 | 5);
+  const confidenceLevel = engine.depth_source === "angler" ? 4 : coldDepth ? 5 : (level as 0 | 1 | "1m" | 2 | 3 | 4 | 5);
   // Whether a report agrees or conflicts is worked out in code. The angler's log joins in Phase 5b.
   const reports = onePerReport(nearby).map((r) => ({ ...r, verdict: judge(r, engine) }));
   const evidence = evidenceFrom(reports), judged = reports.find((r) => r.verdict !== null);
@@ -245,6 +264,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const old = ageHours !== null && ageHours > freshHours ? `, read ${Math.round(ageHours)} hours ago` : "";
   const confidence_reason =
     (engine.depth_source === "angler" ? "Depth is the lure depth you gave, not a measurement."
+    : coldDepth ? "Depth comes from the cold-water rules, which rest on captains' articles and not on a measurement."
     : level === 0 ? `Depth comes from your own probe reading, taken ${probe!.minutes_ago} minute${probe!.minutes_ago === 1 ? "" : "s"} ago.`
     : level === 4 ? `Depth comes from the break depth you gave. ${conditions.messages[0] ?? ""}`.trim()
     : level === 3 ? `Depth comes from the temperature break in the ${day(fromReport!.report_date)} Michigan DNR report for ${fromReport!.port}, not a measurement taken today.`
@@ -258,7 +278,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const dataWind = conditions.wind_calm === null ? null : conditions.wind_calm ? "calm" : "breezy";
   const remembered = (f: "clarity" | "lines") => (input.remembered?.includes(f) ? "Your last answer" as const : "Your answer" as const);
   const answered = <T,>(answer: T | undefined, data: T | null, dataSource: DataSource | null) => (answer !== undefined && answer !== data ? "Your answer" as const : dataSource);
-  const depthKind = engine.depth_source === "angler" ? "lure" : engine.depth_source === "R05" ? (level === 0 ? "probe" : level === 1 ? "buoy" : level === "1m" ? "model" : level === 3 ? "report" : "break") : engine.depth_source ? "default" : null;
+  const depthKind = engine.depth_source === "angler" ? "lure" : coldDepth ? "cold" : engine.depth_source === "R05" ? (level === 0 ? "probe" : level === 1 ? "buoy" : level === "1m" ? "model" : level === 3 ? "report" : "break") : engine.depth_source ? "default" : null;
   // The one default the engine itself reads, so the "Default" label and the spread can never disagree.
   const defaultLines = threshold("default_lines", 4);
   const prefilled: Prefilled[] = [
@@ -271,9 +291,9 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     { field: "clarity", value: a.clarity ?? null, source: a.clarity ? remembered("clarity") : null, data_value: null, data_source: null },
     ...(engine.mode ? [{ field: "mode" as const, value: engine.mode, source: a.mode && month === 8 ? "Your answer" as const : "Default" as const, data_value: month === 8 ? null : engine.mode, data_source: month === 8 ? null : "Default" as const }] : []),
     { field: "lines", value: a.lines ?? defaultLines, source: a.lines && a.lines !== defaultLines ? remembered("lines") : "Default", data_value: defaultLines, data_source: "Default" },
-    { field: "depth", value: engine.depth_ft ? `${engine.depth_ft.min} to ${engine.depth_ft.max} ft down` : null, source: depthKind === "probe" ? "Your probe" : depthKind === "buoy" ? "Measured" : depthKind === "model" ? "Modeled" : depthKind === "report" ? "Report" : depthKind === "default" ? "Default" : depthKind ? "Your answer" : null, data_value: null, data_source: null },
+    { field: "depth", value: engine.depth_ft ? `${engine.depth_ft.min} to ${engine.depth_ft.max} ft down` : null, source: depthKind === "probe" ? "Your probe" : depthKind === "buoy" ? "Measured" : depthKind === "model" ? "Modeled" : depthKind === "report" ? "Report" : depthKind === "default" || depthKind === "cold" ? "Default" : depthKind ? "Your answer" : null, data_value: null, data_source: null },
     // The water fished: one of the model's three sample points. Shown only when the model has them.
-    ...(conditions.model ? [{ field: "water_point" as const, value: conditions.model.point, source: a.water_point && a.water_point !== "mid" ? "Your answer" as const : "Default" as const, data_value: "mid", data_source: "Default" as const }] : []),
+    ...(conditions.model ? [{ field: "water_point" as const, value: conditions.model.point, source: a.water_point && a.water_point !== (coldPoint ? "near" : "mid") ? "Your answer" as const : "Default" as const, data_value: coldPoint ? "near" : "mid", data_source: "Default" as const }] : []),
   ];
   const overrides = prefilled.filter((p) => p.source === "Your answer" && p.data_value !== null && p.data_value !== p.value)
     .map((p) => ({ field: p.field, answer: p.value, replaced: p.data_value, replaced_source: p.data_source }));
@@ -312,7 +332,20 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     ? tempBands(context.temp_profile, bandRange !== null && typeof bandRange === "object" && "min" in bandRange && "max" in bandRange ? { min: Number(bandRange.min), max: Number(bandRange.max) } : { min: NaN, max: NaN })
     : null;
 
+  const md = (name: string, fallback: number) => limit(name, fallback);
+  const coldLine = md("cold_season_max_f", 50);
+  const surfaceCold = [conditions.water_temp_surface_f, reading.temp?.temp_f ?? null].some((f) => f !== null && f < coldLine);
+  const winterMonth = month === 12 || month <= 3;
   return {
+    season: {
+      ...engine.season, station: reading.station,
+      line: seasonLine(engine.season, reading.station, { max_f: coldLine, days: reading.window_days, start: md("cold_season_start", 1101), end: md("cold_season_end", 415), guard_start: md("summer_guard_start", 601), guard_end: md("summer_guard_end", 930) }),
+    },
+    notices: {
+      cold_water: engine.season.cold || surfaceCold ? COLD_WATER_NOTICE : null,
+      ice: engine.season.cold && winterMonth ? ICE_NOTICE : null,
+      regulations: engine.season.cold, alerts_first: engine.season.cold,
+    },
     status, questions, engine, conditions, temp_source_level: level, temp_bands,
     day: { is_today: conditions.is_today, kind: conditions.day_kind, time_window: conditions.time_window, days_to_trip: conditions.days_to_trip, updated_at: updated },
     prefilled, clock, probe: found,
@@ -321,14 +354,15 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
       sky: a.sky ? "you" : conditions.sky === "low_light" ? "time of day" : conditions.sky ? "forecast" : null,
       wind: a.wind ? "you" : conditions.wind_source === "Measured" ? "buoy" : conditions.wind_calm !== null ? "forecast" : null,
       depth_kind: depthKind,
-      depth: engine.depth_source === "angler" ? "the lure depth you gave" : engine.depth_source === "R05" ? (level === 0 ? "your own probe reading" : level === 1 ? `the ${conditions.temp_station?.name} temperature profile` : level === "1m" ? "NOAA's lake model" : level === 3 ? `the ${day(fromReport!.report_date)} Michigan DNR report` : "the break depth you gave") : engine.depth_source ? "month defaults" : "nothing yet",
+      depth: engine.depth_source === "angler" ? "the lure depth you gave" : coldDepth ? "the cold-water rules" : engine.depth_source === "R05" ? (level === 0 ? "your own probe reading" : level === 1 ? `the ${conditions.temp_station?.name} temperature profile` : level === "1m" ? "NOAA's lake model" : level === 3 ? `the ${day(fromReport!.report_date)} Michigan DNR report` : "the break depth you gave") : engine.depth_source ? "month defaults" : "nothing yet",
     },
     inputs: { sky: sky ?? null, wind_calm: windCalm ?? null, clarity: a.clarity ?? null },
     traits,
     confidence, confidence_reason, ruleset_source: ruleset.source, recommendation_id,
     reports, reports_apply: reportsApply,
     explanation: withPersonal(templateExplanation(engine, conditions, confidence_reason, reports), engine),
-    agent_available: status === "ok" && engine.setups.length > 0 && agentConfigured(),
+    // The agent's prompt and evals are written for the Chinook rules. Until they cover cold water, its reasons are the templates.
+    agent_available: status === "ok" && engine.setups.length > 0 && !engine.season.cold && agentConfigured(),
   };
 }
 
@@ -348,7 +382,7 @@ export async function explainRecommendation(
   const rec = await recommend(input, { db: deps.db, now: deps.now, store: false, user: deps.user });
   const call = deps.call === undefined ? (agentConfigured() ? callModel : null) : deps.call;
   const model = deps.model === undefined ? (agentConfigured() ? agentModel() : null) : deps.model;
-  if (rec.status !== "ok" || !call) return { explanation: rec.explanation, cached: false, attempts: 0, rejections: [] };
+  if (rec.status !== "ok" || !call || rec.engine.season.cold) return { explanation: rec.explanation, cached: false, attempts: 0, rejections: [] };
 
   const ownReading = rec.temp_source_level === 0;
   // A result the angler's own reading or own log shaped is theirs alone: its words are never shared from the cache.

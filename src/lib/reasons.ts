@@ -36,11 +36,23 @@ export const REASONS: Record<string, string> = {
   P09: "Warm water at the lure moves a spoon line to flasher and fly.",
   P10: "This deep, use larger attractors and fewer lines.",
   P11: "Meat takes no more than half the lines.",
+  C01: "In cold water, salmon have moved deep and trout have moved shallow, so the fishing is near shore.",
+  C02: "In early spring the fish are very shallow, along sandbars and the beach, so lures run near the top.",
+  C03: "In late fall, lines run about halfway down the water where it is fished.",
+  C04: "In cold water, body baits lead and small spoons follow. Salmon plugs and meat rigs are left out.",
+  C09: "A March fishing report favored gold, green and orange, with blue and silver spoons for coho. It is one report, so it only breaks ties.",
 };
 
 export const TYPE_NAME: Record<SetupLureType, string> = {
   spoon: "Spoon", flasher_fly: "Flasher and fly", meat_rig: "Meat rig", plug: "Plug",
 };
+
+/** A plug that is a stickbait or crankbait is a body bait: the cold-water spread runs these and never a salmon plug. */
+export const typeName = (type: string, bodyStyle?: string | null): string =>
+  type === "plug" && (bodyStyle === "stickbait" || bodyStyle === "crankbait") ? "Body bait" : (TYPE_NAME as Record<string, string>)[type] ?? type;
+
+/** Said for plugs in cold water, where no speed has been set and the summer plug ranges stand in. */
+export const COLD_SPEED_REASON = { text: "No cold-water speed is set yet, so the range is the whole of the summer plug range.", tags: ["lore"] as Tag[] };
 
 export const TYPE_SPEED_REASON: Record<Exclude<SetupLureType, "plug">, { text: string; tags: Tag[] }> = {
   spoon: { text: "Spoon speed comes from captain experience.", tags: ["lore"] },
@@ -59,8 +71,8 @@ export const TAG_EXPLAINER: Record<Tag | "your_log", string> = {
 /** Shown with every result. */
 export const SPEED_CAVEAT = "Speeds are speed at the lure, which can differ from the speed your GPS shows.";
 export const FOOTER = "A starting setup based on conditions, reports and angler experience.";
+/** What the rules cover is said by period, in src/lib/year-round.ts. These two hold all year. */
 export const KNOWN_LIMITS = [
-  "The rules cover Chinook on Lake Michigan only.",
   "Color depth bands come from angling literature and have not been measured for this lake.",
   "Speed and lure type guidance is captain and angler experience. No research supports it.",
 ];

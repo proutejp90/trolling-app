@@ -72,6 +72,10 @@ export const lures: LureSeed[] = [
   lure("plug", "House plug, small (placeholder)", 3.5, [1.8, 3.0], hardBaitFinishes, { is_house_brand: true, body_style: "placeholder" }),
   lure("plug", "House plug, large (placeholder)", 4.5, [1.8, 3.0], hardBaitFinishes, { is_house_brand: true, body_style: "placeholder" }),
 
+  // Body baits for the cold-water rules. Stand-ins until the owner's catalog file lists real ones; no tested speed range.
+  lure("plug", "Stickbait (placeholder)", 4.5, null, hardBaitFinishes, { body_style: "stickbait" }),
+  lure("plug", "Crankbait (placeholder)", 2.75, null, hardBaitFinishes, { body_style: "crankbait" }),
+
   lure("attractor", "8 inch flasher", 8, null, attractorFinishes, { body_style: "flasher" }),
   lure("attractor", "11 inch flasher", 11, null, attractorFinishes, { body_style: "flasher" }),
 

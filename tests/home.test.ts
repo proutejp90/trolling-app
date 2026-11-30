@@ -1,23 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, checkDate, dayStrip, defaultDate, nearestFirst, nextSeasonStart, todayAt } from "../src/lib/home";
-
-describe("default date on Home", () => {
-  it("is today in season", () => {
-    expect(defaultDate("2026-07-10")).toEqual({ date: "2026-07-10", openingDay: false });
-    expect(defaultDate("2026-04-01")).toEqual({ date: "2026-04-01", openingDay: false });
-    expect(defaultDate("2026-10-31")).toEqual({ date: "2026-10-31", openingDay: false });
-  });
-  it("is the next April 1 from November through March", () => {
-    expect(defaultDate("2026-11-28")).toEqual({ date: "2027-04-01", openingDay: true });
-    expect(defaultDate("2026-11-01")).toEqual({ date: "2027-04-01", openingDay: true });
-    expect(defaultDate("2027-01-15")).toEqual({ date: "2027-04-01", openingDay: true });
-    expect(defaultDate("2027-03-31")).toEqual({ date: "2027-04-01", openingDay: true });
-  });
-  it("finds opening day from any date", () => {
-    expect(nextSeasonStart("2026-12-31")).toBe("2027-04-01");
-    expect(nextSeasonStart("2026-02-01")).toBe("2026-04-01");
-  });
-});
+import { addDays, checkDate, dayStrip, nearestFirst, todayAt } from "../src/lib/home";
 
 describe("date check", () => {
   const today = "2026-11-28";

@@ -1,18 +1,6 @@
 /** Home screen logic with no React in it, so it can be tested on its own. */
 import { distanceMi } from "../../seed/geo";
 
-/** The next date the rules cover: April 1 of this year before the season, of next year after it. */
-export function nextSeasonStart(date: string): string {
-  const year = Number(date.slice(0, 4));
-  return `${Number(date.slice(5, 7)) > 10 ? year + 1 : year}-04-01`;
-}
-
-/** Today in season; opening day from November through March, so Home never opens on a date with no setup. */
-export function defaultDate(today: string): { date: string; openingDay: boolean } {
-  const month = Number(today.slice(5, 7));
-  return month >= 4 && month <= 10 ? { date: today, openingDay: false } : { date: nextSeasonStart(today), openingDay: true };
-}
-
 /** Null when the date can be sent; otherwise the sentence to show under the field. */
 export function checkDate(value: string, today: string): string | null {
   const malformed = "Enter a date like 07/15/2027.";
