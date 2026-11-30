@@ -1,35 +1,15 @@
 import { NextResponse } from "next/server";
 import { db, hasDb } from "@/server/db";
 import { currentTime } from "@/server/fetcher";
-import { githubKeys, refuseGithubToken } from "@/server/github-oidc";
+import { jobAllowed } from "@/server/job-auth";
 import { modelSetup, modelUpload, storeModel } from "@/server/jobs/model";
 import { loadRuleset } from "@/server/ruleset";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-/** The repository whose lake model workflow may post here. */
-const REPOSITORY = process.env.LAKE_MODEL_REPOSITORY ?? "proutejp90/trolling-app";
-
-/**
- * Two ways in: the shared secret the other jobs use, or a token GitHub signed for this
- * repository's lake model workflow on main. The second needs nothing set up by hand.
- */
-async function allowed(request: Request): Promise<boolean> {
-  const bearer = request.headers.get("authorization")?.replace(/^Bearer /i, "") ?? "";
-  if (!bearer) return false;
-  const secret = process.env.CRON_SECRET;
-  if (secret && bearer === secret) return true;
-  try {
-    const audience = [new URL(request.url).origin, process.env.URL].filter((a): a is string => Boolean(a));
-    const refused = refuseGithubToken(bearer, await githubKeys(), { repository: REPOSITORY, workflowFile: "lake-model.yml", audience, now: new Date() });
-    if (refused) console.warn("lake model job refused:", refused);
-    return refused === null;
-  } catch (err) {
-    console.error("could not check the lake model job's token", err);
-    return false;
-  }
-}
+/** The shared secret, or a token GitHub signed for this repository's lake model workflow on main. */
+const allowed = (request: Request) => jobAllowed(request, "lake-model.yml");
 
 /** The lake model job asks which ports to read, then posts what it read. */
 export async function GET(request: Request) {

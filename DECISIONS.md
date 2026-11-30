@@ -1163,6 +1163,13 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **The rule audit:** for each lure type, month and depth band with figures, the engine is run as the rules alone would run there. Listed: a pattern a rule excludes that app anglers hit at least as often as the best pattern the rules allow, and a pattern a rule ranks first that app anglers hit at under half the rate of one ranked lower. Owner only, in the admin's Rule audit screen. No rule changes itself.
 - **Each table is replaced whole** by a database function (`replace_catalog_stats`, `replace_rule_audit`), so a reader sees the old figures or the new, never a mix. A failed rebuild leaves yesterday's.
 
+## DNR reports: catching up missed weeks
+
+- **What went wrong:** the reader looked back only 28 days, two reports a run. Its first scheduled run, on Nov. 30, found only Nov. 4 in reach, so the ten weekly reports from Aug. 26 to Oct. 28 were never read.
+- **The fix:** a run now looks back `report_catchup_days` (120, in the thresholds table) for any report it has not stored, newest first, still two a run. A new report is never held up behind old ones, and a failed run catches up at the next.
+- **On demand:** the "Read DNR reports" workflow (Actions tab, Run workflow) reads named reports, or catches up whatever is unread, two at a time. It signs in with GitHub's token for that workflow on main, the same way the lake model job does, so no secret is stored in GitHub. The sign-in check is now shared, in `src/server/job-auth.ts`.
+- **What it changes on screen:** nothing today. Setups use only reports from the last 21 days (`report_max_age_days`), and the DNR stopped for the winter after Nov. 4. The weeks are filled in so the app's report history has no hole.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

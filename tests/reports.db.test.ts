@@ -84,8 +84,18 @@ describe.skipIf(!url)("DNR report ingest", () => {
     expect((await db.query("select report_date::text from public.reports")).rows).toEqual([{ report_date: "2026-08-19" }]);
   });
 
-  it("reads nothing more than four weeks old, as when the DNR suspends the report for winter", async () => {
-    const winter = await ingestReports(db, new Date("2026-12-20T13:10:00Z"), { call: stub });
+  it("catches up a report a run missed, newest first, within the season so far", async () => {
+    // On Sept. 30 the reports from Aug. 26 on are stored, and Aug. 19 was missed: the run goes back for it.
+    const newer = ["MIDNR-42d38b0", "MIDNR-42c1dbe", "MIDNR-42aff44", "MIDNR-4292fc6", "MIDNR-4280cb4", "MIDNR-426de2b"];
+    for (const id of newer) await db.query("insert into public.reports (source, source_url, report_date, raw_text, fetched_at) values ('michigan_dnr', $1, '2026-09-01', 'stored', now())", [`https://content.govdelivery.com/bulletins/gd/${id}`]);
+    const late = await ingestReports(db, new Date("2026-09-30T13:10:00Z"), { call: stub, limit: 1 });
+    expect(late.reports.map((r) => r.report_date)).toEqual(["2026-08-19"]);
+    expect((await db.query("select count(*)::int as n from public.reports where report_date = '2026-08-19'")).rows[0].n).toBe(1);
+  });
+
+  it("reads nothing older than the catch-up window, as when the DNR suspends the report for winter", async () => {
+    // The last report of 2026 is Nov. 4; 120 days on, in March, there is nothing left to catch up.
+    const winter = await ingestReports(db, new Date("2027-03-20T13:10:00Z"), { call: stub });
     expect(winter).toMatchObject({ reports: [], skipped: "No new report since the last one stored." });
     expect((await db.query("select count(*)::int as n from public.reports")).rows[0].n).toBe(0);
   });
