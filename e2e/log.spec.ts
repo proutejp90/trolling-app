@@ -31,6 +31,11 @@ async function signIn(page: Page, user: { id: string; email: string }) {
   return token;
 }
 
+/** Records the improve-the-app answer, so a test that is not about the question goes straight to the log. */
+async function answered(db: pg.Client, ...users: { id: string }[]) {
+  for (const u of users) await db.query("insert into public.angler_choices (user_id, improve_app, privacy_version_seen, answered_at) values ($1, 'no', 'test', now()) on conflict (user_id) do nothing", [u.id]);
+}
+
 /** The form's own error line. Next.js keeps an empty announcer with the same role on every page. */
 const alert = (page: Page) => page.locator("main").getByRole("alert");
 
@@ -44,6 +49,7 @@ test.describe("the log", () => {
     await db.connect();
     await db.query("delete from auth.users where email like 'e2e-%'");
     await db.query("insert into auth.users (id, email) values ($1, $2), ($3, $4)", [angler.id, angler.email, other.id, other.email]);
+    await answered(db, angler, other);
   });
   test.afterAll(async () => { await db.query("delete from auth.users where email like 'e2e-%'"); await db.end(); });
   test.beforeEach(async ({ page }) => {
@@ -166,6 +172,7 @@ test.describe("a trip on the water", () => {
     await db.connect();
     await db.query("delete from auth.users where email = $1", [angler.email]);
     await db.query("insert into auth.users (id, email) values ($1, $2)", [angler.id, angler.email]);
+    await answered(db, angler);
   });
   test.afterAll(async () => { await db.query("delete from auth.users where email = $1", [angler.email]); await db.end(); });
   const stored = async () => (await db.query(
@@ -439,6 +446,7 @@ test.describe("airplane mode", () => {
     await db.connect();
     await db.query("delete from auth.users where email = $1", [angler.email]);
     await db.query("insert into auth.users (id, email) values ($1, $2)", [angler.id, angler.email]);
+    await answered(db, angler);
   });
   test.afterAll(async () => { await db.query("delete from auth.users where email = $1", [angler.email]); await db.end(); });
   const card = (page: Page, line: string) => page.locator("section").filter({ has: page.getByRole("heading", { name: line, exact: true }) });
@@ -567,6 +575,7 @@ test.describe("history, stats and My data", () => {
     await db.connect();
     await db.query("delete from auth.users where email in ($1, $2)", [keeper.email, stranger.email]);
     await db.query("insert into auth.users (id, email) values ($1, $2), ($3, $4)", [keeper.id, keeper.email, stranger.id, stranger.email]);
+    await answered(db, keeper, stranger);
     token = tokenFor(keeper).token;
     const res = await request.post("/api/log/sync", { headers: { authorization: `Bearer ${token}` }, data: { ops: [trip, ...passes, probe, note] } });
     expect(((await res.json()) as { results: { status: string }[] }).results.map((r) => r.status)).toEqual(Array(6).fill("saved"));
@@ -795,6 +804,7 @@ test.describe("personal results on the result screen", () => {
     await db.connect();
     await db.query("delete from auth.users where email = $1", [ranker.email]);
     await db.query("insert into auth.users (id, email) values ($1, $2)", [ranker.id, ranker.email]);
+    await answered(db, ranker);
     // What the rules alone rank first and second for today's spread.
     const rules = (await (await request.post("/api/recommend", { data: ask })).json()) as { engine: { setups: Setups; depth_ft: { min: number; max: number } } };
     const type = rules.engine.setups[0]!.lure_type, mine = rules.engine.setups.filter((s) => s.lure_type === type);
@@ -860,5 +870,120 @@ test.describe("personal results on the result screen", () => {
     await expect(topRow(page)).toContainText(first.finish_name);
     await expect(page.locator("[data-your-log]")).toHaveCount(0);
     await expect(page.getByText(/Your log:/)).toHaveCount(0);
+  });
+});
+
+test.describe("accounts and privacy", () => {
+  let db: pg.Client;
+  const fresh = { id: randomUUID(), email: "e2e-fresh@example.com" };
+  const trip = { type: "trip", id: randomUUID(), port: "Ludington", started_at: "2026-10-14T10:00:00Z", ended_at: "2026-10-14T13:30:00Z", lines: ["Port rigger"], clarity: "clear", speed_source: "gps" };
+  const count = async (sql: string) => Number((await db.query(sql, [fresh.id])).rows[0].count);
+  test.beforeAll(async () => {
+    db = new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/conditions" });
+    await db.connect();
+  });
+  test.beforeEach(async ({ page }) => {
+    await db.query("delete from auth.users where email = $1", [fresh.email]);
+    await db.query("insert into auth.users (id, email) values ($1, $2)", [fresh.id, fresh.email]);
+    await page.clock.setFixedTime(new Date(NOW));
+    await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+  });
+  test.afterAll(async () => { await db.query("delete from auth.users where email = $1", [fresh.email]); await db.end(); });
+
+  test("the privacy page is linked from the sign-in screen and every page's foot, with its version and date", async ({ page }) => {
+    await page.goto("/log");
+    await page.locator("main").getByRole("link", { name: "privacy page" }).click();
+    await expect(page).toHaveURL(/\/privacy$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
+    await expect(page.locator("[data-privacy-version]")).toHaveText(/^Version \d{4}-\d{2}-\d{2}\.\d+ · \w+ \d+, \d{4}$/);
+    for (const h of ["What we keep", "What we do not keep", "Who can see it", "How we use it", "Your choices", "How long", "Questions"]) await expect(page.getByRole("heading", { level: 2, name: h })).toBeVisible();
+    await page.goto("/");
+    await page.getByRole("contentinfo").getByRole("link", { name: "Privacy", exact: true }).click();
+    await expect(page).toHaveURL(/\/privacy$/);
+    await screens(page, "privacy");
+  });
+
+  test("a new angler answers the improve-the-app question once, with neither answer chosen, before the log opens; My data changes it", async ({ page }) => {
+    await signIn(page, fresh);
+    await page.goto("/log");
+    await expect(page.getByRole("heading", { name: "One question first" })).toBeVisible();
+    const group = page.getByRole("group", { name: /without my name/ });
+    await expect(group.getByRole("button")).toHaveText(["Yes", "No"]);
+    // Neither is the primary button, and nothing else is either: no answer is suggested.
+    await expect(page.locator(".wl-btn-primary:visible")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Start a trip" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "My data" })).toHaveCount(0);
+    expect(await count("select count(*) from public.angler_choices where user_id = $1")).toBe(0);
+    await screens(page, "improve-question");
+
+    await group.getByRole("button", { name: "No" }).click();
+    await expect(page.getByRole("button", { name: "Start a trip" })).toBeVisible();
+    const row = (await db.query("select improve_app, privacy_version_seen, answered_at from public.angler_choices where user_id = $1", [fresh.id])).rows[0];
+    expect(row.improve_app).toBe("no");
+    expect(row.privacy_version_seen).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Start a trip" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "One question first" })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "My data" }).click();
+    const choices = page.locator("section").filter({ has: page.getByRole("heading", { name: "Your choices", exact: true }) });
+    await expect(choices.getByRole("radio", { name: "No" })).toBeChecked();
+    await choices.getByText("Yes", { exact: true }).click();
+    await expect(choices.getByRole("status")).toHaveText("Saved.");
+    expect((await db.query("select improve_app from public.angler_choices where user_id = $1", [fresh.id])).rows[0].improve_app).toBe("yes");
+  });
+
+  test("Delete my log needs the angler's own email, removes the log, and keeps the account and its answers", async ({ page, request }) => {
+    await answered(db, fresh);
+    const token = await signIn(page, fresh);
+    await request.post("/api/log/sync", { headers: { authorization: `Bearer ${token}` }, data: { ops: [trip] } });
+    expect(await count("select count(*) from public.trips where user_id = $1")).toBe(1);
+    await page.goto("/log");
+    await page.getByRole("button", { name: "My data" }).click();
+    const del = page.locator("section").filter({ has: page.getByRole("heading", { name: "Delete", exact: true }) });
+    await del.getByRole("button", { name: "Delete my log" }).click();
+    await expect(del).toContainText("This cannot be undone.");
+    await expect(del.getByRole("button", { name: "Export everything first" })).toBeVisible();
+    await del.getByLabel("Type your email to confirm").fill("someone-else@example.com");
+    await del.getByRole("button", { name: "Delete my log for good" }).click();
+    await expect(del.getByRole("alert")).toHaveText("Type the email you signed in with, exactly.");
+    // The server checks it too.
+    const refused = await request.delete("/api/account/log", { headers: { authorization: `Bearer ${token}` }, data: { email: "someone-else@example.com" } });
+    expect(refused.status()).toBe(400);
+    expect(await count("select count(*) from public.trips where user_id = $1")).toBe(1);
+    if (process.env.SHOT_DIR) {
+      for (const theme of ["night", "day", "red"]) { await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme); await del.screenshot({ path: `${process.env.SHOT_DIR}/delete-log-${theme}.png` }); }
+      await page.evaluate(() => document.documentElement.setAttribute("data-theme", "night"));
+    }
+
+    await del.getByLabel("Type your email to confirm").fill(" E2E-Fresh@example.com ");
+    await del.getByRole("button", { name: "Delete my log for good" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Your log is deleted." })).toBeVisible();
+    expect(await count("select count(*) from public.trips where user_id = $1")).toBe(0);
+    expect(await count("select count(*) from auth.users where id = $1")).toBe(1);
+    expect(await count("select count(*) from public.angler_choices where user_id = $1")).toBe(1);
+  });
+
+  test("Delete my account removes the sign-in and every row tied to it in one request, clears the phone, and confirms", async ({ page, request }) => {
+    await answered(db, fresh);
+    const token = await signIn(page, fresh);
+    await request.post("/api/log/sync", { headers: { authorization: `Bearer ${token}` }, data: { ops: [trip] } });
+    await page.goto("/log");
+    await page.evaluate(() => { localStorage.setItem("theme", "night"); localStorage.setItem("last-recommendation", "{}"); localStorage.setItem("port-order", "[]"); });
+    await page.getByRole("button", { name: "My data" }).click();
+    const del = page.locator("section").filter({ has: page.getByRole("heading", { name: "Delete", exact: true }) });
+    await del.getByRole("button", { name: "Delete my account" }).click();
+    await expect(del).toContainText("backups age out");
+    await del.getByLabel("Type your email to confirm").fill(fresh.email);
+    const deletes: string[] = [];
+    page.on("request", (r) => { if (r.method() === "DELETE") deletes.push(new URL(r.url()).pathname); });
+    await del.getByRole("button", { name: "Delete my account for good" }).click();
+    await expect(page.getByRole("heading", { name: "Your account is deleted" })).toBeVisible();
+    expect(deletes).toEqual(["/api/account"]);
+    expect(await count("select count(*) from auth.users where id = $1")).toBe(0);
+    expect(await count("select count(*) from public.trips where user_id = $1")).toBe(0);
+    expect(await count("select count(*) from public.angler_choices where user_id = $1")).toBe(0);
+    expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(["theme"]);
+    await screens(page, "account-deleted");
   });
 });

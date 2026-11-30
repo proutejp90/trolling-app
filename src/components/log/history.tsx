@@ -23,6 +23,8 @@ import { accessToken } from "@/lib/supabase";
 import { queue, UNDO_SECONDS, type LogState, type Op, type Outcome } from "@/lib/trip";
 import { SPECIES } from "@/lib/trip-view";
 import { Select } from "./trip-screens";
+import Link from "next/link";
+import { ChoicesPanel, DeletePanel } from "./account";
 
 type Apply = (step: (s: LogState) => LogState) => void;
 export type Loaded = LogData & { min_personal_passes: number; min_option_passes: number; personal: PersonalRow[]; progress: { port: string; passes: number }[] };
@@ -355,7 +357,9 @@ function EditRow({ open, onToggle, title, chips, sub, children }: { open: boolea
   );
 }
 
-export function DataView({ data, apply, patch, onBack, onTrip }: { data: Loaded; apply: Apply; patch: (change: (d: Loaded) => Loaded) => void; onBack: () => void; onTrip: (id: string) => void }) {
+export interface AccountProps { userId: string; email: string | null; onLogDeleted: () => void; onAccountDeleted: () => void }
+
+export function DataView({ data, apply, patch, onBack, onTrip, account }: { data: Loaded; apply: Apply; patch: (change: (d: Loaded) => Loaded) => void; onBack: () => void; onTrip: (id: string) => void; account: AccountProps }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [exporting, setExporting] = useState<"idle" | "busy" | "failed">("idle");
   const undo = useUndoDelete(apply, patch);
@@ -389,6 +393,7 @@ export function DataView({ data, apply, patch, onBack, onTrip }: { data: Loaded;
       <Back onBack={onBack} />
       <h2 className="text-title-2" tabIndex={-1}>My data</h2>
       <p className="text-small text-ink-2">Everything you have logged. It is yours alone: no other angler sees it.</p>
+      <Link href="/privacy" className="-mt-3 inline-flex h-touch items-center self-start text-small text-lume-text underline underline-offset-2">Privacy page</Link>
 
       <Panel>
         <PanelHeader title="Your own results" level="h3" />
@@ -515,6 +520,12 @@ export function DataView({ data, apply, patch, onBack, onTrip }: { data: Loaded;
           {exporting === "failed" ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">{typeof navigator !== "undefined" && !navigator.onLine ? "You're offline. Export when you have a signal." : "Couldn't export your log. Try again."}</p> : null}
         </PanelBody>
       </Panel>
+
+      <ChoicesPanel userId={account.userId} />
+      <DeletePanel
+        email={account.email} userId={account.userId} exportCsv={() => void exportCsv()} exporting={exporting === "busy"}
+        onLogDeleted={account.onLogDeleted} onAccountDeleted={account.onAccountDeleted}
+      />
     </>
   );
 }
