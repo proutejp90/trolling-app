@@ -58,7 +58,7 @@ export function WaterColumnChart({ column, onLure }: { column: Column; /** Calle
           {/* The depth axis, with its grid lines across both zones. */}
           {column.depth_ticks.map((t) => (
             <g key={t} aria-hidden="true">
-              <line x1={AXIS} x2={width} y1={y(t)} y2={y(t)} stroke="var(--border)" strokeWidth="1" />
+              <line x1={AXIS} x2={width} y1={y(t)} y2={y(t)} stroke="var(--glass-hair)" strokeWidth="1" />
               <text x={AXIS - 6} y={y(t) + 4} textAnchor="end" fill="var(--ink-3)" {...text}>{t}</text>
             </g>
           ))}

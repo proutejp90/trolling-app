@@ -2,7 +2,7 @@
 
 import { ArrowUp } from "lucide-react";
 import { useEffect, useRef } from "react";
-import type { HourRow } from "@/lib/forecast-view";
+import type { HourRow, Span } from "@/lib/forecast-view";
 import { SkyIcon } from "./sky-icon";
 import { compassPoint } from "@/lib/format";
 
@@ -12,7 +12,12 @@ import { compassPoint } from "@/lib/format";
  * alone. The icons are two-tone, drawn with the sky tokens (sky-icon.tsx). The focus card (the current hour, or the first hour of the angler's time) has a
  * lume-text edge and is scrolled into view when the strip appears.
  */
-export function HourStrip({ rows, focus, focusLabel, label = "Forecast by hour" }: { rows: HourRow[]; focus: number; focusLabel: string; label?: string }) {
+export function HourStrip({ rows, focus, focusLabel, focusIsNow = false, window = null, label = "Forecast by hour" }: {
+  rows: HourRow[]; focus: number; focusLabel: string;
+  /** The focus card is the current hour: at Night it alone is lume. */ focusIsNow?: boolean;
+  /** The angler's chosen hours: each gets the ember underline. */ window?: Span | null; label?: string;
+}) {
+  const yours = (iso: string) => { const t = Date.parse(iso); return window !== null && t >= window.from && t < window.to; };
   const strip = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const el = strip.current, card = el?.querySelector<HTMLElement>("[data-focus]");
@@ -23,8 +28,9 @@ export function HourStrip({ rows, focus, focusLabel, label = "Forecast by hour" 
     <ul ref={strip} className="wl-days wl-hours" aria-label={label}>
       {rows.map((r, i) => {
         return (
-          <li key={r.valid_at} className="wl-hour" data-focus={i === focus ? "" : undefined} data-hour={r.hour}>
-            <span className="font-data text-label-sm text-ink-2">{r.hour}{i === focus ? <span className="sr-only">, {focusLabel}</span> : null}</span>
+          <li key={r.valid_at} className="wl-hour wl-glass-inner" data-focus={i === focus ? "" : undefined} data-now={i === focus && focusIsNow ? "" : undefined} data-yours={yours(r.valid_at) ? "" : undefined} data-hour={r.hour}>
+            <span className="wl-hour-time font-data text-label-sm text-ink-2">{r.hour}{i === focus ? <span className="sr-only">, {focusLabel}</span> : null}{yours(r.valid_at) ? <span className="sr-only">, your time</span> : null}</span>
+            {yours(r.valid_at) ? <span className="wl-ember-underline" aria-hidden="true" /> : null}
             <SkyIcon kind={r.sky.icon} label={r.sky.label} />
             <span className="flex items-baseline gap-1">
               <span className="wl-num text-data-sm" data-field="wind">{r.wind_mph ?? "—"}</span>

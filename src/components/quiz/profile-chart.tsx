@@ -43,8 +43,8 @@ function DepthChart({ point, label }: { point: Pick<Point, "profile" | "water_de
         </>
       ) : null}
       {/* Recessive frame: the surface line, depth ticks and the temperature range. */}
-      <line x1={left} y1={top} x2={W - right} y2={top} stroke="var(--border)" />
-      <line x1={left} y1={top} x2={left} y2={H - bottom} stroke="var(--border)" />
+      <line x1={left} y1={top} x2={W - right} y2={top} stroke="var(--glass-hair)" />
+      <line x1={left} y1={top} x2={left} y2={H - bottom} stroke="var(--glass-hair)" />
       {depthTicks.map((d) => <text key={d} x={left - 6} y={y(d) + 4} textAnchor="end" fontSize="11" fill="var(--ink-3)">{d} ft</text>)}
       <text x={left} y={top - 8} fontSize="11" fill="var(--ink-3)">{lo} °F</text>
       <text x={W - right} y={top - 8} textAnchor="end" fontSize="11" fill="var(--ink-3)">{hi} °F</text>
@@ -93,7 +93,7 @@ export function ModelProfile({ model, now, timeZone, bare }: { model: ModelView;
         <p className="text-small text-ink-3">The model resolves about {point.layer_ft} ft here, so the break is a range.</p>
         <div className="mt-2"><DepthChart point={point} label={`Modeled water temperature by depth, ${POINT_NAME[point.label].toLowerCase()} point, over ${point.water_depth_ft} feet of water`} /></div>
         <details className="mt-2">
-          <summary className="flex min-h-touch cursor-pointer items-center text-ink-2">Show as a table</summary>
+          <summary className="wl-table-toggle wl-glass-control flex min-h-touch cursor-pointer items-center text-ink-2">Show as a table</summary>
           <table className="w-full text-small tabular-nums text-ink-2">
             <caption className="sr-only">Modeled temperature by depth</caption>
             <tbody>
@@ -135,7 +135,7 @@ export function MeasuredProfile({ source, who, minutesAgo, profile, breakFt, not
           <>
             <div className="mt-2"><DepthChart point={{ profile: points, water_depth_ft: Math.ceil((deepest + 10) / 10) * 10, break_ft: at !== null ? { min: at, max: at } : null }} label={`${who}: water temperature by depth, ${points.length} readings down to ${deepest} feet`} /></div>
             <details className="mt-2">
-              <summary className="flex min-h-touch cursor-pointer items-center text-ink-2">Show as a table</summary>
+              <summary className="wl-table-toggle wl-glass-control flex min-h-touch cursor-pointer items-center text-ink-2">Show as a table</summary>
               <table className="w-full text-small tabular-nums text-ink-2">
                 <caption className="sr-only">Measured temperature by depth</caption>
                 <tbody>

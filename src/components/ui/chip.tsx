@@ -14,14 +14,14 @@ export type ChipTone = keyof typeof tones;
 export function Chip({ tone = "neutral", kind = "status", icon: Icon, children }: { tone?: ChipTone; kind?: "status" | "source"; icon?: LucideIcon; children: ReactNode }) {
   if (kind === "source") {
     return (
-      <span className="wl-chip wl-chip-outline">
+      <span className="wl-chip wl-chip-outline wl-glass-control">
         <span aria-hidden="true" className="dot" style={{ color: dots[tone] }} />
         {children}
       </span>
     );
   }
   return (
-    <span className={`wl-chip ${tones[tone]}`}>
+    <span className={`wl-chip ${tones[tone] || "wl-glass-control"}`}>
       {Icon ? <Icon size={14} strokeWidth={2.5} aria-hidden="true" /> : null}
       {children}
     </span>

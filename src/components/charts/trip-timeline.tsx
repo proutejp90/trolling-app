@@ -26,7 +26,7 @@ export function TripTimeline({ timeline, label }: { timeline: Timeline; label: s
   return (
     <div ref={(el) => { ref.current = el; tap.root.current = el; }} className="viz-plot" role="group" tabIndex={0} aria-label={`${label}. ${TAP_HINT}`} onKeyDown={tap.onKeyDown}>
       <svg viewBox={`0 0 ${width} ${height}`} height={height}>
-        {timeline.ticks.map((t) => <line key={t.label} x1={x(t.at)} x2={x(t.at)} y1={PROBE} y2={height - FOOT} stroke="var(--border)" strokeWidth="1" />)}
+        {timeline.ticks.map((t) => <line key={t.label} x1={x(t.at)} x2={x(t.at)} y1={PROBE} y2={height - FOOT} stroke="var(--glass-hair)" strokeWidth="1" />)}
         {PROBE ? (
           <g>
             <text x={PAD} y={12} fill="var(--ink-3)" {...text} aria-hidden="true">PROBE</text>

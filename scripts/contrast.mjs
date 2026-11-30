@@ -32,6 +32,8 @@ const text = [
   // The advisory panel, the marine headline box and the chart's "Your time" band carry ordinary text.
   ["ink", "alert-soft"], ["ink", "warn-soft"], ["ink", "lume-soft"],
   ["sonar", "surface-2"], ["warn", "surface-2"], ["alert", "surface-2"],
+  // Ember as words: "Your time" on a chart or a panel, and the Your log chip.
+  ["ember-text", "bg"], ["ember-text", "surface-1"], ["ember-text", "surface-2"], ["ember-text", "ember-soft"],
 ];
 // Edges of controls, which need 3:1 against what they sit on.
 const edges = [["border-strong", "bg"], ["border-strong", "surface-2"], ["lume-edge", "bg"], ["lume-edge", "surface-2"], ["focus", "bg"], ["focus", "surface-2"]];
@@ -44,6 +46,11 @@ const marks = [["viz-1", "surface-2", 2], ["viz-2", "surface-2", 2.4], ["viz-3",
   ...[1, 2, 3, 4].map((i) => [`viz-${i}`, `viz-${i + 1}`, 1.15])];
 // The sky icons: graphics, 3:1 against the hour card they sit on. The cloud's body (sky-cloud-fill) is a fill
 // inside its own outline, so the outline is what is checked.
+// Ember marks (the dot, the 3px bar, the underline). In Day the owner's ember is 2.9:1 on a white panel and 2.6:1 on
+// surface-1, under the 3:1 a graphic that carries meaning alone would need. No ember mark does: each sits beside its
+// words ("Your time", "Your log"), which are ember-text and pass as text above. So the floor here is 2.5, and it is
+// flagged for the owner in DECISIONS.md.
+marks.push(["ember", "surface-2", 2.5], ["ember", "surface-1", 2.5]);
 marks.push(["sky-sun", "surface-2", 3], ["sky-moon", "surface-2", 3], ["sky-cloud", "surface-2", 3], ["sky-rain", "surface-2", 3]);
 // Words printed inside a bar: lume-ink on the step the bar uses in that theme (viz-3; viz-4 in Red light), and on lume.
 const inBar = { night: [["lume-ink", "viz-3"]], day: [["lume-ink", "viz-3"]], red: [["lume-ink", "viz-4"]] };

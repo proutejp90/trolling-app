@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartLabel, chartScale, focusIndex, forecastSummary, hourRows, skyIcon, summaryLine, timeWindow, CLOUD_PCT, PARTLY_PCT, RAIN_PCT, SCALE_FLOOR_MPH, SHOWERS_PCT, SKY_KINDS, SKY_LABEL } from "../src/lib/forecast-view";
+import { chartLabel, chartScale, focusIndex, forecastSummary, hourRows, skyIcon, summaryLine, timeWindow, CLOUD_PCT, PARTLY_PCT, RAIN_PCT, SCALE_FLOOR_MPH, SHOWERS_PCT, SKY_KINDS, SKY_LABEL, timeRange } from "../src/lib/forecast-view";
 
 const TZ = "America/Detroit";
 // 24 hours of Oct 14 at the port (EDT, UTC-4): wind rises from 4 to 22 mph at 10 PM, then eases.
@@ -139,5 +139,13 @@ describe("hourRows", () => {
     expect(rows[1]!.wave_ft).toBeNull();
     expect(rows[12]).toMatchObject({ hour: "12 PM", daylight: true });
     expect(rows.every((r) => r.sky.label.length > 0)).toBe(true);
+  });
+});
+
+describe("timeRange", () => {
+  it("says the angler's hours the way a person would: one AM or PM when both ends share it", () => {
+    expect(timeRange({ from: Date.parse("2026-10-14T10:00:00Z"), to: Date.parse("2026-10-14T13:00:00Z") }, TZ)).toBe("6–9 AM");
+    expect(timeRange({ from: Date.parse("2026-10-14T15:00:00Z"), to: Date.parse("2026-10-14T18:00:00Z") }, TZ)).toBe("11 AM–2 PM");
+    expect(timeRange({ from: Date.parse("2026-10-14T21:00:00Z"), to: Date.parse("2026-10-15T00:00:00Z") }, TZ)).toBe("5–8 PM");
   });
 });

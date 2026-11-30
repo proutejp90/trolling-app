@@ -922,6 +922,27 @@ For the owner's Waterline artifact: the five sky colours, the twelve glass varia
 | Your log chip | Waterline's own `.wl-chip-ember`, on the result's evidence tags and personal results line | It was a lume chip. Ember is "yours" |
 | Ember marks | `.wl-ember-dot`, `.wl-ember-bar` and `.wl-ember-underline` in CSS. `tests/ember-usage.test.ts` also refuses ember as any other background, border, outline or shadow in a stylesheet, and as an SVG stroke | The doc's test greps class names; this covers the other ways ember could become a fill |
 
+## Waterline 2, part C: the screens (2026-11-30)
+
+**Where the app differs from the doc's Forecast board.** C1 describes a Forecast panel the app does not have: a "During your time" card with three fields, a wind chart drawn as a line over a gradient area with direction dials and dashed grid lines, and a "Forecast · NWS" source pill under the title. The app's Forecast, built from `docs/CONDITIONS-VIEW.md`, has four summary fields, a bar chart with direction arrows and no grid lines, and no source pill. The doc also says nothing moves and no number or word changes. So glass, ember and the legend were applied to the Forecast as it is, and the pieces that would mean redrawing it were left for the owner to decide.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Not built from C1 | The "During your time" card, the line-and-area wind chart, direction dials, dashed grid lines, and the "Forecast · NWS" pill | Each would replace or add content, which this doc rules out. See above |
+| "Your time" pill | Under the Conditions title, a glass pill with an ember dot and the hours ("Your time 12–3 PM"), shown when the day is not today | Today the screen follows the clock and has no chosen hours. The hours are the three the chart already marks |
+| "Your time" on the chart | A 3px ember bar along the top of those hours with "YOUR TIME" in `ember-text` under it, in every theme. Behind them, white at 5% at Night and nothing in Day and Red light | The doc replaces the `lume-soft` band. A white wash would not show on a white panel |
+| Legend | Under the chart, listing only the marks on it: Your time, Now, Night | Today there is no "your time", and a summer day may have no night hours |
+| The NOW card | At Night it alone has the lume edge (85%), a 3px soft ring and a lume time label. A card that is the start of the angler's time has no lume edge at Night; its hours carry the ember underline | The doc: only NOW is lume. Day and Red light keep today's lume-text edge on the focus card |
+| How panels became glass | `Panel`, `Collapsible` and `MutedPanel` carry the glass classes themselves, so every angler screen is covered at once, the log's screens included | The doc says every other angler screen |
+| Swaps inside glass | One set of Night-only rules: header strips and `bg-surface-1` bands to `--glass-strip`, hairlines and `border-border` to `--glass-hair`, the gauge and meter tracks to `--glass-track`. Chart grid lines read `--glass-hair` directly | In Day and Red light those variables are the tokens they replaced, so nothing changes there |
+| Chart grounds | `--glass-night` for night hours and a new `--glass-day` for daylight: transparent on glass, `surface-2` flat. `--glass-yours` is the lift behind the angler's hours | The doc: daylight hours get no fill at Night |
+| Glass controls | Secondary and danger buttons, neutral and source chips, the selects, the collapse chevron's circle and "Show as a table". Chips with a status colour keep their own fill | The doc's list. "Used for water" keeps `lume-soft` |
+| Not made glass | Choice tiles, day buttons and text inputs | The doc names selects and secondary buttons. These keep Waterline's solid controls |
+| Small text on glass | Everything Waterline sets in `ink-3` (labels, units, ranks, quiet lines) is `ink-2` on glass at Night, on panels as well as inner glass | The doc expected `ink-3` to pass on a panel. Measured over the scene where the sheen is brightest it was 4.45:1, under AA |
+| Ember marks in Day | The owner's `ember` is 2.9:1 on a white panel and 2.6:1 on `surface-1`. The contrast check allows 2.5 for the marks | No mark carries meaning alone: each sits beside its words, which are `ember-text` and pass as text. **For the owner:** a darker Day ember for marks would clear 3:1 |
+| The scene | On `body.wl` | Waterline's own `.wl` class paints the page `bg`, and would have covered a rule on `body` |
+| Screenshots | `docs/waterline-2/`: five screens at 390px and 1440px in three themes | The doc's acceptance list |
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

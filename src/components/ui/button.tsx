@@ -8,9 +8,9 @@ import type { ButtonHTMLAttributes } from "react";
 // Disabled: surface-1, and the label should say what is missing.
 const variants = {
   primary: "wl-btn wl-btn-primary",
-  secondary: "wl-btn",
+  secondary: "wl-btn wl-glass-control",
   quiet: "wl-btn wl-btn-ghost",
-  danger: "wl-btn text-alert",
+  danger: "wl-btn wl-glass-control text-alert",
 } as const;
 
 // A size sets a taller tap target than the kind's own: 56px, or 72px for the Active trip's big actions.

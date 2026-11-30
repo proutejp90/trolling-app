@@ -109,8 +109,8 @@ function HitPlot({ passes }: { passes: DataPass[] }) {
     <PanelBody className="flex flex-col gap-2">
       <svg viewBox={`0 0 ${S} ${S}`} role="img" className="mx-auto w-full max-w-[280px] rounded-md bg-surface-1"
         aria-label={`${plot.points.length} ${plot.points.length === 1 ? "hit" : "hits"} plotted by position, across about ${plot.span_mi} ${plot.span_mi === 1 ? "mile" : "miles"}. North is up.`}>
-        <line x1={S / 2} x2={S / 2} y1={pad} y2={S - pad} stroke="var(--border)" />
-        <line x1={pad} x2={S - pad} y1={S / 2} y2={S / 2} stroke="var(--border)" />
+        <line x1={S / 2} x2={S / 2} y1={pad} y2={S - pad} stroke="var(--glass-hair)" />
+        <line x1={pad} x2={S - pad} y1={S / 2} y2={S / 2} stroke="var(--glass-hair)" />
         <text x={S / 2} y={16} textAnchor="middle" fontSize="12" fill="var(--ink-2)">N</text>
         {/* One mile, to scale. */}
         <line x1={pad} x2={pad + scale} y1={S - 12} y2={S - 12} stroke="var(--ink-2)" strokeWidth="2" />

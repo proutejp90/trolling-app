@@ -11,7 +11,7 @@ export function AxisY({ ticks, y, left, right, format = String, unit }: { ticks:
     <g aria-hidden="true">
       {shown.map((t) => (
         <g key={t}>
-          <line x1={left} x2={right} y1={y(t)} y2={y(t)} stroke="var(--border)" strokeWidth="1" />
+          <line x1={left} x2={right} y1={y(t)} y2={y(t)} stroke="var(--glass-hair)" strokeWidth="1" />
           <text x={left - 6} y={y(t) + 4} textAnchor="end" {...TEXT}>{format(t)}</text>
         </g>
       ))}

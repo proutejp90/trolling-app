@@ -42,6 +42,9 @@
   --glass-track: rgb(255 255 255 / .09);
   --glass-night: rgb(0 0 0 / .28);
   /* The soft sheen across every glass surface. */
+  /* In a chart: daylight hours get no fill, and the angler's hours a faint lift under the ember bar. */
+  --glass-day: transparent;
+  --glass-yours: rgb(255 255 255 / .05);
   --glass-sheen: linear-gradient(135deg, rgb(255 255 255 / .16) 0%, transparent 28%, transparent 72%, rgb(255 255 255 / .06) 100%);
   /* The top bar as a floating pill (B2): 10px from the top, 12px from each side, and it stays put as the page scrolls. */
   --topbar-position: sticky;
@@ -72,6 +75,8 @@
   --glass-hair: var(--border);
   --glass-track: var(--surface-3);
   --glass-night: var(--surface-1);
+  --glass-day: var(--surface-2);
+  --glass-yours: transparent;
   --glass-sheen: none;
   --topbar-position: static;
   --topbar-gap-top: 0px;
@@ -101,6 +106,8 @@
   --glass-hair: var(--border);
   --glass-track: var(--surface-3);
   --glass-night: var(--surface-1);
+  --glass-day: var(--surface-2);
+  --glass-yours: transparent;
   --glass-sheen: none;
   --topbar-position: static;
   --topbar-gap-top: 0px;
@@ -132,6 +139,8 @@
     --glass-hair: var(--border);
     --glass-track: var(--surface-3);
     --glass-night: var(--surface-1);
+    --glass-day: var(--surface-2);
+    --glass-yours: transparent;
     --glass-sheen: none;
     --topbar-position: static;
     --topbar-gap-top: 0px;
@@ -156,6 +165,8 @@
     --glass-hair: var(--border);
     --glass-track: var(--surface-3);
     --glass-night: var(--surface-1);
+    --glass-day: var(--surface-2);
+    --glass-yours: transparent;
     --glass-sheen: none;
     --topbar-position: static;
     --topbar-gap-top: 0px;
@@ -180,6 +191,8 @@
     --glass-hair: var(--border);
     --glass-track: var(--surface-3);
     --glass-night: var(--surface-1);
+    --glass-day: var(--surface-2);
+    --glass-yours: transparent;
     --glass-sheen: none;
     --topbar-position: static;
     --topbar-gap-top: 0px;
@@ -226,8 +239,12 @@
   box-shadow: var(--glass-highlight);
 }
 :root:not([data-theme="day"]):not([data-theme="red"]) .wl-hour.wl-glass-inner { border-radius: 22px; }
-/* Small labels on inner glass are ink-2: ink-3 only just passes there, and a bright spot behind the glass would push it under. */
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-inner :is(.wl-label, .wl-unit) { color: var(--ink-2); }
+/*
+ * Small text on glass is ink-2. On inner glass ink-3 only just passes, and on a panel it measured 4.45:1 where the
+ * sheen is brightest, under AA. So everything Waterline sets in ink-3 (labels, units, ranks, quiet lines) steps up
+ * one tone on glass at Night.
+ */
+:root:not([data-theme="day"]):not([data-theme="red"]) :is(.wl-glass-panel, .wl-glass-inner) :is(.wl-label, .wl-unit, .wl-rank, .text-ink-3) { color: var(--ink-2); }
 /* Pills, chips, the collapse button, "Show as a table". */
 :root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-control {
   border-radius: 9999px;
@@ -275,3 +292,39 @@
 .wl-sky-key h4 { margin: 0 0 var(--space-2); }
 .wl-sky-key ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); }
 .wl-sky-key li { display: flex; align-items: center; gap: var(--space-2); min-width: 0; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+
+/*
+ * Screens (part C). The Night scene sits behind every page; in Day and Red light it is the plain background.
+ */
+/* Waterline's own .wl class paints the page bg, so the scene needs the stronger selector. */
+body.wl { background: var(--scene); }
+
+/* Inside glass at Night: header strips, hairlines and tracks. Data marks are never touched. */
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-panel :is(.wl-panel-head, .wl-collapse-head) { background: var(--glass-strip); border-bottom-color: var(--glass-hair); border-radius: 0; }
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-panel .bg-surface-1 { background-color: var(--glass-strip); }
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-panel :is(.wl-fields > .wl-field + .wl-field, .wl-row + .wl-row, .wl-row-item + .wl-row-item, .wl-row-item + .wl-row, .wl-row + .wl-row-item, .border-border) { border-color: var(--glass-hair); }
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-panel .wl-gauge .track { stroke: var(--glass-track); }
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-panel .viz-track { background: var(--glass-track); }
+/* A pressed glass control still answers the thumb. */
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-control:is(button, summary, a):active { background: rgb(255 255 255 / .16); }
+
+/* The collapse chevron sits in a 36px glass circle. */
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-chev-wrap { display: grid; place-items: center; flex: none; width: 36px; height: 36px; }
+/* "Show as a table": a 48px glass capsule with lume words. */
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-table-toggle { display: inline-flex; min-height: var(--touch); margin: var(--space-2) 0; padding: 0 var(--space-4); color: var(--lume-text); }
+/* The frame around the forecast chart. */
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-chart-frame { padding: var(--space-3) var(--space-3) var(--space-2); }
+
+/* Hour cards. Only the NOW card is lume; the angler's hours carry the ember underline; the rest have no accent. */
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-hours { padding: 4px 4px 6px; }
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-hour[data-focus] { border-color: var(--glass-edge); }
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-hour[data-now] { border-color: color-mix(in srgb, var(--lume) 85%, transparent); box-shadow: var(--glass-highlight), 0 0 0 3px color-mix(in srgb, var(--lume) 16%, transparent); }
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-hour[data-now] .wl-hour-time { color: var(--lume-text); }
+.wl-hour .wl-ember-underline { margin-top: -1px; }
+
+/* The chart's legend: what the ember bar, the lume line and the dark hours mean. */
+.wl-legend { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.wl-legend li { display: flex; align-items: center; gap: var(--space-2); }
+.wl-legend .now { display: block; width: 4px; height: 14px; background: var(--lume); }
+.wl-legend .night { display: block; width: 14px; height: 14px; border-radius: 3px; background: var(--glass-night); box-shadow: inset 0 0 0 1px var(--glass-hair); }
+.wl-legend .wl-ember-bar { width: 14px; }

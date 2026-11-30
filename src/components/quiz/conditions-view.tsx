@@ -18,7 +18,7 @@ import { SkyKey } from "@/components/ui/sky-icon";
 import { DataField, FieldGrid } from "@/components/ui/data-field";
 import { List, ListRow, TrailValue } from "@/components/ui/list-row";
 import { capBadges, isStale } from "@/lib/chips";
-import { chartLabel, chartScale, focusIndex, forecastSummary, hourLabel, hourRows, summaryLine, timeWindow, waveRange } from "@/lib/forecast-view";
+import { chartLabel, chartScale, focusIndex, forecastSummary, hourLabel, hourRows, summaryLine, timeRange, timeWindow, waveRange } from "@/lib/forecast-view";
 import { ago, compassPoint, windFrom, windHistoryLine } from "@/lib/format";
 import { alertOffice, marinePeriods } from "@/lib/marine";
 import { useSections } from "@/lib/use-sections";
@@ -152,11 +152,11 @@ function Forecast({ c }: { c: Conditions }) {
             <ForecastChart rows={rows} top={chartScale(p.hours)} now={now ? Date.parse(now) : null} window={window} label={chartLabel(p.hours, s, tz)} />
           </div>
           <div className="min-w-0 px-4 pb-3">
-            <HourStrip rows={rows} focus={focus} focusLabel={now ? "the current hour" : window ? "the start of your time" : "the first hour"} />
+            <HourStrip rows={rows} focus={focus} focusLabel={now ? "the current hour" : window ? "the start of your time" : "the first hour"} focusIsNow={Boolean(now)} window={window} />
             <SkyKey />
           </div>
           <details className="border-t border-border px-4">
-            <summary className="flex min-h-touch cursor-pointer items-center text-ink-2">Show as a table</summary>
+            <summary className="wl-table-toggle wl-glass-control flex min-h-touch cursor-pointer items-center text-ink-2">Show as a table</summary>
             <div className="-mx-4 overflow-x-auto">
               <table className="w-full text-small tabular-nums text-ink-2">
                 <caption className="sr-only">Forecast by hour</caption>
@@ -285,12 +285,15 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
   const trend = c.model?.break_trend ?? [], trendDays = trend.filter((d) => d.mid_ft !== null);
   const dayName = (date: string, i: number) => (i === 0 && !trend[0]!.is_forecast ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }));
   const pointWord = { near: "near-shore", mid: "mid", off: "offshore" } as const;
+  const yourTime = p.is_today ? null : timeWindow(c.time_window, c.sunrise, c.sunset);
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <h1 className="text-title-2" tabIndex={-1} data-screen-heading>Conditions at {c.port.name}</h1>
         <Button variant="quiet" className="-mr-4" onClick={() => setAll(!anyOpen)}>{anyOpen ? "Close all" : "Open all"}</Button>
       </div>
+      {/* The angler's chosen hours, when the day is not today. Ember means "yours": a dot, never a fill. */}
+      {yourTime ? <p className="m-0"><span className="wl-chip wl-glass-control" data-your-time><span className="wl-ember-dot" aria-hidden="true" />Your time {timeRange(yourTime, tz)}</span></p> : null}
       {/* 1. Advisories: always shown, never folded. */}
       {p.alerts.map((a) => <AlertNotice key={a.headline} alert={a} timeZone={tz} />)}
       <Collapsible title="Forecast" summary={forecastLine} {...section("forecast")}><Forecast c={c} /></Collapsible>
