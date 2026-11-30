@@ -37,7 +37,7 @@ export const CATALOG_LURES_SQL = `
   from public.model_sizes s join public.models m on m.id = s.model_id join public.makers k on k.id = m.maker_id
   order by m.lure_type, s.length_in nulls last, k.name, m.name`;
 export const CATALOG_COLORWAYS_SQL = `
-  select c.id, c.model_id, c.maker_color_name as name, v.base_color, c.finish_types, v.marking, v.secondary_color, p.canonical_name as pattern_name, v.eligible
+  select c.id, c.model_id, c.maker_color_name as name, v.base_color, c.finish_types, v.marking, v.secondary_color, p.canonical_name as pattern_name, c.pattern_id::text as pattern_id, v.eligible
   from public.colorways c join public.colorway_colors v on v.colorway_id = c.id left join public.patterns p on p.id = c.pattern_id
   where c.approved order by c.created_at, c.maker_color_name`;
 
@@ -61,7 +61,7 @@ export async function loadRuleset(q: Queryable): Promise<Ruleset> {
         size_in: n(l.size_in), speed_min_mph: n(l.speed_min_mph), speed_max_mph: n(l.speed_max_mph),
         // A colorway whose base color nobody has confirmed can be listed and logged, never recommended on color.
         finishes: finishes.rows.filter((f) => f.model_id === l.model_id && f.eligible).map((f) => ({
-          id: f.id, name: f.name, base_color: f.base_color, color_family: f.base_color, finish_types: f.finish_types, pattern: rulePattern(f), active: true, secondary_color: f.secondary_color ?? null, marking: f.marking ?? null,
+          id: f.id, name: f.name, base_color: f.base_color, color_family: f.base_color, finish_types: f.finish_types, pattern: rulePattern(f), active: true, secondary_color: f.secondary_color ?? null, marking: f.marking ?? null, pattern_id: f.pattern_id ?? null,
         })),
       })),
     },

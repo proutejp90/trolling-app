@@ -57,6 +57,9 @@ export const thresholds: Threshold[] = [
   t("probe_max_miles", 5, "mi", "How far from the boat a probe reading stays level 0.", true),
   t("min_personal_passes", 20, "passes", "Passes needed before the personal results stage runs.", true),
   t("min_option_passes", 5, "passes", "Passes an option needs before its hits per hour count.", true),
+  // Combined figures from anglers who said yes (docs/ACCOUNTS-PRIVACY.md)
+  t("min_anglers_stat", 5, "anglers", "Anglers a combined figure needs before it is stored or used.", true),
+  t("max_angler_share", 0.4, "share", "The most of a combined figure's passes one angler may supply. More, and the figure is not stored.", true),
 
   // Data freshness
   t("show_unverified_photos", 1, "yes/no", "Whether photos with no permission on file are shown. 1 shows them, by the owner's choice; 0 falls back to the model photo, then a swatch."),

@@ -126,7 +126,13 @@ function excludedBy(colorRules: Rule[], f: CatalogFinish, fields: Fields, t: Thr
   return null;
 }
 
-function colorStage(lure: CatalogLure, colorRules: Rule[], fields: Fields, t: ThresholdMap, requireFinishes: string[]): ColorOutcome {
+/**
+ * The most a combined figure adds to a finish's score: less than the score's own rounding, so it
+ * only orders finishes the rules already score the same. A rule's ranking is never overturned.
+ */
+const APP_TIE_BREAK = 0.004;
+
+function colorStage(lure: CatalogLure, colorRules: Rule[], fields: Fields, t: ThresholdMap, requireFinishes: string[], bonus: (f: CatalogFinish) => number = () => 0): ColorOutcome {
   const ranked: ColorOutcome["ranked"] = [];
   const excluded: ColorOutcome["excluded"] = [];
   lure.finishes.filter((f) => f.active !== false).forEach((f, index) => {
@@ -144,10 +150,11 @@ function colorStage(lure: CatalogLure, colorRules: Rule[], fields: Fields, t: Th
       if (f.pattern !== null && asArray<string>(rule.recommend.prefer_patterns).includes(f.pattern)) { score += weight * 0.5; hit = true; }
       if (hit) rule_codes.push(rule.code);
     }
-    ranked.push({ finish: f, finish_id: f.id, name: f.name, score: score - index * 1e-6, rule_codes });
+    ranked.push({ finish: f, finish_id: f.id, name: f.name, score: score - index * 1e-6 + bonus(f), rule_codes });
   });
   ranked.sort((a, b) => b.score - a.score);
-  return { ranked: ranked.map((r) => ({ ...r, score: Math.round(r.score * 100) / 100 })), excluded };
+  // "|| 0" turns the -0 a tiny negative tie-break rounds to into 0.
+  return { ranked: ranked.map((r) => ({ ...r, score: Math.round(r.score * 100) / 100 || 0 })), excluded };
 }
 
 /** Line i takes the best unused finish from score tier i, so a spread shows the top picks of each tier. */
@@ -200,7 +207,7 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
     water_depth_ft: null, upwelling_likely: upwelling, spread_speed_mph: null,
     lines: context.lines_available ?? readThreshold(t, "default_lines") ?? 4,
     setups: [], finish_ranking: {}, excluded_finishes: [], dropped_types: [], dropped_lures: [],
-    attractor_size_in: null, color_band_factor: 1, tips: [], notes, fired, skipped, personal: null,
+    attractor_size_in: null, color_band_factor: 1, tips: [], notes, fired, skipped, personal: null, app_anglers: [],
   };
 
   if (ruleMonth !== month) notes.push(`${MONTH_NAME[month]} has no Chinook rules of its own. ${MONTH_NAME[ruleMonth]}'s are used, because the water is not yet cold.`);
@@ -558,8 +565,11 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
     }
   };
   /** Ranked finishes, or the closest match and the rule it breaks when every finish is filtered out. */
-  const finishesFor = (lure: CatalogLure, require: string[]) => {
-    const out = colorStage(lure, colorRules, fields, ct, require);
+  // Combined figures, by lure type and pattern. A finish with a figure gets a share of the tie-break in proportion to its hit rate.
+  const appStat = (type: SetupLureType, f: CatalogFinish) => (f.pattern_id ? (context.app_stats ?? []).find((a) => a.lure_type === type && a.pattern_id === f.pattern_id && a.passes > 0) ?? null : null);
+  const bonusFor = (type: SetupLureType | null) => (f: CatalogFinish) => { const a = type ? appStat(type, f) : null; return a ? APP_TIE_BREAK * Math.min(1, a.hits / a.passes) : 0; };
+  const finishesFor = (lure: CatalogLure, require: string[], type: SetupLureType | null = null) => {
+    const out = colorStage(lure, colorRules, fields, ct, require, bonusFor(type));
     recordExclusions(lure, out);
     if (out.ranked.length) return { ranked: out.ranked, breaks: null as string | null };
     const closest = out.excluded[0];
@@ -595,7 +605,7 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
     const run = shapes.length > 1 ? shapes.slice(0, count) : [lures[0]!];
     for (const [vi, first] of run.entries()) {
       const share = Math.floor(count / run.length) + (vi < count % run.length ? 1 : 0);
-      const { ranked: rankedFinishes, breaks } = finishesFor(first, requireFinishes.get(c.type) ?? []);
+      const { ranked: rankedFinishes, breaks } = finishesFor(first, requireFinishes.get(c.type) ?? [], c.type);
       if (!rankedFinishes.length) { drop(c.type, `${first.name} has no finish to run.`); continue; }
       if (vi === 0) result.finish_ranking[c.type] = rankedFinishes.map(({ finish_id, name, score, rule_codes }) => ({ finish_id, name, score, rule_codes }));
       // Different colours first. When this lure runs out of colours the rules allow, the next real lure of the type
@@ -605,12 +615,25 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
         for (const next of lures) {
           if (next === first || next.is_placeholder) continue;
           const used = new Set(plan.map((p) => p.pick.name.trim().toLowerCase()));
-          const out = colorStage(next, colorRules, fields, ct, require);
+          const out = colorStage(next, colorRules, fields, ct, require, bonusFor(c.type));
           const fresh = out.ranked.filter((r) => !used.has(r.name.trim().toLowerCase()));
           if (!fresh.length) continue;
           recordExclusions(next, out);
           plan.push(...pickAcrossTiers(fresh.map((r) => ({ ...r })), Math.min(share - plan.length, fresh.length)).map((pick) => ({ lure: next, pick })));
           if (plan.length >= share) break;
+        }
+      }
+      // Say where a combined figure put a finish on a line ahead of one the rules scored the same.
+      if (context.app_stats?.length) {
+        const plainOrder = (l: CatalogLure) => colorStage(l, colorRules, fields, ct, require).ranked;
+        const tieRank = (list: { finish_id: string; score: number }[], id: string) => { const me = list.find((r) => r.finish_id === id); return me ? list.filter((r) => r.score === me.score).findIndex((r) => r.finish_id === id) : -1; };
+        for (const { lure, pick } of plan) {
+          const a = appStat(c.type, pick.finish);
+          if (!a || result.app_anglers.some((x) => x.finish_id === pick.finish_id)) continue;
+          const withFigures = (lure === first ? rankedFinishes : colorStage(lure, colorRules, fields, ct, require, bonusFor(c.type)).ranked).map((r) => ({ finish_id: r.finish_id, score: Math.round(r.score * 100) / 100 }));
+          if (tieRank(withFigures, pick.finish_id) < tieRank(plainOrder(lure), pick.finish_id)) {
+            result.app_anglers.push({ lure_type: c.type, finish_id: pick.finish_id, name: pick.name, hits: a.hits, passes: a.passes, anglers: a.anglers });
+          }
         }
       }
       const distinct = plan.length;

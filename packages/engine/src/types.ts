@@ -52,7 +52,16 @@ export interface EngineContext {
    * stage runs last. Left out, it does not run and the result is the rules' alone.
    */
   personal_passes?: PersonalPass[];
+  /**
+   * Combined figures from anglers who said yes to improving the app, already chosen for these
+   * conditions (docs/ACCOUNTS-PRIVACY.md). They break ties in the Color stage between finishes the
+   * rules score the same, and do nothing else.
+   */
+  app_stats?: AppStat[];
 }
+
+/** One combined hit rate: a pattern on a lure type, from at least the minimum number of anglers. No angler is named. */
+export interface AppStat { lure_type: SetupLureType; pattern_id: string; hits: number; passes: number; anglers: number }
 
 /** One pass from the angler's log, as the personal results stage reads it. */
 export interface PersonalPass { lure_type: SetupLureType; lure_id: string | null; finish_id: string | null; depth_ft: number | null; speed_mph: number | null; hours: number; hit: boolean }
@@ -82,6 +91,8 @@ export interface CatalogFinish {
   pattern: string | null; color_family: (typeof COLOR_FAMILIES)[number] | string; active?: boolean;
   /** For drawing the lure when it has no photo. The rules do not read these. */
   secondary_color?: string | null; marking?: string | null;
+  /** The shared pattern this color belongs to. Combined figures are kept by pattern; the rules do not read it. */
+  pattern_id?: string | null;
 }
 export interface CatalogLure {
   id: string; lure_type: CatalogLureType; name: string; is_house_brand?: boolean;
@@ -150,4 +161,6 @@ export interface EngineResult {
   skipped: SkippedRule[];
   /** The personal results stage. Null when it did not run: no signed-in angler, or no setup. */
   personal: PersonalOutcome | null;
+  /** Finishes on a line because app anglers' figures broke a tie the rules left, with the figures. */
+  app_anglers: { lure_type: SetupLureType; finish_id: string; name: string; hits: number; passes: number; anglers: number }[];
 }
