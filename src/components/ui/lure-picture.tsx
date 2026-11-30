@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { swatchLabel, swatchParts, type Look } from "@/lib/swatch";
 
-export interface Picture { look: Look; photo: { thumb: string; card: string; credit: string | null } | null }
+export interface Picture { look: Look; photo: { thumb: string; card: string; full?: string; credit: string | null } | null }
 
 /** The marks a colorway's marking is drawn with, over the lure's body. */
 function Marking({ kind, ink }: { kind: string; ink: string }) {

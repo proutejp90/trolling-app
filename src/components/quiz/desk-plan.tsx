@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import type { Recommendation } from "@/server/recommend";
 import { Chip, CONFIDENCE } from "@/components/ui/chip";
 import { LurePicture } from "@/components/ui/lure-picture";
+import { LureZoom } from "@/components/ui/lure-zoom";
 import { depthTicks, tempAt } from "@/lib/dashboard";
 import { rangeText, rulesLine, spreadDepth, spreadRows, waterNow } from "@/lib/home-top";
 import { windSpark, shortDate } from "@/lib/home-view";
@@ -177,7 +178,7 @@ export function LureDetailsCard({ rec, onWhy }: { rec: Recommendation; onWhy: ()
               // The first line of each type is where Run this today's spread rows go.
               <li key={s.rank} id={first ? `setup-${s.lure_type}` : undefined} className="desk-line" data-line={s.rank}>
                 <span className="font-data text-data-sm text-ink-2 desk-line-rank">{s.rank}</span>
-                {pic ? <span className="home-spread-pic"><LurePicture picture={pic} size={40} /></span> : null}
+                {pic ? <span className="home-spread-pic"><LureZoom picture={pic} size={40} name={s.finish_name} lure={`${s.lure_name} · ${typeName(s.lure_type, s.body_style)}`} marks={marks} /></span> : null}
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold text-ink">{s.finish_name}</span>
                   <span className="block text-small text-ink-2">

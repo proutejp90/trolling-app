@@ -1176,6 +1176,12 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - What only the setup cards had moved up: Lure details now names a line's flasher and leader, marks Glow, UV and House brand, says "deepest lines", and warns when a line is only the closest match. Each type's "Why this setup" reasons are in Why the app thinks so: "All reasons" (and the new "Why these lures" link on Lure details) lists every reason under its lure type, in the spread's order.
 - A spread row in Run this today now goes to that type's first line in Lure details. The phone is unchanged: its setup cards sit inside the closed Lure details panel and repeat nothing.
 
+## Lure pictures open large
+
+- A lure's picture in Lure details (desktop) and in the phone's lure cards opens a dialog: the photo at its largest stored size (1024 px), or the drawn swatch at 240 px, with the colour's name, the lure, its colours in words ("White, with pink. Glow. Dots marking."), the Glow / UV / House brand marks, and the photo credit. A swatch says it is drawn and shows the colours, not the exact pattern.
+- The pictures in Run this today's spread rows (phone and desktop) stay as they are: each row is already a button that goes to Lure details, and a button cannot sit inside a button.
+- A native dialog: Escape, Close, or a tap outside closes it, and focus returns to the picture. Its contents are built only while it is open, so nothing hidden in it is read by a screen reader or found on the page. The picture's tap target is 48 px whatever its size.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
