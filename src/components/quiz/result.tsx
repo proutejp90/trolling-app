@@ -245,19 +245,12 @@ function DeskRest({ rec, explanation, writing, modeAnswered, onConditions, onEdi
 }) {
   const desk = true;
   const result: EngineResult = rec.engine;
-  const [openType, setOpenType] = useState<Record<string, boolean>>({});
-  const groups: { type: SetupLureType; setups: Setup[] }[] = [];
-  for (const s of result.setups) {
-    const last = groups[groups.length - 1];
-    if (last && last.type === s.lure_type) last.setups.push(s); else groups.push({ type: s.lure_type, setups: [s] });
-  }
   const c = rec.conditions;
   const lines = result.setups.length;
   const { column } = columnFor(rec);
   const speeds = speedRows(result.setups);
   void writing; void onEdit; void onConditions;
-  // Which "Why this setup" is open. Tapping a lure in the water column goes to its card.
-  const isOpen = (type: string, i: number) => openType[type] ?? i === 0;
+  // The lines themselves, their pictures, flashers and reasons are in the cards above: Lure details and Why the app thinks so.
   const toLure = (type: string) => document.getElementById(`setup-${type}`)?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   const leftOut = [...result.dropped_types.map((d) => d.reason), ...result.dropped_lures.map((d) => `${d.name}: ${d.reason}`), ...result.notes];
   return (
@@ -290,7 +283,7 @@ function DeskRest({ rec, explanation, writing, modeAnswered, onConditions, onEdi
         {rec.probe && !rec.probe.used ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{c.messages.find((m) => m.startsWith("Your probe reading")) ?? "Your probe reading was not used."}</p> : null}
       </div>
 
-      <Zone label={`Your spread · ${lines} ${lines === 1 ? "line" : "lines"}`}>
+      {(lines && speeds) || leftOut.length ? <Zone label={`Your spread · ${lines} ${lines === 1 ? "line" : "lines"}`}>
         {lines && (!desk || speeds) ? (
           <Panel>
             <PanelBody className="flex flex-col gap-6">
@@ -310,22 +303,13 @@ function DeskRest({ rec, explanation, writing, modeAnswered, onConditions, onEdi
             </PanelBody>
           </Panel>
         ) : null}
-        {groups.map((g, i) => (
-          <SetupCard key={g.type} type={g.type} setups={g.setups} traits={rec.traits} open={isOpen(g.type, i)} onToggle={(o) => setOpenType((now) => ({ ...now, [g.type]: o }))} reasons={explanation.groups.find((x) => x.lure_type === g.type)?.reasons ?? []} />
-        ))}
-        {lines === 0 ? (
-          <Panel>
-            <PanelHeader title="No setup fits" />
-            <PanelBody><p className="text-ink-2">Nothing in the catalog passes the rules for these conditions.</p></PanelBody>
-          </Panel>
-        ) : null}
         {leftOut.length ? (
           <MutedPanel>
             <h3 className="wl-panel-title">Left out</h3>
             <ul className="mt-2 flex list-disc flex-col gap-2 pl-5 text-ink-2">{leftOut.map((text) => <li key={text}>{text}</li>)}</ul>
           </MutedPanel>
         ) : null}
-      </Zone>
+      </Zone> : null}
 
       {explanation.report_notes.length ? (
         <Zone label="Recent reports">
@@ -350,14 +334,6 @@ function DeskRest({ rec, explanation, writing, modeAnswered, onConditions, onEdi
             <p>{rec.reports_paused.line}</p>
             {rec.reports_paused.note ? <p className="text-ink-2">{rec.reports_paused.note} <span>Michigan DNR, {monthName(rec.reports_paused.last_date)}.</span></p> : null}
             <p className="text-small text-ink-2">It is too old to use, so it did not shape this setup.</p>
-          </Panel>
-        </Zone>
-      ) : null}
-
-      {result.tips.length ? (
-        <Zone label={result.season?.cold ? "How to run it" : "If nothing bites"}>
-          <Panel className="px-4 py-2">
-            <ul className="flex flex-col">{result.tips.map((tip) => <ReasonRow key={tip.rule_code} tags={["lore"]} text={tip.text} />)}</ul>
           </Panel>
         </Zone>
       ) : null}

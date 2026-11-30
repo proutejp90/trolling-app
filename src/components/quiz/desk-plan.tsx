@@ -154,27 +154,47 @@ export function WaterNowCard({ rec, date, updated, onConditions }: { rec: Recomm
 }
 
 /** Lure details: every line, its colour and lure, and how to run the spread. The setup cards in full sit below the rows. */
-export function LureDetailsCard({ rec, onOpenAll }: { rec: Recommendation; onOpenAll: () => void }) {
+/**
+ * Every line of the spread, once: the colour and its picture, the lure, the flasher and leader where there is one,
+ * the Glow and UV marks, and the warning when a line is only the closest match. The setup cards that used to repeat
+ * these under the dashboard are gone; their reasons are in Why the app thinks so.
+ */
+export function LureDetailsCard({ rec, onWhy }: { rec: Recommendation; onWhy: () => void }) {
   const result = rec.engine;
   const firstOfType = new Set<number>();
   const seen = new Set<string>();
   for (const s of [...result.setups].sort((a, b) => a.rank - b.rank)) if (!seen.has(s.lure_type)) { seen.add(s.lure_type); firstOfType.add(s.rank); }
   return (
     <DeskCard span={4} title="Lure details" right={<span className="wl-label">{result.setups.length} {result.setups.length === 1 ? "line" : "lines"}</span>}
-      foot={<><span /><button type="button" className="home-link -mr-2" onClick={onOpenAll}>Open all setups</button></>}>
-      <ol className="m-0 flex list-none flex-col p-0" data-lure-lines>
-        {result.setups.map((s) => {
-          const pic = rec.traits[s.finish_id];
-          return (
-            <li key={s.rank} className="desk-line" data-line={s.rank}>
-              <span className="font-data text-data-sm text-ink-2 desk-line-rank">{s.rank}</span>
-              {pic ? <span className="home-spread-pic"><LurePicture picture={pic} size={40} /></span> : null}
-              <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{s.finish_name}</span><span className="block text-small text-ink-2">{s.lure_name} · {typeName(s.lure_type, s.body_style)}</span></span>
-              {firstOfType.has(s.rank) ? <span className="shrink-0 self-start font-data text-label-sm uppercase text-lume-text">Top pick</span> : null}
-            </li>
-          );
-        })}
-      </ol>
+      foot={result.setups.length ? <><span /><button type="button" className="home-link -mr-2" onClick={onWhy}>Why these lures</button></> : undefined}>
+      {result.setups.length ? (
+        <ol className="m-0 flex list-none flex-col p-0" data-lure-lines>
+          {result.setups.map((s) => {
+            const pic = rec.traits[s.finish_id];
+            const first = firstOfType.has(s.rank);
+            const marks = [pic?.glow ? "Glow" : null, pic?.uv ? "UV" : null, pic?.house_brand ? "House brand" : null].filter((m): m is string => Boolean(m));
+            return (
+              // The first line of each type is where Run this today's spread rows go.
+              <li key={s.rank} id={first ? `setup-${s.lure_type}` : undefined} className="desk-line" data-line={s.rank}>
+                <span className="font-data text-data-sm text-ink-2 desk-line-rank">{s.rank}</span>
+                {pic ? <span className="home-spread-pic"><LurePicture picture={pic} size={40} /></span> : null}
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold text-ink">{s.finish_name}</span>
+                  <span className="block text-small text-ink-2">
+                    {s.lure_name} · {typeName(s.lure_type, s.body_style)}
+                    {s.attractor_name ? `, behind a ${s.attractor_finish_name?.toLowerCase() ?? ""} ${s.attractor_name}`.replace("  ", " ") : ""}
+                    {s.leader_in ? `, ${s.leader_in} inch leader` : ""}
+                    {s.position === "deepest" ? " · deepest lines" : ""}
+                  </span>
+                  {marks.length ? <span className="mt-1 flex flex-wrap gap-1">{marks.map((m) => <Chip key={m} kind="source">{m}</Chip>)}</span> : null}
+                  {s.breaks_rule ? <span className="block text-small text-warn">Closest match. Breaks rule {s.breaks_rule}.</span> : null}
+                </span>
+                {first ? <span className="shrink-0 self-start font-data text-label-sm uppercase text-lume-text">Top pick</span> : null}
+              </li>
+            );
+          })}
+        </ol>
+      ) : <p className="text-ink-2">Nothing in the catalog passes the rules for these conditions.</p>}
       {result.tips.length ? (
         <div className="flex flex-col gap-1 border-t border-border pt-3">
           <span className="wl-label">{result.season?.cold ? "How to run it" : "If nothing bites"}</span>

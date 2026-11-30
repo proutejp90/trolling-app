@@ -1314,13 +1314,13 @@ test.describe("prefilled conditions and the forecast panel", () => {
       const lefts = Array.from({ length: 12 }, (_, i) => grid.left + i * (col + 16)), rights = lefts.map((l) => l + col);
       const onEdge = (v: number, edges: number[]) => edges.some((e) => Math.abs(e - v) <= 1);
       const cards = await boxes(page, CARDS);
-      expect(cards.length).toBeGreaterThan(12);
+      expect(cards.length).toBeGreaterThan(9);
       expect(cards.filter((c) => !onEdge(c.left, lefts) || !onEdge(c.right, rights)).map((c) => `${c.what}: ${c.left.toFixed(1)} to ${c.right.toFixed(1)}`)).toEqual([]);
       // Every card spans 2, 4, 8 or 12 whole columns.
       const spans = [...new Set(cards.map((c) => Math.round((c.right - c.left + 16) / (col + 16))))].sort((a, b) => a - b);
       expect(spans.every((n) => [2, 4, 8, 12].includes(n)), spans.join(",")).toBe(true);
       // Rows stretch: the direct cards that start together end together.
-      const direct = await boxes(page, "[data-dash-grid] > [data-card], [data-dash-grid] > .dash-plan, [data-dash-grid] > .dash-q, .dash-rest > section > [id^='setup-']");
+      const direct = await boxes(page, "[data-dash-grid] > [data-card], [data-dash-grid] > .dash-plan, [data-dash-grid] > .dash-q");
       const rows = new Map<number, typeof direct>();
       for (const c of direct) { const key = [...rows.keys()].find((k) => Math.abs(k - c.top) <= 1) ?? c.top; rows.set(key, [...(rows.get(key) ?? []), c]); }
       expect([...rows.values()].filter((r) => r.length > 1).length).toBeGreaterThanOrEqual(4);
@@ -1376,6 +1376,31 @@ test.describe("prefilled conditions and the forecast panel", () => {
       const main = (await page.locator("main").boundingBox())!;
       expect(main.width).toBe(448);
       await shown(page);
+    });
+
+    test("each line of the spread is listed once, in Lure details, with its flasher and marks; All reasons lists every reason under its lure type", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await themedResult(page, "night");
+      const d = dash(page);
+      // No second set of setup cards under the rows, and How to run it is said once, in Lure details.
+      await expect(d.locator("section[id^='setup-']")).toHaveCount(0);
+      await expect(d.getByRole("heading", { name: /^(If nothing bites|How to run it)$/ })).toHaveCount(0);
+      const lines = d.locator("[data-lure-lines] > li");
+      const setups = await page.evaluate(() => document.querySelectorAll("[data-spread-row]").length);
+      expect(await lines.count()).toBeGreaterThanOrEqual(setups);
+      // A flasher and fly line names its flasher and leader, as the setup card did.
+      const fly = d.locator("[data-lure-lines] > li", { hasText: "Flasher and fly" }).first();
+      if (await fly.count()) await expect(fly).toContainText(/behind a .+, \d+ inch leader/);
+      // A spread row goes to that type's first line in Lure details.
+      const row = d.locator("[data-spread-row]").last(), type = await row.getAttribute("data-spread-row");
+      await row.click();
+      await expect.poll(() => d.locator(`#setup-${type}`).evaluate((el) => el.closest("[data-lure-lines]") !== null)).toBe(true);
+      await expect(d.locator(`#setup-${type}`)).toBeInViewport();
+      // Why these lures opens every reason, grouped by lure type in the spread's order.
+      await d.getByRole("button", { name: "Why these lures" }).click();
+      const groups = d.locator("[data-reasons-for]");
+      expect(await groups.evaluateAll((all) => all.map((g) => g.getAttribute("data-reasons-for")))).toEqual(await d.locator("[data-spread-row]").evaluateAll((all) => all.map((r) => r.getAttribute("data-spread-row"))));
+      for (const g of await groups.all()) expect(await g.locator("li").count()).toBeGreaterThan(0);
     });
 
     test("every number on the dashboard is the one the phone result and conditions show", async ({ page }) => {
