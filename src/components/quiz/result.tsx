@@ -128,41 +128,11 @@ function SetupCard({ type, setups, reasons, traits, open, onToggle }: { type: Se
   );
 }
 
-export function Result({ rec, explanation, writing, portName, date, modeAnswered, onConditions, onEdit, onTryDate }: {
-  rec: Recommendation; explanation: Explanation; writing: boolean; portName: string; date: string; modeAnswered: boolean;
-  onConditions: () => void; onEdit: () => void; onTryDate: (date: string) => void;
+/** The plan: the speed gauge, how many lines, how sure the app is and why, and what the setup is based on. */
+export function PlanPanel({ rec, explanation, writing, onConditions, onEdit, className = "" }: {
+  rec: Recommendation; explanation: Explanation; writing: boolean; onConditions: () => void; onEdit: () => void; className?: string;
 }) {
   const result: EngineResult = rec.engine;
-  const [openType, setOpenType] = useState<Record<string, boolean>>({});
-  if (rec.status === "out_of_season") {
-    const opening = nextSeasonStart(date);
-    const measured = rec.day.is_today ? measuredNow(rec.conditions) : [];
-    return (
-      <Panel>
-        <PanelHeader level="h2" title="Out of season" />
-        <PanelBody className="flex flex-col gap-3">
-          <p className="text-ink-2">
-            {monthName(date)} is outside the season. The rules cover April through October. Pick a date in that range, or see the setup for opening day.
-          </p>
-          {/* No setup to give, but what the stations in range are measuring is still worth a glance. */}
-          {measured.length ? (
-            <div className="rounded-md bg-surface-1 p-3">
-              <p className="wl-label">Measured near {portName} now</p>
-              <ul className="mt-1 flex flex-col gap-1 text-ink-2">{measured.map((line) => <li key={line}>{line}</li>)}</ul>
-            </div>
-          ) : null}
-          <Button variant="primary" onClick={() => onTryDate(opening)}>Show {monthName(opening)}</Button>
-          {/* The buoys, wind and forecast are still worth seeing with no setup to give. */}
-          <Button onClick={onConditions}>See conditions at {portName}</Button>
-        </PanelBody>
-      </Panel>
-    );
-  }
-  const groups: { type: SetupLureType; setups: Setup[] }[] = [];
-  for (const s of result.setups) {
-    const last = groups[groups.length - 1];
-    if (last && last.type === s.lure_type) last.setups.push(s); else groups.push({ type: s.lure_type, setups: [s] });
-  }
   const confidence = CONFIDENCE[rec.confidence];
   const c = rec.conditions;
   const modeled = c.temp_source_level === "1m";
@@ -173,53 +143,8 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
   });
   const lines = result.setups.length;
   const own = result.personal ?? null;
-  // The water column draws the same profile the depth came from: the angler's probe, a buoy, or the lake model.
-  const point = c.model?.points.find((x) => x.label === c.model!.point) ?? null;
-  const probed = rec.probe?.used ? rec.probe : null;
-  const measured = !probed && rec.temp_source_level === 1 && c.temp_profile ? c.temp_profile : null;
-  const modelPt = !probed && rec.temp_source_level === "1m" && c.model && point ? point : null;
-  const source: ProfileSource | null = probed ? { kind: "probe", minutes_ago: probed.minutes_ago }
-    : measured ? { kind: "buoy", station: c.temp_station?.name ?? "A buoy", age_minutes: c.age_minutes }
-    : modelPt ? { kind: "model", point: c.model!.point, age_hours: c.model!.age_hours, forecast: c.model!.is_forecast } : null;
-  const one = (d: number | null) => (d === null ? null : { min: d, max: d });
-  const column = waterColumn({
-    setups: result.setups, profile: probed ? probed.profile : measured ?? modelPt?.profile ?? null,
-    break_ft: probed ? one(probed.break_depth_ft) : measured ? one(steepest(measured)) : modelPt?.break_ft ?? null,
-    source, depth_kind: rec.sources.depth_kind,
-  });
-  const speeds = speedRows(result.setups);
-  // Which "Why this setup" is open. Tapping a lure in the water column goes to its card.
-  const isOpen = (type: string, i: number) => openType[type] ?? i === 0;
-  const toLure = (type: string) => document.getElementById(`setup-${type}`)?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  const leftOut = [...result.dropped_types.map((d) => d.reason), ...result.dropped_lures.map((d) => `${d.name}: ${d.reason}`), ...result.notes];
   return (
-    <div className="flex flex-col gap-8">
-      {/* Zone 1, the plan. No label: it is the top of the page. */}
-      <div className="flex flex-col gap-3">
-        {/* The page's h1, the port and date, is at the top of Home. */}
-        <p className="text-ink-2">
-          {explanation.conditions_summary}
-          {/* Said only when the angler chose where to fish. In other months the summary already places the fish. */}
-          {modeAnswered ? (result.mode === "staging" ? " This setup is for staging fish." : " This setup is for offshore fish.") : ""}
-          {result.water_depth_ft ? ` Fish over ${result.water_depth_ft.min} to ${result.water_depth_ft.max} ft of water.` : ""}
-        </p>
-        {/* The angler's pinned notes, in their own words and under their own heading. Plain text: nothing in a note is acted on. */}
-        {rec.notes?.length ? (
-          <Panel>
-            <PanelHeader title="Your notes" right={<Chip tone="neutral">Your own words</Chip>} />
-            <ul className="divide-y divide-border">
-              {rec.notes.map((n) => (
-                <li key={n.id} className="flex flex-col gap-1 p-4">
-                  <p className="whitespace-pre-wrap break-words">{n.body}</p>
-                  <p className="text-small text-ink-3">{n.subject}, {new Date(n.written_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        ) : null}
-        {/* A reading of the angler's own that was set aside: said here, so the fall back down the ladder is no surprise. */}
-        {rec.probe && !rec.probe.used ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{c.messages.find((m) => m.startsWith("Your probe reading")) ?? "Your probe reading was not used."}</p> : null}
-        <Panel>
+    <Panel className={className}>
           <div className="flex flex-wrap items-center gap-4 border-b border-border p-4">
             {result.spread_speed_mph ? (
               <Gauge
@@ -269,13 +194,108 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
             </div>
           </PanelBody>
         </Panel>
+  );
+}
+
+/** The water column for a result: the lures against the same profile the depth came from (the angler's probe, a buoy, or the lake model). */
+export function columnFor(rec: Recommendation) {
+  const c = rec.conditions, result = rec.engine;
+  const point = c.model?.points.find((x) => x.label === c.model!.point) ?? null;
+  const probed = rec.probe?.used ? rec.probe : null;
+  const measured = !probed && rec.temp_source_level === 1 && c.temp_profile ? c.temp_profile : null;
+  const modelPt = !probed && rec.temp_source_level === "1m" && c.model && point ? point : null;
+  const source: ProfileSource | null = probed ? { kind: "probe", minutes_ago: probed.minutes_ago }
+    : measured ? { kind: "buoy", station: c.temp_station?.name ?? "A buoy", age_minutes: c.age_minutes }
+    : modelPt ? { kind: "model", point: c.model!.point, age_hours: c.model!.age_hours, forecast: c.model!.is_forecast } : null;
+  const one = (d: number | null) => (d === null ? null : { min: d, max: d });
+  const column = waterColumn({
+    setups: result.setups, profile: probed ? probed.profile : measured ?? modelPt?.profile ?? null,
+    break_ft: probed ? one(probed.break_depth_ft) : measured ? one(steepest(measured)) : modelPt?.break_ft ?? null,
+    source, depth_kind: rec.sources.depth_kind,
+  });
+  return { column, source, point };
+}
+
+export function Result({ rec, explanation, writing, portName, date, modeAnswered, onConditions, onEdit, onTryDate, desk = false }: {
+  rec: Recommendation; explanation: Explanation; writing: boolean; portName: string; date: string; modeAnswered: boolean;
+  /** On the desktop dashboard the plan panel and the water column are drawn in its rows above, so they are left out here. Everything else stays. */
+  desk?: boolean;
+  onConditions: () => void; onEdit: () => void; onTryDate: (date: string) => void;
+}) {
+  const result: EngineResult = rec.engine;
+  const [openType, setOpenType] = useState<Record<string, boolean>>({});
+  if (rec.status === "out_of_season") {
+    const opening = nextSeasonStart(date);
+    const measured = rec.day.is_today ? measuredNow(rec.conditions) : [];
+    return (
+      <Panel>
+        <PanelHeader level="h2" title="Out of season" />
+        <PanelBody className="flex flex-col gap-3">
+          <p className="text-ink-2">
+            {monthName(date)} is outside the season. The rules cover April through October. Pick a date in that range, or see the setup for opening day.
+          </p>
+          {/* No setup to give, but what the stations in range are measuring is still worth a glance. */}
+          {measured.length ? (
+            <div className="rounded-md bg-surface-1 p-3">
+              <p className="wl-label">Measured near {portName} now</p>
+              <ul className="mt-1 flex flex-col gap-1 text-ink-2">{measured.map((line) => <li key={line}>{line}</li>)}</ul>
+            </div>
+          ) : null}
+          <Button variant="primary" onClick={() => onTryDate(opening)}>Show {monthName(opening)}</Button>
+          {/* The buoys, wind and forecast are still worth seeing with no setup to give. */}
+          <Button onClick={onConditions}>See conditions at {portName}</Button>
+        </PanelBody>
+      </Panel>
+    );
+  }
+  const groups: { type: SetupLureType; setups: Setup[] }[] = [];
+  for (const s of result.setups) {
+    const last = groups[groups.length - 1];
+    if (last && last.type === s.lure_type) last.setups.push(s); else groups.push({ type: s.lure_type, setups: [s] });
+  }
+  const c = rec.conditions;
+  const lines = result.setups.length;
+  const { column } = columnFor(rec);
+  const speeds = speedRows(result.setups);
+  // Which "Why this setup" is open. Tapping a lure in the water column goes to its card.
+  const isOpen = (type: string, i: number) => openType[type] ?? i === 0;
+  const toLure = (type: string) => document.getElementById(`setup-${type}`)?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const leftOut = [...result.dropped_types.map((d) => d.reason), ...result.dropped_lures.map((d) => `${d.name}: ${d.reason}`), ...result.notes];
+  return (
+    <div className={desk ? "dash-rest" : "flex flex-col gap-8"}>
+      {/* Zone 1, the plan. No label: it is the top of the page. */}
+      <div className="flex flex-col gap-3">
+        {/* The page's h1, the port and date, is at the top of Home. */}
+        <p className="text-ink-2">
+          {explanation.conditions_summary}
+          {/* Said only when the angler chose where to fish. In other months the summary already places the fish. */}
+          {modeAnswered ? (result.mode === "staging" ? " This setup is for staging fish." : " This setup is for offshore fish.") : ""}
+          {result.water_depth_ft ? ` Fish over ${result.water_depth_ft.min} to ${result.water_depth_ft.max} ft of water.` : ""}
+        </p>
+        {/* The angler's pinned notes, in their own words and under their own heading. Plain text: nothing in a note is acted on. */}
+        {rec.notes?.length ? (
+          <Panel>
+            <PanelHeader title="Your notes" right={<Chip tone="neutral">Your own words</Chip>} />
+            <ul className="divide-y divide-border">
+              {rec.notes.map((n) => (
+                <li key={n.id} className="flex flex-col gap-1 p-4">
+                  <p className="whitespace-pre-wrap break-words">{n.body}</p>
+                  <p className="text-small text-ink-3">{n.subject}, {new Date(n.written_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        ) : null}
+        {/* A reading of the angler's own that was set aside: said here, so the fall back down the ladder is no surprise. */}
+        {rec.probe && !rec.probe.used ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{c.messages.find((m) => m.startsWith("Your probe reading")) ?? "Your probe reading was not used."}</p> : null}
+        {desk ? null : <PlanPanel rec={rec} explanation={explanation} writing={writing} onConditions={onConditions} onEdit={onEdit} />}
       </div>
 
       <Zone label={`Your spread · ${lines} ${lines === 1 ? "line" : "lines"}`}>
-        {lines ? (
+        {lines && (!desk || speeds) ? (
           <Panel>
             <PanelBody className="flex flex-col gap-6">
-              <WaterColumnChart column={column} onLure={toLure} />
+              {desk ? null : <WaterColumnChart column={column} onLure={toLure} />}
               {/* With one lure type the gauge already says the speed. */}
               {speeds ? (
                 <ChartFrame

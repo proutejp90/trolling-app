@@ -6,7 +6,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import pg from "pg";
 import { screens } from "./screens";
-import { contrastOver, rgb, style, token } from "./look";
+import { contrastOver, groundUnder, rgb, style, token } from "./look";
 
 const NOW = "2026-10-14T14:00:00Z";
 const TODAY = "2026-10-14";
@@ -160,7 +160,7 @@ test.describe("recommendation flow", () => {
     for (const b of bars) await expect(page.locator(`#setup-${b.type} .wl-field`, { hasText: "Depth" })).toContainText(b.min === b.max ? `${b.min}ft down` : `${b.min} to ${b.max}ft down`);
     await expect(column.getByText("▲ TOP PICK")).toHaveCount(1);
     await shots(page, "two-lure-types");
-    await screens(page, "result");
+    await screens(page, "result", [390]); // at 1440px the result is the dashboard, which has its own pictures
     expect((await column.locator("[data-tap]").evaluateAll((all) => all.map((r) => r.getBoundingClientRect()))).every((r) => r.width >= 48 && r.height >= 48)).toBe(true);
     // Tapping a lure reads its depth and brings its card up.
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -1025,6 +1025,242 @@ test.describe("prefilled conditions and the forecast panel", () => {
         }).map((el) => el.className.toString()), [ember, await token(page, "ember-soft")]);
         expect(stray).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+      });
+    }
+  });
+
+  test("text that sits on the bare page, outside any glass, passes AA in every theme, on the phone and on the dashboard", async ({ page }) => {
+    test.setTimeout(120_000);
+    const low: string[] = [];
+    for (const theme of ["day", "night", "red"] as const) {
+      for (const [w, where] of [[390, "result"], [390, "conditions"], [1440, "result"]] as const) {
+        await page.setViewportSize({ width: w, height: 900 });
+        await page.evaluate(() => localStorage.clear()).catch(() => {});
+        if (where === "conditions") await themedConditions(page, theme); else await themedResult(page, theme);
+        const found = await page.evaluate(() => {
+          const out: { sel: string; color: string; text: string }[] = [];
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          const seen = new Set<Element>();
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            const el = n.parentElement!; if (!n.textContent?.trim() || seen.has(el)) continue;
+            if (el.closest(".wl-glass-panel, .wl-glass-inner, .wl-glass-control, .wl-topbar, .sr-only, .bg-alert-soft, .wl-btn-primary, [aria-pressed='true'], .wl-day, .wl-chip, option, script, style") || (el as HTMLElement).offsetParent === null) continue;
+            seen.add(el); el.setAttribute("data-probe", String(out.length));
+            out.push({ sel: `[data-probe="${out.length}"]`, color: getComputedStyle(el).color, text: n.textContent.trim().slice(0, 28) });
+          }
+          return out;
+        });
+        for (const f of found) { const g = await groundUnder(page.locator(f.sel), f.color); if (g.ratio < 4.5) low.push(`${theme} ${w} ${where}: "${f.text}" ${f.color} ${g.ratio.toFixed(2)} on ${g.pixel.join(",")}`); }
+        expect(found.length, `${theme} ${w} ${where}`).toBeGreaterThan(2);
+      }
+    }
+    expect(low).toEqual([]);
+  });
+
+  // Waterline 3, part B (docs/WATERLINE-3.md): from 1024px wide the result is a dashboard on one twelve-column grid.
+  test.describe("desktop dashboard", () => {
+    const dash = (page: Page) => page.locator(".dash");
+    const boxes = (page: Page, sel: string) => page.locator(sel).evaluateAll((all) => all.filter((el) => (el as HTMLElement).offsetParent !== null).map((el) => { const b = el.getBoundingClientRect(); return { what: (el.getAttribute("aria-label") ?? el.querySelector("h2, h3")?.textContent ?? el.className.toString()).slice(0, 90), left: b.left, right: b.right, top: b.top + window.scrollY, bottom: b.bottom + window.scrollY }; }));
+    const CARDS = "[data-dash-grid] > [data-card], [data-dash-grid] > .dash-plan, [data-dash-grid] > .dash-q, .dash-rest .wl-panel";
+
+    test("at 1440px every card edge is on a column edge, cards in a row end together, and the rail runs the content's full height", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await themedResult(page, "night");
+      await expect(dash(page)).toBeVisible();
+      // The phone's top bar is gone: the rail does its job.
+      await expect(page.locator(".wl-topbar")).toBeHidden();
+      const grid = (await boxes(page, "[data-dash-grid]"))[0]!, rail = (await boxes(page, ".dash-rail"))[0]!;
+      // The reference layout: a 72px rail 16px in, 24px to the content, 1304px of content in twelve 94px columns with 16px gutters.
+      expect([rail.left, rail.right - rail.left, grid.left - rail.right, Math.round(grid.right - grid.left), 1440 - grid.right]).toEqual([16, 72, 24, 1304, 24]);
+      const col = (grid.right - grid.left - 11 * 16) / 12;
+      expect(col).toBeCloseTo(94, 0);
+      const lefts = Array.from({ length: 12 }, (_, i) => grid.left + i * (col + 16)), rights = lefts.map((l) => l + col);
+      const onEdge = (v: number, edges: number[]) => edges.some((e) => Math.abs(e - v) <= 1);
+      const cards = await boxes(page, CARDS);
+      expect(cards.length).toBeGreaterThan(12);
+      expect(cards.filter((c) => !onEdge(c.left, lefts) || !onEdge(c.right, rights)).map((c) => `${c.what}: ${c.left.toFixed(1)} to ${c.right.toFixed(1)}`)).toEqual([]);
+      // Every card spans 2, 4, 8 or 12 whole columns.
+      const spans = [...new Set(cards.map((c) => Math.round((c.right - c.left + 16) / (col + 16))))].sort((a, b) => a - b);
+      expect(spans.every((n) => [2, 4, 8, 12].includes(n)), spans.join(",")).toBe(true);
+      // Rows stretch: the direct cards that start together end together.
+      const direct = await boxes(page, "[data-dash-grid] > [data-card], [data-dash-grid] > .dash-plan, [data-dash-grid] > .dash-q, .dash-rest > section > [id^='setup-']");
+      const rows = new Map<number, typeof direct>();
+      for (const c of direct) { const key = [...rows.keys()].find((k) => Math.abs(k - c.top) <= 1) ?? c.top; rows.set(key, [...(rows.get(key) ?? []), c]); }
+      expect([...rows.values()].filter((r) => r.length > 1).length).toBeGreaterThanOrEqual(4);
+      for (const r of rows.values()) expect(Math.max(...r.map((c) => c.bottom)) - Math.min(...r.map((c) => c.bottom)), r.map((c) => c.what).join(" | ")).toBeLessThanOrEqual(1);
+      // One gutter everywhere: 16px between neighbours in a row, and between one row and the next.
+      const tops = [...rows.keys()].sort((a, b) => a - b), plan = rows.get(tops.find((t) => rows.get(t)!.some((c) => c.what.includes("dash-plan")))!)!.sort((a, b) => a.left - b.left);
+      for (let k = 1; k < plan.length; k++) expect(plan[k]!.left - plan[k - 1]!.right).toBeCloseTo(16, 0);
+      const forecastRow = rows.get(tops.find((t) => rows.get(t)!.some((c) => c.what.startsWith("Forecast")))!)!;
+      expect(forecastRow[0]!.top - plan[0]!.bottom).toBeCloseTo(16, 0);
+      // The rail's top lines up with the header, and its bottom with the last row of cards.
+      const header = (await boxes(page, ".dash-header"))[0]!;
+      expect(Math.abs(rail.top - header.top)).toBeLessThanOrEqual(1);
+      expect(Math.abs(rail.bottom - Math.max(...cards.map((c) => c.bottom)))).toBeLessThanOrEqual(1);
+      // Nothing is wider than the window, and no chart is wider than its card.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
+      expect(await page.locator("[data-dash-grid] [data-card]").evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.getAttribute("aria-label") ?? el.querySelector("h2")?.textContent))).toEqual([]);
+      // One h1, one lume button, and it goes to the log to start a trip.
+      await expect(page.locator("h1:visible")).toHaveText(["Ludington"]);
+      await expect(page.locator(".wl-btn-primary:visible")).toHaveText(["Start a trip"]);
+      await expect(page.getByRole("link", { name: "Start a trip" })).toHaveAttribute("href", "/log?start=1");
+      await expect(dash(page).getByText("Plan · Wed Oct 14", { exact: true })).toBeVisible();
+      // The rows, in the order of the angler's question: what to run, the weather, the evidence.
+      await expect(dash(page).locator("[data-card] > .dash-head h2")).toHaveText(["Forecast · next 24 hours", "Next 4 hours", "Water column", "Why the app thinks so", /· 48 hours$/]);
+      await screens(page, "dashboard", [1024, 1440, 1920]);
+    });
+
+    test("at 1024px it is still the dashboard with nothing spilling; at 1920px the content stops at 1600px and centres; under 1024px it is the phone column", async ({ page }) => {
+      await page.setViewportSize({ width: 1024, height: 800 });
+      await themedResult(page, "day");
+      await expect(dash(page)).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1024);
+      // Ranges never wrap, and no number is cut off by its tile.
+      expect(await page.locator(".dash-num-value").evaluateAll((all) => all.filter((el) => { const b = el.getBoundingClientRect(), card = el.closest("[data-card]")!.getBoundingClientRect(); return b.height > 44 || b.right > card.right - 15 || b.left < card.left + 15; }).map((el) => el.textContent))).toEqual([]);
+      expect(await page.locator("[data-dash-grid] [data-card]").evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.getAttribute("aria-label") ?? el.querySelector("h2")?.textContent))).toEqual([]);
+      // Nothing written on a card runs past the card's edge, where it would be cut off.
+      const cut = () => page.locator(".dash-plan, [data-dash-grid] [data-card]").evaluateAll((cards) => cards.flatMap((card) => { const edge = card.getBoundingClientRect(); return [...card.querySelectorAll(".wl-chip, .wl-btn, .dash-num-value, h2, .wl-label")].filter((el) => (el as HTMLElement).offsetParent !== null && !el.closest(".dash-table")).filter((el) => { const b = el.getBoundingClientRect(); return b.right > edge.right - 1 || b.left < edge.left + 1; }).map((el) => el.textContent!.trim().slice(0, 30)); }));
+      expect(await cut()).toEqual([]);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      expect(await cut()).toEqual([]);
+      await page.setViewportSize({ width: 1920, height: 1000 });
+      const grid = (await boxes(page, "[data-dash-grid]"))[0]!, wrap = (await boxes(page, ".dash"))[0]!;
+      expect(Math.round(grid.right - grid.left)).toBe(1600);
+      expect(Math.abs(wrap.left - (1920 - wrap.right))).toBeLessThanOrEqual(1);
+      await page.setViewportSize({ width: 1023, height: 800 });
+      await expect(dash(page)).toHaveCount(0);
+      await expect(page.locator(".wl-topbar")).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Ludington, October 14$/);
+      const main = (await page.locator("main").boundingBox())!;
+      expect(main.width).toBe(448);
+      await shown(page);
+    });
+
+    test("every number on the dashboard is the one the phone result and conditions show", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await themedResult(page, "night");
+      const d = dash(page);
+      const text = async (sel: string) => (await d.locator(sel).first().textContent())!.replace(/\s+/g, " ").trim();
+      const wide = {
+        speed: await text(".wl-gauge-center .wl-num"),
+        depth: await d.locator("[data-tile-depth]").evaluateAll((all) => Object.fromEntries(all.map((el) => [el.getAttribute("data-tile-depth"), el.querySelector(".dash-num-value")!.textContent]))),
+        lureSpeed: await d.locator("[data-tile-speed]").evaluateAll((all) => Object.fromEntries(all.map((el) => [el.getAttribute("data-tile-speed"), el.querySelector(".dash-num-value")!.textContent]))),
+        confidence: await text(".dash-plan .wl-chip"),
+        rows: await d.locator(".wl-chart-row").evaluateAll((all) => Object.fromEntries(all.map((row) => [row.getAttribute("data-row"), Object.fromEntries([...row.querySelectorAll("[data-hour]")].map((c) => [c.getAttribute("data-hour"), (c.lastChild?.textContent ?? "").trim()]))]))),
+        chart: await d.locator(".wl-chart-desk svg rect[data-hour]").evaluateAll((all) => Object.fromEntries(all.map((r) => [r.getAttribute("data-hour"), r.getAttribute("data-mph")]))),
+        sky: await d.locator(".wl-chart-row[data-row='Sky'] svg").evaluateAll((all) => all.map((svg) => svg.getAttribute("aria-label"))),
+        peak: await text("[data-peak]"),
+        window: await d.locator("[data-window-card] .dash-field").evaluateAll((all) => all.map((f) => f.textContent!.replace(/\s+/g, " ").trim())),
+        sun: [await text(".dash-field:has-text('Sunrise') .dash-num"), await text(".dash-field:has-text('Sunset') .dash-num")],
+        station: await d.locator("[data-station-row]").evaluateAll((all) => Object.fromEntries(all.map((r) => [r.getAttribute("data-station-row"), r.querySelector(".dash-num")!.firstChild!.textContent]))),
+        stationName: (await text("[data-card]:has([data-station-row]) .dash-head h2")).replace(" · 48 hours", ""),
+        evidence: await d.locator("[data-evidence]").evaluateAll((all) => all.map((li) => li.textContent!.trim())),
+        reasons: await d.locator("[data-top-reasons] > li > span:last-child").allTextContents(),
+      };
+      // The chart's own columns, its Wind row, and the forecast table all say the same number for every hour.
+      expect(Object.keys(wide.chart)).toHaveLength(24);
+      expect(wide.rows["Wind mph"]).toEqual(wide.chart);
+      await d.getByRole("button", { name: "Show as a table" }).first().click();
+      const table = await d.getByRole("table", { name: "Forecast by hour" }).locator("tbody tr").evaluateAll((all) => Object.fromEntries(all.map((tr) => [tr.getAttribute("data-hour"), { wind: tr.querySelector("[data-field='wind']")?.textContent ?? "", waves: tr.querySelector("[data-field='waves']")?.textContent ?? "", rain: (tr.querySelector("[data-field='rain']")?.textContent ?? "").replace("%", "") }])));
+      for (const hour of Object.keys(wide.chart)) expect({ wind: wide.rows["Wind mph"]![hour], waves: wide.rows["Waves ft"]![hour], rain: wide.rows["Rain %"]![hour] }, hour).toEqual(table[hour]);
+      // Each sky icon is named with its hour.
+      expect(wide.sky).toHaveLength(24);
+      for (const label of wide.sky) expect(label).toMatch(/^\d{1,2} [AP]M, (Clear|Night, clear|Partly cloudy|Night, partly cloudy|Cloudy|Showers|Rain likely|Thunderstorms)$/);
+      // "Next 4 hours" is the range of the four hours from now, taken from those same rows.
+      const four = ["10 AM", "11 AM", "12 PM", "1 PM"], nums = (row: string) => four.map((h) => Number(wide.rows[row]![h]));
+      const range = (v: number[]) => (Math.min(...v) === Math.max(...v) ? `${v[0]}` : `${Math.min(...v)}–${Math.max(...v)}`);
+      expect(wide.window[0]).toMatch(new RegExp(`^Wind${range(nums("Wind mph"))}mph`));
+      expect(wide.window[2]).toMatch(new RegExp(`^Rain${range(nums("Rain %"))}%`));
+      expect(wide.window[1]).toMatch(new RegExp(`^Waves${range(nums("Waves ft"))}ft`));
+
+      // The same result on a phone.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(dash(page)).toHaveCount(0);
+      await shown(page);
+      expect((await page.locator(".wl-gauge-center .wl-num").first().textContent())!.trim()).toBe(wide.speed);
+      expect((await page.locator("section.wl-panel:has(.wl-gauge) .wl-chip").first().textContent())!.trim()).toBe(wide.confidence);
+      for (const [type, depth] of Object.entries(wide.depth)) {
+        const fields = page.locator(`#setup-${type} .wl-field-value`);
+        expect((await fields.nth(0).evaluate((el) => el.firstChild!.textContent))!.replace(" to ", "–")).toBe(depth);
+        expect((await fields.nth(1).evaluate((el) => el.firstChild!.textContent))!.replace(" to ", "–")).toBe(wide.lureSpeed[type]);
+      }
+      // Every top reason is one of the reasons the phone gives under "Why this setup", and the counts are of those reasons.
+      const phoneReasons = new Set(await page.locator("[id^='setup-'] details li > div > span:last-child").allTextContents());
+      for (const reason of wide.reasons) expect(phoneReasons.has(reason), reason).toBe(true);
+      expect(wide.evidence.join(" ")).toContain(`of ${phoneReasons.size} reasons`);
+      // And on the phone's Conditions screen: the hours, the sun, the peak and the station.
+      await page.getByRole("button", { name: "View conditions" }).click();
+      const forecast = zone(page, "Forecast");
+      await forecast.locator("summary.wl-table-toggle").click();
+      const phone = await forecast.getByRole("table", { name: "Forecast by hour" }).locator("tbody tr").evaluateAll((all) => Object.fromEntries(all.map((tr) => [tr.getAttribute("data-hour"), { wind: tr.querySelector("[data-field='wind']")?.textContent ?? "", waves: tr.querySelector("[data-field='waves']")?.textContent ?? "", rain: (tr.querySelector("[data-field='rain']")?.textContent ?? "").replace("%", "") }])));
+      expect(phone).toEqual(table);
+      expect((await forecast.locator("[data-peak]").textContent())!.trim()).toBe(wide.peak);
+      await expect(forecast.locator(".wl-field", { hasText: "Sunrise" })).toContainText(wide.sun[0]!);
+      await expect(forecast.locator(".wl-field", { hasText: "Sunset" })).toContainText(wide.sun[1]!);
+      expect(Object.keys(wide.station).length).toBeGreaterThan(0);
+      // A port has a Water stations section only when a station near it reports water.
+      for (const title of ["Wind stations", "Water stations"]) if (await zone(page, title).count()) await unfold(page, title);
+      const used = page.getByRole("listitem").filter({ hasText: wide.stationName }).first();
+      await expect(used).toBeVisible();
+      if (wide.station.Wind) await expect(used).toContainText(`${wide.station.Wind}mph`);
+    });
+
+    test("the rail and the port select work from the keyboard, focus shows, and every target is at least 48px", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await themedResult(page, "night");
+      const d = dash(page), rail = page.getByRole("navigation", { name: "Screens" });
+      await expect(rail.getByRole("img", { name: "Conditions recommender" })).toBeVisible();
+      await expect(rail.locator(".dash-nav-item")).toHaveText(["Plan", "Conditions", "Your log"]);
+      await expect(rail.getByRole("button", { name: "Plan" })).toHaveAttribute("aria-current", "page");
+      await expect(rail.getByRole("link", { name: "Your log" })).toHaveAttribute("href", "/log");
+      expect(await rail.locator(".dash-nav-item").evaluateAll((all) => all.map((el) => { const b = el.getBoundingClientRect(), svg = el.querySelector("svg")!.getBoundingClientRect(); return [b.width, b.height >= 60, svg.width, getComputedStyle(el.querySelector("span")!).fontSize]; }))).toEqual([[56, true, 22, "11px"], [56, true, 22, "11px"], [56, true, 22, "11px"]]);
+      // The current screen has the glass fill and a lume icon.
+      expect(await rail.getByRole("button", { name: "Plan" }).evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el.querySelector("svg")!).color])).toEqual(["rgba(255, 255, 255, 0.08)", await token(page, "lume-text")]);
+      // The theme control names the theme it is on.
+      await expect(rail.getByRole("button", { name: /Night/ })).toBeVisible();
+      // Every button, link, select and table toggle is at least 48px tall, and at least 48px wide.
+      const small = await d.locator("button, a[href], select, summary, label:has(input)").evaluateAll((all) => all.filter((el) => (el as HTMLElement).offsetParent !== null).map((el) => ({ what: (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 30), b: el.getBoundingClientRect() })).filter((t) => t.b.height < 48 || t.b.width < 48).map((t) => `${t.what}: ${Math.round(t.b.width)} by ${Math.round(t.b.height)}`));
+      expect(small).toEqual([]);
+      // By keyboard: Conditions from the rail, and back.
+      await rail.getByRole("button", { name: "Plan" }).focus();
+      await page.keyboard.press("Tab");
+      expect(await page.evaluate(() => { const el = document.activeElement!, c = getComputedStyle(el); return [el.textContent, c.outlineStyle, c.outlineWidth]; })).toEqual(["Conditions", "solid", "3px"]);
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("heading", { level: 1, name: "Conditions at Ludington" })).toBeVisible();
+      // The Conditions step keeps its phone column, with the top bar back.
+      await expect(d).toHaveCount(0);
+      await expect(page.locator(".wl-topbar")).toBeVisible();
+      await page.getByRole("button", { name: "Back" }).click();
+      await expect(d).toBeVisible();
+      // The port select: the same ports as Home, changed with the keyboard.
+      const port = d.getByLabel("Port");
+      await page.getByRole("heading", { level: 1 }).focus();
+      await page.keyboard.press("Tab");
+      await expect(port).toBeFocused();
+      expect(await port.evaluate((el) => getComputedStyle(el).outlineWidth)).toBe("3px");
+      expect(await port.locator("option").count()).toBeGreaterThan(5);
+      await port.selectOption("Muskegon");
+      await expect(page.locator("h1:visible")).toHaveText(/^Muskegon/);
+    });
+
+    for (const theme of THEMES) {
+      test(`${theme}: text on the dashboard passes AA over the glass as drawn`, async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await themedResult(page, theme);
+        const d = dash(page);
+        const ink = await token(page, "ink"), ink2 = await token(page, "ink-2"), lumeText = await token(page, "on-glass-lume-text"), sonar = await token(page, "on-glass-sonar");
+        for (const [sel, colour] of [
+          [".dash-tile .wl-label", ink2], [".dash-tile .dash-num", ink], [".dash-tile h2", ink], [".dash-tile .dash-depth .text-ink-2 span", ink2], [".dash-tile .text-lume-text", lumeText],
+          [".wl-chart-row-label", ink2], [".wl-chart-row[data-row='Rain %'] [data-hour]", sonar], [".wl-chart-row[data-row='Wind mph'] [data-hour]", ink],
+          [".dash-head h2", ink], [".dash-foot .text-small", ink2], [".dash-field .wl-label", ink2], [".dash-nav-item:not([aria-current]) span", ink2], [".dash-nav-item[aria-current] span", ink],
+        ] as const) {
+          const line = d.locator(sel).first();
+          expect(await line.evaluate((el) => getComputedStyle(el).color), sel).toBe(colour);
+          expect(await contrastOver(line, colour), sel).toBeGreaterThanOrEqual(4.5);
+        }
+        // Tiles are inner glass at 22px, cards are glass panels at 28px, and the advisory stays solid.
+        expect(await d.locator(".dash-tile").first().evaluate((el) => [getComputedStyle(el).borderTopLeftRadius, getComputedStyle(el).backdropFilter])).toEqual(["22px", "blur(28px) saturate(1.7)"]);
+        expect(await d.locator("[data-card].wl-glass-panel").first().evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe("28px");
+        expect(await d.locator("section.bg-alert-soft").first().evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).backdropFilter])).toEqual([await token(page, "alert-soft"), "none"]);
       });
     }
   });

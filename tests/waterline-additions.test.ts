@@ -21,7 +21,7 @@ const FLAT = {
   "glass-highlight": "none", "glass-shadow": "none", "glass-blur": "none", "glass-strip": "var(--surface-1)", "glass-hair": "var(--border)", "glass-track": "var(--surface-3)", "glass-night": "var(--surface-1)",
   "glass-day": "var(--surface-2)", "glass-yours": "transparent", "glass-grid": "var(--border)", "glass-dial": "var(--surface-3)", "glass-dial-edge": "var(--border-strong)",
   "glass-sheen": "none", "glass-rim-line": "transparent", "glass-rim": "none", "now-edge": "var(--lume-text)",
-  "on-glass-ink-3": "var(--ink-3)", "on-glass-lume-text": "var(--lume-text)", "on-glass-sonar": "var(--sonar)", "on-glass-ember-text": "var(--ember-text)",
+  "on-glass-ink-3": "var(--ink-3)", "on-glass-lume-text": "var(--lume-text)", "on-glass-sonar": "var(--sonar)", "on-glass-ember-text": "var(--ember-text)", "on-scene-ink-3": "var(--ink-3)",
   "topbar-position": "static", "topbar-gap-top": "0px", "topbar-gap-x": "0px", "topbar-radius": "0px",
   "topbar-fill": "var(--surface-1)", "topbar-side-edge": "transparent", "topbar-bottom-edge": "var(--border)", "topbar-hairline": "1px",
 };
@@ -61,7 +61,7 @@ describe("glass", () => {
       "glass-strip": "rgb(255 255 255 / .035)", "glass-hair": "rgb(255 255 255 / .10)", "glass-track": "rgb(255 255 255 / .09)", "glass-night": "rgb(0 0 0 / .28)",
       "glass-day": "transparent", "glass-yours": "rgb(255 255 255 / .05)", "glass-grid": "rgb(255 255 255 / .12)", "glass-dial": "rgb(255 255 255 / .08)", "glass-dial-edge": "rgb(255 255 255 / .18)",
       "glass-sheen": SHEEN("rgb(255 255 255 / .16)", "rgb(255 255 255 / .06)"), "glass-rim-line": "transparent", "glass-rim": "none", "now-edge": "var(--lume)",
-      "on-glass-ink-3": "var(--ink-3)", "on-glass-lume-text": "var(--lume-text)", "on-glass-sonar": "var(--sonar)", "on-glass-ember-text": "var(--ember-text)", ...PILL,
+      "on-glass-ink-3": "var(--ink-3)", "on-glass-lume-text": "var(--lume-text)", "on-glass-sonar": "var(--sonar)", "on-glass-ember-text": "var(--ember-text)", "on-scene-ink-3": "var(--ink-3)", ...PILL,
     });
     expect(night.scene).toMatch(SCENE(["#1c2227", "#16201f", "#1a1e24", "#171c20", "#161d1e", "#050607"]));
   });
@@ -78,7 +78,9 @@ describe("glass", () => {
       "glass-rim-line": "rgb(5 7 10 / .06)",
       "glass-rim": "inset 0 0 0 1px rgb(255 255 255 / .55), inset 0 12px 24px -12px rgb(255 255 255 / .9), inset 0 -10px 20px -14px rgb(15 23 32 / .10)",
       "now-edge": "var(--lume-edge)",
-      "on-glass-ink-3": "#47505b", "on-glass-lume-text": "#3f5c00", "on-glass-sonar": "#00566f", "on-glass-ember-text": "#963200", ...PILL,
+      "on-glass-ink-3": "#47505b", "on-glass-lume-text": "#3f5c00", "on-glass-sonar": "#00566f", "on-glass-ember-text": "#963200",
+      "on-scene-ink-3": "var(--ink-2)", // small grey text on the bare tinted page measured under AA in ink-3
+      ...PILL,
     });
     expect(day.scene).toMatch(SCENE(["#a9c0d3", "#b5d4c3", "#c3c2dc", "#adc5d6", "#b5d4c3", "#dde4ea"]));
   });

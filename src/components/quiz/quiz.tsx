@@ -1,5 +1,7 @@
 "use client";
 
+import { useDesk } from "@/lib/use-desk";
+import { Dashboard } from "./dashboard";
 import { ArrowLeft, CircleCheck, LocateFixed, Minus, Plus, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Prefilled, QuestionField, Recommendation } from "@/server/recommend";
@@ -52,6 +54,7 @@ const write = (key: string, value: string | null) => { try { if (value === null)
 const PORT_ORDER_KEY = "port-order";
 
 export function Quiz({ ports: listed }: { ports: PortOption[] }) {
+  const desk = useDesk();
   const [step, setStep] = useState<Step>("home");
   const [ports, setPorts] = useState(listed);
   // No port until the device says which: the last one used, or the nearest when location is already allowed.
@@ -465,15 +468,8 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const groups = ([
     { title: "Your trip", fields: ["mode"] }, { title: "On the water", fields: ["clarity", "sky", "wind"] }, { title: "Depth", fields: ["depth"] },
   ] as const).map((g) => ({ title: g.title, fields: g.fields.filter(show), left: g.fields.filter((f) => show(f) && rec?.questions.includes(f)).length })).filter((g) => g.fields.length);
-  return (
-    <div className="flex flex-1 flex-col gap-6">
-      {/* An active alert for the port's zone, word for word, above everything else on the page. */}
-      {rec?.status === "ok" ? rec.conditions.forecast_panel.alerts.map((al) => <AlertNotice key={al.headline} alert={al} timeZone={rec.conditions.forecast_panel.time_zone} />) : null}
-      {/* The page's one h1, ahead of every panel's heading. */}
-      <h1 className="text-title-1" tabIndex={-1} data-screen-heading>{portName}, {monthName(date)}</h1>
-      <Panel><PanelBody>{portField(portName, openPort)}</PanelBody></Panel>
-
-      <div className="flex flex-col gap-3">
+  const controls = (
+    <div className="flex flex-col gap-3">
         <DayStrip
           days={strip} value={date} other={!inStrip} otherOpen={otherDate || !inStrip} otherLabel={inStrip ? "Another day" : monthName(date)}
           onChange={(d) => { setOtherDate(false); pickDate(d); }} onOther={() => setOtherDate(!otherDate)}
@@ -507,32 +503,67 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           </Button>
         </div>
       </div>
-
-      {errorLine}
-      <p role="status" aria-live="polite" className="sr-only">{late.length ? `Added: ${late.map((f) => QUESTION_NAME[f]).join(", ")}` : ""}</p>
+  );
+  const questionPanels = (
+    <>
       {/* Any day but today takes a time window. It is a choice, never a question that holds the setup back. */}
       {!isToday && rec?.status !== "out_of_season" ? (
-        <Panel>
+        <Panel className="dash-q">
           <PanelHeader level="h2" title="When" right={<Chip tone="lume" icon={CircleCheck}>Done</Chip>} />
           <PanelBody><Choice legend="Time on the water" value={window_ ?? "first_light"} onChange={setWindow} options={WINDOWS} /></PanelBody>
         </Panel>
       ) : null}
       {groups.map((g) => (
-        <Panel key={g.title}>
+        <Panel key={g.title} className="dash-q">
           <PanelHeader level="h2" title={g.title} right={g.left ? <Chip>{g.left} left</Chip> : <Chip tone="lume" icon={CircleCheck}>Done</Chip>} />
           {g.fields.map((f) => <div key={f} className={`${part} ${fade(f)}`}>{control(f)}</div>)}
         </Panel>
       ))}
+    </>
+  );
+  const result = (desk: boolean) => (rec && (rec.status === "ok" || rec.status === "out_of_season") ? (
+    <Result
+      rec={rec} explanation={agentWords ?? rec.explanation} writing={explaining && !agentWords} desk={desk}
+      portName={portName} date={date} modeAnswered={mode !== null && rec.engine.month === 8}
+      onConditions={() => setStep("conditions")} onEdit={() => { setEditing(null); setStep("questions"); }} onTryDate={pickDate}
+    />
+  ) : null);
+  // From 1024px wide the result is a dashboard. Everything on the phone result is on it; nothing new is worked out for it.
+  if (desk && rec?.status === "ok") {
+    return (
+      <Dashboard
+        rec={rec} explanation={agentWords ?? rec.explanation} writing={explaining && !agentWords} portName={portName} date={date}
+        onConditions={() => setStep("conditions")} onEdit={() => { setEditing(null); setStep("questions"); }}
+        portControl={
+          <label className="dash-port">
+            <span className="sr-only">Port</span>
+            <select value={portName} onChange={(e) => openPort(e.target.value)} className={`${inputClass} wl-glass-control`}>
+              {ports.map((p) => <option key={p.name} value={p.name}>{p.name}, {p.state}</option>)}
+            </select>
+          </label>
+        }
+        above={errorLine} status={<p role="status" aria-live="polite" className="sr-only">{late.length ? `Added: ${late.map((f) => QUESTION_NAME[f]).join(", ")}` : ""}</p>}
+        controls={controls} questions={questionPanels} rest={result(true)}
+      />
+    );
+  }
+  return (
+    <div className="flex flex-1 flex-col gap-6">
+      {/* An active alert for the port's zone, word for word, above everything else on the page. */}
+      {rec?.status === "ok" ? rec.conditions.forecast_panel.alerts.map((al) => <AlertNotice key={al.headline} alert={al} timeZone={rec.conditions.forecast_panel.time_zone} />) : null}
+      {/* The page's one h1, ahead of every panel's heading. */}
+      <h1 className="text-title-1" tabIndex={-1} data-screen-heading>{portName}, {monthName(date)}</h1>
+      <Panel><PanelBody>{portField(portName, openPort)}</PanelBody></Panel>
 
-      {rec && (rec.status === "ok" || rec.status === "out_of_season") ? (
-        <Result
-          rec={rec} explanation={agentWords ?? rec.explanation} writing={explaining && !agentWords}
-          portName={portName} date={date} modeAnswered={mode !== null && rec.engine.month === 8}
-          onConditions={() => setStep("conditions")} onEdit={() => { setEditing(null); setStep("questions"); }} onTryDate={pickDate}
-        />
-      ) : rec ? (
+      {controls}
+
+      {errorLine}
+      <p role="status" aria-live="polite" className="sr-only">{late.length ? `Added: ${late.map((f) => QUESTION_NAME[f]).join(", ")}` : ""}</p>
+      {questionPanels}
+
+      {result(false) ?? (rec ? (
         <p className="text-ink-2">Answer {rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.</p>
-      ) : null}
+      ) : null)}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Check, Clock, TriangleAlert } from "lucide-react";
+import { Check, Clock, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import type { Conditions, StationReading } from "@/server/conditions";
 import type { ForecastPanel as Panel_ } from "@/server/forecast-panel";
@@ -13,6 +13,7 @@ import { Line } from "@/components/charts/line";
 import { Sparkline } from "@/components/charts/sparkline";
 import { fromNorthOrEast, WindStrip } from "@/components/charts/wind-strip";
 import { StationCard } from "./station-card";
+import { ForecastTable } from "@/components/ui/forecast-table";
 import { HourStrip } from "@/components/ui/hour-strip";
 import { SkyKey } from "@/components/ui/sky-icon";
 import { DataField, FieldGrid } from "@/components/ui/data-field";
@@ -172,41 +173,7 @@ function Forecast({ c }: { c: Conditions }) {
           </div>
           <details className="border-t border-border px-4">
             <summary className="wl-table-toggle wl-glass-control flex min-h-touch cursor-pointer items-center text-ink-2">Show as a table</summary>
-            <div className="-mx-4 overflow-x-auto">
-              <table className="w-full text-small tabular-nums text-ink-2">
-                <caption className="sr-only">Forecast by hour</caption>
-                <thead>
-                  <tr className="text-left text-ink-3">
-                    <th scope="col" className="py-2 pl-4 font-medium">Time</th>
-                    <th scope="col" className="py-2 font-medium">Wind</th>
-                    {p.forecast_waves ? <th scope="col" className="py-2 font-medium">Waves</th> : null}
-                    <th scope="col" className="py-2 font-medium">Cloud</th>
-                    <th scope="col" className="py-2 font-medium">Rain</th>
-                    <th scope="col" className="py-2 pr-4 text-right font-medium">Air</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((h) => (
-                    <tr key={h.valid_at} className="border-t border-border" data-hour={h.hour}>
-                      <th scope="row" className="py-2 pl-4 text-left font-normal">{h.hour}</th>
-                      <td className="py-2">
-                        {h.wind_mph === null ? "" : (
-                          <span className="inline-flex items-center gap-1">
-                            <span data-field="wind">{h.wind_mph}</span> mph
-                            {/* The arrow points the way the wind is going; the letters say where it comes from. */}
-                            {h.wind_dir_deg === null ? null : <><ArrowUp size={12} aria-hidden style={{ transform: `rotate(${(h.wind_dir_deg + 180) % 360}deg)` }} /><span title={`Wind from ${windFrom(h.wind_dir_deg)}`}>{compassPoint(h.wind_dir_deg)}</span></>}
-                          </span>
-                        )}
-                      </td>
-                      {p.forecast_waves ? <td className="py-2">{h.wave_ft === null ? "" : <><span data-field="waves">{h.wave_ft}</span> ft</>}</td> : null}
-                      <td className="py-2">{h.cloud_pct === null ? "" : `${h.cloud_pct}%`}</td>
-                      <td className="py-2" data-field="rain">{h.rain_pct === null ? "" : `${h.rain_pct}%`}</td>
-                      <td className="py-2 pr-4 text-right">{h.air_f === null ? "" : `${h.air_f} °F`}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <div className="-mx-4 overflow-x-auto"><ForecastTable rows={rows} waves={Boolean(p.forecast_waves)} /></div>
           </details>
         </>
       ) : null}

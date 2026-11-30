@@ -1,5 +1,6 @@
 "use client";
 
+import { noteStartIntent, takeStartIntent } from "@/lib/start-intent";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Bars } from "@/components/charts/bars";
 import { ChartFrame } from "@/components/charts/frame";
@@ -25,6 +26,12 @@ const inputClass = "h-touch w-full rounded-md border border-border-strong bg-sur
 /** Sign-in when signed out; the angler's trips when signed in. */
 export function LogHome() {
   const [session, setSession] = useState<Session>({ state: "loading" });
+
+  // "Start a trip" on the dashboard comes here with start=1. The wish is kept through a sign-in, and the address is tidied.
+  useEffect(() => {
+    const tidy = noteStartIntent(window.location.href, window.localStorage, Date.now());
+    if (tidy) window.history.replaceState(null, "", tidy);
+  }, []);
 
   useEffect(() => {
     const sb = supabase();
@@ -103,6 +110,8 @@ function Log({ userId, email }: { userId: string; email: string | null }) {
   const log = useLog(userId);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [starting, setStarting] = useState(false);
+  // Asked for from the dashboard: open at Start trip, once. A trip already under way shows first, as always.
+  useEffect(() => { if (takeStartIntent(window.localStorage, Date.now())) setStarting(true); }, []);
   const [noting, setNoting] = useState(false);
   const [noteSaved, setNoteSaved] = useState(false);
   // History, stats and My data read the server's copy, refreshed each time the queue is sent.
