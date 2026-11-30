@@ -120,7 +120,9 @@ export function checkAgentOutput(out: AgentOutput, engine: EngineResult, conditi
   if ((out.conditions_summary.match(/[.!?](\s|$)/g) ?? []).length > 2) problems.push("conditions summary: more than two sentences");
   prose("confidence reason", out.confidence_reason, anywhere);
   // A depth from NOAA's lake model must be called modeled, or a forecast, in the one place the source is said.
-  if (conditions.temp_source_level === "1m" && !/model|forecast/i.test(out.confidence_reason)) problems.push("confidence reason: the depth is modeled and the reason does not say so");
+  // In cold water the depth is the cold-water rules' own, whatever the model says, so that check does not apply there.
+  const coldDepth = Boolean(engine.season?.cold) && engine.depth_source !== "angler";
+  if (conditions.temp_source_level === "1m" && !coldDepth && !/model|forecast/i.test(out.confidence_reason)) problems.push("confidence reason: the depth is modeled and the reason does not say so");
   // A depth from the angler's own probe reading must be called theirs, in the same place.
   if (opts.ownReading && !(/\byour\b/i.test(out.confidence_reason) && /probe|reading/i.test(out.confidence_reason))) problems.push("confidence reason: the depth is from the angler's own probe reading and the reason does not say so");
   out.caveats.forEach((c, i) => prose(`caveat ${i + 1}`, c, anywhere));
