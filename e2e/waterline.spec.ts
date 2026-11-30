@@ -130,7 +130,7 @@ test.describe("touch targets", () => {
     await shape(page, "Get setup", "Home, before a port is chosen");
     await page.getByLabel("Port").selectOption("Muskegon");
     await page.getByRole("button", { name: "Get setup" }).click();
-    await expect(page.getByText(/Today, now\./)).toBeVisible();
+    await expect(page.getByText(/Today, now\./)).toBeAttached();
     expect(await tooSmall(page), "Home, with questions").toEqual([]);
     await shape(page, null, "Home, with questions");
     await expect(async () => {
@@ -146,12 +146,15 @@ test.describe("touch targets", () => {
     expect(await tooSmall(page), "the result").toEqual([]);
     // The setup is already on screen, so nothing here is the step forward.
     await shape(page, null, "the result");
+    // Change conditions sits in Why the app thinks so, a closed panel on the phone Home.
+    const why = page.getByRole("button", { name: /^Why the app thinks so/ });
+    if ((await why.getAttribute("aria-expanded")) === "false") await why.click();
     await page.getByRole("button", { name: "Change conditions" }).click();
     await page.getByRole("button", { name: "Change sky" }).click();
     expect(await tooSmall(page), "Conditions in use").toEqual([]);
     await shape(page, "Done", "Conditions in use");
     await page.getByRole("button", { name: "Done" }).click();
-    await page.getByRole("button", { name: "View conditions" }).click();
+    await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().click();
     await expect(page.getByRole("heading", { name: "Conditions at Muskegon" })).toBeVisible();
     expect(await tooSmall(page), "Conditions").toEqual([]);
     await shape(page, null, "Conditions");

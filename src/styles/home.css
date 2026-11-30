@@ -6,15 +6,35 @@
 .home-said { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); }
 .home-edit { min-height: var(--touch); padding: 0 var(--space-3); border: 0; background: none; color: var(--lume-text); font: inherit; font-weight: 600; cursor: pointer; border-radius: var(--radius-md); }
 
-.home-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.home-tile-wide { grid-column: 1 / -1; }
-.home-tile { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; height: 100%; min-height: var(--touch); padding: var(--space-3); border-radius: 22px; text-align: left; color: inherit; font: inherit; cursor: pointer; }
-.home-tile-num { display: block; font-size: 28px; line-height: 32px; color: var(--ink); white-space: nowrap; }
-.home-tile-num .wl-unit { font-size: 12px; }
-.home-tile-num-sm { font-size: 20px; line-height: 24px; }
 
 /* The small wind line in the closed Forecast header. Too wide for the narrowest phones. */
 .home-spark { flex: none; }
 @media (max-width: 359px) { .home-spark { display: none; } }
 
-:root .home-full { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 56px; padding: 0 var(--space-5, 20px); border-radius: var(--radius-pill); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+
+/* The answer at the top (docs/HOME-TOP.md). */
+.home-top { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; }
+.home-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.home-port { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch); padding: 0 var(--space-2); margin-left: calc(-1 * var(--space-2)); border: 0; border-radius: var(--radius-md); background: none; color: var(--ink); font: inherit; font-size: 18px; font-weight: 600; cursor: pointer; }
+:root .home-fresh { min-height: var(--touch); padding: 0 var(--space-3); cursor: pointer; }
+.home-strip { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.home-advisory { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch); padding: var(--space-3) var(--space-4); border: var(--stroke-hairline) solid var(--border-strong); border-radius: var(--radius-lg); background: var(--alert-soft); text-decoration: none; }
+.home-answer .wl-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.home-big { display: grid; grid-template-columns: 1fr 1fr; }
+.home-big > div { padding: var(--space-3) var(--space-4); min-width: 0; }
+.home-big > div + div { border-left: var(--stroke-hairline) solid var(--glass-hair); }
+.home-big-num { margin: 0; font-size: 40px; line-height: 44px; color: var(--ink); white-space: nowrap; }
+.home-big-num .wl-unit { font-size: 13px; }
+.home-meta { padding: 0 var(--space-4) var(--space-3); margin: 0; }
+.home-spread { margin: 0; padding: 0; list-style: none; border-top: var(--stroke-hairline) solid var(--glass-hair); }
+.home-spread li + li { border-top: var(--stroke-hairline) solid var(--glass-hair); }
+.home-spread-row { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 64px; padding: var(--space-2) var(--space-4); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.home-spread-count { min-width: 2.2em; font-size: 24px; line-height: 28px; }
+.home-spread-pic img, .home-spread-pic svg, .home-spread-pic > * { border-radius: 12px; }
+.home-answer-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 0 var(--space-2) 0 var(--space-4); border-top: var(--stroke-hairline) solid var(--glass-hair); background: var(--glass-strip); }
+.home-link { min-height: var(--touch); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-md); background: none; color: var(--lume-text); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.home-now { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.home-now-tile { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-3); border-radius: 22px; }
+.home-now-num { margin: 0; font-size: 28px; line-height: 32px; color: var(--ink); white-space: nowrap; }
+.home-now-num .wl-unit { font-size: 11px; }
+.home-tile-spark { display: block; }

@@ -2,7 +2,7 @@
 
 import { useDesk } from "@/lib/use-desk";
 import { Dashboard } from "./dashboard";
-import { ArrowLeft, CircleCheck, LocateFixed, MapPin, Minus, Plus, RefreshCw } from "lucide-react";
+import { ArrowLeft, ChevronDown, CircleCheck, Clock, LocateFixed, Minus, Plus, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Prefilled, QuestionField, Recommendation } from "@/server/recommend";
 import type { Explanation } from "@/server/agent/schema";
@@ -13,13 +13,15 @@ import { DayStrip } from "@/components/ui/day-strip";
 import { Choice } from "@/components/ui/choice";
 import { monthName } from "@/lib/format";
 import { addDays, checkDate, dayStrip, nearestFirst, todayAt, type PortOption } from "@/lib/home";
-import { shortDate, youSaid } from "@/lib/home-view";
+import { youSaid } from "@/lib/home-view";
+import { freshness } from "@/lib/home-top";
+import { AdvisoryRow, AnswerShell } from "./home-answer";
 import { timeRange, timeWindow } from "@/lib/forecast-view";
 import { readLastRec, saveLastRec } from "@/lib/last-rec";
 import { accessToken } from "@/lib/supabase";
 import { isStale } from "@/lib/chips";
 import { reportStatus } from "@/lib/status";
-import { AlertNotice, ConditionsView } from "./conditions-view";
+import { ConditionsView } from "./conditions-view";
 import { SeasonNote } from "./season-note";
 import { Result } from "./result";
 
@@ -564,6 +566,13 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       rec={rec} explanation={agentWords ?? rec.explanation} writing={explaining && !agentWords} desk={desk}
       modeAnswered={mode !== null && rec.engine.month === 8}
       onConditions={() => setStep("conditions")} onEdit={() => { setEditing(null); setStep("questions"); }}
+      date={date} isToday={isToday}
+      youSaid={said ? (
+        <div className="home-said wl-glass-inner rounded-lg" data-you-said>
+          <p className="min-w-0"><span className="wl-label block">You said</span><span className="text-ink">{said}</span></p>
+          <button type="button" className="home-edit shrink-0" onClick={edit}>Edit</button>
+        </div>
+      ) : null}
     />
   ) : null);
   // From 1024px wide the result is a dashboard. Everything on the phone result is on it; nothing new is worked out for it.
@@ -586,49 +595,51 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       />
     );
   }
+  // The data's freshness, in the top bar. Tapping it does what Refresh did.
+  const fresh = rec ? freshness({ updated_at: rec.day.updated_at, age_minutes: rec.day.is_today ? rec.conditions.age_minutes : null, stale_hours: rec.conditions.limits.stale_hours, is_today: rec.day.is_today }, timeZone) : null;
+  const alerts = rec ? rec.conditions.forecast_panel.alerts : [];
   return (
-    <div className="home">
-      {/* 1. An active alert for the port's zone, word for word, above everything else on the page. */}
-      {rec?.status === "ok" || rec?.notices?.alerts_first ? rec.conditions.forecast_panel.alerts.map((al) => <AlertNotice key={al.headline} alert={al} timeZone={rec.conditions.forecast_panel.time_zone} />) : null}
-      {/* 2. The day and the place. The port is the page's one h1, ahead of every panel's heading. */}
-      <div className="home-head">
-        <div className="min-w-0">
-          <p className="wl-label">{shortDate(date)}</p>
-          <h1 className="text-title-1" tabIndex={-1} data-screen-heading>{portName}</h1>
-        </div>
-        <button type="button" className="wl-chip wl-glass-control home-pill shrink-0" aria-expanded={portOpen} onClick={() => setPortOpen(!portOpen)}>
-          <MapPin aria-hidden="true" strokeWidth={2.5} /> Change port
+    <div className="home-top">
+      {/* 1. Where, and how fresh the data is. The port name opens the port choice. */}
+      <div className="home-bar">
+        <button type="button" className="home-port" aria-expanded={portOpen} onClick={() => setPortOpen(!portOpen)} data-port-button>
+          {portName}<ChevronDown aria-hidden="true" size={20} strokeWidth={2.5} className={portOpen ? "rotate-180" : ""} />
         </button>
+        {fresh ? (
+          <button type="button" className={`wl-chip home-fresh ${fresh.stale ? "wl-chip-warn" : "wl-glass-control"}`} data-fresh={fresh.stale ? "stale" : "fresh"} disabled={busy} onClick={() => void ask()} aria-label={`Refresh. ${fresh.stale ? "Stale, from" : "From"} ${fresh.text.replace("Stale · ", "")}`}>
+            <Clock aria-hidden="true" size={14} strokeWidth={2.5} />{fresh.text}
+          </button>
+        ) : null}
       </div>
       {portOpen ? <Panel><PanelBody>{portField(portName, pickPort)}</PanelBody></Panel> : null}
 
-      {/* 3. The day, then the angler's hours beside how fresh the data is. */}
-      <div className="flex flex-col gap-3">{dayControls}</div>
-      <div className="home-status">
-        <button type="button" className="wl-chip wl-glass-control home-pill" data-your-time onClick={() => { setEditing("time_window"); setStep("questions"); }}>
-          <span className="wl-ember-dot" aria-hidden="true" />Your time · {timeWord}
-        </button>
-        {refresh}
-        <div className="basis-full">{statusText}</div>
-      </div>
+      {/* 2. The day. On another day, the angler's hours and what kind of day it is follow. */}
+      <div className="home-strip" data-strip>{dayControls}</div>
+      {!isToday ? (
+        <div className="flex flex-col gap-2">
+          <button type="button" className="wl-chip wl-glass-control home-pill self-start" data-your-time onClick={() => { setEditing("time_window"); setStep("questions"); }}>
+            <span className="wl-ember-dot" aria-hidden="true" />Your time · {timeWord}
+          </button>
+          {statusText}
+        </div>
+      ) : <div className="sr-only">{statusText}</div>}
 
-      {/* 4. Notices. */}
       {notices}
       {errorLine}
       <p role="status" aria-live="polite" className="sr-only">{late.length ? `Added: ${late.map((f) => QUESTION_NAME[f]).join(", ")}` : ""}</p>
 
-      {/* 5. Questions while any is open; one row of what the angler said once they are answered. */}
-      {allPanels ? questionPanels : lateOnly ? panelsFor(groups.filter((g) => g.left > 0), false) : null}
-      {said ? (
-        <div className="home-said wl-glass-inner rounded-lg" data-you-said>
-          <p className="min-w-0"><span className="wl-label block">You said</span><span className="text-ink">{said}</span></p>
-          <button type="button" className="home-edit shrink-0" onClick={edit}>Edit</button>
-        </div>
-      ) : null}
+      {/* 3. Each active alert, one row each, above the answer. */}
+      {alerts.map((al) => <AdvisoryRow key={al.headline} alert={al} now={rec!.conditions.now} timeZone={rec!.conditions.forecast_panel.time_zone} />)}
 
-      {result(false) ?? (rec ? (
-        <p className="text-ink-2">Answer {rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.</p>
-      ) : null)}
+      {/* 4. Questions still open sit above the answer, which waits for them. */}
+      {allPanels ? questionPanels : lateOnly ? panelsFor(groups.filter((g) => g.left > 0), false) : null}
+
+      {/* 5 to 10. The answer, the water now, the forecast, who it is for, what the angler said, then the evidence. */}
+      {result(false) ?? (
+        <AnswerShell rec={rec} date={date} isToday={isToday}>
+          <p className="p-4 text-ink-2">{rec ? `Answer ${rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.` : "Loading…"}</p>
+        </AnswerShell>
+      )}
     </div>
   );
 }
