@@ -26,6 +26,7 @@ Fathom is the product name; the logo and icons are in `docs/BRAND.md` and `src/c
 - `npm run job:refresh`: run one conditions refresh
 - `npm run db:seed:sql`: print the seed as SQL for a database this machine cannot reach
 - `npm run catalog:base-colors`: write the reviewed base colors in `seed/catalog/base_colors_proposed.csv` into the catalog file (`-- --write`; see `docs/BASE-COLORS.md`)
+- `npm run catalog:add-csv -- <folder>`: add lures from a folder of the owner's CSV files to the catalog file (`--write`; see `seed/catalog/README.md`, `docs/TROUT-CATALOG.md`)
 - `npm run db:seed:catalog`: check the owner's catalog file (`seed/catalog/catalog.json`) and print what it would load; `-- --apply` writes it and stores its photos. See `seed/catalog/README.md`
 
 ## Layout

@@ -47,6 +47,8 @@ const fileSchema = z.object({
       sizes: z.array(z.object({ label: text, length_in: z.number().positive().optional(), weight_oz: z.number().positive().optional(), verified: z.boolean().default(true) }).strict()).default([]),
       colorways: z.array(z.object({
         name: text, pattern: text.optional(), base_color: z.enum(BASE_COLORS).optional(), discontinued: z.boolean().default(false),
+        /** Sold by one shop only, or a custom or limited run. The name stays the maker's; this says the rest. */
+        edition: z.enum(["standard", "exclusive", "custom", "limited"]).optional(), exclusive_to: text.optional(),
         source_url: z.string().trim().optional(), checked_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
         part_numbers: z.record(text).default({}), photo: photoSchema.optional(),
       }).strict()).default([]),
@@ -72,7 +74,7 @@ export interface CatalogPlan {
   aliases: { pattern: string; alias: string }[];
   colorways: {
     maker: string; model: string; maker_color_name: string; pattern: string | null; finish_types: string[]; finish_strength: string;
-    back: string | null; blade_color: string | null; tape: string | null; base_color_override: string | null; edition: string;
+    back: string | null; blade_color: string | null; tape: string | null; base_color_override: string | null; edition: string; exclusive_to: string | null;
     discontinued: boolean; source_url: string | null; last_checked: string | null; parse_status: "parsed" | "needs_review";
   }[];
   skus: { maker: string; model: string; colorway: string; size: string; maker_code: string; shop_url: string | null }[];
@@ -179,9 +181,13 @@ export function planCatalog(input: unknown): CatalogPlan {
           const named = known.find((k) => same(k.canonical_name, c.pattern!));
           if (named) pattern = named.canonical_name; else plan.problems.push(`${here}: there is no pattern named ${c.pattern} in this file.`);
         }
+        // A plain colour word in the name stands as the colour's own base, as long as its pattern is not still waiting for
+        // the owner: a proposed colour, word or not, is not recommended until the owner has seen it.
+        const waiting = pattern !== null && plan.patterns.some((p) => p.canonical_name === pattern && p.base_color !== null && p.review_status !== "reviewed");
         plan.colorways.push({
           maker: maker.name, model: model.name, maker_color_name: c.name, pattern, finish_types: parsed.finish_types, finish_strength: parsed.finish_strength,
-          back: parsed.back, blade_color: parsed.blade_color, tape: parsed.tape, base_color_override: c.base_color ?? parsed.base_color, edition: parsed.edition,
+          back: parsed.back, blade_color: parsed.blade_color, tape: parsed.tape, base_color_override: c.base_color ?? (waiting ? null : parsed.base_color),
+          edition: c.edition ?? parsed.edition, exclusive_to: c.exclusive_to ?? null,
           discontinued: c.discontinued, source_url: c.source_url || null, last_checked: c.checked_on ?? null,
           // A color the file states outright, or a pattern it names, needs no second look.
           parse_status: c.base_color || (c.pattern && pattern) ? "parsed" : parsed.parse_status,
@@ -309,9 +315,9 @@ export async function applyCatalog(q: Queryable, plan: CatalogPlan): Promise<App
   for (const c of plan.colorways) {
     const model = modelId.get(`${c.maker}\n${c.model}`);
     const ins = await one(
-      `insert into public.colorways (model_id, pattern_id, maker_color_name, finish_types, finish_strength, back, blade_color, tape, base_color_override, edition, discontinued, source_url, last_checked, parse_status)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) on conflict (model_id, maker_color_name) do nothing returning id`,
-      [model, c.pattern ? patternId.get(c.pattern) : null, c.maker_color_name, c.finish_types, c.finish_strength, c.back, c.blade_color, c.tape, c.base_color_override, c.edition, c.discontinued, c.source_url, c.last_checked, c.parse_status]);
+      `insert into public.colorways (model_id, pattern_id, maker_color_name, finish_types, finish_strength, back, blade_color, tape, base_color_override, edition, discontinued, source_url, last_checked, parse_status, exclusive_to)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) on conflict (model_id, maker_color_name) do nothing returning id`,
+      [model, c.pattern ? patternId.get(c.pattern) : null, c.maker_color_name, c.finish_types, c.finish_strength, c.back, c.blade_color, c.tape, c.base_color_override, c.edition, c.discontinued, c.source_url, c.last_checked, c.parse_status, c.exclusive_to]);
     if (ins) added.colorways++;
     const id = await idOf(ins,
       `update public.colorways set discontinued = $3, source_url = coalesce($4, source_url), last_checked = coalesce($5, last_checked)

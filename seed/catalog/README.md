@@ -62,3 +62,14 @@ npm run catalog:base-colors -- --write
 ```
 
 This writes the colors into `catalog.json`: one base color per shared pattern, a pattern of its own for each color without one (named for its maker and color), and Black Ladder as a marking rather than a pattern. Check and load the file as above. Loading again updates each pattern's base color and review, and moves a color to the pattern the file now gives it.
+
+## Adding lures from CSV files
+
+A folder of the owner's CSV files (`<name>_models_sizes.csv`, `<name>_colorways.csv`, `<name>_base_colors_proposed.csv`, as in `trout/`) goes into `catalog.json` in two steps:
+
+```bash
+npm run catalog:add-csv -- seed/catalog/trout --write
+npm run catalog:base-colors -- --write
+```
+
+The first adds the makers, models, sizes and colours (a retailer's "Exclusive Color - " comes off the name, and the colour is marked exclusive to that shop). The second reads every `*base_colors_proposed.csv` under `seed/catalog` and gives each colour its pattern; a row without `approved = yes` waits for review, and low-confidence rows are printed first. Then check and load the file as above.

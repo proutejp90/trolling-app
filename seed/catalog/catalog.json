@@ -473,6 +473,1022 @@
    "base_color": "purple",
    "secondary_color": "black",
    "review": "approved"
+  },
+  {
+   "name": "Bay Rat Lures Black Flash",
+   "base_color": "silver",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Blue Tiger",
+   "base_color": "blue",
+   "secondary_color": "silver",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Brown Trout",
+   "base_color": "gold",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures BT Candy",
+   "base_color": "chartreuse",
+   "secondary_color": "orange",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Can't Afford It",
+   "base_color": "chartreuse",
+   "secondary_color": "white",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Cheap Sunglasses",
+   "base_color": "silver",
+   "secondary_color": "green",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Citric Shad",
+   "base_color": "blue",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Coho Crusher",
+   "base_color": "orange",
+   "secondary_color": "white",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Dirty Domino",
+   "base_color": "white",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Esmeralda",
+   "base_color": "green",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Fire Tiger",
+   "base_color": "green",
+   "secondary_color": "orange",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Free Willy",
+   "base_color": "chartreuse",
+   "secondary_color": "orange",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Fresh Perch",
+   "base_color": "green",
+   "secondary_color": "orange",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Ghost Wipe",
+   "base_color": "gold",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Glow Citric Shad",
+   "base_color": "blue",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Glow Fire Tiger",
+   "base_color": "green",
+   "secondary_color": "orange",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Glow Goby",
+   "base_color": "copper",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Glow Green Frog",
+   "base_color": "green",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Glow Orange Peel",
+   "base_color": "orange",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Glow Veggies",
+   "base_color": "green",
+   "secondary_color": "orange",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Glow Watermelon",
+   "base_color": "green",
+   "secondary_color": "pink",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Goby",
+   "base_color": "copper",
+   "secondary_color": "white",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Gold Finger",
+   "base_color": "gold",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Grape Frog",
+   "base_color": "purple",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Green Frog",
+   "base_color": "green",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Highschool",
+   "base_color": "pink",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Loud Tiger",
+   "base_color": "green",
+   "secondary_color": "orange",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Moldy Candy Corn",
+   "base_color": "orange",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures My Secret",
+   "base_color": "chartreuse",
+   "secondary_color": "white",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Orange Flash Tiger",
+   "base_color": "orange",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Orange Tiger",
+   "base_color": "orange",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Pink Flash Tiger",
+   "base_color": "pink",
+   "secondary_color": "purple",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Purple Wish",
+   "base_color": "purple",
+   "secondary_color": "pink",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Red Black Squiggles",
+   "base_color": "red",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Ridin' Dirty",
+   "base_color": "green",
+   "secondary_color": "silver",
+   "review": "needs_review"
+  },
+  {
+   "name": "Bay Rat Lures Sherbert",
+   "base_color": "white",
+   "secondary_color": "pink",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Gremlin",
+   "base_color": "green",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Hell Raiser",
+   "base_color": "silver",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Ladies Man",
+   "base_color": "pink",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Pile Driver",
+   "base_color": "silver",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Small Pox",
+   "base_color": "silver",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Zombie Hunter",
+   "base_color": "green",
+   "secondary_color": "silver",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Betty Lou",
+   "base_color": "pink",
+   "secondary_color": "purple",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Black Silver Flake",
+   "base_color": "black",
+   "secondary_color": "silver",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Bleeding Fire Tiger",
+   "base_color": "green",
+   "secondary_color": "orange",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Bleeding Frog",
+   "base_color": "copper",
+   "secondary_color": "green",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Blind Date",
+   "base_color": "silver",
+   "secondary_color": "pink",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait California Watermelon",
+   "base_color": "silver",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Clown Shoes",
+   "base_color": "silver",
+   "secondary_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Cop Car",
+   "base_color": "white",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Copper Mine",
+   "base_color": "copper",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Cowgirl",
+   "base_color": "red",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Cream Puff",
+   "base_color": "silver",
+   "secondary_color": "pink",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Copper",
+   "base_color": "copper",
+   "secondary_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Gold Diggers Cousin",
+   "base_color": "gold",
+   "secondary_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Greenhorn",
+   "base_color": "green",
+   "secondary_color": "gold",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Irish Step Sister",
+   "base_color": "red",
+   "secondary_color": "silver",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Short Work",
+   "base_color": "silver",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Step Sister",
+   "base_color": "pink",
+   "secondary_color": "silver",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Watermelon",
+   "base_color": "silver",
+   "secondary_color": "green",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Death Punch",
+   "base_color": "red",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Double Deuce",
+   "base_color": "silver",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Double Eagle",
+   "base_color": "silver",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Double Trouble",
+   "base_color": "white",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Dr. Death",
+   "base_color": "purple",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Egg Fluorescent",
+   "base_color": "orange",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Eradicator",
+   "base_color": "green",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Feeder",
+   "base_color": "silver",
+   "secondary_color": "blue",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Fickle Pickle",
+   "base_color": "chartreuse",
+   "secondary_color": "green",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Fire Starter",
+   "base_color": "silver",
+   "secondary_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Fish Monger",
+   "base_color": "green",
+   "secondary_color": "silver",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Fluorescent Red",
+   "base_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Frog",
+   "base_color": "green",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Glitter Pink",
+   "base_color": "pink",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Glitter Watermelon",
+   "base_color": "chartreuse",
+   "secondary_color": "orange",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Glo Dill Pickle",
+   "base_color": "white",
+   "secondary_color": "green",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Goby",
+   "base_color": "copper",
+   "secondary_color": "green",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Gold Double Trouble",
+   "base_color": "gold",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Goldman",
+   "base_color": "gold",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Goldmember",
+   "base_color": "gold",
+   "secondary_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Good Ol' Boy",
+   "base_color": "silver",
+   "secondary_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Green Machine",
+   "base_color": "green",
+   "secondary_color": "silver",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Green Pumpkin Goby",
+   "base_color": "green",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Grinch",
+   "base_color": "white",
+   "secondary_color": "green",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Grinch Pickle",
+   "base_color": "chartreuse",
+   "secondary_color": "green",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Hammertime",
+   "base_color": "green",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Hot Rocks",
+   "base_color": "red",
+   "secondary_color": "pink",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Jaw Breaker",
+   "base_color": "pink",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Keeper",
+   "base_color": "chartreuse",
+   "secondary_color": "white",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Lady Killer",
+   "base_color": "green",
+   "secondary_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Last Pass",
+   "base_color": "blue",
+   "secondary_color": "pink",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Lemon Head",
+   "base_color": "white",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Mad Clown",
+   "base_color": "chartreuse",
+   "secondary_color": "pink",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Mad Man",
+   "base_color": "blue",
+   "secondary_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Metallic Copper Black Bill",
+   "base_color": "copper",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Metallic Gold",
+   "base_color": "gold",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Metallic Gold Black Bill",
+   "base_color": "gold",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Metallic Gold Flame",
+   "base_color": "gold",
+   "secondary_color": "orange",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Metallic Gold Green Pirate",
+   "base_color": "gold",
+   "secondary_color": "green",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Metallic Perch",
+   "base_color": "gold",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Metallic Purple",
+   "base_color": "purple",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Metallic Rainbow Trout",
+   "base_color": "silver",
+   "secondary_color": "pink",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Metallic Red",
+   "base_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Metallic Silver",
+   "base_color": "silver",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Metallic Silver Blue Pirate",
+   "base_color": "blue",
+   "secondary_color": "silver",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Metallic Silver Blue Scale",
+   "base_color": "blue",
+   "secondary_color": "silver",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Metallic Silver Clown",
+   "base_color": "silver",
+   "secondary_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Metallic Silver Flo Red Stripe",
+   "marking": "stripe",
+   "base_color": "silver",
+   "secondary_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Metallic Silver Fluorescent Red Stripe",
+   "marking": "stripe",
+   "base_color": "silver",
+   "secondary_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Metallic Silver Orange Pirate",
+   "base_color": "orange",
+   "secondary_color": "silver",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Misty River",
+   "base_color": "pink",
+   "secondary_color": "blue",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Mother of Pearl Black",
+   "base_color": "white",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Mud Minnow",
+   "base_color": "silver",
+   "secondary_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait NFL",
+   "base_color": "red",
+   "secondary_color": "silver",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Orange Fluorescent Black Spot",
+   "base_color": "orange",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Pacific Watermelon",
+   "base_color": "silver",
+   "secondary_color": "green",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Pay Day",
+   "base_color": "red",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Perch Scale",
+   "base_color": "copper",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Princess",
+   "base_color": "pink",
+   "secondary_color": "silver",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Punch Card",
+   "base_color": "pink",
+   "secondary_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Rainbow",
+   "base_color": "silver",
+   "secondary_color": "blue",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Red Devil",
+   "base_color": "red",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Rotten Banana",
+   "base_color": "chartreuse",
+   "secondary_color": "pink",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Rusty Crawdad",
+   "base_color": "copper",
+   "secondary_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Searcher",
+   "base_color": "blue",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Serial Killer",
+   "base_color": "pink",
+   "secondary_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Show Stopper",
+   "base_color": "pink",
+   "secondary_color": "purple",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Shrimp",
+   "base_color": "pink",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Street Walker",
+   "base_color": "purple",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Take Down",
+   "base_color": "blue",
+   "secondary_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Yakima Bait Thumper",
+   "base_color": "green",
+   "secondary_color": "pink",
+   "review": "needs_review"
+  },
+  {
+   "name": "Luhr Jensen Chartreuse Fire Dot",
+   "marking": "dots",
+   "base_color": "chartreuse",
+   "secondary_color": "orange",
+   "review": "needs_review"
+  },
+  {
+   "name": "Luhr Jensen Chartreuse-Silver Prism-Lite",
+   "base_color": "silver",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Luhr Jensen Chrome",
+   "base_color": "silver",
+   "review": "needs_review"
+  },
+  {
+   "name": "Luhr Jensen Chrome-Green Prism",
+   "base_color": "green",
+   "secondary_color": "silver",
+   "review": "needs_review"
+  },
+  {
+   "name": "Luhr Jensen Chrome-Silver Prism",
+   "base_color": "silver",
+   "review": "needs_review"
+  },
+  {
+   "name": "Luhr Jensen Fire",
+   "base_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Luhr Jensen Hammered Chrome",
+   "base_color": "silver",
+   "review": "needs_review"
+  },
+  {
+   "name": "Luhr Jensen Pearl-Fishscale",
+   "base_color": "white",
+   "secondary_color": "pink",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Asteroid",
+   "base_color": "yellow",
+   "secondary_color": "purple",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Chartreuse Perch",
+   "base_color": "chartreuse",
+   "secondary_color": "green",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Chartreuse-Red Eye",
+   "base_color": "chartreuse",
+   "secondary_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Chrome Blue",
+   "base_color": "silver",
+   "secondary_color": "blue",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Chrome-Black",
+   "base_color": "silver",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Dr. Death",
+   "base_color": "purple",
+   "secondary_color": "pink",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Fire Tiger",
+   "base_color": "green",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Fire Tiger-Gold",
+   "base_color": "green",
+   "secondary_color": "gold",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Fluorescent Red-Black",
+   "base_color": "red",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Gold Perch",
+   "base_color": "gold",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Gold-Black",
+   "base_color": "gold",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Got A Worm",
+   "base_color": "gold",
+   "secondary_color": "purple",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Perch",
+   "base_color": "gold",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Purple Demon",
+   "base_color": "purple",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Purple Rain",
+   "base_color": "purple",
+   "secondary_color": "white",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Purple Salamander",
+   "base_color": "purple",
+   "secondary_color": "pink",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Special Perch",
+   "base_color": "copper",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Walleye Candy",
+   "base_color": "yellow",
+   "secondary_color": "green",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell White Red Head",
+   "base_color": "white",
+   "secondary_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Wonder Bread",
+   "base_color": "white",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Cotton Cordell Yellow Perch",
+   "base_color": "yellow",
+   "secondary_color": "green",
+   "review": "needs_review"
+  },
+  {
+   "name": "Rapala Blue",
+   "base_color": "blue",
+   "secondary_color": "silver",
+   "review": "needs_review"
+  },
+  {
+   "name": "Rapala Brown Trout",
+   "base_color": "gold",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Rapala Firetiger",
+   "base_color": "green",
+   "secondary_color": "orange",
+   "review": "needs_review"
+  },
+  {
+   "name": "Rapala Gold",
+   "base_color": "gold",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Rapala Gold Fluorescent Red",
+   "base_color": "gold",
+   "secondary_color": "red",
+   "review": "needs_review"
+  },
+  {
+   "name": "Rapala Perch",
+   "base_color": "gold",
+   "secondary_color": "green",
+   "review": "needs_review"
+  },
+  {
+   "name": "Rapala Pike",
+   "base_color": "green",
+   "review": "needs_review"
+  },
+  {
+   "name": "Rapala Rainbow Trout",
+   "base_color": "silver",
+   "secondary_color": "pink",
+   "review": "needs_review"
+  },
+  {
+   "name": "Rapala Silver",
+   "base_color": "silver",
+   "secondary_color": "black",
+   "review": "needs_review"
+  },
+  {
+   "name": "Rapala Silver Fluorescent Chartreuse",
+   "base_color": "silver",
+   "secondary_color": "chartreuse",
+   "review": "needs_review"
+  },
+  {
+   "name": "Rapala Yellow Perch",
+   "base_color": "yellow",
+   "secondary_color": "green",
+   "review": "needs_review"
   }
  ],
  "makers": [
@@ -1828,6 +2844,116 @@
        "pattern": "Luhr Jensen SILVER"
       }
      ]
+    },
+    {
+     "name": "Jensen Dodger",
+     "lure_type": "attractor",
+     "attractor_kind": "dodger",
+     "body_style": "dodger",
+     "source_url": "https://www.fishusa.com/Luhr-Jensen-Dodgers-Size-0-and-00",
+     "sizes": [
+      {
+       "label": "2/0",
+       "length_in": 5.81,
+       "verified": false
+      },
+      {
+       "label": "3/0",
+       "length_in": 4.63,
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "Chartreuse Fire Dot",
+       "source_url": "https://www.fishusa.com/Luhr-Jensen-Dodgers-Size-0-and-00",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/1053_source_1667170522.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Luhr Jensen Chartreuse Fire Dot"
+      },
+      {
+       "name": "Chartreuse-Silver Prism-Lite",
+       "source_url": "https://www.fishusa.com/Luhr-Jensen-Dodgers-Size-0-and-00",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/1066_source_1667170523.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Luhr Jensen Chartreuse-Silver Prism-Lite"
+      },
+      {
+       "name": "Chrome",
+       "source_url": "https://www.fishusa.com/Luhr-Jensen-Dodgers-Size-0-and-00",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/1042_source_1667170522.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Luhr Jensen Chrome"
+      },
+      {
+       "name": "Chrome-Green Prism",
+       "source_url": "https://www.fishusa.com/Luhr-Jensen-Dodgers-Size-0-and-00",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/1059_source_1667170523.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Luhr Jensen Chrome-Green Prism"
+      },
+      {
+       "name": "Chrome-Silver Prism",
+       "source_url": "https://www.fishusa.com/Luhr-Jensen-Dodgers-Size-0-and-00",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/1056_source_1667170523.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Luhr Jensen Chrome-Silver Prism"
+      },
+      {
+       "name": "Fire",
+       "source_url": "https://www.fishusa.com/Luhr-Jensen-Dodgers-Size-0-and-00",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/1062_source_1667170523.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Luhr Jensen Fire"
+      },
+      {
+       "name": "Hammered Chrome",
+       "source_url": "https://www.fishusa.com/Luhr-Jensen-Dodgers-Size-0-and-00",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/1049_source_1667170522.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Luhr Jensen Hammered Chrome"
+      },
+      {
+       "name": "Pearl-Fishscale",
+       "source_url": "https://www.fishusa.com/Luhr-Jensen-Dodgers-Size-0-and-00",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/1069_source_1667170523.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Luhr Jensen Pearl-Fishscale"
+      }
+     ],
+     "colors_in_every_size_verified": false
     }
    ]
   },
@@ -1902,6 +3028,1904 @@
        "source_url": "https://sportco.com/ace-hi-plug"
       }
      ]
+    }
+   ]
+  },
+  {
+   "name": "Bay Rat Lures",
+   "models": [
+    {
+     "name": "Short Shallow Diver",
+     "lure_type": "plug",
+     "body_style": "stickbait",
+     "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+     "sizes": [
+      {
+       "label": "3-1/2 in",
+       "length_in": 3.5,
+       "weight_oz": 0.25,
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "Black Flash",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24699_source_1763404711.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Black Flash"
+      },
+      {
+       "name": "Blue Tiger",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24703_source_1659990177.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Blue Tiger"
+      },
+      {
+       "name": "Brown Trout",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24835_source_1661386344.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Brown Trout"
+      },
+      {
+       "name": "BT Candy",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24881_source_1667180679.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures BT Candy"
+      },
+      {
+       "name": "Can't Afford It",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24622_source_1661386342.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Can't Afford It"
+      },
+      {
+       "name": "Cheap Sunglasses",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24890_source_1667180679.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Cheap Sunglasses"
+      },
+      {
+       "name": "Citric Shad",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24641_source_1788870344.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Citric Shad"
+      },
+      {
+       "name": "Coho Crusher",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24708_source_1661386343.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Coho Crusher"
+      },
+      {
+       "name": "Dirty Domino",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24864_source_1659990185.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Dirty Domino"
+      },
+      {
+       "name": "Esmeralda",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24823_source_1661386344.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Esmeralda"
+      },
+      {
+       "name": "Fire Tiger",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24811_source_1667180678.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Fire Tiger"
+      },
+      {
+       "name": "Free Willy",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24660_source_1660696062.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Free Willy"
+      },
+      {
+       "name": "Fresh Perch",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24714_source_1659990177.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Fresh Perch"
+      },
+      {
+       "name": "Ghost Wipe",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/190772_source_1787318460.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Ghost Wipe"
+      },
+      {
+       "name": "Glow Citric Shad",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24680_source_1661386342.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Glow Citric Shad"
+      },
+      {
+       "name": "Glow Fire Tiger",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/190773_source_1787583403.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Glow Fire Tiger"
+      },
+      {
+       "name": "Glow Goby",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24688_source_1667180677.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Glow Goby"
+      },
+      {
+       "name": "Glow Green Frog",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24826_source_1787583401.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Glow Green Frog"
+      },
+      {
+       "name": "Glow Orange Peel",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24677_source_1659990175.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Glow Orange Peel"
+      },
+      {
+       "name": "Glow Veggies",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24696_source_1659990176.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Glow Veggies"
+      },
+      {
+       "name": "Glow Watermelon",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24829_source_1667180679.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Glow Watermelon"
+      },
+      {
+       "name": "Goby",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24718_source_1667180677.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Goby"
+      },
+      {
+       "name": "Gold Finger",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24842_source_1660868665.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Gold Finger"
+      },
+      {
+       "name": "Grape Frog",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24722_source_1659990178.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Grape Frog"
+      },
+      {
+       "name": "Green Frog",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24814_source_1666228476.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Green Frog"
+      },
+      {
+       "name": "Highschool",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24743_source_1667180678.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Highschool"
+      },
+      {
+       "name": "Loud Tiger",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/190774_source_1787318460.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Loud Tiger"
+      },
+      {
+       "name": "Moldy Candy Corn",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24816_source_1659990182.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Moldy Candy Corn"
+      },
+      {
+       "name": "My Secret",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24831_source_1661386344.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures My Secret"
+      },
+      {
+       "name": "Orange Flash Tiger",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24615_source_1659990172.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Orange Flash Tiger"
+      },
+      {
+       "name": "Orange Tiger",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24760_source_1740157190.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Orange Tiger"
+      },
+      {
+       "name": "Pink Flash Tiger",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24764_source_1659990180.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Pink Flash Tiger"
+      },
+      {
+       "name": "Purple Wish",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24820_source_1667180678.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Purple Wish"
+      },
+      {
+       "name": "Red Black Squiggles",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/149635_source_1738943737.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Red Black Squiggles"
+      },
+      {
+       "name": "Ridin' Dirty",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24636_source_1667180677.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Ridin' Dirty"
+      },
+      {
+       "name": "Sherbert",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Bay-Rat-Short-Shallow-Diver/",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/24855_source_1666994122.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Bay Rat Lures Sherbert"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Yakima Bait",
+   "models": [
+    {
+     "name": "Mag Lip",
+     "lure_type": "plug",
+     "body_style": "crankbait",
+     "source_url": "https://discounttackle.com/collections/yakima-bait/products/yakima-bait-mag-lip-plug-3-5-inch",
+     "sizes": [
+      {
+       "label": "3.5",
+       "length_in": 3.5,
+       "weight_oz": 0.33,
+       "verified": false
+      },
+      {
+       "label": "3.0",
+       "length_in": 3,
+       "verified": false
+      },
+      {
+       "label": "2.5",
+       "length_in": 2.5,
+       "verified": false
+      },
+      {
+       "label": "4.5",
+       "length_in": 4.5,
+       "weight_oz": 0.77,
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "Gremlin",
+       "edition": "exclusive",
+       "exclusive_to": "FishUSA",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/117264_source_1689707897.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Gremlin"
+      },
+      {
+       "name": "Hell Raiser",
+       "edition": "exclusive",
+       "exclusive_to": "FishUSA",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/117250_source_1689707897.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Hell Raiser"
+      },
+      {
+       "name": "Ladies Man",
+       "edition": "exclusive",
+       "exclusive_to": "FishUSA",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/117251_source_1689707897.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Ladies Man"
+      },
+      {
+       "name": "Pile Driver",
+       "edition": "exclusive",
+       "exclusive_to": "FishUSA",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/117254_source_1689707897.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Pile Driver"
+      },
+      {
+       "name": "Small Pox",
+       "edition": "exclusive",
+       "exclusive_to": "FishUSA",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/117253_source_1689707897.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Small Pox"
+      },
+      {
+       "name": "Zombie Hunter",
+       "edition": "exclusive",
+       "exclusive_to": "FishUSA",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/117255_source_1689707897.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Zombie Hunter"
+      },
+      {
+       "name": "Betty Lou",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/122174_source_1692370149.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Betty Lou"
+      },
+      {
+       "name": "Black Silver Flake",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30114_source_1667180766.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Black Silver Flake"
+      },
+      {
+       "name": "Bleeding Fire Tiger",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29898_source_1736956063.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Bleeding Fire Tiger"
+      },
+      {
+       "name": "Bleeding Frog",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30018_source_1711122497.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Bleeding Frog"
+      },
+      {
+       "name": "Blind Date",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103854_source_1678980824.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Blind Date"
+      },
+      {
+       "name": "California Watermelon",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/132190_source_1736958102.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait California Watermelon"
+      },
+      {
+       "name": "Clown Shoes",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30058_source_1736957882.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Clown Shoes"
+      },
+      {
+       "name": "Cop Car",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/132155_source_1736958491.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Cop Car"
+      },
+      {
+       "name": "Copper Mine",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30019_source_1736958639.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Copper Mine"
+      },
+      {
+       "name": "Cowgirl",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29953_source_1736958491.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Cowgirl"
+      },
+      {
+       "name": "Cream Puff",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103878_source_1678821197.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Cream Puff"
+      },
+      {
+       "name": "Copper",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/157659_source_1750085119.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Copper"
+      },
+      {
+       "name": "Gold Diggers Cousin",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/157665_source_1750095120.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Gold Diggers Cousin"
+      },
+      {
+       "name": "Greenhorn",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/142878_source_1725983095.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Greenhorn"
+      },
+      {
+       "name": "Irish Step Sister",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/157661_source_1750085119.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Irish Step Sister"
+      },
+      {
+       "name": "Short Work",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/142880_source_1725983095.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Short Work"
+      },
+      {
+       "name": "Step Sister",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/142879_source_1725983095.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Step Sister"
+      },
+      {
+       "name": "Watermelon",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/157660_source_1750085119.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Watermelon"
+      },
+      {
+       "name": "Death Punch",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103842_source_1681398914.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Death Punch"
+      },
+      {
+       "name": "Double Deuce",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103883_source_1678980824.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Double Deuce"
+      },
+      {
+       "name": "Double Eagle",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103869_source_1678980824.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Double Eagle"
+      },
+      {
+       "name": "Double Trouble",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29901_source_1736958989.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Double Trouble"
+      },
+      {
+       "name": "Dr. Death",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29956_source_1711372102.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Dr. Death"
+      },
+      {
+       "name": "Egg Fluorescent",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103858_source_1678821197.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Egg Fluorescent"
+      },
+      {
+       "name": "Eradicator",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103896_source_1678980825.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Eradicator"
+      },
+      {
+       "name": "Feeder",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30054_source_1667180763.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Feeder"
+      },
+      {
+       "name": "Fickle Pickle",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103891_source_1678980824.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Fickle Pickle"
+      },
+      {
+       "name": "Fire Starter",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30048_source_1667180762.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Fire Starter"
+      },
+      {
+       "name": "Fish Monger",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103908_source_1678980824.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Fish Monger"
+      },
+      {
+       "name": "Fluorescent Red",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29958_source_1736953217.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Fluorescent Red"
+      },
+      {
+       "name": "Frog",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30118_source_1736954965.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Frog"
+      },
+      {
+       "name": "Glitter Pink",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29905_source_1667180751.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Glitter Pink"
+      },
+      {
+       "name": "Glitter Watermelon",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/132165_source_1711544301.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Glitter Watermelon"
+      },
+      {
+       "name": "Glo Dill Pickle",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30094_source_1667180765.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Glo Dill Pickle"
+      },
+      {
+       "name": "Goby",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29963_source_1667180754.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Goby"
+      },
+      {
+       "name": "Gold Double Trouble",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103931_source_1678980824.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Gold Double Trouble"
+      },
+      {
+       "name": "Goldman",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103846_source_1677591213.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Goldman"
+      },
+      {
+       "name": "Goldmember",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103833_source_1711372089.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Goldmember"
+      },
+      {
+       "name": "Good Ol' Boy",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103863_source_1678980825.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Good Ol' Boy"
+      },
+      {
+       "name": "Green Machine",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/132162_source_1711544301.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Green Machine"
+      },
+      {
+       "name": "Green Pumpkin Goby",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29883_source_1667180750.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Green Pumpkin Goby"
+      },
+      {
+       "name": "Grinch",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29912_source_1667180752.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Grinch"
+      },
+      {
+       "name": "Grinch Pickle",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103898_source_1678821547.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Grinch Pickle"
+      },
+      {
+       "name": "Hammertime",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103893_source_1678980825.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Hammertime"
+      },
+      {
+       "name": "Hot Rocks",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103866_source_1678821197.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Hot Rocks"
+      },
+      {
+       "name": "Jaw Breaker",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30062_source_1736955194.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Jaw Breaker"
+      },
+      {
+       "name": "Keeper",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29966_source_1667180755.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Keeper"
+      },
+      {
+       "name": "Lady Killer",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/122173_source_1736956197.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Lady Killer"
+      },
+      {
+       "name": "Last Pass",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103831_source_1711372090.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Last Pass"
+      },
+      {
+       "name": "Lemon Head",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29949_source_1667180754.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Lemon Head"
+      },
+      {
+       "name": "Mad Clown",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29969_source_1667180755.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Mad Clown"
+      },
+      {
+       "name": "Mad Man",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103857_source_1678980824.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Mad Man"
+      },
+      {
+       "name": "Metallic Copper Black Bill",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30123_source_1667180767.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Metallic Copper Black Bill"
+      },
+      {
+       "name": "Metallic Gold",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30128_source_1667180767.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Metallic Gold"
+      },
+      {
+       "name": "Metallic Gold Black Bill",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30120_source_1667180767.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Metallic Gold Black Bill"
+      },
+      {
+       "name": "Metallic Gold Flame",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29926_source_1667180752.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Metallic Gold Flame"
+      },
+      {
+       "name": "Metallic Gold Green Pirate",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29972_source_1667180755.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Metallic Gold Green Pirate"
+      },
+      {
+       "name": "Metallic Perch",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29975_source_1667180755.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Metallic Perch"
+      },
+      {
+       "name": "Metallic Purple",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29929_source_1667180753.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Metallic Purple"
+      },
+      {
+       "name": "Metallic Rainbow Trout",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30103_source_1667180765.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Metallic Rainbow Trout"
+      },
+      {
+       "name": "Metallic Red",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/132170_source_1711544301.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Metallic Red"
+      },
+      {
+       "name": "Metallic Silver",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29933_source_1667180753.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Metallic Silver"
+      },
+      {
+       "name": "Metallic Silver Blue Pirate",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29942_source_1667180753.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Metallic Silver Blue Pirate"
+      },
+      {
+       "name": "Metallic Silver Blue Scale",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29945_source_1667180753.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Metallic Silver Blue Scale"
+      },
+      {
+       "name": "Metallic Silver Clown",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29978_source_1667180755.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Metallic Silver Clown"
+      },
+      {
+       "name": "Metallic Silver Flo Red Stripe",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103928_source_1681398914.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Metallic Silver Flo Red Stripe"
+      },
+      {
+       "name": "Metallic Silver Fluorescent Red Stripe",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30023_source_1667180759.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Metallic Silver Fluorescent Red Stripe"
+      },
+      {
+       "name": "Metallic Silver Orange Pirate",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29981_source_1667180755.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Metallic Silver Orange Pirate"
+      },
+      {
+       "name": "Misty River",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30007_source_1667180757.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Misty River"
+      },
+      {
+       "name": "Mother of Pearl Black",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103856_source_1678980824.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Mother of Pearl Black"
+      },
+      {
+       "name": "Mud Minnow",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29885_source_1667180750.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Mud Minnow"
+      },
+      {
+       "name": "NFL",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30024_source_1667180759.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait NFL"
+      },
+      {
+       "name": "Orange Fluorescent Black Spot",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29983_source_1711544546.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Orange Fluorescent Black Spot"
+      },
+      {
+       "name": "Pacific Watermelon",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103879_source_1678980825.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Pacific Watermelon"
+      },
+      {
+       "name": "Pay Day",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30056_source_1667180763.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Pay Day"
+      },
+      {
+       "name": "Perch Scale",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30157_source_1667180769.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Perch Scale"
+      },
+      {
+       "name": "Princess",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103885_source_1678821197.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Princess"
+      },
+      {
+       "name": "Punch Card",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103839_source_1677591298.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Punch Card"
+      },
+      {
+       "name": "Rainbow",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30027_source_1667180760.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Rainbow"
+      },
+      {
+       "name": "Red Devil",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/29960_source_1667180754.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Red Devil"
+      },
+      {
+       "name": "Rotten Banana",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103850_source_1677591213.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Rotten Banana"
+      },
+      {
+       "name": "Rusty Crawdad",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30030_source_1667180760.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Rusty Crawdad"
+      },
+      {
+       "name": "Searcher",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103907_source_1678980824.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Searcher"
+      },
+      {
+       "name": "Serial Killer",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/122172_source_1692370149.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Serial Killer"
+      },
+      {
+       "name": "Show Stopper",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/30107_source_1667180766.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Show Stopper"
+      },
+      {
+       "name": "Shrimp",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103849_source_1765918074.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Shrimp"
+      },
+      {
+       "name": "Street Walker",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103875_source_1678821197.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Street Walker"
+      },
+      {
+       "name": "Take Down",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103855_source_1678821197.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Take Down"
+      },
+      {
+       "name": "Thumper",
+       "source_url": "https://www.fishusa.com/Yakima-Mag-Lip-Lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103884_source_1678980824.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Yakima Bait Thumper"
+      }
+     ],
+     "colors_in_every_size_verified": false
+    }
+   ]
+  },
+  {
+   "name": "Cotton Cordell",
+   "models": [
+    {
+     "name": "Wally Diver",
+     "lure_type": "plug",
+     "body_style": "crankbait",
+     "source_url": "https://www.sportsmans.com/fishing-gear-supplies/hard-baits/crankbaits/cotton-cordell-wally-diver/p/407395",
+     "sizes": [
+      {
+       "label": "3-1/8 in",
+       "length_in": 3.125,
+       "weight_oz": 0.5,
+       "verified": false
+      },
+      {
+       "label": "2-1/2 in",
+       "length_in": 2.5,
+       "weight_oz": 0.25,
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "Asteroid",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8413_source_1667170076.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Asteroid"
+      },
+      {
+       "name": "Chartreuse Perch",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8441_source_1667170076.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Chartreuse Perch"
+      },
+      {
+       "name": "Chartreuse-Red Eye",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/115470_source_1684846607.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Chartreuse-Red Eye"
+      },
+      {
+       "name": "Chrome Blue",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/115456_source_1684846607.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Chrome Blue"
+      },
+      {
+       "name": "Chrome-Black",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8437_source_1667170076.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Chrome-Black"
+      },
+      {
+       "name": "Dr. Death",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8383_source_1667170074.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Dr. Death"
+      },
+      {
+       "name": "Fire Tiger",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/115464_source_1684846607.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Fire Tiger"
+      },
+      {
+       "name": "Fire Tiger-Gold",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/115471_source_1684846607.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Fire Tiger-Gold"
+      },
+      {
+       "name": "Fluorescent Red-Black",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/115460_source_1684846607.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Fluorescent Red-Black"
+      },
+      {
+       "name": "Gold Perch",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8445_source_1667170077.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Gold Perch"
+      },
+      {
+       "name": "Gold-Black",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8430_source_1667170076.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Gold-Black"
+      },
+      {
+       "name": "Got A Worm",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8402_source_1667170075.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Got A Worm"
+      },
+      {
+       "name": "Perch",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/115459_source_1684846607.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Perch"
+      },
+      {
+       "name": "Purple Demon",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/115466_source_1684846607.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Purple Demon"
+      },
+      {
+       "name": "Purple Rain",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8389_source_1667170075.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Purple Rain"
+      },
+      {
+       "name": "Purple Salamander",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8392_source_1667170075.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Purple Salamander"
+      },
+      {
+       "name": "Special Perch",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/115468_source_1684846607.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Special Perch"
+      },
+      {
+       "name": "Walleye Candy",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8397_source_1667170075.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Walleye Candy"
+      },
+      {
+       "name": "White Red Head",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/115462_source_1684846607.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell White Red Head"
+      },
+      {
+       "name": "Wonder Bread",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/115467_source_1684846607.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Wonder Bread"
+      },
+      {
+       "name": "Yellow Perch",
+       "source_url": "https://www.fishusa.com/cotton-cordell-wally-diver-lures",
+       "checked_on": "2026-11-30",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8422_source_1667170076.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       },
+       "pattern": "Cotton Cordell Yellow Perch"
+      }
+     ],
+     "colors_in_every_size_verified": false
+    }
+   ]
+  },
+  {
+   "name": "Rapala",
+   "models": [
+    {
+     "name": "Jointed (J-11)",
+     "lure_type": "plug",
+     "body_style": "stickbait",
+     "source_url": "https://www.cabelas.ca/product/14624",
+     "sizes": [
+      {
+       "label": "J-11",
+       "length_in": 4.375,
+       "weight_oz": 0.3125,
+       "verified": false
+      },
+      {
+       "label": "J-9",
+       "length_in": 3.5,
+       "weight_oz": 0.25,
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "Blue",
+       "source_url": "https://discounttackle.com/products/rapala-jointed-4-3-8",
+       "checked_on": "2026-11-30",
+       "part_numbers": {
+        "J-11": "J11-B"
+       },
+       "pattern": "Rapala Blue"
+      },
+      {
+       "name": "Brown Trout",
+       "source_url": "https://discounttackle.com/products/rapala-jointed-4-3-8",
+       "checked_on": "2026-11-30",
+       "part_numbers": {
+        "J-11": "J11-TR"
+       },
+       "pattern": "Rapala Brown Trout"
+      },
+      {
+       "name": "Firetiger",
+       "source_url": "https://discounttackle.com/products/rapala-jointed-4-3-8",
+       "checked_on": "2026-11-30",
+       "part_numbers": {
+        "J-11": "J11-FT"
+       },
+       "pattern": "Rapala Firetiger"
+      },
+      {
+       "name": "Gold",
+       "source_url": "https://discounttackle.com/products/rapala-jointed-4-3-8",
+       "checked_on": "2026-11-30",
+       "part_numbers": {
+        "J-11": "J11-G"
+       },
+       "pattern": "Rapala Gold"
+      },
+      {
+       "name": "Gold Fluorescent Red",
+       "source_url": "https://discounttackle.com/products/rapala-jointed-4-3-8",
+       "checked_on": "2026-11-30",
+       "part_numbers": {
+        "J-11": "J11-GFR"
+       },
+       "pattern": "Rapala Gold Fluorescent Red"
+      },
+      {
+       "name": "Perch",
+       "source_url": "https://discounttackle.com/products/rapala-jointed-4-3-8",
+       "checked_on": "2026-11-30",
+       "part_numbers": {
+        "J-11": "J11-P"
+       },
+       "pattern": "Rapala Perch"
+      },
+      {
+       "name": "Pike",
+       "source_url": "https://discounttackle.com/products/rapala-jointed-4-3-8",
+       "checked_on": "2026-11-30",
+       "part_numbers": {
+        "J-11": "J11-PK"
+       },
+       "pattern": "Rapala Pike"
+      },
+      {
+       "name": "Rainbow Trout",
+       "source_url": "https://discounttackle.com/products/rapala-jointed-4-3-8",
+       "checked_on": "2026-11-30",
+       "part_numbers": {
+        "J-11": "J11-RT"
+       },
+       "pattern": "Rapala Rainbow Trout"
+      },
+      {
+       "name": "Silver",
+       "source_url": "https://discounttackle.com/products/rapala-jointed-4-3-8",
+       "checked_on": "2026-11-30",
+       "part_numbers": {
+        "J-11": "J11-S"
+       },
+       "pattern": "Rapala Silver"
+      },
+      {
+       "name": "Silver Fluorescent Chartreuse",
+       "source_url": "https://discounttackle.com/products/rapala-jointed-4-3-8",
+       "checked_on": "2026-11-30",
+       "part_numbers": {
+        "J-11": "J11-SFC"
+       },
+       "pattern": "Rapala Silver Fluorescent Chartreuse"
+      },
+      {
+       "name": "Yellow Perch",
+       "source_url": "https://discounttackle.com/products/rapala-jointed-4-3-8",
+       "checked_on": "2026-11-30",
+       "part_numbers": {
+        "J-11": "J11-YP"
+       },
+       "pattern": "Rapala Yellow Perch"
+      }
+     ],
+     "colors_in_every_size_verified": false
     }
    ]
   }
