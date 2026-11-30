@@ -3,11 +3,14 @@ import type { LucideIcon } from "lucide-react";
 import { StatusLight } from "@/components/status-light";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-/** The bar across the top of every angler screen. It runs the full width; its contents stay on the content column. */
+/**
+ * The bar across the top of every angler screen. In Day and Red light it runs the full width; at Night it is a
+ * floating glass pill that stays put as the page scrolls (.wl-topbar, docs/WATERLINE-2.md B2). Its contents stay on the content column.
+ */
 export function AppBar({ title, link }: { title: string; link: { href: string; label: string; icon: LucideIcon } }) {
   const Icon = link.icon;
   return (
-    <header className="border-b border-border bg-surface-1">
+    <header className="wl-topbar">
       <div className="mx-auto flex h-topbar max-w-md items-center justify-between gap-3 pl-4 pr-1">
         <span className="truncate text-ui">{title}</span>
         <span className="flex items-center gap-1">

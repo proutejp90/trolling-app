@@ -41,6 +41,16 @@
   --glass-hair: rgb(255 255 255 / .10);
   --glass-track: rgb(255 255 255 / .09);
   --glass-night: rgb(0 0 0 / .28);
+  /* The soft sheen across every glass surface. */
+  --glass-sheen: linear-gradient(135deg, rgb(255 255 255 / .16) 0%, transparent 28%, transparent 72%, rgb(255 255 255 / .06) 100%);
+  /* The top bar as a floating pill (B2): 10px from the top, 12px from each side, and it stays put as the page scrolls. */
+  --topbar-position: sticky;
+  --topbar-gap-top: 10px;
+  --topbar-gap-x: 12px;
+  --topbar-radius: 9999px;
+  --topbar-fill: var(--glass-control);
+  --topbar-side-edge: var(--glass-edge);
+  --topbar-bottom-edge: var(--glass-edge);
 }
 
 [data-theme="day"] {
@@ -62,6 +72,14 @@
   --glass-hair: var(--border);
   --glass-track: var(--surface-3);
   --glass-night: var(--surface-1);
+  --glass-sheen: none;
+  --topbar-position: static;
+  --topbar-gap-top: 0px;
+  --topbar-gap-x: 0px;
+  --topbar-radius: 0px;
+  --topbar-fill: var(--surface-1);
+  --topbar-side-edge: transparent;
+  --topbar-bottom-edge: var(--border);
 }
 
 [data-theme="red"] {
@@ -83,6 +101,14 @@
   --glass-hair: var(--border);
   --glass-track: var(--surface-3);
   --glass-night: var(--surface-1);
+  --glass-sheen: none;
+  --topbar-position: static;
+  --topbar-gap-top: 0px;
+  --topbar-gap-x: 0px;
+  --topbar-radius: 0px;
+  --topbar-fill: var(--surface-1);
+  --topbar-side-edge: transparent;
+  --topbar-bottom-edge: var(--border);
 }
 
 /*
@@ -106,6 +132,14 @@
     --glass-hair: var(--border);
     --glass-track: var(--surface-3);
     --glass-night: var(--surface-1);
+    --glass-sheen: none;
+    --topbar-position: static;
+    --topbar-gap-top: 0px;
+    --topbar-gap-x: 0px;
+    --topbar-radius: 0px;
+    --topbar-fill: var(--surface-1);
+    --topbar-side-edge: transparent;
+    --topbar-bottom-edge: var(--border);
   }
 }
 @media (prefers-contrast: more) {
@@ -122,6 +156,14 @@
     --glass-hair: var(--border);
     --glass-track: var(--surface-3);
     --glass-night: var(--surface-1);
+    --glass-sheen: none;
+    --topbar-position: static;
+    --topbar-gap-top: 0px;
+    --topbar-gap-x: 0px;
+    --topbar-radius: 0px;
+    --topbar-fill: var(--surface-1);
+    --topbar-side-edge: transparent;
+    --topbar-bottom-edge: var(--border);
   }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -138,5 +180,98 @@
     --glass-hair: var(--border);
     --glass-track: var(--surface-3);
     --glass-night: var(--surface-1);
+    --glass-sheen: none;
+    --topbar-position: static;
+    --topbar-gap-top: 0px;
+    --topbar-gap-x: 0px;
+    --topbar-radius: 0px;
+    --topbar-fill: var(--surface-1);
+    --topbar-side-edge: transparent;
+    --topbar-bottom-edge: var(--border);
   }
 }
+
+/*
+ * Glass surfaces (B1). The rules apply at Night only: in Day and Red light a glass class does
+ * nothing, and the element keeps the look its own Waterline class gives it today. With glass
+ * turned off (above), the same rules draw Night's flat surfaces, because every value is a variable.
+ */
+:root:not([data-theme="day"]):not([data-theme="red"]) :is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control) {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--glass-edge);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+/* The sheen sits over the surface's own fill and under everything written on it. */
+:root:not([data-theme="day"]):not([data-theme="red"]) :is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--glass-sheen);
+  pointer-events: none;
+}
+/* Section panels. */
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-panel {
+  border-radius: 28px;
+  background: var(--glass-panel);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+}
+/* Cards inside a panel, and hour cards (22px). No shadow. */
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-inner {
+  border-radius: 20px;
+  background: var(--glass-inner);
+  box-shadow: var(--glass-highlight);
+}
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-hour.wl-glass-inner { border-radius: 22px; }
+/* Small labels on inner glass are ink-2: ink-3 only just passes there, and a bright spot behind the glass would push it under. */
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-inner :is(.wl-label, .wl-unit) { color: var(--ink-2); }
+/* Pills, chips, the collapse button, "Show as a table". */
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-control {
+  border-radius: 9999px;
+  background: var(--glass-control);
+  box-shadow: var(--glass-highlight);
+}
+
+/*
+ * The top bar (B2). One set of rules for every theme: the variables make it today's full-width
+ * bar in Day and Red light, and a floating glass pill at Night.
+ */
+.wl-topbar {
+  position: var(--topbar-position);
+  top: var(--topbar-gap-top);
+  z-index: var(--z-topbar, 40);
+  isolation: isolate;
+  margin: var(--topbar-gap-top) var(--topbar-gap-x) 0;
+  border: solid var(--topbar-side-edge);
+  border-width: 0 0 1px;
+  border-bottom-color: var(--topbar-bottom-edge);
+  border-radius: var(--topbar-radius);
+  background: var(--topbar-fill);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+/* At Night the pill's edge is drawn inside it, so the bar is 56px tall, edge included. */
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-topbar {
+  border-width: 0;
+  box-shadow: inset 0 0 0 1px var(--topbar-side-edge), var(--glass-highlight), var(--glass-shadow);
+}
+:root:not([data-theme="day"]):not([data-theme="red"]) .wl-topbar::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--glass-sheen); pointer-events: none;
+}
+
+/*
+ * Ember marks (B3): the only forms ember takes. A dot, a bar, an underline. Never a card's fill,
+ * a band or an outline. Ember as a word is the text colour ember-text.
+ */
+.wl-ember-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 9999px; background: var(--ember); }
+.wl-ember-bar { display: block; height: 3px; border-radius: 1.5px; background: var(--ember); }
+.wl-ember-underline { display: block; width: 22px; height: 3px; border-radius: 1.5px; background: var(--ember); }
+
+/* The sky key (B5): eight icons and their words, two across. */
+.wl-sky-key { margin-top: var(--space-3); padding: var(--space-3); border: var(--stroke-hairline) solid var(--border); border-radius: var(--radius-md); background: var(--surface-1); }
+.wl-sky-key h4 { margin: 0 0 var(--space-2); }
+.wl-sky-key ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); }
+.wl-sky-key li { display: flex; align-items: center; gap: var(--space-2); min-width: 0; font-size: 13px; line-height: 18px; color: var(--ink-2); }
