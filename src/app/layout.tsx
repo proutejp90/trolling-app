@@ -5,12 +5,15 @@ import { SiteFooter } from "@/components/site-footer";
 import "@fontsource/barlow/latin-500.css";
 import "@fontsource/barlow/latin-600.css";
 import "@fontsource/barlow/latin-700.css";
+import "@fontsource/barlow/latin-800.css";
 import "@fontsource/barlow-condensed/latin-600.css";
 import "@/styles/globals.css";
 
 export const metadata: Metadata = {
-  // Placeholder name until the owner supplies the product name and brand.
-  title: "Conditions recommender",
+  title: "Fathom",
+  applicationName: "Fathom",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { title: "Fathom", statusBarStyle: "black-translucent" },
   description: "A starting trolling setup for Lake Michigan Chinook, from conditions, reports and angler experience.",
 };
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { FathomMark } from "@/components/fathom-logo";
 import Link from "next/link";
 import { Clock, CloudSun, LayoutDashboard, NotebookPen } from "lucide-react";
 import { useEffect, useId, useState, type ReactNode } from "react";
@@ -84,13 +85,7 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
     <div className="dash">
       <nav className="dash-rail wl-panel wl-glass-panel" aria-label="Screens">
         <div className="dash-rail-inner">
-          <span className="dash-mark" role="img" aria-label="Conditions recommender">
-            <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" fill="none" strokeWidth="2.5" strokeLinecap="round">
-              <circle cx="16" cy="16" r="13" stroke="var(--ink-2)" />
-              <path d="M7 17c3-3 6-3 9 0s6 3 9 0" stroke="var(--lume)" />
-              <path d="M9 22c2.5-2 5-2 7 0s4.5 2 7 0" stroke="var(--sonar)" />
-            </svg>
-          </span>
+          <span className="dash-mark"><FathomMark size={32} /></span>
           <ul className="dash-nav">
             <li><button type="button" className="dash-nav-item" aria-current="page"><LayoutDashboard size={22} strokeWidth={2.5} aria-hidden="true" /><span>Plan</span></button></li>
             <li><button type="button" className="dash-nav-item" onClick={onConditions}><CloudSun size={22} strokeWidth={2.5} aria-hidden="true" /><span>Conditions</span></button></li>

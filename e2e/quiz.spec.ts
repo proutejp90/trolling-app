@@ -538,7 +538,7 @@ test.describe("screens", () => {
     await page.goto("/");
     // A floating pill, 12px in from each side of the window, in every theme.
     expect((await page.getByRole("banner").boundingBox())!.width).toBe(1440 - 24);
-    const name = (await page.getByRole("banner").getByText("Conditions recommender").boundingBox())!;
+    const name = (await page.getByRole("banner").getByRole("img", { name: "Fathom" }).boundingBox())!;
     expect(name.x).toBe((await page.getByRole("heading", { level: 1 }).boundingBox())!.x);
     // On a wide screen the one button follows the card instead of sitting at the bottom of the window.
     const card = (await page.locator("form > section").boundingBox())!;
@@ -1505,7 +1505,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await themedResult(page, "night");
       const d = dash(page), rail = page.getByRole("navigation", { name: "Screens" });
-      await expect(rail.getByRole("img", { name: "Conditions recommender" })).toBeVisible();
+      await expect(rail.getByRole("img", { name: "Fathom" })).toBeVisible();
       await expect(rail.locator(".dash-nav-item")).toHaveText(["Plan", "Conditions", "Your log"]);
       await expect(rail.getByRole("button", { name: "Plan" })).toHaveAttribute("aria-current", "page");
       await expect(rail.getByRole("link", { name: "Your log" })).toHaveAttribute("href", "/log");
