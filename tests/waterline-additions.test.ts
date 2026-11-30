@@ -20,6 +20,7 @@ const FLAT = {
   "glass-highlight": "none", "glass-shadow": "none", "glass-blur": "none", "glass-strip": "var(--surface-1)", "glass-hair": "var(--border)", "glass-track": "var(--surface-3)", "glass-night": "var(--surface-1)",
   // Part B: the sheen, and the top bar as today's full-width bar.
   "glass-day": "var(--surface-2)", "glass-yours": "transparent", // part C: a chart's daylight hours and the angler's hours
+  "glass-grid": "var(--border)", "glass-dial": "var(--surface-3)", "glass-dial-edge": "var(--border-strong)", // the Forecast board's grid lines and dials
   "glass-sheen": "none", "topbar-position": "static", "topbar-gap-top": "0px", "topbar-gap-x": "0px", "topbar-radius": "0px",
   "topbar-fill": "var(--surface-1)", "topbar-side-edge": "transparent", "topbar-bottom-edge": "var(--border)",
 };

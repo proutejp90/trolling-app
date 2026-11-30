@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartLabel, chartScale, focusIndex, forecastSummary, hourRows, skyIcon, summaryLine, timeWindow, CLOUD_PCT, PARTLY_PCT, RAIN_PCT, SCALE_FLOOR_MPH, SHOWERS_PCT, SKY_KINDS, SKY_LABEL, timeRange } from "../src/lib/forecast-view";
+import { chartLabel, chartScale, focusIndex, forecastSummary, hourRows, skyIcon, summaryLine, timeWindow, CLOUD_PCT, PARTLY_PCT, RAIN_PCT, SCALE_FLOOR_MPH, SHOWERS_PCT, SKY_KINDS, SKY_LABEL, timeRange, duringYourTime, duringLines, yourTimeLine } from "../src/lib/forecast-view";
 
 const TZ = "America/Detroit";
 // 24 hours of Oct 14 at the port (EDT, UTC-4): wind rises from 4 to 22 mph at 10 PM, then eases.
@@ -147,5 +147,39 @@ describe("timeRange", () => {
     expect(timeRange({ from: Date.parse("2026-10-14T10:00:00Z"), to: Date.parse("2026-10-14T13:00:00Z") }, TZ)).toBe("6–9 AM");
     expect(timeRange({ from: Date.parse("2026-10-14T15:00:00Z"), to: Date.parse("2026-10-14T18:00:00Z") }, TZ)).toBe("11 AM–2 PM");
     expect(timeRange({ from: Date.parse("2026-10-14T21:00:00Z"), to: Date.parse("2026-10-15T00:00:00Z") }, TZ)).toBe("5–8 PM");
+  });
+});
+
+describe("duringYourTime", () => {
+  // 10 AM to 1 PM at the port: hours 10, 11 and 12 of the fixture day.
+  const window = { from: Date.parse(at(10)), to: Date.parse(at(13)) };
+  it("gives the range of wind, waves and rain across the angler's hours, and when each is highest", () => {
+    const d = duringYourTime(hours, waves, window)!;
+    expect(d.wind).toEqual({ min: hours[10]!.wind_speed_mph, max: hours[12]!.wind_speed_mph, from_deg: 225, to_deg: 0 });
+    expect(d.rain).toEqual({ min: 10, max: 93, peak_at: at(11) });
+    // Waves come every third hour: the one at noon is inside the window.
+    expect(d.waves).toEqual({ min: 2.6, max: 2.6, peak_at: at(12) });
+  });
+  it("is null with no window, or when no forecast hour falls inside it", () => {
+    expect(duringYourTime(hours, waves, null)).toBeNull();
+    expect(duringYourTime(hours, waves, { from: Date.parse("2026-10-20T10:00:00Z"), to: Date.parse("2026-10-20T13:00:00Z") })).toBeNull();
+  });
+  it("leaves out what the forecast does not carry", () => {
+    const bare = hours.map((h) => ({ ...h, wind_speed_mph: null, precip_pct: null }));
+    expect(duringYourTime(bare, null, window)).toEqual({ wind: null, waves: null, rain: null });
+  });
+  it("says each in words: a range with its unit's number only, the wind's turn, and the hour of the highest", () => {
+    const lines = duringLines(duringYourTime(hours, waves, window)!, TZ);
+    expect(lines.wind).toEqual({ value: "12–14", sub: "SW turning N" });
+    expect(lines.rain).toEqual({ value: "10–93", sub: "Highest at 11 AM" });
+    expect(lines.waves).toEqual({ value: "2.6", sub: "Steady" });
+    const calm = duringLines({ wind: { min: 8.2, max: 8.4, from_deg: 225, to_deg: 230 }, waves: null, rain: { min: 5, max: 5, peak_at: at(10) } }, TZ);
+    expect(calm).toEqual({ wind: { value: "8", sub: "SW" }, waves: null, rain: { value: "5", sub: "Steady" } });
+    expect(duringLines({ wind: { min: 8, max: 12, from_deg: null, to_deg: null }, waves: null, rain: null }, TZ).wind).toEqual({ value: "8–12", sub: "Forecast" });
+  });
+  it("puts the angler's hours first in the section's summary line", () => {
+    expect(yourTimeLine(duringYourTime(hours, waves, window)!)).toBe("Your time: 12–14 mph SW, waves 2.6 ft");
+    expect(yourTimeLine({ wind: { min: 8, max: 8, from_deg: 270, to_deg: 270 }, waves: { min: 1, max: 3, peak_at: at(12) }, rain: null })).toBe("Your time: 8 mph W, waves 1–3 ft");
+    expect(yourTimeLine({ wind: null, waves: null, rain: null })).toBeNull();
   });
 });

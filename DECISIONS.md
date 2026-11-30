@@ -943,6 +943,27 @@ For the owner's Waterline artifact: the five sky colours, the twelve glass varia
 | The scene | On `body.wl` | Waterline's own `.wl` class paints the page `bg`, and would have covered a rule on `body` |
 | Screenshots | `docs/waterline-2/`: five screens at 390px and 1440px in three themes | The doc's acceptance list |
 
+## The Forecast board (2026-11-30)
+
+The owner asked for the Forecast panel on the canvas board "Forecast · liquid glass, less orange" to be built, after part C left it out. The board was read from the canvas. This replaces the bar chart from `docs/CONDITIONS-VIEW.md`.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Wind chart | One smooth line in `viz-5`, 2.5px, over an area that fades from `viz-5` at 45% to `viz-1` at 5%. In every theme | The board. One colour still: the chart shows the numbers and rates nothing |
+| The curve | Each stretch is held between the two readings it joins, so the line never rises above a forecast value or dips below one | A looser curve would draw winds nobody forecast |
+| Direction | Every third hour, a 22px dial with the arrow in it and the compass point under it | The board. They replace the bare arrows |
+| Grid lines | Dashed, at round numbers under the top of the scale, each with its number. White at 12% at Night; `border` in Day and Red light | The board gives the Night value |
+| Dials off glass | `surface-3` with a `border-strong` edge in Day and Red light | The flat equivalents of white at 8% and 18% |
+| Chart title | "Wind by hour · mph" on the left and "Peak 14 at 11 PM" on the right. The peak comes from the same summary as the Peak wind field | The chart rounds each hour, so three hours can tie; the field knows which is highest |
+| "During your time" card | Shown when the angler chose hours (a day that is not today). Wind, Waves and Rain as the range across those hours | Today the app reads the clock and has no chosen hours, and "Wind now" already answers it |
+| The card's sub-lines | Wind: the compass point, or "SW turning W" when it changes across the hours. Waves and Rain: "Steady" when the rounded number does not change, otherwise "Highest at 9 AM" | The board's "Rises after 8" could not be worked out from its own numbers by any one rule. These say only what the numbers say |
+| Section summary | With chosen hours, the Forecast header reads "Your time: 10–14 mph SW, waves 2 ft". Today it is unchanged | The board |
+| The four summary fields | Kept as "Wind now", "Peak wind", "Waves" and "Rain". The board says "Waves today" and "Rain peak" | Their sub-lines already say "for the day" and "highest chance" |
+| Source pill | "Forecast · NWS", an outline chip with a sonar dot, under the title beside "Your time" | The board |
+| The NOW card | Its label reads "NOW" in place of the hour; a screen reader hears "Now, 10 AM, the current hour" | The board |
+| Text sizes | The chart's words are HTML at 12px and 13px over the SVG, not SVG text at 10 and 11px as drawn on the board | Waterline's floor for text is 12px for labels and 13px otherwise |
+| Not built | The board shows "Your time" and "Now" on the same day. The app has chosen hours only on days that are not today | That is how the questions work today, and changing it is not a styling change |
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

@@ -105,3 +105,23 @@ export function clampLabel(at: number, labelWidth: number, chartWidth: number): 
 export function everyOther(labels: readonly string[]): string[] {
   return labels.map((l, i) => ((labels.length - 1 - i) % 2 === 0 ? l : ""));
 }
+
+/**
+ * A smooth line through every point, as an SVG path. Each stretch is a cubic curve whose control
+ * points sit a third of the way along, at the heights of the two points it joins pulled toward
+ * their neighbours' slope, and held between those two heights: the line never swings above a
+ * reading or below one, so it never shows a wind that was not forecast.
+ */
+export function smoothPath(points: readonly { x: number; y: number }[]): string {
+  if (!points.length) return "";
+  const r = (v: number) => Math.round(v * 10) / 10;
+  let d = `M${r(points[0]!.x)} ${r(points[0]!.y)}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[i - 1] ?? points[i]!, p1 = points[i]!, p2 = points[i + 1]!, p3 = points[i + 2] ?? p2;
+    const lo = Math.min(p1.y, p2.y), hi = Math.max(p1.y, p2.y), hold = (y: number) => Math.min(hi, Math.max(lo, y));
+    const c1 = { x: p1.x + (p2.x - p1.x) / 3, y: hold(p1.y + (p2.y - p0.y) / 6) };
+    const c2 = { x: p2.x - (p2.x - p1.x) / 3, y: hold(p2.y - (p3.y - p1.y) / 6) };
+    d += ` C${r(c1.x)} ${r(c1.y)} ${r(c2.x)} ${r(c2.y)} ${r(p2.x)} ${r(p2.y)}`;
+  }
+  return d;
+}

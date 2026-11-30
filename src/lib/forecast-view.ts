@@ -113,6 +113,53 @@ export function forecastSummary(
   };
 }
 
+/** What the forecast says for the angler's own hours: the range of each number, and when it is highest. It rates nothing. */
+export interface DuringYourTime {
+  wind: { min: number; max: number; from_deg: number | null; to_deg: number | null } | null;
+  waves: { min: number; max: number; peak_at: string } | null;
+  rain: { min: number; max: number; peak_at: string } | null;
+}
+export function duringYourTime(hours: readonly ForecastHour[], waves: readonly WaveHour[] | null, window: Span | null): DuringYourTime | null {
+  if (!window) return null;
+  const inside = <T extends { valid_at: string }>(rows: readonly T[]) => rows.filter((r) => { const t = Date.parse(r.valid_at); return t >= window.from && t < window.to; });
+  const mine = inside(hours);
+  if (!mine.length) return null;
+  const range = <T extends { valid_at: string }>(rows: readonly T[], value: (r: T) => number | null) => {
+    const have = rows.filter((r) => value(r) !== null);
+    if (!have.length) return null;
+    const peak = have.reduce((best, r) => (value(r)! > value(best)! ? r : best));
+    return { min: Math.min(...have.map((r) => value(r)!)), max: value(peak)!, peak_at: peak.valid_at };
+  };
+  const windy = mine.filter((h) => h.wind_speed_mph !== null), wind = range(mine, (h) => h.wind_speed_mph);
+  return {
+    wind: wind ? { min: wind.min, max: wind.max, from_deg: windy[0]!.wind_dir_deg, to_deg: windy[windy.length - 1]!.wind_dir_deg } : null,
+    waves: range(inside(waves ?? []), (w) => w.height_ft),
+    rain: range(mine, (h) => h.precip_pct),
+  };
+}
+const span = (min: number, max: number, round: (v: number) => number) => (round(min) === round(max) ? `${round(max)}` : `${round(min)}–${round(max)}`);
+const tenth = (v: number) => Math.round(v * 10) / 10;
+/** The card's three fields in words. A number that does not change is "Steady"; one that does names the hour it is highest. */
+export function duringLines(d: DuringYourTime, timeZone: string): Record<"wind" | "waves" | "rain", { value: string; sub: string } | null> {
+  const turn = (w: NonNullable<DuringYourTime["wind"]>) => {
+    if (w.from_deg === null || w.to_deg === null) return "Forecast";
+    const a = compassPoint(w.from_deg), b = compassPoint(w.to_deg);
+    return a === b ? a : `${a} turning ${b}`;
+  };
+  const when = (r: { min: number; max: number; peak_at: string }, round: (v: number) => number) => (round(r.min) === round(r.max) ? "Steady" : `Highest at ${hourLabel(r.peak_at, timeZone)}`);
+  return {
+    wind: d.wind ? { value: span(d.wind.min, d.wind.max, Math.round), sub: turn(d.wind) } : null,
+    waves: d.waves ? { value: span(d.waves.min, d.waves.max, tenth), sub: when(d.waves, tenth) } : null,
+    rain: d.rain ? { value: span(d.rain.min, d.rain.max, Math.round), sub: when(d.rain, Math.round) } : null,
+  };
+}
+/** The Forecast section's summary when the angler has chosen hours: "Your time: 10–14 mph SW, waves 2 ft". */
+export function yourTimeLine(d: DuringYourTime): string | null {
+  if (!d.wind) return null;
+  const dir = d.wind.from_deg === null ? "" : ` ${compassPoint(d.wind.from_deg)}`;
+  return `Your time: ${span(d.wind.min, d.wind.max, Math.round)} mph${dir}${d.waves ? `, waves ${span(d.waves.min, d.waves.max, tenth)} ft` : ""}`;
+}
+
 /** The angler's hours in words: "6–9 AM", or "11 AM–2 PM" when they cross noon. */
 export function timeRange(span: Span, timeZone: string): string {
   const [from, to] = [span.from, span.to].map((t) => hourLabel(new Date(t).toISOString(), timeZone));

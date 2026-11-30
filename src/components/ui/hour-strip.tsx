@@ -29,7 +29,7 @@ export function HourStrip({ rows, focus, focusLabel, focusIsNow = false, window 
       {rows.map((r, i) => {
         return (
           <li key={r.valid_at} className="wl-hour wl-glass-inner" data-focus={i === focus ? "" : undefined} data-now={i === focus && focusIsNow ? "" : undefined} data-yours={yours(r.valid_at) ? "" : undefined} data-hour={r.hour}>
-            <span className="wl-hour-time font-data text-label-sm text-ink-2">{r.hour}{i === focus ? <span className="sr-only">, {focusLabel}</span> : null}{yours(r.valid_at) ? <span className="sr-only">, your time</span> : null}</span>
+            <span className="wl-hour-time font-data text-label-sm uppercase text-ink-2">{i === focus && focusIsNow ? <>Now<span className="sr-only">, {r.hour}</span></> : r.hour}{i === focus ? <span className="sr-only">, {focusLabel}</span> : null}{yours(r.valid_at) ? <span className="sr-only">, your time</span> : null}</span>
             {yours(r.valid_at) ? <span className="wl-ember-underline" aria-hidden="true" /> : null}
             <SkyIcon kind={r.sky.icon} label={r.sky.label} />
             <span className="flex items-baseline gap-1">

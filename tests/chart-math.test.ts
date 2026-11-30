@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandFloor, clampLabel, everyOther, heatBins, heatStep, laneFor, lineSegments, nearestIndex, niceTicks, rangeOverlap, scale } from "../src/lib/chart-math";
+import { bandFloor, clampLabel, everyOther, heatBins, heatStep, laneFor, lineSegments, nearestIndex, niceTicks, rangeOverlap, scale, smoothPath } from "../src/lib/chart-math";
 
 describe("scale", () => {
   it("maps a value in a domain onto pixels, either way up", () => {
@@ -102,5 +102,20 @@ describe("reading a chart by touch", () => {
     expect(everyOther(["a", "b", "c", "d", "e"])).toEqual(["a", "", "c", "", "e"]);
     expect(everyOther(["a", "b", "c", "d"])).toEqual(["", "b", "", "d"]);
     expect(everyOther(["a"])).toEqual(["a"]);
+  });
+});
+
+describe("smoothPath", () => {
+  it("draws a curve through every point, and never above the highest or below the lowest of the two it joins", () => {
+    const pts = [{ x: 0, y: 10 }, { x: 10, y: 30 }, { x: 20, y: 30 }, { x: 30, y: 5 }];
+    const d = smoothPath(pts);
+    expect(d.startsWith("M0 10")).toBe(true);
+    const segs = [...d.matchAll(/C([\d.-]+) ([\d.-]+) ([\d.-]+) ([\d.-]+) ([\d.-]+) ([\d.-]+)/g)].map((m) => m.slice(1).map(Number));
+    expect(segs.map((s) => [s[4], s[5]])).toEqual([[10, 30], [20, 30], [30, 5]]);
+    segs.forEach((s, i) => { const lo = Math.min(pts[i]!.y, pts[i + 1]!.y), hi = Math.max(pts[i]!.y, pts[i + 1]!.y); for (const y of [s[1]!, s[3]!]) { expect(y).toBeGreaterThanOrEqual(lo); expect(y).toBeLessThanOrEqual(hi); } });
+  });
+  it("is a point for one reading and nothing for none", () => {
+    expect(smoothPath([{ x: 4, y: 9 }])).toBe("M4 9");
+    expect(smoothPath([])).toBe("");
   });
 });
