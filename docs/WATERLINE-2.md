@@ -267,14 +267,27 @@ Today every angler screen is a 448px phone column (`max-w-md`), centered even on
 - The dashboard is built from data the result already has: `rec`, `rec.conditions` and `forecast_panel`. No new API call and no new number. If a tile below needs a value that isn't in `rec`, leave the tile out and say so in the pull request.
 - It works in all three themes. At Night it's glass; in Day and Red light the same layout is flat.
 
-### D2. Layout
+### D2. Layout and grid
 
-At 1440px (the reference), with padding 16px top, 24px right, 32px bottom and 16px left:
+At 1440px (the reference), with padding 16px top, 24px right, 24px bottom and 16px left:
 
-- **Two columns:** a 220px side rail and the content, 24px apart.
-- **Content:** a 12-column grid with 16px gaps. Every card spans whole columns, and cards in a row stretch to the same height.
+- **Two columns:** a 220px side rail and the content, 24px apart. The rail runs the full height of the content: its top lines up with the header and its bottom with the last row of cards.
+- **Content:** one 12-column grid with 16px gutters, both ways. At 1440px a column is 81.7px and the content is 1156px. Build it once with CSS grid (`grid-template-columns: repeat(12, minmax(0, 1fr))`, `gap: 16px`) and place every card with `grid-column: span N`. No card sets its own width, margin or offset.
 - Between 1024px and 1279px the rail shrinks to 72px, with icons only, and each icon gets an `aria-label` and a visible label on focus. From 1280px it's full width.
 - The content stops growing at 1600px and centers.
+
+**Grid rules.** These are what keep the grid solid. The board "Desktop dashboard · 12-column grid overlay" shows the columns over the design.
+
+1. **Every card spans whole columns** (2, 4, 8 or 12 here), so every card edge on the screen falls on a column edge. The headline tiles sit in a 6-up grid inside the 12 columns, so each tile is exactly 2 columns.
+2. **Rows stretch.** Cards in the same row are the same height (`align-items: stretch`, the grid default). Nothing ends partway down a row.
+3. **Stacks fill their row.** Where two cards are stacked in one column span (speed over why; one card per lure type), the stack is a flex column with a 16px gap, and its last card grows (`flex: 1`) so the stack's bottom meets the row's bottom.
+4. **One gutter, everywhere:** 16px between cards, between stacked cards and between rows. The only other gap is the 24px between the rail and the content.
+5. **One inner spacing:** every card has 16px padding on all sides. Card headers are at least 56px tall, with the title on the left and a label or pill on the right, on `--glass-strip` with a `--glass-hair` line under them. Data fields inside cards use 12px top and bottom, 16px left and right.
+6. **One radius per level:** cards 28px, tiles and inner cards 22px, controls full.
+7. **Content inside a card can't break the grid.** Charts draw to the card's width, never past it. Numbers that could wrap (ranges like 2.2–2.6) use `white-space: nowrap` and the size D4 gives them.
+8. Spacing values come from Waterline's spacing tokens (4px steps), never one-off pixel values.
+
+Add a Playwright check at 1440px that reads every card's left and right edges in the dashboard and fails if any edge isn't on a column edge (within 1px), and that the cards in each row share a top and a bottom.
 
 ### D3. Side rail
 
@@ -312,7 +325,8 @@ Every chart keeps its table. Tapping or clicking any chart still reads its value
 
 ### Part D acceptance
 
-- At 1440px the result shows the D4 rows with no horizontal scroll, matching the board "Desktop dashboard (neutral glass)". At 1024px the rail is icons only, and below 1024px the phone layout is unchanged.
+- At 1440px the result shows the D4 rows with no horizontal scroll, matching the board "Desktop dashboard (neutral glass)".
+- The grid check passes: every card edge sits on a column edge, cards in a row share a top and bottom, and the rail's bottom meets the last row. At 1024px the rail is icons only, and below 1024px the phone layout is unchanged.
 - Every number on the dashboard matches the phone result and conditions for the same fixture (a test compares them).
 - Rail navigation and the port select work with the keyboard; focus is visible; every target is at least 48px.
 - Screenshots at 1024px, 1440px and 1920px, in Night, Day and Red light, are attached to the pull request.
