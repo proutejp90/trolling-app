@@ -12,11 +12,12 @@ import { WaterColumnChart } from "@/components/charts/water-column";
 import { Chip } from "@/components/ui/chip";
 import { ForecastChart } from "@/components/ui/forecast-chart";
 import { ForecastTable } from "@/components/ui/forecast-table";
-import { barPct, dateLabel, depthScale, lureTiles, planRow, rangeWords, stationRows, topReasons, usedStation, windowCard } from "@/lib/dashboard";
+import { dateLabel, depthScale, lureTiles, planRow, rangeWords, stationRows, topReasons, usedStation, windowCard } from "@/lib/dashboard";
 import { chartLabel, chartScale, forecastSummary, hourLabel, hourRows, timeRange, timeWindow } from "@/lib/forecast-view";
 import { ago } from "@/lib/format";
 import { AlertNotice } from "./conditions-view";
 import { columnFor, PlanPanel } from "./result";
+import { DepthBar } from "./depth-bar";
 
 const POINT_NAME = { near: "Near-shore point", mid: "Mid point", off: "Offshore point" } as const;
 
@@ -36,16 +37,6 @@ function Card({ span, title, right, children, foot, tile = false, label, classNa
 }
 
 /** A depth bar: a thin track from the surface to the water's depth, with one range drawn on it. */
-function DepthBar({ range, scale, tone, label }: { range: { min: number; max: number } | null; scale: number; tone: "viz-4" | "lume" | "viz-1"; label: string }) {
-  const at = range ? barPct(range, scale) : null;
-  return (
-    <div className="dash-depth" role="img" aria-label={label}>
-      <span className="dash-depth-track" aria-hidden="true">{at ? <span className="dash-depth-range" style={{ left: `${at.left}%`, width: `${at.width}%`, background: `var(--${tone})` }} /> : null}</span>
-      <span className="flex justify-between font-data text-label-sm text-ink-2" aria-hidden="true"><span>0</span><span>{scale} ft</span></span>
-    </div>
-  );
-}
-
 /** A table kept behind a capsule in a card's footer. Every chart keeps its table. */
 function useFootTable({ caption, children }: { caption: string; children: ReactNode }) {
   const [open, setOpen] = useState(false), id = useId();

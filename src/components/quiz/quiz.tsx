@@ -2,7 +2,7 @@
 
 import { useDesk } from "@/lib/use-desk";
 import { Dashboard } from "./dashboard";
-import { ArrowLeft, CircleCheck, LocateFixed, Minus, Plus, RefreshCw } from "lucide-react";
+import { ArrowLeft, CircleCheck, LocateFixed, MapPin, Minus, Plus, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Prefilled, QuestionField, Recommendation } from "@/server/recommend";
 import type { Explanation } from "@/server/agent/schema";
@@ -13,6 +13,8 @@ import { DayStrip } from "@/components/ui/day-strip";
 import { Choice } from "@/components/ui/choice";
 import { monthName } from "@/lib/format";
 import { addDays, checkDate, dayStrip, nearestFirst, todayAt, type PortOption } from "@/lib/home";
+import { shortDate, youSaid } from "@/lib/home-view";
+import { timeRange, timeWindow } from "@/lib/forecast-view";
 import { readLastRec, saveLastRec } from "@/lib/last-rec";
 import { accessToken } from "@/lib/supabase";
 import { isStale } from "@/lib/chips";
@@ -57,6 +59,8 @@ const PORT_ORDER_KEY = "port-order";
 export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const desk = useDesk();
   const [step, setStep] = useState<Step>("home");
+  // The port choice on the phone Home: closed until Change port is tapped, and closed again once a port is picked.
+  const [portOpen, setPortOpen] = useState(false);
   const [ports, setPorts] = useState(listed);
   // No port until the device says which: the last one used, or the nearest when location is already allowed.
   const [portName, setPortName] = useState<string | null>(null);
@@ -468,8 +472,8 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const groups = ([
     { title: "Your trip", fields: ["mode"] }, { title: "On the water", fields: ["clarity", "sky", "wind"] }, { title: "Depth", fields: ["depth"] },
   ] as const).map((g) => ({ title: g.title, fields: g.fields.filter(show), left: g.fields.filter((f) => show(f) && rec?.questions.includes(f)).length })).filter((g) => g.fields.length);
-  const controls = (
-    <div className="flex flex-col gap-3">
+  const dayControls = (
+    <>
         <DayStrip
           days={strip} value={date} other={!inStrip} otherOpen={otherDate || !inStrip} otherLabel={inStrip ? "Another day" : monthName(date)}
           onChange={(d) => { setOtherDate(false); pickDate(d); }} onOther={() => setOtherDate(!otherDate)}
@@ -487,33 +491,50 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
             <div id={dateHelp} className="text-small">{dateError ? <p role="alert" className="text-alert">{dateError}</p> : null}</div>
           </div>
         ) : null}
+    </>
+  );
+  const notices = (
+    <>
         {offlineNote ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{offlineNote}</p> : null}
         {clockNotice && isToday ? <p role="status" className="rounded-md bg-sonar-soft p-3 text-sonar">{clockNotice}</p> : null}
         {isToday && rec?.clock?.after_evening && !window_ ? (
           <Button onClick={() => pickDate(addDays(today, 1))}>See tomorrow at first light</Button>
         ) : null}
-        <div className="flex min-h-touch items-center justify-between gap-3">
+    </>
+  );
+  const statusText = (
           <p className="flex flex-wrap items-center gap-2 text-small text-ink-3" role="status">
             {rec?.day.kind === "past" ? <Chip kind="source">Past date</Chip> : null}
             {rec ? (isToday ? (updated ? `Today, ${todayWord}. Data updated ${updated}.` : `Today, ${todayWord}. No live data yet.`) : rec.day.kind === "past" ? "Shown for review, not as advice." : rec.day.kind === "beyond" ? "Forecasts do not reach this date." : "A forecast day.") : "Loading…"}
           </p>
+  );
+  const refresh = (
+    <>
           {/* Refresh is always a secondary button. */}
           <Button className="shrink-0" disabled={busy} onClick={() => void ask()}>
             <RefreshCw aria-hidden="true" /> Refresh
           </Button>
-        </div>
-      </div>
+    </>
   );
-  const questionPanels = (
+  // The desktop dashboard keeps its controls as they were.
+  const controls = (
+    <div className="flex flex-col gap-3">
+      {dayControls}
+      {notices}
+      <div className="flex min-h-touch items-center justify-between gap-3">{statusText}{refresh}</div>
+    </div>
+  );
+  /** The question panels. On the phone, a group shows only while it is wanted; the When panel only with the full set. */
+  const panelsFor = (list: typeof groups, when: boolean) => (
     <>
       {/* Any day but today takes a time window. It is a choice, never a question that holds the setup back. */}
-      {!isToday ? (
+      {!isToday && when ? (
         <Panel className="dash-q">
           <PanelHeader level="h2" title="When" right={<Chip tone="lume" icon={CircleCheck}>Done</Chip>} />
           <PanelBody><Choice legend="Time on the water" value={window_ ?? "first_light"} onChange={setWindow} options={WINDOWS} /></PanelBody>
         </Panel>
       ) : null}
-      {groups.map((g) => (
+      {list.map((g) => (
         <Panel key={g.title} className="dash-q">
           <PanelHeader level="h2" title={g.title} right={g.left ? <Chip>{g.left} left</Chip> : <Chip tone="lume" icon={CircleCheck}>Done</Chip>} />
           {g.fields.map((f) => <div key={f} className={`${part} ${fade(f)}`}>{control(f)}</div>)}
@@ -521,6 +542,23 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       ))}
     </>
   );
+  const questionPanels = panelsFor(groups, true);
+  // Phone: while a question is open its panels show as before. Once every one is answered they shrink to one row.
+  // A question that turns up after that shows as its own panel above the row.
+  const unanswered = rec?.questions ?? [];
+  const lateOnly = unanswered.length > 0 && unanswered.every((f) => late.includes(f));
+  const allPanels = unanswered.length > 0 && !lateOnly;
+  const said = rec && !allPanels ? youSaid(rec.prefilled, valueName, depthGiven ? `${depthNumber} ft` : null) : null;
+  const edit = () => { setEditing(null); setStep("questions"); };
+  // The angler's hours: the window's name and its hours on a chosen day, "Now" on today until they pick one.
+  const hours = rec && (!isToday || window_) ? timeWindow(rec.conditions.time_window, rec.conditions.sunrise, rec.conditions.sunset) : null;
+  const timeWord = isToday && !window_ ? "Now" : `${valueName(window_ ?? "first_light")}${hours ? ` ${timeRange(hours, timeZone)}` : ""}`;
+  const pickPort = (name: string) => {
+    setPortOpen(false);
+    openPort(name);
+    // Back to the top of the page, where the new port's name now is.
+    requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-screen-heading]")?.focus({ preventScroll: true }));
+  };
   const result = (desk: boolean) => (rec && rec.status === "ok" ? (
     <Result
       rec={rec} explanation={agentWords ?? rec.explanation} writing={explaining && !agentWords} desk={desk}
@@ -549,18 +587,44 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     );
   }
   return (
-    <div className="flex flex-1 flex-col gap-6">
-      {/* An active alert for the port's zone, word for word, above everything else on the page. */}
+    <div className="home">
+      {/* 1. An active alert for the port's zone, word for word, above everything else on the page. */}
       {rec?.status === "ok" || rec?.notices?.alerts_first ? rec.conditions.forecast_panel.alerts.map((al) => <AlertNotice key={al.headline} alert={al} timeZone={rec.conditions.forecast_panel.time_zone} />) : null}
-      {/* The page's one h1, ahead of every panel's heading. */}
-      <h1 className="text-title-1" tabIndex={-1} data-screen-heading>{portName}, {monthName(date)}</h1>
-      <Panel><PanelBody>{portField(portName, openPort)}</PanelBody></Panel>
+      {/* 2. The day and the place. The port is the page's one h1, ahead of every panel's heading. */}
+      <div className="home-head">
+        <div className="min-w-0">
+          <p className="wl-label">{shortDate(date)}</p>
+          <h1 className="text-title-1" tabIndex={-1} data-screen-heading>{portName}</h1>
+        </div>
+        <button type="button" className="wl-chip wl-glass-control home-pill shrink-0" aria-expanded={portOpen} onClick={() => setPortOpen(!portOpen)}>
+          <MapPin aria-hidden="true" strokeWidth={2.5} /> Change port
+        </button>
+      </div>
+      {portOpen ? <Panel><PanelBody>{portField(portName, pickPort)}</PanelBody></Panel> : null}
 
-      {controls}
+      {/* 3. The day, then the angler's hours beside how fresh the data is. */}
+      <div className="flex flex-col gap-3">{dayControls}</div>
+      <div className="home-status">
+        <button type="button" className="wl-chip wl-glass-control home-pill" data-your-time onClick={() => { setEditing("time_window"); setStep("questions"); }}>
+          <span className="wl-ember-dot" aria-hidden="true" />Your time · {timeWord}
+        </button>
+        {refresh}
+        <div className="basis-full">{statusText}</div>
+      </div>
 
+      {/* 4. Notices. */}
+      {notices}
       {errorLine}
       <p role="status" aria-live="polite" className="sr-only">{late.length ? `Added: ${late.map((f) => QUESTION_NAME[f]).join(", ")}` : ""}</p>
-      {questionPanels}
+
+      {/* 5. Questions while any is open; one row of what the angler said once they are answered. */}
+      {allPanels ? questionPanels : lateOnly ? panelsFor(groups.filter((g) => g.left > 0), false) : null}
+      {said ? (
+        <div className="home-said wl-glass-inner rounded-lg" data-you-said>
+          <p className="min-w-0"><span className="wl-label block">You said</span><span className="text-ink">{said}</span></p>
+          <button type="button" className="home-edit shrink-0" onClick={edit}>Edit</button>
+        </div>
+      ) : null}
 
       {result(false) ?? (rec ? (
         <p className="text-ink-2">Answer {rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.</p>
