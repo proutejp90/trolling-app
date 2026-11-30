@@ -15,6 +15,11 @@
   --lume-text: #c6ff3d;
   --lume-edge: #c6ff3d;
   --lume-soft: #1c2608;
+  --ember: #ff6a1a;
+  --ember-ink: #140600;
+  --ember-text: #ff7a33;
+  --ember-edge: #ff6a1a;
+  --ember-soft: #2e1406;
   --sonar: #3ad6ff;
   --sonar-soft: #06222b;
   --warn: #ffb224;
@@ -48,6 +53,11 @@
   --lume-text: #4b6c00;
   --lume-edge: #05070a;
   --lume-soft: #eef8d6;
+  --ember: #ff6a1a;
+  --ember-ink: #140600;
+  --ember-text: #b23c00;
+  --ember-edge: #05070a;
+  --ember-soft: #ffe9dc;
   --sonar: #006b8a;
   --sonar-soft: #dff3f9;
   --warn: #995200;
@@ -81,6 +91,11 @@
   --lume-text: #ff7a6b;
   --lume-edge: #ff7a6b;
   --lume-soft: #2a0a08;
+  --ember: #ffb3aa;
+  --ember-ink: #000000;
+  --ember-text: #ffb3aa;
+  --ember-edge: #ffb3aa;
+  --ember-soft: #2a0a08;
   --sonar: #ff9e93;
   --sonar-soft: #2a0a08;
   --warn: #ff7a6b;

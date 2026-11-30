@@ -37,15 +37,19 @@ Mobile web app that gives a Lake Michigan salmon troller a starting spread: whic
 - `jobs/lake_model`: the one Python program. It reads NOAA's lake model on GitHub Actions and posts profiles to `/api/jobs/model`. Tests: `python -m pytest` in that folder
 - `src/components/ui`: Waterline's components (Panel, DataField, Gauge, ZoneBar, Button, Choice, DayStrip, Chip, ListRow) built on the `.wl-*` classes. Collapsible, ForecastChart and HourStrip are the app's own additions in Waterline's style. `/dev/components` shows them all in a development build
 - `src/components/charts`: chart pieces in plain SVG and React (ChartFrame, Axis, Bars, RankedBars, RangeBars, Line, HeatGrid, Meter, TapLabel), with all arithmetic in `src/lib/chart-math.ts`. `docs/DATA-VIZ.md` has the rules every chart follows. The `viz-1` to `viz-5` ramp is in `scripts/viz-tokens.json`
+- `src/styles`: `tokens.css` and `waterline.css` are generated from `design-system/waterline/`; `waterline-additions.css` is written by hand and holds the approved additions that aren't in the artifact yet (sky colours, the glass variables, the Night scene); `globals.css` is the app's base rules
 - `fixtures/`: recorded responses. `FIXTURES=replay:<set>` replays them; see `fixtures/README.md`
 - `seed/`: starter rules, thresholds, ports, stations, placeholder lures. The catalog proper is nine tables (makers, models, model_sizes, patterns, colorways and so on); a `lure_id` is a `model_sizes` row and a `finish_id` a `colorways` row. `loadRuleset` maps them to the engine's shapes
 - `supabase/migrations`: schema. `supabase/local-shim.sql` is for plain Postgres only
 - `design-system/`: `waterline/` for the angler screens and `meridian/` for admin screens, both copied from the owner's design system artifacts. Do not edit here
 
 ## Design system
-- Angler screens follow `design-system/waterline/README.md` and its tokens. Read a component's README there before building or changing it. `docs/WATERLINE.md` says how Waterline is applied to each screen; `docs/CONDITIONS-VIEW.md` replaces its section on the Conditions screen.
+- Angler screens follow `design-system/waterline/README.md` and its tokens. Read a component's README there before building or changing it. `docs/WATERLINE.md` says how Waterline is applied to each screen; `docs/CONDITIONS-VIEW.md` replaces its section on the Conditions screen. `docs/WATERLINE-2.md` adds ember, the sky colours and Night glass.
 - Admin screens (`/admin`, `src/components/admin`) follow `design-system/meridian/`. Its tokens and `.mr-*` classes are generated into `src/styles/meridian.css` scoped to the `.mr` wrapper, because its token names overlap Waterline's; layout is in `src/styles/admin.css`. The Waterline rules below (48px targets, three themes) are for angler screens.
-- No hex values and no Tailwind default palette. Colors are Waterline's tokens: bg, surface-*, border, ink, lume, sonar, warn, alert, zone-*, and viz-1 to viz-5 for magnitude in charts.
+- No hex values and no Tailwind default palette. Colors are Waterline's tokens: bg, surface-*, border, ink, lume, ember, sonar, warn, alert, zone-*, viz-1 to viz-5 for magnitude in charts, and sky-* for the forecast's weather icons.
+- Ember means "yours" and is used only as small marks (docs/WATERLINE-2.md, B3).
+- `src/styles/waterline-additions.css` holds Waterline additions the owner approved in a spec but that aren't in the design system artifact yet (sky colours, glass, the Night scene). It is the only file outside `tokens.css` allowed hex values. Remove each entry once the artifact has it.
+- Glass is Night only. Day and Red light stay flat.
 - Status is never shown by colour alone: every status has a word and an icon or shape.
 - Every tappable thing is at least 48px.
 - One lume (primary) button per screen.

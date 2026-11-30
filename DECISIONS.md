@@ -886,6 +886,22 @@ Not tested against the live storage service: the upload call follows Supabase's 
 
 Left out: the admin review queue for color names, shop links, UPCs, and the angler's private photo bucket.
 
+## Waterline 2, part A: ember, sky colours and glass variables (2026-11-30)
+
+Variables only. Nothing on any screen uses them yet.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Ember | Read from `design-system/waterline/tokens.json`, like every Waterline colour, and exposed in Tailwind as `ember`, `ember-ink`, `ember-text`, `ember-edge`, `ember-soft` | The doc says ember is Waterline's own. It reached the repo by copying the owner's artifact again, never by editing the copy |
+| Where sky and glass live | `src/styles/waterline-additions.css`, written by hand, loaded after `tokens.css` | The doc's choice. `scripts/viz-tokens.json` stays as it is for the chart ramp |
+| Sky colours pointing at tokens | `sky-cloud`, `sky-cloud-fill` and `sky-rain` are `var(--ink-2)`, `var(--surface-3)` and `var(--sonar)` in every theme | They follow the theme and add no new colour |
+| Sky contrast | `sky-sun`, `sky-moon`, `sky-cloud` and `sky-rain` are checked at 3:1 on `surface-2` in all three themes. `sky-cloud-fill` is not checked | The cloud's body sits inside its own outline; the outline is the mark |
+| Turning glass off | Three override rules after the themes set Night's glass variables to the flat values. Glass is not made conditional on the media queries | A browser that doesn't know `prefers-reduced-transparency` (Safari and Firefox today) ignores an override and keeps the glass. A condition it didn't understand would have turned glass off on every iPhone |
+| Flat Night | The same expressions Day and Red light use: `surface-2` panels, `surface-1` inner cards, `border` edges, no blur, `bg` for the scene | The doc's list. So the override rules change nothing in Day or Red light |
+| Design lint | `waterline-additions.css` is allowed raw hexes, and a test names the twelve it may hold. Waterline's `sky-sun`, `sky-moon`, `sky-cloud` and `sky-rain` are let through the rule that bans Tailwind's default `sky` palette | Without the second, `fill-sky-sun` would be refused in Part B |
+
+For the owner's Waterline artifact: the five sky colours, the twelve glass variables and the Night scene are additions to add there. Once they are, the entries here come out of `waterline-additions.css`.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

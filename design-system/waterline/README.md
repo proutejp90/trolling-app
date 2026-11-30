@@ -6,7 +6,7 @@ The design system for the Conditions recommender: a rugged, glanceable instrumen
 
 1. **Read it in one glance.** An angler looks down between rod checks on a moving boat. Every screen leads with one number (the spread speed, a depth), printed big in the data face. Words explain; numbers lead.
 2. **One number per field.** Data sits in fields with a label above and a unit beside, in a grid divided by hairlines, the way a watch shows its readouts. No paragraphs where a field will do.
-3. **One signal colour.** `lume`, a glow-lure chartreuse, marks the one thing to act on: the primary button, the chosen answer, the target band. If two things on a screen are lume, one of them is wrong.
+3. **One signal colour, one personal colour.** `lume`, a glow-lure chartreuse, marks the one thing to act on: the primary button, the chosen answer, the target band. If two things on a screen are lume, one of them is wrong. `ember`, a vibrant orange, marks what is the angler's own: their log, their results, their time on the water, their catches. Lume says "do this"; ember says "this is yours".
 4. **Works in any light.** Three themes: Night (true black, the default), Day (black on white for direct sun) and Red light (everything in red, to keep night vision before sunrise). The app follows the phone's setting on first load, and the top bar has a switch.
 5. **Wet hands, gloves, waves.** Nothing tappable is under 48px. The primary action is 56px and full width. Text is never under 13px.
 6. **Never colour alone.** Every status has a word and a shape or icon. In Red light mode every colour is red, and the app must still make sense.
@@ -31,10 +31,13 @@ The design system for the Conditions recommender: a rugged, glanceable instrumen
 | Lines | `border`, `border-strong` | Hairlines between fields and rows; control edges (3:1 or better) |
 | Text | `ink`, `ink-2`, `ink-3` | Numerals and titles; secondary text; labels and units. All at least 4.5:1 on panels in every theme |
 | Signal | `lume`, `lume-ink`, `lume-text`, `lume-edge`, `lume-soft` | The one action and the chosen state. `lume` is a fill; as text use `lume-text` |
+| Personal | `ember`, `ember-ink`, `ember-text`, `ember-edge`, `ember-soft` | What is the angler's own: Your log evidence, personal results, Your time, their catches. `ember` is a fill; as text use `ember-text` |
 | Data | `sonar`, `sonar-soft` | Measured water data and info |
 | Status | `warn`, `alert` and their `-soft` grounds | Stale, defaults, offline; low confidence, failed sync |
 | Zones | `zone-cold`, `zone-target`, `zone-warm` | Depth and temperature bands, always labelled |
 | Focus | `focus` | 3px keyboard ring, 2px offset |
+
+Ember sits close to `alert` in lightness at night and to `warn` in daylight, so it never stands in for a status: warnings and alerts always carry their icon and word, and ember never does either job.
 
 Night is the primary theme. Day keeps the chartreuse fill on the primary button and gives it an ink edge (`lume-edge`); lume text turns olive (`lume-text`) so it stays readable on white. Red light maps every colour to red shades that differ in lightness, so zones and states are told apart by their labels and shapes.
 

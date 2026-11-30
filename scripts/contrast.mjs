@@ -4,16 +4,19 @@
 import { readFileSync } from "node:fs";
 
 const css = readFileSync("src/styles/tokens.css", "utf8");
+// Waterline additions approved in docs/WATERLINE-2.md: the sky colours live here, pointing at Waterline's tokens where they can.
+const additions = readFileSync("src/styles/waterline-additions.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const THEMES = ["night", "day", "red"];
 function block(theme) {
-  const start = css.indexOf(`[data-theme="${theme}"]`);
-  const body = css.slice(start).split("}")[0];
+  // Each file's first rule for a theme is the theme itself; the rules that turn glass off come after.
+  const body = [css, additions].map((sheet) => sheet.slice(sheet.indexOf(`[data-theme="${theme}"]`)).split("}")[0]).join("\n");
   const raw = Object.fromEntries([...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
   // A token may point at another one: var(--lume).
   const value = (name) => { const v = raw[name]; const alias = /^var\(--([\w-]+)\)$/.exec(v ?? ""); return alias ? value(alias[1]) : v; };
   return Object.fromEntries(Object.keys(raw).filter((k) => k !== "color-scheme").map((k) => [k, value(k)]));
 }
 const lum = (hex) => {
+  if (!/^#[0-9a-f]{6}$/i.test(hex ?? "")) throw new Error(`contrast.mjs can only measure a six-digit hex, and got ${hex}`);
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
@@ -39,6 +42,9 @@ const marks = [["viz-1", "surface-2", 2], ["viz-2", "surface-2", 2.4], ["viz-3",
   // An emphasis mark is lume with a lume-edge outline: in Day, lume itself is pale, and the edge is what is seen.
   ["lume-edge", "surface-2", 3],
   ...[1, 2, 3, 4].map((i) => [`viz-${i}`, `viz-${i + 1}`, 1.15])];
+// The sky icons: graphics, 3:1 against the hour card they sit on. The cloud's body (sky-cloud-fill) is a fill
+// inside its own outline, so the outline is what is checked.
+marks.push(["sky-sun", "surface-2", 3], ["sky-moon", "surface-2", 3], ["sky-cloud", "surface-2", 3], ["sky-rain", "surface-2", 3]);
 // Words printed inside a bar: lume-ink on the step the bar uses in that theme (viz-3; viz-4 in Red light), and on lume.
 const inBar = { night: [["lume-ink", "viz-3"]], day: [["lume-ink", "viz-3"]], red: [["lume-ink", "viz-4"]] };
 

@@ -64,6 +64,7 @@
 .wl-chip .dot { width: 8px; height: 8px; border-radius: var(--radius-pill); background: currentColor; flex: none; }
 .wl-chip-outline { background: transparent; box-shadow: inset 0 0 0 1px var(--border-strong); }
 .wl-chip-lume { background: var(--lume-soft); color: var(--lume-text); }
+.wl-chip-ember { background: var(--ember-soft); color: var(--ember-text); }
 .wl-chip-sonar { background: var(--sonar-soft); color: var(--sonar); }
 .wl-chip-warn { background: var(--warn-soft); color: var(--warn); }
 .wl-chip-alert { background: var(--alert-soft); color: var(--alert); }
