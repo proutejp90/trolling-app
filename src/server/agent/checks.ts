@@ -8,7 +8,7 @@
  * about safety, or a rule cited that did not fire.
  */
 import type { EngineResult, SetupLureType } from "@recommender/engine";
-import { REASONS, SPEED_CAVEAT, TYPE_NAME } from "@/lib/reasons";
+import { REASONS, SPEED_CAVEAT, TYPE_NAME, typeName } from "@/lib/reasons";
 import type { Conditions } from "../conditions";
 import type { AgentOutput, Explanation, ReportRow } from "./schema";
 import { codesFor, groupsOf, speedReason, tagsOf } from "./template";
@@ -26,9 +26,20 @@ const TACKLE = [
   "spoon", "spoons", "plug", "plugs", "fly", "flies", "flasher", "flashers", "dodger", "dodgers", "meat", "attractor", "attractors",
   "red", "orange", "yellow", "chartreuse", "green", "blue", "purple", "pink", "silver", "chrome", "gold", "copper", "white", "black",
   "glow", "uv", "ultraviolet", "fluorescent", "firetiger", "ladderback",
+  "body", "bait", "baits", "stickbait", "stickbaits", "crankbait", "crankbaits",
 ];
-const words = (text: string) => text.toLowerCase().match(/[a-z]+/g) ?? [];
+const words = (text: string): string[] => text.toLowerCase().match(/[a-z]+/g) ?? [];
 const numbers = (text: string) => (text.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+/**
+ * Words that name a fish. A sentence may name only the period's targets (season.targets), "salmon" in general, or a
+ * fish named in the sentence of a rule it cites or in a report's own species. Cold-water advice about Chinook, or
+ * summer advice about steelhead, is rejected.
+ */
+const FISH = ["chinook", "chinooks", "king", "kings", "coho", "cohos", "steelhead", "steelheads", "brown", "browns", "laker", "lakers", "trout"];
+const fishWords = (names: readonly string[]) => new Set(names.flatMap((n) => {
+  const w = words(n);
+  return [...w, ...(w.includes("chinook") ? ["chinooks", "king", "kings"] : []), ...(w.includes("lake") && w.includes("trout") ? ["laker", "lakers"] : []), ...w.map((x) => `${x}s`)];
+}));
 
 /** Every number the agent may state: only what the engine and the cached conditions produced. */
 export function allowedNumbers(engine: EngineResult, conditions: Conditions, date: string, reports: ReportRow[], alsoFrom: string[] = []): Set<number> {
@@ -65,12 +76,16 @@ export function checkAgentOutput(out: AgentOutput, engine: EngineResult, conditi
   const fired = new Set(engine.fired.map((f) => f.code));
   const types = groupsOf(engine);
   const okNumbers = allowedNumbers(engine, conditions, date, reports, alsoFrom);
-  const spreadWords = new Set(engine.setups.flatMap((s) => words(`${TYPE_NAME[s.lure_type]} ${s.lure_name} ${s.finish_name} ${s.attractor_name ?? ""} ${s.attractor_finish_name ?? ""}`)));
+  const spreadWords = new Set(engine.setups.flatMap((s) => words(`${typeName(s.lure_type, s.body_style)} ${s.lure_name} ${s.finish_name} ${s.attractor_name ?? ""} ${s.attractor_finish_name ?? ""}`)));
   const droppedWords = new Set(engine.dropped_types.flatMap((d) => words(TYPE_NAME[d.lure_type])));
   const reportWords = new Set(reports.flatMap((r) => words([...r.lures, ...r.colors].join(" "))));
   const plural = (set: Set<string>) => new Set([...set].flatMap((w) => [w, `${w}s`, w.replace(/s$/, ""), w === "fly" ? "flies" : w]));
 
-  const prose = (label: string, text: string, tackleAllowed: Set<string>) => {
+  const targets = engine.season?.targets ?? ["Chinook"];
+  const reportFish = reports.map((r) => r.species.replace(/_/g, " "));
+  const prose = (label: string, text: string, tackleAllowed: Set<string>, alsoFish: readonly string[] = []) => {
+    const fish = fishWords([...targets, ...alsoFish]);
+    for (const w of words(text)) if (FISH.includes(w) && !fish.has(w)) problems.push(`${label}: names ${w}, which is not a target this time of year`);
     for (const n of numbers(text)) if (!okNumbers.has(n)) problems.push(`${label}: states ${n}, which the engine did not produce`);
     for (const re of BANNED) if (re.test(text)) problems.push(`${label}: promises a catch (${re.source})`);
     for (const re of SAFETY) if (re.test(text)) problems.push(`${label}: gives safety or navigation advice (${re.source})`);
@@ -85,7 +100,7 @@ export function checkAgentOutput(out: AgentOutput, engine: EngineResult, conditi
   }
   for (const g of out.groups) {
     const groupCodes = new Set(codesFor(engine, g.lure_type as SetupLureType));
-    const groupWords = new Set(engine.setups.filter((s) => s.lure_type === g.lure_type).flatMap((s) => words(`${TYPE_NAME[s.lure_type]} ${s.lure_name} ${s.finish_name} ${s.attractor_name ?? ""} ${s.attractor_finish_name ?? ""}`)));
+    const groupWords = new Set(engine.setups.filter((s) => s.lure_type === g.lure_type).flatMap((s) => words(`${typeName(s.lure_type, s.body_style)} ${s.lure_name} ${s.finish_name} ${s.attractor_name ?? ""} ${s.attractor_finish_name ?? ""}`)));
     for (const [i, r] of g.reasons.entries()) {
       const label = `${g.lure_type} reason ${i + 1}`;
       for (const code of r.rule_codes) {
@@ -96,7 +111,7 @@ export function checkAgentOutput(out: AgentOutput, engine: EngineResult, conditi
       const tagSets = new Set(r.rule_codes.filter((c) => fired.has(c)).map((c) => tagsOf(engine, c).join("+")));
       if (tagSets.size > 1) problems.push(`${label}: mixes rules with different evidence tags (${r.rule_codes.join(", ")})`);
       const ruleWords = new Set(r.rule_codes.flatMap((c) => words(REASONS[c] ?? "")));
-      prose(label, r.text, new Set([...groupWords, ...ruleWords, ...droppedWords]));
+      prose(label, r.text, new Set([...groupWords, ...ruleWords, ...droppedWords]), r.rule_codes.map((c) => REASONS[c] ?? ""));
     }
   }
   // Outside the per-lure reasons, the agent may also name a lure type the engine considered and left out.
@@ -112,7 +127,7 @@ export function checkAgentOutput(out: AgentOutput, engine: EngineResult, conditi
   const reportDates = new Set(reports.map((r) => r.report_date));
   out.report_notes.forEach((n, i) => {
     if (!reportDates.has(n.report_date)) problems.push(`report note ${i + 1}: cites a report dated ${n.report_date} that was not provided`);
-    prose(`report note ${i + 1}`, n.text, new Set([...anywhere, ...reportWords]));
+    prose(`report note ${i + 1}`, n.text, new Set([...anywhere, ...reportWords]), reportFish);
   });
   if (/[!]/.test(JSON.stringify(out))) problems.push("uses an exclamation mark");
   return { ok: problems.length === 0, problems };
@@ -125,7 +140,7 @@ export function assemble(out: AgentOutput, engine: EngineResult, meta: { prompt_
     conditions_summary: out.conditions_summary,
     groups: groupsOf(engine).map((type) => {
       const g = out.groups.find((x) => x.lure_type === type)!;
-      const speed = speedReason(type);
+      const speed = speedReason(type, Boolean(engine.season?.cold));
       return {
         lure_type: type,
         reasons: [...g.reasons.map((r) => ({ text: r.text, rule_codes: r.rule_codes, tags: tagsOf(engine, r.rule_codes[0]!) })), ...(speed ? [speed] : [])],

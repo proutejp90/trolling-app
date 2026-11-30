@@ -1100,6 +1100,14 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **What it does not fix.** Where only one lure has the colours a rule requires (glow at first light: the Dreamweaver Magnum's two glow colours are the only ones in the catalog), they still repeat. More base colours and finish types in the catalog file would widen every spread.
 - **Body baits** keep one of each shape across their lines, as before.
 
+## The AI in cold water
+
+- **Turned back on in the cold season.** It was off because its instructions spoke only of Chinook. The prompt (version 2026-11-30.1) now covers trout and salmon: the facts carry `season` (cold or not, the period, its targets, where the fish are and the rules line), body baits are named as such, and a third example shows a January cold-water answer.
+- **A new server-side check: fish.** A sentence may name only the period's targets, salmon or trout in general when the targets include them, a fish named in the sentence of a rule it cites, or a report's own species. Cold-water words about Chinook or kings, or summer words about steelhead, are rejected and the app falls back to its standard reasons, as for any failed check.
+- **Body bait words are tackle words.** "Body bait", "stickbait" and "crankbait" may be used only where the setup carries them, like any lure or colour word.
+- **In cold water the summer plug-speed rules are not offered to the AI.** They lend body baits their speed range, but their sentences are about staging and offshore Chinook. The fixed line "No cold-water speed is set yet…" is attached to the body-bait reasons, as in the standard reasons.
+- **Eight cold-water cases join the eval suite**, including a July upwelling that must stay Chinook and a cold-season pier report. The evals were not run for this change: they need `ANTHROPIC_API_KEY` as a GitHub secret, which is not set, or a key in this environment, which there is none of.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

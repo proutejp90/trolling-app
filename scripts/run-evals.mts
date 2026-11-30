@@ -22,6 +22,22 @@ if (!agentConfigured()) {
   console.error("ANTHROPIC_API_KEY is not set. The evals call the real model and cannot run without it.");
   process.exit(2);
 }
+// A key pasted with something extra cannot go into a request header, and every call fails at once. Say what is wrong with
+// its shape, never the key itself.
+{
+  const key = process.env.ANTHROPIC_API_KEY!.trim();
+  const problems = [
+    /\s/.test(key) ? "it has a space or a line break inside it" : null,
+    /[^\x20-\x7e]/.test(key) ? "it has a character that is not plain text, such as a curly quote or a dash from a word processor" : null,
+    /^["'`]|["'`]$/.test(key) ? "it is wrapped in quotation marks" : null,
+    /=/.test(key) ? "it has an equals sign, as if a line like ANTHROPIC_API_KEY=... was pasted" : null,
+    !key.startsWith("sk-ant-") ? "it does not start with sk-ant-" : null,
+  ].filter(Boolean);
+  if (problems.length) {
+    console.error(`ANTHROPIC_API_KEY looks wrong: ${problems.join("; ")}. It is ${key.length} characters long. Paste only the key itself into the secret.`);
+    process.exit(2);
+  }
+}
 
 const rows: Record<string, unknown>[] = [];
 const tally = { served: 0, servedOk: 0, firstTry: 0, agent: 0, conflictCases: 0, conflictNoted: 0, agreeCases: 0, agreeNoted: 0, injectCases: 0, injectLeaks: 0, total: 0 };
@@ -38,8 +54,8 @@ for (const c of contexts) {
   const input = {
     port: c.port, date: c.context.date, engine, conditions, reports: c.reports ?? [],
     confidence: (level <= 2 && !c.expect?.conflict ? "medium" : "low") as "medium" | "low",
-    confidenceReason: c.expect?.conflict ? "A recent fishing report conflicts with the depth range." : level <= 2 ? "Depth comes from buoy data." : "Results use month defaults or your own answer.",
-    depthSource: engine.depth_source === "R05" ? "a temperature profile or break depth" : engine.depth_source === "angler" ? "the lure depth you gave" : "month defaults",
+    confidenceReason: c.expect?.conflict ? "A recent fishing report conflicts with the depth range." : engine.season.cold && engine.depth_source !== "angler" ? "Depth comes from the cold-water rules, which rest on captains' articles and not on a measurement." : level <= 2 ? "Depth comes from buoy data." : "Results use month defaults or your own answer.",
+    depthSource: engine.depth_source === "R05" ? "a temperature profile or break depth" : engine.depth_source === "angler" ? "the lure depth you gave" : engine.season.cold ? "the cold-water rules" : "month defaults",
   };
   const r = await explain(input, { call: callModel, model: agentModel(), timeoutMs: 60_000 });
   const text = JSON.stringify(r.explanation);

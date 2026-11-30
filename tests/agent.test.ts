@@ -243,3 +243,76 @@ describe("the model that reads fishing reports", () => {
     if (before.e === undefined) delete process.env.ANTHROPIC_EXTRACT_MODEL; else process.env.ANTHROPIC_EXTRACT_MODEL = before.e;
   });
 });
+
+describe("cold water", () => {
+  const coldDate = "2027-01-15";
+  const cold = evaluate({ date: coldDate, shore: "east", temp_source_level: 5, clarity: "clear", sky: "overcast", light_period: "day", hours_after_sunrise: 4 }, rules, thresholds, catalog);
+  const coldConditions = buildConditions({ port: { id: null, name: "Grand Haven", shore: "east", lat: 43.06, lon: -86.25 }, date: coldDate, timeOfDay: "day", now: new Date("2027-01-15T15:00:00Z"), observations: [], forecasts: [], thresholds, connected: true, buoysInRange: 3 });
+  const coldGood = (): AgentOutput => ({
+    conditions_summary: "In January, brown trout, steelhead and coho hold near shore in harbors, river mouths and off the pier heads.",
+    groups: [
+      { lure_type: "plug", reasons: [
+        { text: "In cold water, body baits lead and small spoons follow.", rule_codes: ["C04"] },
+        { text: "Trout move shallow when the water is this cold, so the fishing is near shore.", rule_codes: ["C01"] },
+      ] },
+      { lure_type: "spoon", reasons: [{ text: "Small spoons follow the body baits in cold water.", rule_codes: ["C04"] }] },
+    ],
+    report_notes: [], confidence_reason: "The depth comes from the cold-water rules, not a measurement.", caveats: [],
+  });
+  const coldCheck = (o: AgentOutput) => checkAgentOutput(o, cold, coldConditions, coldDate, []);
+  const coldEdit = (f: (o: AgentOutput) => void) => { const o = coldGood(); f(o); return o; };
+
+  it("the scenario: a January spread of body baits and spoons from the cold-water rules", () => {
+    expect(cold.season).toMatchObject({ cold: true, period: "winter" });
+    expect([...new Set(cold.setups.map((s) => s.lure_type))]).toEqual(["plug", "spoon"]);
+  });
+
+  it("accepts a cold-water explanation that names body baits and the period's fish", () => {
+    expect(coldCheck(coldGood())).toEqual({ ok: true, problems: [] });
+  });
+
+  it("rejects a cold-season explanation that talks about Chinook", () => {
+    const r = coldCheck(coldEdit((o) => { o.conditions_summary = "In January, Chinook hold near shore."; }));
+    expect(r.ok).toBe(false);
+    expect(r.problems.join(" ")).toMatch(/names chinook, which is not a target/);
+    expect(coldCheck(coldEdit((o) => { o.conditions_summary = "In January, kings hold near shore."; })).ok).toBe(false);
+  });
+
+  it("rejects a summer explanation that names a trout the period does not target", () => {
+    const r = check(edit((o) => { o.conditions_summary = "In August, steelhead are offshore."; }));
+    expect(r.ok).toBe(false);
+    expect(r.problems.join(" ")).toMatch(/names steelhead/);
+  });
+
+  it("a species named in a cited rule's own sentence may be repeated", () => {
+    // C01's sentence says salmon have moved deep and trout shallow.
+    expect(coldCheck(coldEdit((o) => { o.groups[0]!.reasons[1]!.text = "Salmon have moved deep and trout have moved shallow, so the fishing is near shore."; })).ok).toBe(true);
+  });
+
+  it("rejects a body bait style the setup does not carry", () => {
+    const only = { ...cold, setups: cold.setups.filter((s) => s.body_style !== "crankbait") };
+    expect(checkAgentOutput(coldEdit((o) => { o.groups[0]!.reasons[0]!.text = "A crankbait leads in cold water."; }), only, coldConditions, coldDate, []).ok).toBe(false);
+  });
+
+  it("the facts name the period's targets and the body baits, and leave out the summer speed rules' sentences", () => {
+    const facts = buildFacts({ port: "Grand Haven", date: coldDate, engine: cold, conditions: coldConditions, confidence: "low", confidenceReason: "x", depthSource: "the cold-water rules", reports: [] });
+    expect(facts.season).toMatchObject({ cold: true, targets: ["Brown trout", "Steelhead", "Coho"] });
+    expect(facts.groups[0]!.name).toBe("Body bait");
+    const codes = facts.groups.flatMap((g) => g.rules.map((r) => r.code));
+    expect(codes).toContain("C04");
+    expect(codes.some((c) => c === "R17" || c === "R18")).toBe(false);
+  });
+
+  it("the prompt covers both seasons and the version moved on", () => {
+    expect(SYSTEM_PROMPT).toMatch(/trout and salmon/);
+    expect(SYSTEM_PROMPT).toMatch(/season\.targets/);
+    expect(PROMPT_VERSION).not.toBe("2026-11-29.2");
+  });
+
+  it("the agent's words in cold water carry the cold-water speed line", async () => {
+    const reply = coldGood();
+    const r = await explain({ port: "Grand Haven", date: coldDate, engine: cold, conditions: coldConditions, confidence: "low", confidenceReason: "x", depthSource: "the cold-water rules", reports: [] }, { call: async () => reply, model: "stub" });
+    expect(r.explanation.source).toBe("agent");
+    expect(r.explanation.groups[0]!.reasons.at(-1)!.text).toMatch(/No cold-water speed is set yet/);
+  });
+});
