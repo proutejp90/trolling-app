@@ -370,8 +370,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     confidence, confidence_reason, ruleset_source: ruleset.source, recommendation_id,
     reports, reports_apply: reportsApply, reports_paused: paused,
     explanation: withPersonal(templateExplanation(engine, conditions, confidence_reason, reports), engine),
-    // The agent's prompt and evals are written for the Chinook rules. Until they cover cold water, its reasons are the templates.
-    agent_available: status === "ok" && engine.setups.length > 0 && !engine.season.cold && agentConfigured(),
+    agent_available: status === "ok" && engine.setups.length > 0 && agentConfigured(),
   };
 }
 
@@ -391,7 +390,7 @@ export async function explainRecommendation(
   const rec = await recommend(input, { db: deps.db, now: deps.now, store: false, user: deps.user });
   const call = deps.call === undefined ? (agentConfigured() ? callModel : null) : deps.call;
   const model = deps.model === undefined ? (agentConfigured() ? agentModel() : null) : deps.model;
-  if (rec.status !== "ok" || !call || rec.engine.season.cold) return { explanation: rec.explanation, cached: false, attempts: 0, rejections: [] };
+  if (rec.status !== "ok" || !call) return { explanation: rec.explanation, cached: false, attempts: 0, rejections: [] };
 
   const ownReading = rec.temp_source_level === 0;
   // A result the angler's own reading or own log shaped is theirs alone: its words are never shared from the cache.

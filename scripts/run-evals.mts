@@ -38,8 +38,8 @@ for (const c of contexts) {
   const input = {
     port: c.port, date: c.context.date, engine, conditions, reports: c.reports ?? [],
     confidence: (level <= 2 && !c.expect?.conflict ? "medium" : "low") as "medium" | "low",
-    confidenceReason: c.expect?.conflict ? "A recent fishing report conflicts with the depth range." : level <= 2 ? "Depth comes from buoy data." : "Results use month defaults or your own answer.",
-    depthSource: engine.depth_source === "R05" ? "a temperature profile or break depth" : engine.depth_source === "angler" ? "the lure depth you gave" : "month defaults",
+    confidenceReason: c.expect?.conflict ? "A recent fishing report conflicts with the depth range." : engine.season.cold && engine.depth_source !== "angler" ? "Depth comes from the cold-water rules, which rest on captains' articles and not on a measurement." : level <= 2 ? "Depth comes from buoy data." : "Results use month defaults or your own answer.",
+    depthSource: engine.depth_source === "R05" ? "a temperature profile or break depth" : engine.depth_source === "angler" ? "the lure depth you gave" : engine.season.cold ? "the cold-water rules" : "month defaults",
   };
   const r = await explain(input, { call: callModel, model: agentModel(), timeoutMs: 60_000 });
   const text = JSON.stringify(r.explanation);
