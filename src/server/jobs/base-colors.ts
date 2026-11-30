@@ -15,6 +15,12 @@ export const BASE_COLORS = ["red", "orange", "yellow", "chartreuse", "green", "b
 /** Names that look like shared patterns but are markings, with the marking each one is. */
 export const MARKING_NAMES: Record<string, string> = { "Black Ladder": "ladder" };
 
+const EXCLUSIVE = /^exclusive colou?r\s*-\s*/i;
+/** A colour's name as the maker prints it: a retailer's "Exclusive Color - " taken off the front. */
+export function makerName(name: string): { name: string; exclusive: boolean } {
+  return EXCLUSIVE.test(name) ? { name: name.replace(EXCLUSIVE, "").trim(), exclusive: true } : { name: name.trim(), exclusive: false };
+}
+
 export interface BaseColorRow {
   maker: string; model: string; maker_color_name: string; shared_pattern: string;
   base_color: string; secondary_color: string; confidence: string; basis: string; note: string;
@@ -90,10 +96,12 @@ export function mergeBaseColors(input: CatalogFile, rows: BaseColorRow[]): Merge
   const where = (r: BaseColorRow) => `${r.maker}, ${r.model}, ${r.maker_color_name}`;
 
   const colorways = new Map<string, { model: FileModel; colorway: FileColorway }>();
-  for (const m of file.makers) for (const model of m.models) for (const c of model.colorways ?? []) colorways.set(`${m.name}\n${model.name}\n${c.name}`, { model, colorway: c });
+  // A retailer's "Exclusive Color - " may be on the catalog's name or the sheet's, or both: a colour is matched without it.
+  const nameKey = (maker: string, model: string, color: string) => `${maker}\n${model}\n${makerName(color).name}`;
+  for (const m of file.makers) for (const model of m.models) for (const c of model.colorways ?? []) colorways.set(nameKey(m.name, model.name, c.name), { model, colorway: c });
   const seen = new Set<string>();
   for (const r of rows) {
-    const key = `${r.maker}\n${r.model}\n${r.maker_color_name}`;
+    const key = nameKey(r.maker, r.model, r.maker_color_name);
     if (!colorways.has(key)) problems.push(`${where(r)} is not in the catalog file.`);
     if (seen.has(key)) problems.push(`${where(r)} is listed twice.`);
     seen.add(key);
@@ -125,7 +133,7 @@ export function mergeBaseColors(input: CatalogFile, rows: BaseColorRow[]): Merge
     const p = patternNamed(name);
     if (!p) { problems.push(`The pattern ${name} is not in the catalog file.`); continue; }
     for (const r of group) {
-      const c = colorways.get(`${r.maker}\n${r.model}\n${r.maker_color_name}`)!.colorway;
+      const c = colorways.get(nameKey(r.maker, r.model, r.maker_color_name))!.colorway;
       c.pattern = p.name;
       if (!r.base_color && bases.length) notes.push(`${where(r)} has no base color of its own but uses ${name}, so it takes ${bases[0]} from the pattern.`);
     }
@@ -139,13 +147,13 @@ export function mergeBaseColors(input: CatalogFile, rows: BaseColorRow[]): Merge
   // Colors with no shared pattern, and markings that were filed as one, get a pattern of their own.
   for (const r of rows) {
     if (r.shared_pattern && !MARKING_NAMES[r.shared_pattern]) continue;
-    const { model, colorway } = colorways.get(`${r.maker}\n${r.model}\n${r.maker_color_name}`)!;
+    const { model, colorway } = colorways.get(nameKey(r.maker, r.model, r.maker_color_name))!;
     if (!r.base_color) {
       counts.blank++;
       if (MARKING_NAMES[r.shared_pattern]) delete colorway.pattern;
       continue;
     }
-    const name = ownPatternName(r.maker, r.maker_color_name);
+    const name = ownPatternName(r.maker, makerName(r.maker_color_name).name);
     let p = patternNamed(name);
     if (!p) { p = { name }; patterns.push(p); }
     const marking = MARKING_NAMES[r.shared_pattern] ?? parseColorName(r.maker_color_name, model.lure_type as CatalogKind).marking;

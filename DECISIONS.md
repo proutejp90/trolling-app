@@ -1188,6 +1188,17 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - The notes it carried included "Your log has N hits on X. Rule R.. keeps it out", which no longer shows on the setup. The same disagreements are still kept for the owner in Rule conflicts.
 - This replaces proutejp90/trolling-app#69 from another session, which was written against older screens.
 
+## Trout body baits and the dodger (docs/TROUT-CATALOG.md)
+
+- **Loaded into the catalog file, waiting for review:** Bay Rat Short Shallow Diver, Yakima Mag Lip, Cotton Cordell Wally Diver and Rapala Jointed as plugs (stickbait or crankbait), and the Luhr Jensen Jensen Dodger as an attractor (dodger). 171 colours, 160 with a FishUSA photo, each with its own pattern and the proposed base colour, `needs_review`. Nothing is recommended on their colour until the owner approves a row (`approved = yes` in `seed/catalog/trout/trout_base_colors_proposed.csv`).
+- **Left out:** Spin-N-Glo. Its lure type, `spin_body`, is not one the catalog holds, and the file gives it no colours. `trout_lures.csv` was not supplied and is not needed to load the catalog.
+- **Not built, and reported:** the brown trout rules B01 to B09 and lake trout rules L01 to L08 the proposal leans on do not exist, and the app has no way to choose brown or lake trout as a target. Until they do, these body baits are offered only in the cold season, by the cold-water rules C01 to C09 (as the stand-in stickbaits and crankbaits were), and the dodger is never offered.
+- **A dodger is never the flasher.** The flasher for a flasher-and-fly or meat-rig line was taken from any attractor; a dodger is now passed over, so the Jensen Dodger cannot lead a salmon fly.
+- **Colour words wait too.** A plain colour word in a name (Rapala "Blue") used to stand as the colour's base at once. It no longer does while the colour's pattern waits for the owner, so a proposed colour is never recommended early. The salmon catalog's patterns are all approved, so nothing there changes.
+- **Exclusives:** "Exclusive Color - " is FishUSA's label, not the maker's, so it comes off the six Mag Lip names, which are stored as `edition = exclusive`, `exclusive_to = FishUSA`. (The earlier Dreamweaver "Exclusive Color - UV Alewife" keeps its name, which is already in the live catalog; base colours now match a name with or without the label.)
+- **Sizes** are all marked unconfirmed, since the retailers disagree on several. The Rapala J-9's colours were not collected, so the model is marked as not every colour confirmed in every size. Rapala part numbers go on the J-11.
+- **Photos** could not be checked from the build machine (its network does not reach the photo host). The Seed catalog workflow fetches each one when it loads the file and reports any that fail.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

@@ -25,6 +25,7 @@
     "db:seed:sql": "tsx scripts/seed-sql.mts",
     "db:seed:catalog": "tsx scripts/seed-catalog.mts",
     "catalog:base-colors": "tsx scripts/base-colors.mts",
+    "catalog:add-csv": "tsx scripts/catalog-csv.mts",
     "db:reset": "tsx scripts/db.mts reset",
     "job:refresh": "tsx scripts/job-refresh.mts",
     "evals": "tsx scripts/run-evals.mts"

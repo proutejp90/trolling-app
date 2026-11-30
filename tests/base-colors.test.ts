@@ -90,8 +90,10 @@ describe("the catalog file with the proposed base colors", () => {
   });
   it("has every pattern approved by the owner, so all but the five blank colors can be recommended", () => {
     expect(rows.every((r) => r.approved === "yes")).toBe(true);
-    expect(plan.patterns.filter((p) => p.base_color).every((p) => p.review_status === "reviewed")).toBe(true);
-    expect(colorSummary(plan)).toEqual({ patterns_approved: 79, patterns_proposed: 0, colors_blank: 5, colors_proposed: 0, colors_recommendable: 123 });
+    // The salmon catalog's patterns are approved; the trout ones added later wait (tests/trout-catalog.test.ts).
+    const salmon = new Set(rows.map((r) => r.shared_pattern || ownPatternName(r.maker, r.maker_color_name)));
+    expect(plan.patterns.filter((p) => p.base_color && salmon.has(p.canonical_name)).every((p) => p.review_status === "reviewed")).toBe(true);
+    expect(colorSummary(plan)).toEqual({ patterns_approved: 79, patterns_proposed: 171, colors_blank: 5, colors_proposed: 171, colors_recommendable: 123 });
   });
   it("lists the colors whose name's color word differs from the pattern's", () => {
     expect(nameColorDisagreements(plan).map((d) => d.color)).toEqual(["Blue Leopard Double UV", "Chrome-Green Dots", "Black Fin Tuna", "RED DOT GLO WHITE"]);

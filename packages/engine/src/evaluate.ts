@@ -430,7 +430,8 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   const wantsBodyBaits = plugStyles.length > 0 && plugStyles.every((x) => BODY_BAIT_STYLES.includes(x));
   const label = (type: SetupLureType) => (type === "plug" && wantsBodyBaits ? "Body baits" : TYPE_LABEL[type]);
   const attractors = () => {
-    const all = activeLures("attractor");
+    // A dodger runs ahead of a trout rig, not a salmon fly or meat rig: the flasher is chosen from the rest.
+    const all = activeLures("attractor").filter((l) => l.body_style !== "dodger");
     const size = result.attractor_size_in;
     const sized = size ? all.filter((l) => l.size_in !== null && l.size_in >= size.min && l.size_in <= size.max) : all;
     return sized.length ? sized : all;
