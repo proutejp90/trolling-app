@@ -169,3 +169,31 @@ describe("summer is unchanged", () => {
     expect(r.skipped.filter((s) => s.code.startsWith("C")).every((s) => /cold/.test(s.reason))).toBe(true);
   });
 });
+
+describe("real lures lead stand-ins", () => {
+  const real = (over: Partial<(typeof catalog.lures)[number]>) => {
+    const base = catalog.lures.find((l) => l.name === "Standard spoon")!;
+    return { ...base, id: "real-spoon", name: "Maker Real Spoon", is_placeholder: false, finishes: base.finishes.map((f) => ({ ...f, id: `real/${f.name}` })), ...over };
+  };
+  const withReal = (over: Partial<(typeof catalog.lures)[number]> = {}) => ({ lures: [...catalog.lures, real(over)] });
+  const spoon = (r: EngineResult) => r.setups.find((s) => s.lure_type === "spoon")!;
+
+  it("a real spoon is chosen ahead of a placeholder, in summer and in cold water, even when the placeholder is smaller", () => {
+    const summer = evaluate(ctx({ date: "2026-07-10", lure_depth_ft: 30, clarity: "clear", sky: "bright" }), rules, thresholds, withReal());
+    expect(spoon(summer).lure_id).toBe("real-spoon");
+    const winter = evaluate(ctx({ date: "2026-01-15" }), rules, thresholds, withReal());
+    expect(spoon(winter).lure_id).toBe("real-spoon");
+  });
+
+  it("a real lure whose every finish the color rules exclude gives way to a placeholder that has one to run", () => {
+    const onlyRed = withReal({ finishes: [{ id: "real/red", name: "Plain red", base_color: "red", color_family: "red", finish_types: ["paint"], pattern: null, active: true }] });
+    const r = evaluate(ctx({ date: "2026-07-10", lure_depth_ft: 60, clarity: "clear", sky: "bright", lure_types_available: ["spoon"] }), rules, thresholds, onlyRed);
+    expect(spoon(r).lure_id).not.toBe("real-spoon");
+    expect(spoon(r).breaks_rule).toBeNull();
+  });
+
+  it("with only placeholders in the catalog nothing changes", () => {
+    const a = run({ date: "2026-07-10", lure_depth_ft: 30 });
+    expect(spoon(a).lure_name).toBe("Mini spoon");
+  });
+});

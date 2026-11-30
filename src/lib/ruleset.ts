@@ -17,7 +17,7 @@ export const catalog: Catalog = {
   lures: lures.map((l): CatalogLure => {
     const id = `${l.lure_type}:${l.name}`;
     return {
-      id, lure_type: l.lure_type, name: l.name, is_house_brand: l.is_house_brand, size_in: l.size_in, body_style: l.body_style,
+      id, lure_type: l.lure_type, name: l.name, is_house_brand: l.is_house_brand, size_in: l.size_in, body_style: l.body_style, is_placeholder: true,
       speed_min_mph: l.speed_min_mph, speed_max_mph: l.speed_max_mph, active: true,
       finishes: l.finishes.map((f) => ({
         ...f, id: `${id}/${f.name}`, active: true,

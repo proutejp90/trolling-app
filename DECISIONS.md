@@ -1032,6 +1032,12 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **Reports are not used in the cold season yet.** The stored report lines are about Chinook. Part 2 stores the species on every line and filters by the period's targets.
 - **The Out of season card, "Show April 1" and the Home line about the season are removed.**
 
+## Real lures ahead of placeholders
+
+- **A real catalog lure is chosen ahead of a placeholder of the same type**, as long as the color rules leave it a finish to run. Before, the first lure by size won, which was always a placeholder, so no photo showed. A placeholder is a generic model or one named "(placeholder)".
+- **This also outranks "smaller".** In cold water and in clear bright water the rules prefer the smallest spoon; that preference now picks among real spoons first.
+- A real lure whose colors are all excluded, or have no base color yet, gives way to a placeholder that has a finish to run.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

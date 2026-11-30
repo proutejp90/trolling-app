@@ -86,6 +86,8 @@ export interface CatalogFinish {
 export interface CatalogLure {
   id: string; lure_type: CatalogLureType; name: string; is_house_brand?: boolean;
   size_in: number | null; speed_min_mph: number | null; speed_max_mph: number | null;
+  /** A stand-in, not something a shop sells. A real lure of the same type that fits is always chosen ahead of it. */
+  is_placeholder?: boolean;
   /** For a plug: "stickbait" or "crankbait" marks a body bait. Anything else is a salmon plug. */
   body_style?: string | null;
   active?: boolean; finishes: CatalogFinish[];
