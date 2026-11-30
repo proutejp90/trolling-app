@@ -183,7 +183,8 @@ test.describe("recommendation flow", () => {
     // Each chart keeps a table, closed until asked for.
     for (const chart of [column, speed]) expect(await chart.locator("xpath=ancestor::figure").locator("details").evaluate((d) => (d as HTMLDetailsElement).open)).toBe(false);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
-    await expect(page.getByText(/Spoons run at 2\.4 to 3\.0 mph.*One spread cannot serve both\./)).toBeVisible();
+    // The owner removed the Left out panel, so why spoons were dropped is no longer listed.
+    await expect(page.getByText(/One spread cannot serve both\./)).toHaveCount(0);
     await expect(page.getByText(/month defaults/)).toHaveCount(2); // beside the confidence badge, and in the source line under the water column
     await expect(page.getByText("Reports", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("Lore", { exact: true }).first()).toBeVisible();
