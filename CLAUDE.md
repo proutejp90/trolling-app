@@ -25,6 +25,7 @@ Mobile web app that gives a Lake Michigan salmon troller a starting spread: whic
 - `npm run evals`: agent evals against the real model; needs `ANTHROPIC_API_KEY` and costs money
 - `npm run job:refresh`: run one conditions refresh
 - `npm run db:seed:sql`: print the seed as SQL for a database this machine cannot reach
+- `npm run catalog:base-colors`: write the reviewed base colors in `seed/catalog/base_colors_proposed.csv` into the catalog file (`-- --write`; see `docs/BASE-COLORS.md`)
 - `npm run db:seed:catalog`: check the owner's catalog file (`seed/catalog/catalog.json`) and print what it would load; `-- --apply` writes it and stores its photos. See `seed/catalog/README.md`
 
 ## Layout

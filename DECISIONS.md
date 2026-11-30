@@ -1119,6 +1119,18 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **Left the desktop:** the speed gauge, the per-type lure tiles, the Break and Water fished tiles (their numbers are on Run this today), and the station's 48-hour card. The station trends stay one click away on the Conditions screen's station cards. The Refresh button is replaced by the freshness chip, as on the phone.
 - **Small text on inner glass inside a glass card is ink, not ink-2**: over two layers of glass the grey measured 3.6:1 in Night. The card links ("Why this setup", "Full conditions") use the darker on-glass green, on the phone too.
 
+## Base colors: proposed until the owner approves (docs/BASE-COLORS.md)
+
+- **Proposed and approved.** A pattern in the catalog file now has `review`: `needs_review` (the default) or `approved`. Both load their base color; only an approved one sets `review_status = 'reviewed'`, and the `colorway_colors` view already recommends on a pattern's color only when it is reviewed. Before this, any `base_color` in the file counted as reviewed; the file had none, so nothing changes for what is live.
+- **The CSV is the review sheet.** `seed/catalog/base_colors_proposed.csv` is kept as the owner gave it. `npm run catalog:base-colors -- --write` writes it into `catalog.json`. An optional `approved` column marks rows seen; a pattern is approved when every row for it says yes. Confidence and notes stay in the CSV; the database has no place for them.
+- **One base, one secondary per pattern.** The secondary is stored on the pattern, so where makers' versions differ (14 patterns, from 42nd to Mountain Dew) the most common one is kept, ties going to the first listed. The check script lists each.
+- **Own patterns are named for the maker and color**, for example "Dreamweaver Kevin's Girlfriend", so they cannot match a placeholder pattern or another maker's color of the same name. 48 colors get one.
+- **Black Ladder becomes a marking.** Its three colors each get their own pattern with `marking = ladder`, and Black Ladder leaves the file's pattern list. The old Black Ladder pattern row stays in the database, unused and with no color.
+- **MOONGOOSE takes green.** The spec lists Luhr Jensen MOONGOOSE as blank, but the approved catalog file already files it under the shared Mongoose pattern, and the spec's own rule says every version of a shared pattern takes the same base. So it takes green, as proposed, when Mongoose is approved. Five colors stay blank.
+- **Name color words still win.** The loader has always stored a plain color word in the name as the color's `base_color_override`, and those 48 colors are recommended today. That is left alone, matching the spec's rule that the name leads. Four names disagree with the proposed base (Blue Leopard Double UV, Chrome-Green Dots, Black Fin Tuna, RED DOT GLO WHITE); the check lists them for the owner, and the name's word is what is used.
+- **Loading again updates.** A rerun now writes a pattern's base color, secondary, marking and review when the file gives a base color and they differ, and moves a color already in to the pattern the file names. Everything else is still left as it is. A pattern the file gives no base color is never wiped.
+- **No screen shows proposed colors.** The check script prints them; an admin screen for reviewing them is not built.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

@@ -49,7 +49,7 @@ describe.skipIf(!url)("catalog seed job", () => {
     await db.query("delete from public.colorways where model_id in (select m.id from public.models m join public.makers k on k.id = m.maker_id where k.name = 'Example Lure Co.')");
     await db.query("delete from public.models where maker_id in (select id from public.makers where name = 'Example Lure Co.')");
     await db.query("delete from public.makers where name = 'Example Lure Co.'");
-    await db.query("delete from public.patterns where canonical_name = 'Example Frog'");
+    await db.query("delete from public.patterns where canonical_name in ('Example Frog', 'Example Lure Co. Mystery')");
     await db.query("delete from public.pattern_families where name = 'frog' and not exists (select 1 from public.patterns p where p.family_id = pattern_families.id)");
   };
   beforeAll(async () => { process.env.FIXTURES = "replay:catalog"; db = new pg.Client({ connectionString: url }); await db.connect(); });
@@ -165,5 +165,50 @@ describe.skipIf(!url)("catalog seed job", () => {
     expect(out).toEqual({ stored: 2, larger: 0, already: 0, not_tried: 0, failed: [{ photo: "Example Lure Co., Example Spoon, Green Glow", why: "it is not a picture this job can read" }] });
     expect([...stored.keys()].some((k) => k.includes("green-glow"))).toBe(false);
     expect(await count("lure_photos where storage_path like 'catalog/example-lure-co/example-spoon/green-glow%'")).toBe(0);
+  });
+  describe("base colors", () => {
+    /** The example file with a second model sharing the frog pattern, and a color with a pattern of its own. */
+    const withColors = (frog: { base_color: string; review?: string }, mysteryPattern = true) => {
+      const f = approved();
+      f.patterns[0] = { ...f.patterns[0], ...frog };
+      f.patterns.push({ name: "Example Lure Co. Mystery", base_color: "gold" });
+      f.makers[0].models.push({ name: "Example Plug", lure_type: "plug", sizes: [{ label: "One" }], colorways: [{ name: "Frog Plug", pattern: "Example Frog" }] });
+      f.makers[0].models[0].colorways.push(mysteryPattern ? { name: "Mystery", pattern: "Example Lure Co. Mystery" } : { name: "Mystery" });
+      return f;
+    };
+    const colors = async () => (await db.query(
+      `select v.maker_color_name as color, v.base_color, v.eligible, p.review_status, p.base_color as proposed
+       from public.colorway_colors v join public.colorways c on c.id = v.colorway_id join public.models m on m.id = c.model_id
+       join public.makers k on k.id = m.maker_id left join public.patterns p on p.id = c.pattern_id
+       where k.name = 'Example Lure Co.' and v.maker_color_name in ('Example Frog UV', 'Frog Plug', 'Mystery') order by 1`)).rows;
+
+    it("loads a proposed base color but does not recommend on it until the owner approves", async () => {
+      await applyCatalog(db, planCatalog(withColors({ base_color: "green" })));
+      expect(await colors()).toEqual([
+        { color: "Example Frog UV", base_color: null, eligible: false, review_status: "unreviewed", proposed: "green" },
+        { color: "Frog Plug", base_color: null, eligible: false, review_status: "unreviewed", proposed: "green" },
+        { color: "Mystery", base_color: null, eligible: false, review_status: "unreviewed", proposed: "gold" },
+      ]);
+      const { added, changed } = await applyCatalog(db, planCatalog(withColors({ base_color: "green", review: "approved" })));
+      expect(added.patterns).toBe(0);
+      expect(changed).toEqual({ patterns: 1, colorways: 0 });
+      expect((await colors()).filter((c) => c.color !== "Mystery").map((c) => [c.color, c.base_color, c.eligible])).toEqual([["Example Frog UV", "green", true], ["Frog Plug", "green", true]]);
+    });
+
+    it("a changed base color changes every version of the pattern at once", async () => {
+      await applyCatalog(db, planCatalog(withColors({ base_color: "green", review: "approved" })));
+      await applyCatalog(db, planCatalog(withColors({ base_color: "chartreuse", review: "approved" })));
+      expect((await colors()).filter((c) => c.color !== "Mystery").map((c) => c.base_color)).toEqual(["chartreuse", "chartreuse"]);
+      const again = await applyCatalog(db, planCatalog(withColors({ base_color: "chartreuse", review: "approved" })));
+      expect(again.changed).toEqual({ patterns: 0, colorways: 0 });
+    });
+
+    it("a color already in that the file gives a pattern moves to it", async () => {
+      await applyCatalog(db, planCatalog(withColors({ base_color: "green" }, false)));
+      expect((await colors()).find((c) => c.color === "Mystery")!.proposed).toBeNull();
+      const { changed } = await applyCatalog(db, planCatalog(withColors({ base_color: "green" })));
+      expect(changed.colorways).toBe(1);
+      expect((await colors()).find((c) => c.color === "Mystery")!.proposed).toBe("gold");
+    });
   });
 });
