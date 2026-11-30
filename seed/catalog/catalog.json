@@ -488,7 +488,7 @@
   },
   {
    "name": "Bay Rat Lures Brown Trout",
-   "base_color": "gold",
+   "base_color": "brown",
    "secondary_color": "black",
    "review": "approved"
   },
@@ -572,7 +572,7 @@
   },
   {
    "name": "Bay Rat Lures Glow Goby",
-   "base_color": "copper",
+   "base_color": "brown",
    "secondary_color": "black",
    "review": "approved"
   },
@@ -602,7 +602,7 @@
   },
   {
    "name": "Bay Rat Lures Goby",
-   "base_color": "copper",
+   "base_color": "brown",
    "secondary_color": "white",
    "review": "approved"
   },
@@ -746,7 +746,7 @@
   },
   {
    "name": "Yakima Bait Bleeding Frog",
-   "base_color": "copper",
+   "base_color": "brown",
    "secondary_color": "green",
    "review": "approved"
   },
@@ -929,7 +929,7 @@
   },
   {
    "name": "Yakima Bait Goby",
-   "base_color": "copper",
+   "base_color": "brown",
    "secondary_color": "green",
    "review": "approved"
   },
@@ -1173,7 +1173,7 @@
   },
   {
    "name": "Yakima Bait Perch Scale",
-   "base_color": "copper",
+   "base_color": "brown",
    "secondary_color": "black",
    "review": "approved"
   },
@@ -1209,7 +1209,7 @@
   },
   {
    "name": "Yakima Bait Rusty Crawdad",
-   "base_color": "copper",
+   "base_color": "brown",
    "secondary_color": "red",
    "review": "approved"
   },
@@ -1397,7 +1397,7 @@
   },
   {
    "name": "Cotton Cordell Special Perch",
-   "base_color": "copper",
+   "base_color": "brown",
    "secondary_color": "black",
    "review": "approved"
   },
@@ -1433,7 +1433,7 @@
   },
   {
    "name": "Rapala Brown Trout",
-   "base_color": "gold",
+   "base_color": "brown",
    "secondary_color": "black",
    "review": "approved"
   },
@@ -2861,6 +2861,10 @@
        "label": "3/0",
        "length_in": 4.63,
        "verified": false
+      },
+      {
+       "label": "0",
+       "verified": true
       }
      ],
      "colorways": [

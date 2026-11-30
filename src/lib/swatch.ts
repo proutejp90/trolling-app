@@ -11,7 +11,7 @@ export interface Look { base_color: string | null; secondary_color: string | nul
 const LURE_COLORS: Record<string, string> = {
   red: "hsl(2 78% 48%)", orange: "hsl(24 92% 52%)", yellow: "hsl(50 95% 55%)", chartreuse: "hsl(72 88% 52%)", green: "hsl(140 62% 36%)",
   blue: "hsl(214 78% 46%)", purple: "hsl(274 52% 46%)", pink: "hsl(332 82% 64%)", white: "hsl(0 0% 96%)", black: "hsl(0 0% 12%)",
-  silver: "hsl(210 10% 74%)", gold: "hsl(44 70% 52%)", copper: "hsl(20 58% 46%)",
+  silver: "hsl(210 10% 74%)", gold: "hsl(44 70% 52%)", copper: "hsl(20 58% 46%)", brown: "hsl(28 42% 30%)",
 };
 const UNKNOWN = "hsl(0 0% 60%)";
 /** Glow and UV are drawn as a ring around the lure. They are also always said in words beside it. */

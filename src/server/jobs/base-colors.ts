@@ -11,7 +11,7 @@
  */
 import { parseColorName, type CatalogKind } from "@recommender/engine";
 
-export const BASE_COLORS = ["red", "orange", "yellow", "chartreuse", "green", "blue", "purple", "pink", "white", "black", "silver", "gold", "copper"] as const;
+export const BASE_COLORS = ["red", "orange", "yellow", "chartreuse", "green", "blue", "purple", "pink", "white", "black", "silver", "gold", "copper", "brown"] as const;
 /** Names that look like shared patterns but are markings, with the marking each one is. */
 export const MARKING_NAMES: Record<string, string> = { "Black Ladder": "ladder" };
 

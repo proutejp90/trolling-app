@@ -21,7 +21,10 @@ const SAFETY = [
   /\bsafe(?:ly|ty)?\b/i, /\bsmall craft\b/i, /\badvisor(?:y|ies)\b/i, /\bstay (?:in|off|ashore|home)\b/i, /\bhead (?:out|in|back)\b/i,
   /\blife ?jackets?\b/i, /\bnavigat/i, /\bdangerous\b/i, /\bhazard/i, /\bseaworth/i, /\bfog\b/i, /\blightning\b/i,
 ];
-/** Words that name a lure type, a color or a finish. A sentence may use one only where the engine put it. */
+/**
+ * Words that name a lure type, a color or a finish. A sentence may use one only where the engine put it.
+ * Brown is a base colour too, but it is left off: "brown trout" is a fish the cold-water advice names.
+ */
 const TACKLE = [
   "spoon", "spoons", "plug", "plugs", "fly", "flies", "flasher", "flashers", "dodger", "dodgers", "meat", "attractor", "attractors",
   "red", "orange", "yellow", "chartreuse", "green", "blue", "purple", "pink", "silver", "chrome", "gold", "copper", "white", "black",

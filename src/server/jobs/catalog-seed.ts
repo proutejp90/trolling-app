@@ -11,7 +11,7 @@ import { z } from "zod";
 import { parseColorName, type KnownPattern } from "@recommender/engine";
 import type { Queryable } from "../db";
 
-const BASE_COLORS = ["red", "orange", "yellow", "chartreuse", "green", "blue", "purple", "pink", "white", "black", "silver", "gold", "copper"] as const;
+const BASE_COLORS = ["red", "orange", "yellow", "chartreuse", "green", "blue", "purple", "pink", "white", "black", "silver", "gold", "copper", "brown"] as const;
 const MARKINGS = ["none", "ladder", "lightning", "spatter", "dots", "stripe", "scale", "head"] as const;
 export const PHOTO_SIZES = [96, 320, 1024] as const;
 /** Larger than any product photo should be; a bigger download is refused, not stored. */
