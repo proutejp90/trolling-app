@@ -288,6 +288,15 @@ export async function sizePhoto(bytes: Uint8Array): Promise<SizedPhoto> {
 /** Storage itself said no. Every later photo would get the same answer, so the job stops asking. */
 export class PhotoStoreError extends Error {}
 export interface PhotoStore { put(path: string, bytes: Uint8Array, contentType: string): Promise<void> }
+/**
+ * The headers Supabase storage wants for a key. A legacy service_role key is a JWT and goes in
+ * both. A new secret key (sb_secret_...) is not a JWT: it goes in `apikey` alone, and the
+ * gateway supplies the token. Sent as a bearer it is refused with "Invalid Compact JWS".
+ */
+export function storageAuth(key: string): { apikey: string; bearer?: string } {
+  return key.startsWith("sb_") ? { apikey: key } : { apikey: key, bearer: key };
+}
+
 export interface PhotoDeps {
   store: PhotoStore;
   /** Fetches one photo link from the file. */

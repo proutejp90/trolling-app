@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { planCatalog, slug } from "../src/server/jobs/catalog-seed";
+import { planCatalog, slug, storageAuth } from "../src/server/jobs/catalog-seed";
 
 const example = JSON.parse(readFileSync("seed/catalog/example.catalog.json", "utf8"));
 const clone = () => JSON.parse(JSON.stringify(example));
@@ -88,5 +88,12 @@ describe("planCatalog", () => {
   it("records who approved the file and when", () => {
     const ok = clone(); ok.approved = { by: "Owner", on: "2026-12-01" };
     expect(planCatalog(ok).approved).toEqual({ by: "Owner", on: "2026-12-01" });
+  });
+});
+
+describe("storageAuth", () => {
+  it("sends a legacy service_role key as a bearer too, and a new secret key in apikey alone", () => {
+    expect(storageAuth("eyJhbGciOi.payload.sig")).toEqual({ apikey: "eyJhbGciOi.payload.sig", bearer: "eyJhbGciOi.payload.sig" });
+    expect(storageAuth("sb_secret_abc")).toEqual({ apikey: "sb_secret_abc" });
   });
 });

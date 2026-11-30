@@ -107,11 +107,11 @@ export async function fetchBytes(url: string, opts: { key: string; timeoutMs?: n
  * Sends a file to the app's own storage. Never runs while fixtures replay: a test keeps its
  * files in memory. The key is the caller's secret and goes nowhere but the header.
  */
-export async function putBytes(url: string, bytes: Uint8Array, opts: { contentType: string; bearer: string; headers?: Record<string, string> }): Promise<{ status: number; body: string }> {
+export async function putBytes(url: string, bytes: Uint8Array, opts: { contentType: string; bearer?: string; headers?: Record<string, string> }): Promise<{ status: number; body: string }> {
   if (fixtureMode()?.mode === "replay") throw new Error("Nothing is uploaded while fixtures replay.");
   const res = await fetch(url, {
     method: "POST", body: Buffer.from(bytes), signal: AbortSignal.timeout(30_000),
-    headers: { "Content-Type": opts.contentType, Authorization: `Bearer ${opts.bearer}`, ...opts.headers },
+    headers: { "Content-Type": opts.contentType, ...(opts.bearer ? { Authorization: `Bearer ${opts.bearer}` } : {}), ...opts.headers },
   });
   return { status: res.status, body: await res.text() };
 }
