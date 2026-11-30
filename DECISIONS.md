@@ -964,6 +964,25 @@ The owner asked for the Forecast panel on the canvas board "Forecast · liquid g
 | Text sizes | The chart's words are HTML at 12px and 13px over the SVG, not SVG text at 10 and 11px as drawn on the board | Waterline's floor for text is 12px for labels and 13px otherwise |
 | Not built | The board shows "Your time" and "Now" on the same day. The app has chosen hours only on days that are not today | That is how the questions work today, and changing it is not a styling change |
 
+## Waterline 3, part A: glass in Day and Red light (2026-11-30)
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Red light's sheen | The bright corner is `rgb(255 122 107 / .08)`. The doc gives `.14` | **Differs from the doc.** A card on a panel stacks two sheens in its top-left corner. Drawn at `.14`, small `ink-2` text there measured 4.23:1, under AA; at `.08` it measures 4.62:1. The doc's own rule is AA in all three themes |
+| How the rules reach every theme | The Night-only guard became `:root`, so each glass rule is still stronger than the app's utility classes and the styles in `globals.css` | With no prefix, an hour card's own class or a select's `bg-surface-2` would have painted over the glass |
+| Day's rim | The inner part is an `::after` under the words; the outer 1px line is added to each surface's box-shadow. Both are written for Day alone | The doc asks for an outline, which would have replaced the keyboard focus ring on a glass button. And an empty rim layer at Night still moved a few pixels of gradient by one level, which the doc's "pixel-for-pixel" rules out |
+| Content above the sheen | The sheen and the rim sit at `z-index: -1` inside each surface's own stacking context | The same result as lifting every child, with no rule on the children |
+| Accent text on Day glass | Rules on the text classes (`text-lume-text`, `text-sonar`, `text-ember-text`, the quiet button, "Show as a table", the NOW card's label) read `--on-glass-*`. The tokens are not redefined inside glass | Redefining `--sonar` inside a panel would also have changed fills that use it, and the doc says fills keep their Day colours |
+| The on-glass variables at Night and in Red light | They are the tokens themselves | So one set of rules serves all three themes |
+| The NOW card | Its edge and ring read `--now-edge`: `lume` at Night and in Red light, `lume-edge` in Day | The doc |
+| Glass off | One block of flat values serves all three themes, because each value is an expression over that theme's own tokens. The glass radii stay | "Falling back to that theme's flat surfaces" |
+| The flat top bar | With glass off it is the full-width bar on `surface-1` again, with its hairline | That is what those themes had before |
+| A pressed glass control | `--glass-track` | It was a white wash, which does nothing on Day's white glass |
+| Contrast check, on paper | `scripts/contrast.mjs` blends the panel at its lower stop over the scene's darkest glow in Day and brightest at Night and in Red light, then inner glass and a control over that. It leaves out the sheen and the blur | The doc's method. Its Day figures match the doc's table: 4.80, 5.14, 4.78 and 6.20 |
+| Contrast check, as drawn | The browser check photographs what is behind each line of text, only where the letters are, and takes the worst pixel: brightest behind light text, darkest behind dark | The paper check cannot see the sheen. This is the one that caught Red light |
+| "Night is pixel-for-pixel unchanged" | Checked by photographing the code on `main` and this branch the same way and comparing every pixel: all ten Night screenshots are identical | The WATERLINE-2 screenshots could not be the reference: they caught icons mid-fade and the hour strip at another scroll position, and full-page captures sometimes left a frosted surface unpainted |
+| Screenshots | The window is made as tall as the page and photographed whole, with fades off and strips at their start | The steadier capture this needed |
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

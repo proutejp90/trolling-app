@@ -502,7 +502,8 @@ test.describe("airplane mode", () => {
     await context.setOffline(false);
     await expect(page.getByText("Synced", { exact: true })).toBeVisible();
     const rows = await passes();
-    expect(rows.map((r) => [r.line_name, r.outcome])).toEqual([["Port rigger", "landed"], ["Port rigger", "no_hit"], ["Starboard rigger", "no_hit"]]);
+    // The device clock is pinned, so the two Port rigger passes can carry the same start time and come back in either order.
+    expect(rows.map((r) => `${r.line_name}: ${r.outcome}`).sort()).toEqual(["Port rigger: landed", "Port rigger: no_hit", "Starboard rigger: no_hit"]);
     // Each pass carries the lure it was offered and the advice that prompted it.
     for (const r of rows) {
       expect(r.recommendation_id).not.toBeNull();
