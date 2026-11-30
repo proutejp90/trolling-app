@@ -1403,6 +1403,41 @@ test.describe("prefilled conditions and the forecast panel", () => {
       for (const g of await groups.all()) expect(await g.locator("li").count()).toBeGreaterThan(0);
     });
 
+    test("a lure's picture opens large to show the pattern, with its name and colours; Escape closes it and focus goes back", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await themedResult(page, "night");
+      const d = dash(page);
+      const open = d.locator("[data-lure-lines] [data-lure-zoom]").first();
+      const name = (await open.getAttribute("aria-label"))!.replace("See the pattern: ", "");
+      expect((await open.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      await open.click();
+      const dialog = page.getByRole("dialog", { name });
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole("heading", { name })).toBeVisible();
+      await expect(dialog).toContainText(/(No photo yet|Photo)/);
+      await expect(dialog.locator("svg[role=img], img")).toHaveCount(1);
+      if (process.env.SHOT_DIR) for (const theme of ["night", "day", "red"]) { await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme); await page.screenshot({ path: `${process.env.SHOT_DIR}/lure-zoom-${theme}.png` }); }
+      await page.evaluate(() => document.documentElement.setAttribute("data-theme", "night"));
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(open).toBeFocused();
+      // The Close button closes it too.
+      await open.click();
+      await dialog.getByRole("button", { name: "Close" }).click();
+      await expect(dialog).toBeHidden();
+      // On the phone, the lure cards inside Lure details open the same way.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await shown(page);
+      const details = page.getByRole("button", { name: /^Lure details/ }).first();
+      if ((await details.getAttribute("aria-expanded")) !== "true") await details.click();
+      await expect(details).toHaveAttribute("aria-expanded", "true");
+      const phoneOpen = page.locator("section[id^='setup-'] [data-lure-zoom]").first();
+      await phoneOpen.click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toBeHidden();
+    });
+
     test("every number on the dashboard is the one the phone result and conditions show", async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await themedResult(page, "night");

@@ -15,7 +15,7 @@ import { ChartFrame } from "@/components/charts/frame";
 import { RangeBars } from "@/components/charts/range-bars";
 import { WaterColumnChart } from "@/components/charts/water-column";
 import { evidenceShare, profileBreak, speedRows, waterColumn, type ProfileSource } from "@/lib/water-column";
-import { LurePicture } from "@/components/ui/lure-picture";
+import { LureZoom } from "@/components/ui/lure-zoom";
 import { capBadges, conditionChips, dataAge } from "@/lib/chips";
 import { monthName } from "@/lib/format";
 import { caveatsToShow, FOOTER, KNOWN_LIMITS, TAG_EXPLAINER, typeName } from "@/lib/reasons";
@@ -106,7 +106,8 @@ function SetupCard({ type, setups, reasons, traits, open, onToggle }: { type: Se
             ]);
             return (
               <ListRow
-                key={s.rank} rank={s.rank} lead={t ? <LurePicture picture={t} size={44} /> : undefined}
+                key={s.rank} rank={s.rank}
+                lead={t ? <LureZoom picture={t} size={44} name={s.finish_name} lure={`${s.lure_name} · ${typeName(s.lure_type, s.body_style)}`} marks={[t.glow ? "Glow" : null, t.uv ? "UV" : null, t.house_brand ? "House brand" : null].filter((m): m is string => Boolean(m))} /> : undefined}
                 title={<span>{s.finish_name}</span>}
                 chips={<>{badges.shown}{badges.more ? <Chip>+{badges.more}</Chip> : null}</>}
                 sub={

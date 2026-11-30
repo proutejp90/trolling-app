@@ -64,3 +64,12 @@ describe("what is measured right now", async () => {
     expect(measuredNow({ surface_source: "Modeled", water_temp_surface_f: 48.7, surface_station: null, readings: [reading({ in_range: false })], forecast_panel: { observed_waves: null } } as never)).toEqual([]);
   });
 });
+
+import { lookWords } from "../src/lib/swatch";
+describe("lookWords", () => {
+  it("says a colorway's colours, finishes and marking in plain words", () => {
+    expect(lookWords({ base_color: "white", secondary_color: "pink", marking: "dots", finish_types: ["glow", "paint"] })).toBe("White, with pink. Glow. Dots marking.");
+    expect(lookWords({ base_color: "green", secondary_color: null, marking: "none", finish_types: ["uv"] })).toBe("Green. UV.");
+    expect(lookWords({ base_color: null, secondary_color: null, marking: null, finish_types: [] })).toBe("Colour not confirmed yet.");
+  });
+});
