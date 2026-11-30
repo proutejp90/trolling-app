@@ -1197,3 +1197,9 @@ The owner asked for the species part of the result to be more visual and less in
 | Targets | One row: "Targets" and a chip per species, each with a fish icon and its name, first target first in `sonar`, the rest neutral. A screen reader hears the same sentence as before ("Brown trout, steelhead and coho") | A row of chips takes one line where a title and paragraphs took four. Order carries the ranking, so colour never does it alone |
 | Rules and notes | One closed row under the chips, "Cold-water rules" or "Chinook rules" with a snowflake or fish icon and, when a station or the model decided, "· surface 46 °F". It opens to where to fish, the season line, the ice note and the regulations note with its link | They're worth reading once, not every time. The row is a native `details`, 48px tall, so it opens by tap and keyboard |
 | Summer | With the Chinook rules and nothing to explain, only the chips show | Nothing else needs saying |
+
+## Product name and logo (Nov 2026)
+- The app is named **Fathom**, replacing the placeholder "Conditions recommender" in the page title, the Home top bar, the desktop rail and the admin screens. The repo, package name and internal docs keep the old name for now.
+- Logo: the depth bar wordmark with lume under the O, and an F mark for icons (docs/BRAND.md). Chosen by the owner on the logo canvas.
+- Added a web manifest and home-screen icons, so "Add to Home Screen" shows Fathom with its icon.
+

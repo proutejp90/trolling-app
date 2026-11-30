@@ -158,7 +158,7 @@ Add a Playwright check at 1440px that reads every card's left and right edges in
 
 A 72px `.wl-glass-panel` (radius 28px) running the content's full height:
 
-- At the top, the app mark (32px), with `aria-label="Conditions recommender"`.
+- At the top, the app mark (32px), with `aria-label="Fathom"` (the F mark in docs/BRAND.md).
 - Navigation, 56px wide and at least 60px tall, each a 22px icon with its name under it in 11px text (always visible, never icon-only): **Plan** (this screen), **Conditions** (the Conditions step) and **Your log** (`/log`). The current one gets a `--glass-control` fill, a lume icon and `aria-current="page"`. These are the app's real screens: don't add more.
 - At the bottom: the theme control (a 48px round button, `aria-label` naming the current theme, opening the same three-way menu) and the status light with "Live" and the data age under it.
 - The phone app bar is hidden at these widths, because the rail does its job.

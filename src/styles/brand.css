@@ -1,0 +1,14 @@
+/* Fathom's logo (docs/BRAND.md, src/components/fathom-logo.tsx). */
+.fathom-word {
+  display: inline-flex; align-items: flex-start; padding-bottom: 0.16em;
+  font: 800 1em/1 var(--font-ui); letter-spacing: 0.08em; color: var(--ink); white-space: nowrap;
+}
+/* Each part draws its own stretch of the bar, stopping short of its trailing letter space, which leaves the gaps. */
+.fathom-word > span { position: relative; }
+.fathom-word > span::after {
+  content: ""; position: absolute; left: 0; right: 0.08em; bottom: -0.16em;
+  height: max(2px, 0.055em); border-radius: 1px; background: var(--ink); opacity: 0.85;
+}
+.fathom-word > .fathom-word-o::after { background: var(--on-glass-lume-text); opacity: 1; }
+.fathom-ink { fill: var(--ink); }
+.fathom-lume { fill: var(--on-glass-lume-text); }

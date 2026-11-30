@@ -3,6 +3,7 @@
 @import "./waterline-additions.css";
 @import "./dashboard.css";
 @import "./home.css";
+@import "./brand.css";
 
 @tailwind base;
 @tailwind components;
