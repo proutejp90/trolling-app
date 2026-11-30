@@ -35,4 +35,4 @@ export const MARKING_WORDS: { words: string; marking: "ladder" | "lightning" | "
 export const FAMILIES = ["Dolphin", "Alewife", "Goby", "Icicle", "Jeans", "Hulk", "Flounder", "Frog"] as const;
 
 /** The base colors the rules can reason about. */
-export const BASE_COLORS = ["red", "orange", "yellow", "chartreuse", "green", "blue", "purple", "pink", "white", "black", "silver", "gold", "copper"] as const;
+export const BASE_COLORS = ["red", "orange", "yellow", "chartreuse", "green", "blue", "purple", "pink", "white", "black", "silver", "gold", "copper", "brown"] as const;

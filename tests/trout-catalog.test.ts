@@ -68,6 +68,12 @@ describe("the catalog file with the trout lures", () => {
     expect(pattern.get(trout.find((c) => c.maker_color_name === "Chrome Blue")!.pattern!)!.base_color).toBe("silver");
     expect(colorSummary(plan)).toMatchObject({ patterns_proposed: 0, colors_proposed: 0, colors_recommendable: 294 });
   });
+  it("files the brown, goby and perch colours as brown, now a base colour, and gives the dodger the size its photos show", () => {
+    const brown = plan.patterns.filter((p) => p.base_color === "brown").map((p) => p.canonical_name).sort();
+    expect(brown).toEqual(["Bay Rat Lures Brown Trout", "Bay Rat Lures Glow Goby", "Bay Rat Lures Goby", "Cotton Cordell Special Perch", "Rapala Brown Trout", "Yakima Bait Bleeding Frog", "Yakima Bait Goby", "Yakima Bait Perch Scale", "Yakima Bait Rusty Crawdad"]);
+    expect(plan.sizes.filter((x) => x.model === "Jensen Dodger").map((x) => x.size_label)).toEqual(["2/0", "3/0", "0"]);
+    expect(plan.unverified.some((u) => u.includes("Jensen Dodger: the size 0 "))).toBe(false);
+  });
   it("loads the body baits as plugs with their shape, the dodger as an attractor, and the six exclusives under the maker's names", () => {
     const models = new Map(plan.models.map((m) => [`${m.maker}/${m.name}`, m]));
     expect(["Bay Rat Lures/Short Shallow Diver", "Rapala/Jointed (J-11)"].map((k) => models.get(k)!.body_style)).toEqual(["stickbait", "stickbait"]);

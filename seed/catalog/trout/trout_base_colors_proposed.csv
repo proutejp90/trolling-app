@@ -1,7 +1,7 @@
 maker,model,maker_color_name,shared_pattern,base_color,secondary_color,confidence,basis,note,approved
 Bay Rat Lures,Short Shallow Diver,Black Flash,,silver,black,medium,photo,"Silver flash side, black back, red belly",yes
 Bay Rat Lures,Short Shallow Diver,Blue Tiger,,blue,silver,high,photo,,yes
-Bay Rat Lures,Short Shallow Diver,Brown Trout,,gold,black,low,photo,Brown is not on the list; gold is nearest,yes
+Bay Rat Lures,Short Shallow Diver,Brown Trout,,brown,black,low,photo,Brown is not on the list; gold is nearest. Brown added to the list Nov 30,yes
 Bay Rat Lures,Short Shallow Diver,BT Candy,,chartreuse,orange,medium,photo,,yes
 Bay Rat Lures,Short Shallow Diver,Can't Afford It,,chartreuse,white,medium,photo,Pale chartreuse over clear,yes
 Bay Rat Lures,Short Shallow Diver,Cheap Sunglasses,,silver,green,medium,photo,Chrome with rainbow back,yes
@@ -15,12 +15,12 @@ Bay Rat Lures,Short Shallow Diver,Fresh Perch,,green,orange,medium,photo,,yes
 Bay Rat Lures,Short Shallow Diver,Ghost Wipe,,gold,black,medium,photo,,yes
 Bay Rat Lures,Short Shallow Diver,Glow Citric Shad,,blue,chartreuse,medium,photo,Glow body,yes
 Bay Rat Lures,Short Shallow Diver,Glow Fire Tiger,,green,orange,high,photo,Glow body,yes
-Bay Rat Lures,Short Shallow Diver,Glow Goby,,copper,black,low,photo,Brown is not on the list; glow body,yes
+Bay Rat Lures,Short Shallow Diver,Glow Goby,,brown,black,low,photo,Brown is not on the list; glow body. Brown added to the list Nov 30,yes
 Bay Rat Lures,Short Shallow Diver,Glow Green Frog,,green,black,high,photo,Glow body,yes
 Bay Rat Lures,Short Shallow Diver,Glow Orange Peel,,orange,black,high,photo,Glow body,yes
 Bay Rat Lures,Short Shallow Diver,Glow Veggies,,green,orange,medium,photo,Glow body,yes
 Bay Rat Lures,Short Shallow Diver,Glow Watermelon,,green,pink,medium,photo,Glow body,yes
-Bay Rat Lures,Short Shallow Diver,Goby,,copper,white,low,photo,Brown is not on the list,yes
+Bay Rat Lures,Short Shallow Diver,Goby,,brown,white,low,photo,Brown is not on the list. Brown added to the list Nov 30,yes
 Bay Rat Lures,Short Shallow Diver,Gold Finger,,gold,black,medium,photo,Name says gold; photo reads black over cream,yes
 Bay Rat Lures,Short Shallow Diver,Grape Frog,,purple,chartreuse,medium,photo,,yes
 Bay Rat Lures,Short Shallow Diver,Green Frog,,green,black,high,photo,Lime green with black dots,yes
@@ -44,7 +44,7 @@ Yakima Bait,Mag Lip,Exclusive Color - Zombie Hunter,,green,silver,medium,photo,,
 Yakima Bait,Mag Lip,Betty Lou,,pink,purple,high,photo,,yes
 Yakima Bait,Mag Lip,Black Silver Flake,,black,silver,high,photo,,yes
 Yakima Bait,Mag Lip,Bleeding Fire Tiger,,green,orange,medium,photo,,yes
-Yakima Bait,Mag Lip,Bleeding Frog,,copper,green,low,photo,Brown-red with green spots,yes
+Yakima Bait,Mag Lip,Bleeding Frog,,brown,green,low,photo,Brown-red with green spots. Brown added to the list Nov 30,yes
 Yakima Bait,Mag Lip,Blind Date,,silver,pink,medium,photo,Black dots,yes
 Yakima Bait,Mag Lip,California Watermelon,,silver,chartreuse,low,photo,"Pearl body, chartreuse bill",yes
 Yakima Bait,Mag Lip,Clown Shoes,,silver,red,medium,photo,Chartreuse tail,yes
@@ -75,7 +75,7 @@ Yakima Bait,Mag Lip,Frog,,green,black,medium,photo,Olive with dark spots,yes
 Yakima Bait,Mag Lip,Glitter Pink,,pink,,high,photo,,yes
 Yakima Bait,Mag Lip,Glitter Watermelon,,chartreuse,orange,medium,photo,Green dots,yes
 Yakima Bait,Mag Lip,Glo Dill Pickle,,white,green,medium,photo,Glow body,yes
-Yakima Bait,Mag Lip,Goby,,copper,green,low,photo,Brown is not on the list,yes
+Yakima Bait,Mag Lip,Goby,,brown,green,low,photo,Brown is not on the list. Brown added to the list Nov 30,yes
 Yakima Bait,Mag Lip,Gold Double Trouble,,gold,chartreuse,low,photo,Name says gold; photo reads silver and black,yes
 Yakima Bait,Mag Lip,Goldman,,gold,black,medium,photo,,yes
 Yakima Bait,Mag Lip,Goldmember,,gold,red,low,photo,Name says gold; photo reads dark red,yes
@@ -116,13 +116,13 @@ Yakima Bait,Mag Lip,NFL,,red,silver,medium,photo,,yes
 Yakima Bait,Mag Lip,Orange Fluorescent Black Spot,,orange,black,high,photo,,yes
 Yakima Bait,Mag Lip,Pacific Watermelon,,silver,green,medium,photo,Chartreuse bill,yes
 Yakima Bait,Mag Lip,Pay Day,,red,chartreuse,medium,photo,,yes
-Yakima Bait,Mag Lip,Perch Scale,,copper,black,low,photo,Brown is not on the list,yes
+Yakima Bait,Mag Lip,Perch Scale,,brown,black,low,photo,Brown is not on the list. Brown added to the list Nov 30,yes
 Yakima Bait,Mag Lip,Princess,,pink,silver,medium,photo,,yes
 Yakima Bait,Mag Lip,Punch Card,,pink,red,medium,photo,,yes
 Yakima Bait,Mag Lip,Rainbow,,silver,blue,medium,photo,Pink dots,yes
 Yakima Bait,Mag Lip,Red Devil,,red,black,high,photo,,yes
 Yakima Bait,Mag Lip,Rotten Banana,,chartreuse,pink,high,photo,,yes
-Yakima Bait,Mag Lip,Rusty Crawdad,,copper,red,low,photo,Dark brown; brown is not on the list,yes
+Yakima Bait,Mag Lip,Rusty Crawdad,,brown,red,low,photo,Dark brown; brown is not on the list. Brown added to the list Nov 30,yes
 Yakima Bait,Mag Lip,Searcher,,blue,chartreuse,medium,photo,,yes
 Yakima Bait,Mag Lip,Serial Killer,,pink,red,medium,photo,Black bill,yes
 Yakima Bait,Mag Lip,Show Stopper,,pink,purple,medium,photo,,yes
@@ -154,13 +154,13 @@ Cotton Cordell,Wally Diver,Perch,,gold,black,medium,photo,,yes
 Cotton Cordell,Wally Diver,Purple Demon,,purple,black,high,photo,,yes
 Cotton Cordell,Wally Diver,Purple Rain,,purple,white,high,photo,,yes
 Cotton Cordell,Wally Diver,Purple Salamander,,purple,pink,high,photo,,yes
-Cotton Cordell,Wally Diver,Special Perch,,copper,black,low,photo,Brown-orange; brown is not on the list,yes
+Cotton Cordell,Wally Diver,Special Perch,,brown,black,low,photo,Brown-orange; brown is not on the list. Brown added to the list Nov 30,yes
 Cotton Cordell,Wally Diver,Walleye Candy,,yellow,green,medium,photo,,yes
 Cotton Cordell,Wally Diver,White Red Head,,white,red,high,photo,,yes
 Cotton Cordell,Wally Diver,Wonder Bread,,white,black,high,photo,White with colored dots,yes
 Cotton Cordell,Wally Diver,Yellow Perch,,yellow,green,high,photo,,yes
 Rapala,Jointed (J-11),Blue,,blue,silver,medium,name,Blue back over silver sides,yes
-Rapala,Jointed (J-11),Brown Trout,,gold,black,low,name,Brown is not on the list,yes
+Rapala,Jointed (J-11),Brown Trout,,brown,black,low,name,Brown is not on the list. Brown added to the list Nov 30,yes
 Rapala,Jointed (J-11),Firetiger,,green,orange,medium,name,,yes
 Rapala,Jointed (J-11),Gold,,gold,black,high,name,,yes
 Rapala,Jointed (J-11),Gold Fluorescent Red,,gold,red,high,name,,yes
