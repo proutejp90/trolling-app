@@ -113,6 +113,12 @@ export function forecastSummary(
   };
 }
 
+/** The angler's hours in words: "6–9 AM", or "11 AM–2 PM" when they cross noon. */
+export function timeRange(span: Span, timeZone: string): string {
+  const [from, to] = [span.from, span.to].map((t) => hourLabel(new Date(t).toISOString(), timeZone));
+  const [fromHour, fromHalf] = from!.split(" "), toHalf = to!.split(" ")[1];
+  return fromHalf === toHalf ? `${fromHour}–${to}` : `${from}–${to}`;
+}
 export const hourLabel = (iso: string, timeZone: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", timeZone });
 const from = (deg: number | null) => (deg === null ? "" : ` ${compassPoint(deg)}`);
 /** A wave range in whole feet: "1–4 ft". */

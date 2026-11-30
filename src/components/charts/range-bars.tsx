@@ -25,7 +25,7 @@ export function RangeBars({ rows, label, band, bandLabel, digits = 1, unit, step
   return (
     <div ref={(el) => { ref.current = el; tap.root.current = el; }} className="viz-plot" role="group" tabIndex={0} aria-label={`${label}. ${TAP_HINT}`} onKeyDown={tap.onKeyDown}>
       <svg viewBox={`0 0 ${width} ${height}`} height={height}>
-        {ticks.map((t) => <line key={t} x1={x(t)} x2={x(t)} y1={M.top} y2={height - M.bottom} stroke="var(--border)" strokeWidth="1" />)}
+        {ticks.map((t) => <line key={t} x1={x(t)} x2={x(t)} y1={M.top} y2={height - M.bottom} stroke="var(--glass-hair)" strokeWidth="1" />)}
         {band ? (
           <>
             <rect x={x(band.min)} y={M.top} width={Math.max(2, x(band.max) - x(band.min))} height={rows.length * ROW} fill="var(--lume-soft)" />

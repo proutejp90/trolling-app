@@ -4,6 +4,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
+import { look, lum, prefer, rgb, token } from "./look";
 
 const THEMES = ["night", "day", "red"] as const;
 async function open(page: Page, theme: (typeof THEMES)[number], path: string) {
@@ -14,19 +15,6 @@ async function open(page: Page, theme: (typeof THEMES)[number], path: string) {
 const gallery = (page: Page, theme: (typeof THEMES)[number]) => open(page, theme, "/dev/components");
 /** The first screen of the app, which carries the top bar. */
 const home = (page: Page, theme: (typeof THEMES)[number]) => open(page, theme, "/");
-const look = (page: Page, sel: string) => page.locator(sel).first().evaluate((el) => {
-  const s = getComputedStyle(el), b = el.getBoundingClientRect();
-  return { blur: s.backdropFilter || (s as unknown as Record<string, string>).webkitBackdropFilter, image: s.backgroundImage, color: s.backgroundColor, radius: s.borderTopLeftRadius, edge: s.borderTopColor, shadow: s.boxShadow, position: s.position, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) };
-});
-const token = (page: Page, name: string) => page.evaluate((n) => { const d = document.createElement("div"); d.style.background = `var(--${n})`; document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; }, name);
-/** Chromium only: what the reader has asked their device for. */
-async function prefer(page: Page, name: string, value: string) {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Emulation.setEmulatedMedia", { features: [{ name, value }] });
-}
-const lum = ([r, g, b]: number[]) => { const [x, y, z] = [r!, g!, b!].map((c) => c / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * x! + 0.7152 * y! + 0.0722 * z!; };
-const rgb = (css: string) => css.match(/[\d.]+/g)!.slice(0, 3).map(Number);
-
 test.describe("glass", () => {
   test("at Night the three glass classes are frosted, each with its own radius, edge and sheen", async ({ page }) => {
     await gallery(page, "night");
@@ -51,10 +39,11 @@ test.describe("glass", () => {
     test(`in ${theme} the same classes change nothing: a panel is a flat panel and a chip is a chip`, async ({ page }) => {
       await gallery(page, theme);
       const panel = await look(page, '[data-glass="panel"]'), inner = await look(page, '[data-glass="inner"]'), control = await look(page, '[data-glass="control"]');
-      // Exactly what Waterline's own classes give them, next to a plain panel and a plain chip on the same page.
-      const plainPanel = await look(page, ".wl-panel:not(.wl-glass-panel)"), plainChip = await look(page, ".wl-chip:not([class*='wl-chip-']):not(.wl-glass-control)");
-      expect({ ...panel, x: 0, y: 0, w: 0, h: 0 }).toEqual({ ...plainPanel, x: 0, y: 0, w: 0, h: 0 });
-      expect({ ...control, x: 0, y: 0, w: 0, h: 0 }).toEqual({ ...plainChip, x: 0, y: 0, w: 0, h: 0 });
+      // Exactly what Waterline's own classes give them: take the glass class off each and nothing about it changes.
+      for (const [kind, withGlass] of [["panel", panel], ["inner", inner], ["control", control]] as const) {
+        await page.locator(`[data-glass="${kind}"]`).evaluate((el) => el.classList.remove("wl-glass-panel", "wl-glass-inner", "wl-glass-control"));
+        expect(await look(page, `[data-glass="${kind}"]`), kind).toEqual(withGlass);
+      }
       for (const g of [panel, inner, control]) { expect(g.blur).toBe("none"); expect(g.image).toBe("none"); }
       expect(panel.color).toBe(await token(page, "surface-2"));
       expect(panel.radius).toBe("20px");
@@ -104,6 +93,11 @@ test.describe("top bar", () => {
     const bar = await look(page, ".wl-topbar");
     expect(bar).toMatchObject({ position: "sticky", x: 12, y: 10, w: 390 - 24, h: 56, radius: "9999px", blur: "blur(28px) saturate(1.7)", color: "rgba(255, 255, 255, 0.08)" });
     expect(bar.shadow).toContain("rgba(0, 0, 0, 0.45) 0px 10px 30px");
+    // The one lume button on the screen is a solid fill, never glass.
+    await expect(page.locator(".wl-btn-primary:visible")).toHaveCount(1);
+    expect(await page.locator(".wl-btn-primary").evaluate((el) => { const c = getComputedStyle(el); return [c.backgroundColor, c.backgroundImage, c.backdropFilter]; })).toEqual([await token(page, "lume"), "none", "none"]);
+    // And the Night scene is behind the page.
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toMatch(/^radial-gradient\(.*#?/);
     // On a short screen, so the page is sure to scroll.
     await page.setViewportSize({ width: 390, height: 260 });
     await page.evaluate(() => window.scrollTo(0, 200));

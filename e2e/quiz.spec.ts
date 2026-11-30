@@ -5,6 +5,8 @@
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import pg from "pg";
+import { screens } from "./screens";
+import { contrastOver, rgb, style, token } from "./look";
 
 const NOW = "2026-10-14T14:00:00Z";
 const TODAY = "2026-10-14";
@@ -158,6 +160,7 @@ test.describe("recommendation flow", () => {
     for (const b of bars) await expect(page.locator(`#setup-${b.type} .wl-field`, { hasText: "Depth" })).toContainText(b.min === b.max ? `${b.min}ft down` : `${b.min} to ${b.max}ft down`);
     await expect(column.getByText("▲ TOP PICK")).toHaveCount(1);
     await shots(page, "two-lure-types");
+    await screens(page, "result");
     expect((await column.locator("[data-tap]").evaluateAll((all) => all.map((r) => r.getBoundingClientRect()))).every((r) => r.width >= 48 && r.height >= 48)).toBe(true);
     // Tapping a lure reads its depth and brings its card up.
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -539,6 +542,7 @@ test.describe("conditions screen", () => {
     await expect(water.getByRole("status")).toHaveText(/^60\.3 °F, Wed \d+ [AP]M$/);
     expect(await page.locator("figure details").evaluateAll((all) => all.filter((d) => (d as HTMLDetailsElement).open).length)).toBe(0);
     await themed(page, "station-card", page.locator("main"));
+    await screens(page, "station-card");
     await page.getByRole("button", { name: "All conditions" }).click();
     await expect(header(page, "Water stations")).toHaveAttribute("aria-expanded", "true"); // back where it was
     await themed(page, "station-rows", zone(page, "Water stations"));
@@ -781,6 +785,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
     await expect(chart).toBeVisible();
     for (const part of [page.getByRole("region", { name: headline }), forecast.locator(".wl-field").first(), chart]) expect((await part.boundingBox())!.y).toBeLessThan(2 * 844);
     await expect(chart.getByText("Now", { exact: true })).toHaveCount(1);
+    await screens(page, "conditions");
     // The hour strip opens on the current hour.
     const focus = forecast.locator(".wl-hour[data-focus]");
     await expect(focus).toHaveAttribute("data-hour", "10 AM");
@@ -859,6 +864,162 @@ test.describe("prefilled conditions and the forecast panel", () => {
     await page.getByRole("button", { name: "View conditions" }).click();
     await expect(page.getByText(headline, { exact: true })).toHaveCount(0);
     await expect(page.getByText(/Nearshore marine forecast/)).toBeVisible(); // the text covers the coming days
+  });
+  // Waterline 2, part C (docs/WATERLINE-2.md): the real screens at Night, and unchanged in Day and Red light.
+  const THEMES = ["night", "day", "red"] as const;
+  const forecastPanel = (page: Page) => zone(page, "Forecast");
+  async function themedResult(page: Page, theme: (typeof THEMES)[number], date?: string) {
+    await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+    if (!date) return toResult(page);
+    // Another day: the forecast for it is put in first, so there are hours to draw the angler's time on.
+    const port = (await db.query("select id from public.ports where name = 'Ludington'")).rows[0].id;
+    await db.query(
+      `insert into public.forecasts (port_id, valid_at, fetched_at, sky_cover_pct, precip_pct, air_temp_c, wind_dir_deg, wind_speed_ms)
+       select $1, timestamptz '${date}T04:00:00Z' + (h || ' hours')::interval, '2026-10-14T13:30:00Z', 20 + h, h, 10, 225, 4 + h / 10.0 from generate_series(0, 23) h
+       on conflict (port_id, valid_at) do nothing`, [port]);
+    await start(page, date, "Ludington");
+    // With a forecast in, the app asks only what it cannot answer itself.
+    for (const [legend, option] of [["Time on the water", "Midday"], ["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]] as const) if (await group(page, legend).count()) await choose(page, legend, option);
+    if (await page.getByLabel("Break depth, in feet").count()) await page.getByLabel("Break depth, in feet").fill("60");
+    await shown(page);
+  }
+  const themedConditions = async (page: Page, theme: (typeof THEMES)[number], date?: string) => { await themedResult(page, theme, date); await page.getByRole("button", { name: "View conditions" }).click(); await expect(page.getByRole("heading", { level: 1, name: /^Conditions at/ })).toBeVisible(); };
+
+  test.describe("screens at Night", () => {
+    test("Result: the scene is behind the page, panels are glass, the gauge track is glass, and the data stays solid", async ({ page }) => {
+      await themedResult(page, "night");
+      expect((await style(page, "body", ["background-image"]))["background-image"]).toMatch(/^radial-gradient\(.*radial-gradient\(.*radial-gradient\(.*radial-gradient\(.*radial-gradient\(/);
+      // Nothing opaque sits between the scene and the panels.
+      expect(await page.evaluate(() => { const out: string[] = []; for (let el = document.querySelector("section.wl-panel")!.parentElement; el && el !== document.body; el = el.parentElement) { const c = getComputedStyle(el).backgroundColor; if (c !== "rgba(0, 0, 0, 0)") out.push(`${el.tagName}.${el.className}: ${c}`); } return out; })).toEqual([]);
+      const panels = await page.locator("section.wl-panel").evaluateAll((all) => all.map((el) => { const s = getComputedStyle(el); return { blur: s.backdropFilter, radius: s.borderTopLeftRadius, edge: s.borderTopColor }; }));
+      expect(panels.length).toBeGreaterThan(1);
+      for (const p of panels) expect(p).toEqual({ blur: "blur(28px) saturate(1.7)", radius: "28px", edge: "rgba(255, 255, 255, 0.14)" });
+      expect((await style(page, ".wl-gauge .track", ["stroke"])).stroke).toBe("rgba(255, 255, 255, 0.09)");
+      expect((await style(page, ".wl-gauge .live", ["stroke"])).stroke).toBe(await token(page, "lume"));
+      // Header strips and hairlines inside the glass.
+      expect(await style(page, "section.wl-panel .wl-panel-head", ["background-color", "border-bottom-color"])).toEqual({ "background-color": "rgba(255, 255, 255, 0.035)", "border-bottom-color": "rgba(255, 255, 255, 0.1)" });
+      // The water column's lure bars keep their own colour at full strength.
+      expect((await style(page, ".wc-bar", ["fill", "opacity"]))).toEqual({ fill: await token(page, "viz-3"), opacity: "1" });
+      // One h1, and no more than one lume button (this screen has none: nothing here is the step forward).
+      await expect(page.locator("h1")).toHaveCount(1);
+      expect(await page.locator(".wl-btn-primary:visible").count()).toBeLessThanOrEqual(1);
+      // Secondary buttons, neutral chips and the port select are glass controls; a status chip keeps its own fill.
+      for (const sel of [".wl-btn.wl-glass-control", ".wl-chip.wl-glass-control", "select.wl-glass-control"]) expect((await style(page, sel, ["backdrop-filter", "border-top-left-radius"])), sel).toEqual({ "backdrop-filter": "blur(28px) saturate(1.7)", "border-top-left-radius": "9999px" });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    });
+
+    test("Conditions today: the advisory stays solid, the Forecast is glass, the NOW card alone is lume, and the table toggle is a capsule", async ({ page }) => {
+      await themedConditions(page, "night");
+      await expect(page.locator("h1")).toHaveCount(1);
+      await expect(page.locator(".wl-btn-primary:visible")).toHaveCount(0); // this screen moves you nowhere: no primary action
+      // A warning is never see-through.
+      const advisory = page.locator("section.bg-alert-soft").first();
+      expect(await advisory.evaluate((el) => { const s = getComputedStyle(el); return [s.backgroundColor, s.backgroundImage, s.backdropFilter]; })).toEqual([await token(page, "alert-soft"), "none", "none"]);
+      const forecast = forecastPanel(page);
+      expect(await forecast.evaluate((el) => getComputedStyle(el).backdropFilter)).toBe("blur(28px) saturate(1.7)");
+      // The header button sits on the glass strip, and its chevron in a 36px glass circle.
+      expect(await forecast.locator(".wl-collapse-head").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(255, 255, 255, 0.035)");
+      expect(await forecast.locator(".wl-chev-wrap").evaluate((el) => { const b = el.getBoundingClientRect(), s = getComputedStyle(el); return [b.width, b.height, s.borderTopLeftRadius, s.backgroundColor]; })).toEqual([36, 36, "9999px", "rgba(255, 255, 255, 0.08)"]);
+      expect((await forecast.locator(".wl-collapse-head").boundingBox())!.height).toBeGreaterThanOrEqual(56);
+      // The chart sits in an inner-glass frame; night hours are shaded, daylight hours are not; bars keep their colour.
+      const frame = forecast.locator(".wl-chart-frame");
+      expect(await frame.evaluate((el) => { const s = getComputedStyle(el); return [s.borderTopLeftRadius, s.backdropFilter]; })).toEqual(["20px", "blur(28px) saturate(1.7)"]);
+      const grounds = await frame.locator("svg rect[fill^='var(--glass-']").evaluateAll((all) => [...new Set(all.map((r) => getComputedStyle(r).fill))].sort());
+      expect(grounds).toEqual(["rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0.28)"].sort());
+      expect(await frame.locator("svg rect[data-hour]").first().evaluate((r) => getComputedStyle(r).fill)).toBe(await token(page, "ink-3"));
+      // Today there is no "your time": the legend lists Now and Night, and nothing on the screen is ember.
+      await expect(frame.getByRole("list", { name: "Chart key" }).getByRole("listitem")).toHaveText(["Now", "Night"]);
+      await expect(page.locator(".wl-ember-dot, .wl-ember-bar, .wl-ember-underline, .text-ember-text")).toHaveCount(0);
+      // Hour cards are inner glass at 22px. The NOW card has the lume edge, a soft ring and a lume time; no other card has an accent.
+      const cards = await forecast.locator(".wl-hour").evaluateAll((all) => all.map((el) => { const s = getComputedStyle(el); return { now: el.hasAttribute("data-now"), radius: s.borderTopLeftRadius, edge: s.borderTopColor, ring: /0px 0px 0px 3px/.test(s.boxShadow), time: getComputedStyle(el.querySelector(".wl-hour-time")!).color }; }));
+      expect(cards.filter((c) => c.now)).toHaveLength(1);
+      const lume = rgb(await token(page, "lume")), ink2 = await token(page, "ink-2");
+      for (const c of cards) {
+        expect(c.radius).toBe("22px");
+        if (c.now) { expect(c.edge).toMatch(new RegExp(`${lume.join(", ")}, 0\\.85\\)|color\\(srgb .* / 0\\.85\\)`)); expect(c.ring).toBe(true); expect(c.time).toBe(await token(page, "lume-text")); }
+        else expect({ edge: c.edge, ring: c.ring, time: c.time }).toEqual({ edge: "rgba(255, 255, 255, 0.14)", ring: false, time: ink2 });
+      }
+      // "Show as a table" is a 48px glass capsule with lume words, and it still opens the table.
+      const toggle = forecast.locator("summary.wl-table-toggle");
+      expect(await toggle.evaluate((el) => { const s = getComputedStyle(el), b = el.getBoundingClientRect(); return [Math.round(b.height), s.borderTopLeftRadius, s.color, s.backgroundColor, b.width < 300]; })).toEqual([48, "9999px", await token(page, "lume-text"), "rgba(255, 255, 255, 0.08)", true]);
+      await toggle.click();
+      await expect(forecast.getByRole("table", { name: "Forecast by hour" })).toBeVisible();
+      // The sky key and every hour's own words are still there.
+      await expect(forecast.getByRole("region", { name: "Sky key" }).getByRole("listitem")).toHaveCount(8);
+      for (const card of await forecast.locator(".wl-hour").all()) { await expect(card.getByRole("img")).toHaveAttribute("aria-label", /\S/); await expect(card.locator("[data-field='rain']")).toHaveText(/^(\d+%|—)$/); }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    });
+
+    test("small text on an hour card and in the chart frame passes AA over the glass", async ({ page }) => {
+      await themedConditions(page, "night");
+      const forecast = forecastPanel(page);
+      // Everything small on glass is ink-2 at Night, including what Waterline sets in ink-3 elsewhere.
+      const ink2 = await token(page, "ink-2");
+      for (const [sel, ink] of [[".wl-hour:not([data-now]) [data-field='rain']", ink2], [".wl-chart-frame .wl-legend li", ink2], [".wl-sky-key li span", ink2], [".wl-collapse-head .text-small", ink2], [".wl-field .wl-label", ink2], [".wl-chart-frame .text-ink-3", ink2]] as const) {
+        const line = forecast.locator(sel).first();
+        expect(await line.evaluate((el) => getComputedStyle(el).color), sel).toBe(ink);
+        expect(await contrastOver(line, ink), sel).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  });
+
+  test.describe("your time, in ember", () => {
+    for (const theme of THEMES) {
+      test(`${theme}: on another day the angler's hours are marked only by a dot, a 3px bar, an underline and the words`, async ({ page }) => {
+        await themedConditions(page, theme, "2026-10-16");
+        const ember = await token(page, "ember"), emberText = await token(page, "ember-text");
+        // Under the title: a pill with an ember dot and the hours.
+        const pill = page.locator("[data-your-time]");
+        await expect(pill).toHaveText(/^Your time \d{1,2}( [AP]M)?–\d{1,2} [AP]M$/);
+        expect(await pill.locator(".wl-ember-dot").evaluate((el) => [el.getBoundingClientRect().width, getComputedStyle(el).backgroundColor])).toEqual([8, ember]);
+        const forecast = forecastPanel(page), frame = forecast.locator(".wl-chart-frame");
+        // On the chart: a 3px ember bar along the top of those hours, the words under it, and no band behind them in Day or Red light.
+        const bar = frame.locator(".relative > .wl-ember-bar");
+        expect(await bar.evaluate((el) => { const b = el.getBoundingClientRect(), p = el.parentElement!.getBoundingClientRect(), s = getComputedStyle(el); return [Math.round(b.height), s.backgroundColor, Math.round(b.top - p.top), b.width > 20]; })).toEqual([3, ember, 0, true]);
+        const words = frame.getByText("Your time", { exact: true }).first();
+        expect(await words.evaluate((el) => { const s = getComputedStyle(el); return [s.color, s.textTransform, s.fontSize]; })).toEqual([emberText, "uppercase", "12px"]);
+        expect(await frame.locator("svg rect[data-yours]").evaluate((r) => getComputedStyle(r).fill)).toBe(theme === "night" ? "rgba(255, 255, 255, 0.05)" : "rgba(0, 0, 0, 0)");
+        await expect(frame.getByRole("list", { name: "Chart key" }).getByRole("listitem")).toHaveText(["Your time", "Night"]);
+        // On the strip: three hours carry a 22 by 3 underline under their time. No card is ember, and at Night none is lume.
+        const yours = forecast.locator(".wl-hour[data-yours]");
+        await expect(yours).toHaveCount(3);
+        for (const card of await yours.all()) expect(await card.locator(".wl-ember-underline").evaluate((el) => { const b = el.getBoundingClientRect(); return [b.width, b.height, getComputedStyle(el).backgroundColor]; })).toEqual([22, 3, ember]);
+        await expect(forecast.locator(".wl-hour:not([data-yours]) .wl-ember-underline")).toHaveCount(0);
+        await expect(forecast.locator(".wl-hour[data-now]")).toHaveCount(0);
+        // Nothing anywhere on the screen is filled, edged or ringed in ember beyond those marks.
+        const stray = await page.evaluate(([e, soft]) => [...document.querySelectorAll("main *")].filter((el) => {
+          const s = getComputedStyle(el);
+          if (el.matches(".wl-ember-dot, .wl-ember-bar, .wl-ember-underline, .wl-chip-ember")) return false;
+          // A border or outline counts only when it is drawn: with none, its colour is just the text colour.
+          return [s.backgroundColor, s.borderTopStyle !== "none" && s.borderTopWidth !== "0px" ? s.borderTopColor : "", s.outlineStyle !== "none" ? s.outlineColor : ""].some((c) => c === e || c === soft) || s.boxShadow.includes(e!.replace("rgb", "").replace(")", ""));
+        }).map((el) => el.className.toString()), [ember, await token(page, "ember-soft")]);
+        expect(stray).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+      });
+    }
+  });
+
+  test.describe("screens in Day and Red light", () => {
+    for (const theme of ["day", "red"] as const) {
+      test(`${theme}: no scene, no blur, no shadow: panels, buttons, chips and hour cards are the flat ones`, async ({ page }) => {
+        await themedConditions(page, theme);
+        const bg = await token(page, "bg");
+        expect(await style(page, "body", ["background-image", "background-color"])).toEqual({ "background-image": "none", "background-color": bg });
+        const flat = await page.evaluate(() => [...document.querySelectorAll(".wl-glass-panel, .wl-glass-inner, .wl-glass-control, .wl-topbar")].filter((el) => { const s = getComputedStyle(el); return s.backdropFilter !== "none" || s.backgroundImage !== "none" || /rgba?\(0, 0, 0/.test(s.boxShadow) || getComputedStyle(el, "::before").content !== "none"; }).map((el) => el.className.toString()));
+        expect(flat).toEqual([]);
+        const forecast = forecastPanel(page);
+        expect(await forecast.evaluate((el) => { const s = getComputedStyle(el); return [s.backgroundColor, s.borderTopLeftRadius, s.borderTopWidth]; })).toEqual([await token(page, "surface-2"), "20px", "1px"]);
+        // The hour cards and the chart's grounds are what they were: the focus card's lume-text edge, surface-2 by day, surface-1 by night.
+        expect(await forecast.locator(".wl-hour[data-focus]").evaluate((el) => { const s = getComputedStyle(el); return [s.borderTopColor, s.borderTopWidth, s.borderTopLeftRadius, s.backgroundColor]; })).toEqual([await token(page, "lume-text"), "2px", "12px", await token(page, "surface-2")]);
+        expect(await forecast.locator(".wl-chart-frame svg rect[fill^='var(--glass-']").evaluateAll((all) => [...new Set(all.map((r) => getComputedStyle(r).fill))].sort())).toEqual([await token(page, "surface-1"), await token(page, "surface-2")].sort());
+        expect(await forecast.locator(".wl-chart-frame").evaluate((el) => getComputedStyle(el).padding)).toBe("0px");
+        // A secondary button, a neutral chip and the table toggle keep Waterline's own look.
+        const controls = await page.locator(".wl-chip.wl-glass-control, .wl-btn.wl-glass-control").evaluateAll((all) => all.map((el) => ({ chip: el.classList.contains("wl-chip"), radius: getComputedStyle(el).borderTopLeftRadius, edge: getComputedStyle(el).borderTopWidth })));
+        expect(controls.length).toBeGreaterThan(0);
+        for (const c of controls) expect(c).toEqual(c.chip ? { chip: true, radius: "6px", edge: "0px" } : { chip: false, radius: "12px", edge: "2px" });
+        expect(await forecast.locator("summary.wl-table-toggle").evaluate((el) => { const s = getComputedStyle(el); return [s.color, s.display, s.paddingLeft]; })).toEqual([await token(page, "ink-2"), "flex", "0px"]);
+      });
+    }
   });
 });
 

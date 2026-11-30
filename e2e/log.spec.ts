@@ -4,6 +4,7 @@
  * the key pair global-setup made for this run.
  */
 import { createSign, randomUUID } from "node:crypto";
+import { screens } from "./screens";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
@@ -617,6 +618,7 @@ test.describe("history, stats and My data", () => {
     await season.locator("[data-tap]").click();
     await expect(season.getByRole("status")).toHaveText("Oct 14, Ludington: 3 passes, 2 hits");
     await shots(page, "season", panel(page, "Season at a glance"));
+    await screens(page, "trip-history");
     await page.getByRole("button", { name: "Open the trip on Oct 14, 2026" }).click();
 
     // D5: the trip along its clock. A row a line; landed and lost told apart by shape; the probe as a tick.
@@ -642,6 +644,8 @@ test.describe("history, stats and My data", () => {
     // D2 and D3 on My data: the same sums the personal results view holds.
     await page.getByRole("button", { name: "All trips" }).click();
     await page.getByRole("button", { name: "My data" }).click();
+    await expect(page.getByRole("heading", { name: "My data" })).toBeVisible();
+    await screens(page, "my-data");
     const produced = panel(page, "What produced hits");
     const bars = produced.getByRole("list", { name: "Hits per hour by lure type, highest first" }).getByRole("listitem");
     const want = view.map((v) => ({ ...v, rate: v.hours > 0 ? v.hits / v.hours : 0, name: v.lure_type === "spoon" ? "Spoon" : "Plug" })).sort((a, b) => b.rate - a.rate);

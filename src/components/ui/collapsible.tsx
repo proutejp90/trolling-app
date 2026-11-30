@@ -15,14 +15,14 @@ export function Collapsible({ title, summary, open, onToggle, children, level = 
   const body = useId();
   const Heading = level;
   return (
-    <section className="wl-panel min-w-0 max-w-full">
+    <section className="wl-panel wl-glass-panel min-w-0 max-w-full">
       <Heading className="m-0">
         <button type="button" className="wl-collapse-head" aria-expanded={open} aria-controls={body} onClick={onToggle}>
           <span className="min-w-0 flex-1">
             <span className="block text-title-2 text-ink">{title}</span>
             {summary ? <span className="block text-small font-normal text-ink-2">{summary}</span> : null}
           </span>
-          <ChevronRight size={20} strokeWidth={2.5} aria-hidden="true" className="chev shrink-0 text-ink-3" />
+          <span className="wl-chev-wrap wl-glass-control shrink-0"><ChevronRight size={20} strokeWidth={2.5} aria-hidden="true" className="chev text-ink-3" /></span>
         </button>
       </Heading>
       <div id={body} hidden={!open} className="min-w-0 border-t border-border">{children}</div>
