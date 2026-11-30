@@ -64,3 +64,9 @@ export async function fetchCatalog(): Promise<Catalog | null> {
     return catalog;
   } catch { return cachedCatalog(); }
 }
+
+/** Forgets this angler's log on this phone: the trip, its queue and the stand-in copy. */
+export async function forgetLog(userId: string): Promise<void> {
+  try { await run("readwrite", (s) => s.delete(userId)); } catch { /* nothing stored there */ }
+  try { localStorage.removeItem(fallbackKey(userId)); } catch { /* storage closed to us */ }
+}

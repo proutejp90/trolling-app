@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { OfflineReady } from "@/components/offline-ready";
+import { SiteFooter } from "@/components/site-footer";
 // Barlow and Barlow Condensed ship with the app (SIL Open Font License), so the screens draw in them with no signal.
 import "@fontsource/barlow/latin-500.css";
 import "@fontsource/barlow/latin-600.css";
@@ -25,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="wl">{children}<OfflineReady /></body>
+      <body className="wl">{children}<SiteFooter /><OfflineReady /></body>
     </html>
   );
 }

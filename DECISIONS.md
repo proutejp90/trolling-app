@@ -1132,6 +1132,20 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **Approved 2026-11-30.** The owner approved the proposal as it stands, including MOONGOOSE taking green and the four names whose color word wins. Every row of the CSV says `approved = yes`, so all 79 patterns load as reviewed and 123 of the 128 colors can be recommended on color.
 - **No screen shows proposed colors.** The check script prints them; an admin screen for reviewing them is not built.
 
+## Accounts and privacy, part one (docs/ACCOUNTS-PRIVACY.md)
+
+- **Two pull requests.** This one is what must be in before anyone is invited: the privacy page, the improve-the-app question, and Delete my log / Delete my account. Learning from angler data (the catalog review queue, `catalog_stats`, `rule_audit`, the nightly rebuild, the tie-breaker and probe-measured dive tables) is the next one. Until it exists, a Yes is recorded and used for nothing, which the page already allows.
+- **The draft's "We do not keep your GPS position" was not true** and is not published. Passes and probe readings store where they were logged; the log's "Where the hits were" map uses it. The page says so under What we keep, and What we do not keep names what is true: the position sent with a setup request is used for that answer and stripped before the recommendation is saved. The owner should confirm the wording, or ask for positions to stop being stored.
+- **The words live in `src/lib/privacy.ts`**, with `PRIVACY_VERSION` (2026-11-30.1) and the date. The version is stored with the answer, in `angler_choices.privacy_version_seen`; My data shows the version seen and the current one when they differ. The contact line reads `NEXT_PUBLIC_CONTACT_EMAIL`; until it is set the page says a contact email will be added.
+- **The question, as written: plain Yes or No**, two ordinary buttons, neither the primary one, so nothing is suggested. The log does not open until it is answered. With no signal the log opens anyway and the question waits for the next visit, so a trip on the water is never held up; once answered, the phone remembers it.
+- **Shared catch reports are not built**, so `shared_reports` stays null and is not asked.
+- **Delete my log** removes trips with their passes, probe readings, notes, the recommendations given and the rule conflicts they raised. The account and its answers stay.
+- **Delete my account** removes all of that, the angler's unapproved color submissions and photos, their answers and the sign-in (`auth.users`), whose foreign keys take anything else. Approved submissions stay in the catalog with no name on them. Rod setup, favorites and shared catches are not built yet; the test checks every column in the database that points at a user, so a new table cannot be missed. Each deletion is one SQL statement, so it happens whole or not at all, and the personal results view is refreshed after. The live database role can delete from `auth.users` (checked).
+- **The email check is done twice:** on the phone, and on the server against the sign-in record. A wrong email deletes nothing.
+- **The phone:** Delete my log clears this angler's saved log, its queue and the start-a-trip wish. Delete my account clears everything the app saved except the theme, and signs the phone out.
+- **The footer** is one Privacy link at the foot of every page.
+- **Not done here, for the owner before inviting anyone:** a lawyer's read of the page, age limits, state privacy laws, and a real email service for sign-in links.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

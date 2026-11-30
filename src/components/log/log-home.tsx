@@ -15,6 +15,9 @@ import { looksLikeEmail, signInError, tripCounts, tripDay } from "@/lib/sign-in"
 import { cachedCatalog, fetchCatalog, type Catalog } from "@/lib/log-store";
 import { accessToken, storedUser, supabase } from "@/lib/supabase";
 import { useLog } from "@/lib/use-log";
+import { emptyLog } from "@/lib/trip";
+import Link from "next/link";
+import { AccountDeleted, ImproveQuestion, useChoices } from "./account";
 import { DataView, StatsView, TripView, useLogData } from "./history";
 import { ActiveTrip, NoteForm, StartTrip, TripSummary, type NoteAbout } from "./trip-screens";
 
@@ -26,6 +29,7 @@ const inputClass = "h-touch w-full rounded-md border border-border-strong bg-sur
 /** Sign-in when signed out; the angler's trips when signed in. */
 export function LogHome() {
   const [session, setSession] = useState<Session>({ state: "loading" });
+  const [deleted, setDeleted] = useState(false);
 
   // "Start a trip" on the dashboard comes here with start=1. The wish is kept through a sign-in, and the address is tidied.
   useEffect(() => {
@@ -47,10 +51,11 @@ export function LogHome() {
     return () => data.subscription.unsubscribe();
   }, []);
 
+  if (deleted) return <AccountDeleted />;
   if (session.state === "loading") return <p role="status" className="text-ink-2">Checking sign-in…</p>;
   if (session.state === "unavailable") return <MutedPanel><p className="text-ink-2">Sign-in is not set up on this copy of the app, so the log is unavailable.</p></MutedPanel>;
   if (session.state === "out") return <SignIn />;
-  return <Log key={session.id} userId={session.id} email={session.email} />;
+  return <Log key={session.id} userId={session.id} email={session.email} onAccountDeleted={() => setDeleted(true)} />;
 }
 
 function SignIn() {
@@ -100,14 +105,17 @@ function SignIn() {
         </label>
         <div id={help} className="text-small">{error ? <p role="alert" className="text-alert">{error}</p> : <p className="text-ink-3">No password. A link is emailed to you.</p>}</div>
         <Button type="submit" variant="primary" disabled={busy}>{busy ? "Sending…" : "Email me a sign-in link"}</Button>
+        <p className="text-small text-ink-2">What is kept and who sees it: <Link href="/privacy" className="inline-flex h-touch items-center text-lume-text underline underline-offset-2">privacy page</Link>.</p>
       </form>
     </Panel>
   );
 }
 
 /** The signed-in angler's log: the trip under way if there is one, otherwise the trip list and a way to start. */
-function Log({ userId, email }: { userId: string; email: string | null }) {
+function Log({ userId, email, onAccountDeleted }: { userId: string; email: string | null; onAccountDeleted: () => void }) {
   const log = useLog(userId);
+  const choices = useChoices(userId);
+  const [logDeleted, setLogDeleted] = useState(false);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [starting, setStarting] = useState(false);
   // Asked for from the dashboard: open at Start trip, once. A trip already under way shows first, as always.
@@ -126,7 +134,9 @@ function Log({ userId, email }: { userId: string; email: string | null }) {
   const failed = log.sync === "not_stored" || Boolean(log.state?.refused.length);
   useEffect(() => { reportStatus("log", failed ? "failed" : null); return () => reportStatus("log", null); }, [failed]);
 
-  if (!log.state) return <p role="status" className="text-ink-2">Opening your log…</p>;
+  if (!log.state || (choices.read.state === "loading" && choices.asking)) return <p role="status" className="text-ink-2">Opening your log…</p>;
+  // Asked once, before the log opens. Without a signal the log opens and the question waits.
+  if (choices.asking) return <ImproveQuestion save={choices.save} />;
   const trip = log.state.trip, bad = log.state.refused.length;
   // Shown on every screen: "Synced" must never hide an entry the server turned away.
   const refused = bad ? <p role="alert" className="rounded-md bg-warn-soft p-3 text-warn">{bad === 1 ? "1 entry was" : `${bad} entries were`} not accepted by the server and not saved. Check this phone's date and time.</p> : null;
@@ -143,7 +153,14 @@ function Log({ userId, email }: { userId: string; email: string | null }) {
     }
     const home = () => setView({ kind: "home" });
     if (view.kind === "stats") return <>{refused}<StatsView data={history.data} onBack={home} /></>;
-    if (view.kind === "data") return <>{refused}<DataView data={history.data} apply={log.apply} patch={history.patch} onBack={home} onTrip={(id) => setView({ kind: "trip", id, from: "data" })} /></>;
+    if (view.kind === "data") {
+      return (
+        <>{refused}<DataView
+          data={history.data} apply={log.apply} patch={history.patch} onBack={home} onTrip={(id) => setView({ kind: "trip", id, from: "data" })}
+          account={{ userId, email, onAccountDeleted, onLogDeleted: () => { log.apply(() => emptyLog()); history.patch((d) => ({ ...d, trips: [], passes: [], probes: [], notes: [], personal: [], progress: [] })); setLogDeleted(true); home(); } }}
+        /></>
+      );
+    }
     return <>{refused}<TripView data={history.data} tripId={view.id} apply={log.apply} patch={history.patch} onBack={() => setView(view.from === "data" ? { kind: "data" } : { kind: "home" })} /></>;
   }
   if (starting) return <StartTrip catalog={catalog} apply={(step) => { log.apply(step); setStarting(false); }} onCancel={() => setStarting(false)} />;
@@ -159,11 +176,12 @@ function Log({ userId, email }: { userId: string; email: string | null }) {
       {noteSaved ? <p role="status" className="text-small text-ink-2">Note saved.</p> : null}
       {log.waiting ? <p role="status" className="text-small text-ink-2">{log.waiting === 1 ? "1 entry is" : `${log.waiting} entries are`} saved on this phone and will sync when there is a signal.</p> : null}
       {refused}
+      {logDeleted ? <p role="status" className="rounded-md bg-surface-2 p-3 text-ink">Your log is deleted. Your account and your choices are kept.</p> : null}
       <div className="grid grid-cols-2 gap-2">
         <Button onClick={() => setView({ kind: "stats" })}>Stats</Button>
         <Button onClick={() => setView({ kind: "data" })}>My data</Button>
       </div>
-      <Trips email={email} reloadKey={log.sentAt} onOpen={(id) => setView({ kind: "trip", id, from: "home" })} />
+      <Trips email={email} reloadKey={log.sentAt + (logDeleted ? 0.5 : 0)} onOpen={(id) => setView({ kind: "trip", id, from: "home" })} />
     </>
   );
 }
