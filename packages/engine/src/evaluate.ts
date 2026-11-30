@@ -593,12 +593,28 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
     // Body baits come in more than one shape. A rule that asks for several gets one of each across its lines, in the order it names them.
     const shapes = c.type === "plug" && plugStyles.length > 1 ? plugStyles.map((style) => lures.find((l) => l.body_style === style)).filter((l): l is CatalogLure => Boolean(l)) : [];
     const run = shapes.length > 1 ? shapes.slice(0, count) : [lures[0]!];
-    for (const [vi, lure] of run.entries()) {
+    for (const [vi, first] of run.entries()) {
       const share = Math.floor(count / run.length) + (vi < count % run.length ? 1 : 0);
-      const { ranked: rankedFinishes, breaks } = finishesFor(lure, requireFinishes.get(c.type) ?? []);
-      if (!rankedFinishes.length) { drop(c.type, `${lure.name} has no finish to run.`); continue; }
+      const { ranked: rankedFinishes, breaks } = finishesFor(first, requireFinishes.get(c.type) ?? []);
+      if (!rankedFinishes.length) { drop(c.type, `${first.name} has no finish to run.`); continue; }
       if (vi === 0) result.finish_ranking[c.type] = rankedFinishes.map(({ finish_id, name, score, rule_codes }) => ({ finish_id, name, score, rule_codes }));
-      const picks = pickAcrossTiers(rankedFinishes.map((r) => ({ ...r })), share);
+      // Different colours first. When this lure runs out of colours the rules allow, the next real lure of the type
+      // adds its own, a colour already in the spread passed over by name. Only when every one is out does a colour repeat.
+      const plan: { lure: CatalogLure; pick: (typeof rankedFinishes)[number] }[] = pickAcrossTiers(rankedFinishes.map((r) => ({ ...r })), Math.min(share, rankedFinishes.length)).map((pick) => ({ lure: first, pick }));
+      if (plan.length < share && !breaks && !shapes.length) {
+        for (const next of lures) {
+          if (next === first || next.is_placeholder) continue;
+          const used = new Set(plan.map((p) => p.pick.name.trim().toLowerCase()));
+          const out = colorStage(next, colorRules, fields, ct, require);
+          const fresh = out.ranked.filter((r) => !used.has(r.name.trim().toLowerCase()));
+          if (!fresh.length) continue;
+          recordExclusions(next, out);
+          plan.push(...pickAcrossTiers(fresh.map((r) => ({ ...r })), Math.min(share - plan.length, fresh.length)).map((pick) => ({ lure: next, pick })));
+          if (plan.length >= share) break;
+        }
+      }
+      const distinct = plan.length;
+      while (plan.length < share && distinct) plan.push(plan[plan.length % distinct]!);
 
       let attractor: CatalogLure | null = null;
       let attractorFinish: CatalogFinish | null = null;
@@ -606,9 +622,9 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
         attractor = attractors().find((l) => !l.is_placeholder && colorStage(l, colorRules, fields, ct, []).ranked.length > 0) ?? attractors()[0]!;
         attractorFinish = finishesFor(attractor, []).ranked[0]?.finish ?? null;
       }
-      const lb = lureBand(lure);
-      const speed = (lb && overlap(lb, finalSpread)) || finalSpread;
-      for (const pick of picks) {
+      for (const { lure, pick } of plan) {
+        const lb = lureBand(lure);
+        const speed = (lb && overlap(lb, finalSpread)) || finalSpread;
         const colorCodes = [...new Set([...firedColor.filter((r) => r.recommend.allow_all_colors || r.recommend.exclude_colors || r.recommend.allow_colors).map((r) => r.code), ...pick.rule_codes])];
         result.setups.push({
           rank: result.setups.length + 1,

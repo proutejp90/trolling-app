@@ -197,3 +197,38 @@ describe("real lures lead stand-ins", () => {
     expect(spoon(a).lure_name).toBe("Mini spoon");
   });
 });
+
+describe("a spread takes different colours before it repeats one", () => {
+  const base = catalog.lures.find((l) => l.name === "Standard spoon")!;
+  const fin = (id: string, name: string, color: string, types: ("chrome" | "glow" | "paint" | "uv" | "fluorescent")[] = ["paint"]) => ({ id, name, base_color: color, color_family: color, finish_types: types, pattern: null, active: true });
+  const spoon = (id: string, name: string, size: number, finishes: ReturnType<typeof fin>[]) => ({ ...base, id, name, size_in: size, is_placeholder: false, finishes });
+  // 60 ft down in clear water: UV is left out and red, orange and yellow have faded, so few colours pass.
+  const ctx60 = { date: "2026-07-10", lure_depth_ft: 60, clarity: "clear" as const, sky: "overcast" as const, lure_types_available: ["spoon" as const], lines_available: 4 };
+  const one = spoon("one", "Maker One Spoon", 3.75, [fin("one/a", "Chartreuse Alewife", "chartreuse"), fin("one/b", "UV Blue", "blue", ["uv"]), fin("one/c", "UV Green", "green", ["uv"])]);
+  const two = spoon("two", "Maker Two Spoon", 4, [fin("two/a", "Blue Alewife", "blue"), fin("two/b", "Green Dolphin", "green"), fin("two/c", "Chartreuse Alewife", "chartreuse"), fin("two/d", "Silver Streak", "silver", ["chrome"])]);
+
+  it("when the first spoon runs out of allowed colours, the next real spoon fills the lines with its own", () => {
+    const r = evaluate(ctx(ctx60), rules, thresholds, { lures: [...catalog.lures, one, two] });
+    const lines = r.setups.filter((s) => s.lure_type === "spoon").map((s) => [s.lure_id, s.finish_name]);
+    expect(lines).toHaveLength(4);
+    expect(lines[0]).toEqual(["one", "Chartreuse Alewife"]);
+    // No colour twice: the second spoon's Chartreuse Alewife is the same colour by name, so it is passed over.
+    expect(new Set(lines.map((l) => l[1])).size).toBe(4);
+    expect(lines.slice(1).every(([id]) => id === "two")).toBe(true);
+    expect(lines.map((l) => l[1]).filter((n) => n === "Chartreuse Alewife")).toHaveLength(1);
+  });
+
+  it("a colour repeats only when every real lure of the type is out of allowed colours, and stand-ins do not fill in", () => {
+    const r = evaluate(ctx(ctx60), rules, thresholds, { lures: [...catalog.lures, one] });
+    const lines = r.setups.filter((s) => s.lure_type === "spoon");
+    expect(lines).toHaveLength(4);
+    expect(lines.every((s) => s.lure_id === "one")).toBe(true);
+    expect(lines.every((s) => s.finish_name === "Chartreuse Alewife")).toBe(true);
+  });
+
+  it("with only stand-ins in the catalog, nothing changes", () => {
+    const r = evaluate(ctx(ctx60), rules, thresholds, catalog);
+    const lines = r.setups.filter((s) => s.lure_type === "spoon");
+    expect(new Set(lines.map((s) => s.lure_id)).size).toBe(1);
+  });
+});

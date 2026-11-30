@@ -1093,6 +1093,13 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **Lure tiles and the plan panel left the phone.** `lure-tiles.tsx` is removed. The gauge stays on the desktop dashboard.
 - **The desktop dashboard is unchanged**, including its own port select.
 
+## Different colours before a repeat
+
+- **The problem.** All of a lure type's lines came from one lure, and when it ran out of colours the rules allowed, its best ones were repeated. With the owner's catalog that was common: only 30 of 89 spoon colours have a base colour, and at 60 ft in clear water the Michigan Stinger's UV colours are left out, so a six-line spread ran Chartreuse Alewife three times.
+- **The rule.** A type's lines take different colours first. When the first lure runs out, the next real lure of the type adds its own, in the same order lures are chosen (real before stand-ins, smaller first where a rule prefers it), passing over a colour already in the spread by name. A colour repeats only when every real lure of the type is out. Stand-ins never fill in beside a real lure.
+- **What it does not fix.** Where only one lure has the colours a rule requires (glow at first light: the Dreamweaver Magnum's two glow colours are the only ones in the catalog), they still repeat. More base colours and finish types in the catalog file would widen every spread.
+- **Body baits** keep one of each shape across their lines, as before.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
