@@ -18,6 +18,7 @@ import { accessToken } from "@/lib/supabase";
 import { isStale } from "@/lib/chips";
 import { reportStatus } from "@/lib/status";
 import { AlertNotice, ConditionsView } from "./conditions-view";
+import { SeasonNote } from "./season-note";
 import { Result } from "./result";
 
 type Step = "home" | "questions" | "conditions";
@@ -451,7 +452,6 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         <Panel><PanelBody>{portField(picked, setPicked)}</PanelBody></Panel>
         <div className="mt-auto flex flex-col gap-2 md:mt-0">
           <Button type="submit" variant="primary">Get setup</Button>
-          <p className="text-small text-ink-3">The season runs April through October.</p>
         </div>
       </form>
     );
@@ -489,7 +489,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         ) : null}
         {offlineNote ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{offlineNote}</p> : null}
         {clockNotice && isToday ? <p role="status" className="rounded-md bg-sonar-soft p-3 text-sonar">{clockNotice}</p> : null}
-        {isToday && rec?.clock?.after_evening && !window_ && rec.status !== "out_of_season" ? (
+        {isToday && rec?.clock?.after_evening && !window_ ? (
           <Button onClick={() => pickDate(addDays(today, 1))}>See tomorrow at first light</Button>
         ) : null}
         <div className="flex min-h-touch items-center justify-between gap-3">
@@ -507,7 +507,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const questionPanels = (
     <>
       {/* Any day but today takes a time window. It is a choice, never a question that holds the setup back. */}
-      {!isToday && rec?.status !== "out_of_season" ? (
+      {!isToday ? (
         <Panel className="dash-q">
           <PanelHeader level="h2" title="When" right={<Chip tone="lume" icon={CircleCheck}>Done</Chip>} />
           <PanelBody><Choice legend="Time on the water" value={window_ ?? "first_light"} onChange={setWindow} options={WINDOWS} /></PanelBody>
@@ -521,11 +521,11 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       ))}
     </>
   );
-  const result = (desk: boolean) => (rec && (rec.status === "ok" || rec.status === "out_of_season") ? (
+  const result = (desk: boolean) => (rec && rec.status === "ok" ? (
     <Result
       rec={rec} explanation={agentWords ?? rec.explanation} writing={explaining && !agentWords} desk={desk}
-      portName={portName} date={date} modeAnswered={mode !== null && rec.engine.month === 8}
-      onConditions={() => setStep("conditions")} onEdit={() => { setEditing(null); setStep("questions"); }} onTryDate={pickDate}
+      modeAnswered={mode !== null && rec.engine.month === 8}
+      onConditions={() => setStep("conditions")} onEdit={() => { setEditing(null); setStep("questions"); }}
     />
   ) : null);
   // From 1024px wide the result is a dashboard. Everything on the phone result is on it; nothing new is worked out for it.
@@ -543,6 +543,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           </label>
         }
         above={errorLine} status={<p role="status" aria-live="polite" className="sr-only">{late.length ? `Added: ${late.map((f) => QUESTION_NAME[f]).join(", ")}` : ""}</p>}
+        season={<SeasonNote rec={rec} />}
         controls={controls} questions={questionPanels} rest={result(true)}
       />
     );
@@ -550,7 +551,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   return (
     <div className="flex flex-1 flex-col gap-6">
       {/* An active alert for the port's zone, word for word, above everything else on the page. */}
-      {rec?.status === "ok" ? rec.conditions.forecast_panel.alerts.map((al) => <AlertNotice key={al.headline} alert={al} timeZone={rec.conditions.forecast_panel.time_zone} />) : null}
+      {rec?.status === "ok" || rec?.notices?.alerts_first ? rec.conditions.forecast_panel.alerts.map((al) => <AlertNotice key={al.headline} alert={al} timeZone={rec.conditions.forecast_panel.time_zone} />) : null}
       {/* The page's one h1, ahead of every panel's heading. */}
       <h1 className="text-title-1" tabIndex={-1} data-screen-heading>{portName}, {monthName(date)}</h1>
       <Panel><PanelBody>{portField(portName, openPort)}</PanelBody></Panel>

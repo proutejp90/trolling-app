@@ -217,7 +217,7 @@ function Run({ title, run }: { title: string; run: TestRun }) {
     <section aria-label={title} className="adm-run">
       <h3 style={{ margin: 0, fontSize: 13, lineHeight: "20px", fontWeight: 600 }}>{title}</h3>
       {run.rule ? <p style={{ margin: 0 }}><span className={`mr-badge ${run.rule.fired ? "mr-badge-success" : "mr-badge-warning"}`}><span className="mr-badge-dot" aria-hidden="true" />{run.rule.code} {run.rule.fired ? "fired" : "did not fire"}</span>{run.rule.why ? <span style={{ color: "var(--text-secondary)" }}> {run.rule.why}</span> : null}</p> : null}
-      {run.status !== "ok" ? <p style={{ margin: 0, color: "var(--text-secondary)" }}>{run.status === "out_of_season" ? "Out of season: the rules cover April through October." : "The engine needs a depth: give a break depth."}</p> : null}
+      {run.status !== "ok" ? <p style={{ margin: 0, color: "var(--text-secondary)" }}>{"The engine needs a depth: give a break depth."}</p> : null}
       <dl className="adm-props">
         <dt>Depth</dt><dd>{range(run.depth_ft, "ft")}</dd>
         <dt>Speed</dt><dd>{range(run.spread_speed_mph, "mph", 1)}</dd>

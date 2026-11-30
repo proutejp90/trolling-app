@@ -40,6 +40,18 @@ export const thresholds: Threshold[] = [
   t("leader_8in_flasher_in", 23, "in", "Fly leader behind an 8 inch flasher."),
   t("leader_11in_flasher_in", 28, "in", "Fly leader behind an 11 inch flasher."),
 
+  // The cold season (docs/YEAR-ROUND.md). A day of the year is written as month times 100 plus day: April 15 is 415.
+  t("cold_season_max_f", 50, "F", "The cold-water rules apply when the port's surface temperature, averaged over cold_season_avg_days, is below this.", true),
+  t("cold_season_avg_days", 7, "days", "How many days of surface temperature the cold season is decided on.", true),
+  t("cold_season_min_days", 4, "days", "A station's average counts only when it reported on at least this many of those days. Otherwise the lake model decides.", true),
+  t("cold_season_start", 1101, "MMDD", "First day of the cold season when no temperature is known: November 1.", true),
+  t("cold_season_end", 415, "MMDD", "Last day of the cold season when no temperature is known: April 15.", true),
+  t("summer_guard_start", 601, "MMDD", "From this day the cold season never applies, so a summer upwelling cannot switch the rules: June 1.", true),
+  t("summer_guard_end", 930, "MMDD", "Last day of the summer guard: September 30.", true),
+  t("cold_lure_depth_max_ft", 15, "ft", "C02: lure depth in the top this many feet. Also the fallback on cold days no depth rule covers.", true),
+  t("cold_water_depth_min_ft", 6, "ft", "C02: shallowest water to fish.", true),
+  t("cold_water_depth_max_ft", 25, "ft", "C02: deepest water to fish.", true),
+
   // Angler's own data
   t("probe_max_age_h", 3, "h", "How long a probe reading stays level 0.", true),
   t("probe_max_miles", 5, "mi", "How far from the boat a probe reading stays level 0.", true),

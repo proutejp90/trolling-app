@@ -17,9 +17,10 @@ import { WaterColumnChart } from "@/components/charts/water-column";
 import { evidenceShare, speedRows, steepest, waterColumn, type ProfileSource } from "@/lib/water-column";
 import { LurePicture } from "@/components/ui/lure-picture";
 import { capBadges, conditionChips, dataAge } from "@/lib/chips";
-import { measuredNow, monthName } from "@/lib/format";
-import { nextSeasonStart } from "@/lib/home";
-import { caveatsToShow, FOOTER, KNOWN_LIMITS, TAG_EXPLAINER, TYPE_NAME } from "@/lib/reasons";
+import { monthName } from "@/lib/format";
+import { caveatsToShow, FOOTER, KNOWN_LIMITS, TAG_EXPLAINER, typeName } from "@/lib/reasons";
+import { coverageLimit } from "@/lib/year-round";
+import { SeasonNote } from "./season-note";
 
 const CONFIDENCE_ICON = { high: CircleCheck, medium: CircleAlert, low: CircleX } as const;
 type Range = { min: number; max: number };
@@ -74,7 +75,7 @@ function SetupCard({ type, setups, reasons, traits, open, onToggle }: { type: Se
   return (
     <Panel id={`setup-${type}`}>
       <PanelHeader
-        title={TYPE_NAME[type]}
+        title={typeName(type, first.body_style)}
         right={
           <ChipRow>
             {first.position === "deepest" ? <Chip>Deepest lines</Chip> : null}
@@ -216,38 +217,14 @@ export function columnFor(rec: Recommendation) {
   return { column, source, point };
 }
 
-export function Result({ rec, explanation, writing, portName, date, modeAnswered, onConditions, onEdit, onTryDate, desk = false }: {
-  rec: Recommendation; explanation: Explanation; writing: boolean; portName: string; date: string; modeAnswered: boolean;
+export function Result({ rec, explanation, writing, modeAnswered, onConditions, onEdit, desk = false }: {
+  rec: Recommendation; explanation: Explanation; writing: boolean; modeAnswered: boolean;
   /** On the desktop dashboard the plan panel and the water column are drawn in its rows above, so they are left out here. Everything else stays. */
   desk?: boolean;
-  onConditions: () => void; onEdit: () => void; onTryDate: (date: string) => void;
+  onConditions: () => void; onEdit: () => void;
 }) {
   const result: EngineResult = rec.engine;
   const [openType, setOpenType] = useState<Record<string, boolean>>({});
-  if (rec.status === "out_of_season") {
-    const opening = nextSeasonStart(date);
-    const measured = rec.day.is_today ? measuredNow(rec.conditions) : [];
-    return (
-      <Panel>
-        <PanelHeader level="h2" title="Out of season" />
-        <PanelBody className="flex flex-col gap-3">
-          <p className="text-ink-2">
-            {monthName(date)} is outside the season. The rules cover April through October. Pick a date in that range, or see the setup for opening day.
-          </p>
-          {/* No setup to give, but what the stations in range are measuring is still worth a glance. */}
-          {measured.length ? (
-            <div className="rounded-md bg-surface-1 p-3">
-              <p className="wl-label">Measured near {portName} now</p>
-              <ul className="mt-1 flex flex-col gap-1 text-ink-2">{measured.map((line) => <li key={line}>{line}</li>)}</ul>
-            </div>
-          ) : null}
-          <Button variant="primary" onClick={() => onTryDate(opening)}>Show {monthName(opening)}</Button>
-          {/* The buoys, wind and forecast are still worth seeing with no setup to give. */}
-          <Button onClick={onConditions}>See conditions at {portName}</Button>
-        </PanelBody>
-      </Panel>
-    );
-  }
   const groups: { type: SetupLureType; setups: Setup[] }[] = [];
   for (const s of result.setups) {
     const last = groups[groups.length - 1];
@@ -265,7 +242,8 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
     <div className={desk ? "dash-rest" : "flex flex-col gap-8"}>
       {/* Zone 1, the plan. No label: it is the top of the page. */}
       <div className="flex flex-col gap-3">
-        {/* The page's h1, the port and date, is at the top of Home. */}
+        {/* The page's h1, the port and date, is at the top of Home. On the dashboard the season sits under its header. */}
+        {desk ? null : <SeasonNote rec={rec} />}
         <p className="text-ink-2">
           {explanation.conditions_summary}
           {/* Said only when the angler chose where to fish. In other months the summary already places the fish. */}
@@ -344,7 +322,7 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
       ) : null}
 
       {result.tips.length ? (
-        <Zone label="If nothing bites">
+        <Zone label={result.season?.cold ? "How to run it" : "If nothing bites"}>
           <Panel className="px-4 py-2">
             <ul className="flex flex-col">{result.tips.map((tip) => <ReasonRow key={tip.rule_code} tags={["lore"]} text={tip.text} />)}</ul>
           </Panel>
@@ -354,7 +332,7 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
       <Zone label="Good to know">
         <MutedPanel className="text-small text-ink-2">
           <ul className="flex list-disc flex-col gap-1 pl-5">
-            {[...caveatsToShow(explanation.caveats, rec.sources.depth), ...(rec.reports_apply && rec.reports.length === 0 ? ["No Michigan DNR fishing report for this port or its neighbors in the last 21 days."] : []), ...KNOWN_LIMITS].map((line) => <li key={line}>{line}</li>)}
+            {[...caveatsToShow(explanation.caveats, rec.sources.depth), ...(rec.reports_apply && rec.reports.length === 0 ? ["No Michigan DNR fishing report for this port or its neighbors in the last 21 days."] : []), ...(result.season?.cold ? ["Fishing reports are not used in cold water yet: the report lines kept so far are about Chinook."] : []), coverageLimit(result.season ?? { cold: false }), ...KNOWN_LIMITS].map((line) => <li key={line}>{line}</li>)}
           </ul>
           <p className="mt-3 border-t border-border pt-3">{FOOTER}</p>
         </MutedPanel>

@@ -1,10 +1,12 @@
+import type { Season, SeasonTemp } from "./season";
 import type { CATALOG_LURE_TYPES, COLOR_FAMILIES, FINISH_TYPES, SETUP_LURE_TYPES, TAGS } from "./schema";
 
 export type SetupLureType = (typeof SETUP_LURE_TYPES)[number];
 export type CatalogLureType = (typeof CATALOG_LURE_TYPES)[number];
 export type FinishType = (typeof FINISH_TYPES)[number];
 export type Tag = (typeof TAGS)[number];
-export type Mode = "offshore" | "staging";
+/** Near shore is the cold season's water: harbors, pier heads and the beach. */
+export type Mode = "offshore" | "staging" | "nearshore";
 export interface Range { min: number; max: number }
 
 /** Everything the engine reads. All lengths in feet, speeds in mph, temperatures in °F. */
@@ -37,6 +39,11 @@ export interface EngineContext {
   clarity?: "clear" | "stained" | "murky" | "unknown";
   light_period?: "before_sunrise" | "day" | "after_sunset";
   hours_after_sunrise?: number;
+  /**
+   * The surface temperature the season is decided on. Left out, the dates decide.
+   * The engine has no clock and no cache: whoever calls it reads the temperature and says where it came from.
+   */
+  season_temp?: SeasonTemp;
   lure_types_available?: SetupLureType[];
   lines_available?: number;
   /**
@@ -79,6 +86,8 @@ export interface CatalogFinish {
 export interface CatalogLure {
   id: string; lure_type: CatalogLureType; name: string; is_house_brand?: boolean;
   size_in: number | null; speed_min_mph: number | null; speed_max_mph: number | null;
+  /** For a plug: "stickbait" or "crankbait" marks a body bait. Anything else is a salmon plug. */
+  body_style?: string | null;
   active?: boolean; finishes: CatalogFinish[];
 }
 export interface Catalog { lures: CatalogLure[] }
@@ -92,6 +101,8 @@ export interface Setup {
   rank: number;
   lure_type: SetupLureType;
   lure_id: string; lure_name: string;
+  /** The lure's body style, when the catalog records one. A plug that is a stickbait or crankbait is a body bait, not a salmon plug. */
+  body_style: string | null;
   finish_id: string; finish_name: string;
   attractor_id: string | null; attractor_name: string | null;
   attractor_finish_id: string | null; attractor_finish_name: string | null;
@@ -107,7 +118,9 @@ export interface Setup {
 }
 
 export interface EngineResult {
-  status: "ok" | "needs_input" | "out_of_season";
+  status: "ok" | "needs_input";
+  /** Which rules applied, the Chinook rules or the cold-water rules, what decided it, and the period's targets. */
+  season: Season;
   question?: { field: "break_depth_ft"; text: string };
   month: number;
   mode: Mode | null;

@@ -3,8 +3,11 @@
  * from the Presentation stage. Rules are rows, so the owner edits them in admin
  * without a deploy; this file only seeds a fresh database.
  *
+ * C01 to C09 are the cold-water rules (docs/YEAR-ROUND.md), filed under the species "cold_water". They run only in
+ * the cold season, where the Chinook location, depth, presentation and tip rules stand down.
+ *
  * Context fields these conditions read (computed by the engine in Phase 1):
- *   month (1-12), shore, mode, temp_source_level (0-5), has_temp_data,
+ *   month (1-12), month_day (April 15 is 415), cold_season, shore, mode, temp_source_level (0-5), has_temp_data,
  *   upwelling_likely, lure_depth_ft (midpoint of the depth range), water_depth_ft,
  *   lure_temp_f, sky, wind_calm, clarity, light_period (before_sunrise, day,
  *   after_sunset), hours_after_sunrise, lure_type, finish_types
@@ -24,16 +27,19 @@ const rule = (
   recommend: Record<string, unknown>,
   tags: Tag[],
   source_note: string,
-  opts: { enabled?: boolean; lakes?: string[] } = {},
+  opts: { enabled?: boolean; lakes?: string[]; species?: string } = {},
 ): Rule => ({
   code, stage, priority, when, recommend, tags, source_note,
   lakes: opts.lakes ?? ["michigan"],
-  species: "chinook",
+  species: opts.species ?? "chinook",
   enabled: opts.enabled ?? true,
   version: 1,
 });
 
 const research = (section: string) => `Great Lakes Salmon Research: Recommender Logic, ${section}`;
+
+const cold: typeof rule = (code, stage, priority, when, recommend, tags, source_note, opts = {}) =>
+  rule(code, stage, priority, when, recommend, tags, source_note, { ...opts, species: "cold_water" });
 
 export const rules: Rule[] = [
   // Location
@@ -144,4 +150,34 @@ export const rules: Rule[] = [
   rule("P12", "tip", 5, always,
     { tip_threshold: "no_bite_swap_minutes", tip: "After 45 minutes with no bites, swap one line to a plug." },
     ["lore"], "Posters on both lakes", { lakes: ["michigan", "ontario"] }),
+
+  // Cold water. All the owner's to confirm; the evidence is thinner than for the summer rules.
+  cold("C01", "location", 10, always,
+    { mode: "nearshore", depth_max_threshold: "cold_lure_depth_max_ft", note: "Fish near shore. Salmon have moved deep and trout have moved shallow." },
+    ["lore"], "Captain's article, MidWest Outdoors; Game & Fish; Indiana DNR. The depth is the fallback for cold days outside C02 and C03, and is the owner's estimate."),
+  cold("C02", "depth", 20, f("month", "in", [3, 4]),
+    { depth_max_threshold: "cold_lure_depth_max_ft", water_depth_thresholds: { min: "cold_water_depth_min_ft", max: "cold_water_depth_max_ft" } },
+    ["lore"], "Capt. Lee Haasch; MidWest Outdoors"),
+  cold("C03", "depth", 20, f("month", "in", [10, 11]),
+    { depth_fraction_of_water: { min: 0.4, max: 0.6 } },
+    ["lore"], "Captain's article, MidWest Outdoors. About halfway down is read as 40 to 60 percent of the water fished, the owner's estimate."),
+  cold("C04", "presentation", 100, always,
+    { rank_first: ["plug"], plug_body_styles: ["stickbait", "crankbait"], rank_second: ["spoon"], prefer_smaller: ["spoon"], exclude: ["meat_rig"],
+      note: "Body baits lead, with small spoons second. No salmon plugs and no meat rigs. A flasher and fly goes on one line at most." },
+    ["lore"], "Game & Fish; MidWest Outdoors. Salmon plugs are left out by the owner's decision."),
+  cold("C05", "tip", 40, always,
+    { tip: "Long lines lead: flat lines and boards, and short lead core. Run downriggers only where the water is deep enough for them." },
+    ["lore"], "Game & Fish; MidWest Outdoors"),
+  cold("C06", "tip", 50, always,
+    { tip: "Look for the warmest water in reach. A degree or two warmer holds bait and fish. Check the surface temperature, and try discharges and river mouths." },
+    ["lore"], "Game & Fish; Indiana DNR"),
+  cold("C07", "tip", 30, f("clarity", "eq", "clear"),
+    { tip: "In clear water use lighter leaders and set lures well back from the boat." },
+    ["lore"], "MidWest Outdoors"),
+  cold("C08", "tip", 20, always,
+    { tip: "Vary your speed until a fish hits, then hold that speed." },
+    ["lore"], "Capt. Lee Haasch. The sources give no cold-water speed in numbers."),
+  cold("C09", "color", 5, f("month", "eq", 3),
+    { rank_first_colors: ["gold", "green", "orange"], rank_first_colors_for: { spoon: ["blue", "silver"] }, weight: 0.05 },
+    ["reports"], "One Michigan DNR weekly report, March 2024. A weak tie-breaker: it sits under every other color rule."),
 ];

@@ -25,7 +25,7 @@ async function pickDate(page: Page, date: string) {
   if (date === TODAY) return;
   await page.getByRole("button", { name: "Another day" }).click();
   await page.getByLabel("Date").fill(date);
-  await expect(page.getByRole("group", { name: "Time on the water" }).or(page.getByRole("heading", { name: "Out of season" }))).toBeVisible();
+  await expect(page.getByRole("group", { name: "Time on the water" })).toBeVisible();
 }
 
 async function start(page: Page, date: string, port = "Muskegon") {
@@ -188,29 +188,57 @@ test.describe("recommendation flow", () => {
     await expect(page.getByText("Lore", { exact: true }).first()).toBeVisible();
   });
 
-  test("a winter date is out of season, with one tap to opening day", async ({ page }) => {
-    await start(page, "2026-11-27");
-    await expect(page.getByRole("heading", { name: "Out of season" })).toBeVisible();
-    await expect(page.getByText("November 27 is outside the season.")).toBeVisible();
-    // No setup to give, but the buoys, wind and forecast can still be seen.
-    await page.getByRole("button", { name: "See conditions at Muskegon" }).click();
-    await expect(page.getByRole("heading", { name: /^Wind, last 48 hours/ })).toBeVisible();
-    await page.getByRole("button", { name: /^Back/ }).first().click();
-    await expect(page.getByRole("heading", { name: "Out of season" })).toBeVisible();
-    await page.getByRole("button", { name: "Show April 1" }).click();
-    await expect(page.getByRole("heading", { name: "Muskegon, April 1" })).toBeVisible();
-    // The heading is the date picked, so it shows before the day's answer arrives. Wait for that.
-    await expect(group(page, "Time on the water")).toBeVisible();
+  test("a winter date gets a cold-water setup: targets, body baits, the cold-water notice, and no Out of season card", async ({ page }) => {
+    await start(page, "2027-01-15");
     await answer(page);
     await shown(page);
+    await expect(page.getByRole("heading", { name: "Out of season" })).toHaveCount(0);
+    const season = page.getByRole("region", { name: "Season" });
+    await expect(season.locator("[data-season-targets]")).toHaveText("Brown trout, steelhead and coho");
+    // Which rules applied and what decided it: no temperature reaches January from October, so the calendar did.
+    await expect(season.locator("[data-season-line]")).toHaveText("Cold-water rules apply. No surface temperature is available for this date, so the calendar decided: the cold-water rules run from November 1 to April 15.");
+    const notice = season.getByRole("note");
+    await expect(notice).toContainText("Cold water");
+    await expect(notice).toContainText("Water this cold is dangerous within minutes. Wear a life jacket, and tell someone your plan.");
+    await expect(notice).toContainText("The app cannot see ice. It does not know whether a launch or harbor is open.");
+    const link = season.getByRole("link", { name: "Michigan Fishing Regulations" });
+    await expect(link).toHaveAttribute("href", "https://www.michigan.gov/dnrdigests");
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    // Body baits lead and small spoons follow. No salmon plug, no meat rig, no flasher and fly.
+    const cards = page.locator("section[id^='setup-'] h3, section[id^='setup-'] h2");
+    expect(await cards.allTextContents()).toEqual(["Body bait", "Spoon"]);
+    await expect(page.getByText("Stickbait (placeholder)").first()).toBeVisible();
+    await expect(page.getByText("Crankbait (placeholder)").first()).toBeVisible();
+    await expect(page.getByText(/House plug/)).toHaveCount(0);
+    await expect(page.getByText("Vary your speed until a fish hits, then hold that speed.")).toBeVisible();
+    await expect(page.getByText("Depth comes from the cold-water rules, which rest on captains' articles and not on a measurement.").first()).toBeVisible();
+    // The notice reads in all three themes, and is never colour alone: it has a word and an icon.
+    for (const theme of ["night", "day", "red"]) {
+      await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+      await expect(notice.locator("svg")).toBeVisible();
+      for (const sel of ["[data-cold-notice] p", "[data-season-line]", "[data-regulations] p"]) {
+        const line = season.locator(sel).first();
+        // The measurement hides the letters to read the ground under them, so the colour is read fresh in each theme.
+        const ink = await line.evaluate((el) => { (el as HTMLElement).style.color = ""; return getComputedStyle(el).color; });
+        expect(await contrastOver(line, ink), `${theme} ${sel}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    await page.evaluate(() => { document.documentElement.setAttribute("data-theme", "night"); for (const el of document.querySelectorAll<HTMLElement>("[data-season] *")) { el.style.color = ""; el.style.visibility = ""; } });
+    await screens(page, "year-round-january");
   });
 
-  test("out of season today, the angler sees it on open with no tap", async ({ page }) => {
+  test("in the cold months the app opens on a setup's questions, never on a dead end", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-11-28T15:00:00Z"));
     await page.goto("/");
     await page.getByRole("button", { name: "Get setup" }).click();
-    await expect(page.getByRole("heading", { name: "Out of season" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Show April 1" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Muskegon, November 28" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Out of season" })).toHaveCount(0);
+    await expect(page.getByText(/season runs April/)).toHaveCount(0);
+    // Only what the app could not answer itself is asked.
+    await expect(page.getByText(/^Answer the questions? above to see the setup\.$/).or(page.getByText("Run the whole spread", { exact: true }))).toBeVisible();
+    for (const [legend, option] of [["Time on the water", "Midday"], ["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"]] as const) if (await group(page, legend).count()) await choose(page, legend, option);
+    await shown(page);
+    await expect(page.getByRole("region", { name: "Season" }).locator("[data-season-targets]")).toHaveText("Steelhead, brown trout and lake trout");
   });
 });
 
@@ -358,7 +386,8 @@ test.describe("screens", () => {
     await expect(page.locator("section", { has: page.getByRole("heading", { name: "On the water" }) }).getByText("Done")).toBeVisible();
   });
 
-  for (const date of ["2027-04-01", "2027-07-15"]) {
+  // April 20, not April 1: with no temperature the calendar gives the cold-water rules through April 15.
+  for (const date of ["2027-04-20", "2027-07-15"]) {
     test(`${date}: the summary names no fishing location the angler did not choose, and depth's source is said once`, async ({ page }) => {
       await start(page, date, "Grand Haven");
       await answer(page);

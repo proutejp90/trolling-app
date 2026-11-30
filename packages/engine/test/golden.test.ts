@@ -130,10 +130,11 @@ describe("golden scenarios: rules R01 to R19", () => {
     expect(r.dropped_lures[0]!.reason).toMatch(/1\.6 to 2\.2/);
   });
 
-  it("G10: Jan 15, any port, is out of season", () => {
+  it("G10: Jan 15, any port, gets the cold-water rules (it was out of season before docs/YEAR-ROUND.md)", () => {
     const r = run({ date: "2026-01-15", clarity: "clear", sky: "bright" });
-    expect(r.status).toBe("out_of_season");
-    expect(r.setups).toEqual([]);
+    expect(r.status).toBe("ok");
+    expect(r.season.cold).toBe(true);
+    expect(r.setups.length).toBeGreaterThan(0);
   });
 });
 
@@ -213,7 +214,7 @@ describe("engine clarifications", () => {
     }
   });
 
-  it("returns out of season for November through March", () => {
-    for (const m of ["11", "12", "01", "02", "03"]) expect(run({ date: `2026-${m}-10` }).status).toBe("out_of_season");
+  it("returns a setup for November through March", () => {
+    for (const m of ["11", "12", "01", "02", "03"]) expect(run({ date: `2026-${m}-10` }).status).toBe("ok");
   });
 });

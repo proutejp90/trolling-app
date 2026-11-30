@@ -5,7 +5,7 @@
 import type { Range } from "./chart-math";
 import { duringLines, duringYourTime, hourLabel, timeRange, type ForecastHour, type Span, type WaveHour } from "./forecast-view";
 import { windFrom } from "./format";
-import { TYPE_NAME } from "./reasons";
+import { typeName } from "./reasons";
 import { evidenceShare } from "./water-column";
 
 /** How the plan row's twelve columns are shared. The plan card is always four. */
@@ -17,12 +17,12 @@ export function planRow(lureTypes: number): { plan: 4; lure: 2 | 4; breakTile: b
 
 export interface LureTile { type: string; name: string; lines: number; depth: Range; speed: Range; top: boolean }
 /** One tile a lure type, in the spread's order. The top pick is the type of the first-ranked line, as in the water column. */
-export function lureTiles(setups: readonly { rank: number; lure_type: string; depth_ft: Range; speed_mph: Range }[]): LureTile[] {
+export function lureTiles(setups: readonly { rank: number; lure_type: string; body_style?: string | null; depth_ft: Range; speed_mph: Range }[]): LureTile[] {
   const topType = [...setups].sort((a, b) => a.rank - b.rank)[0]?.lure_type;
   const tiles: LureTile[] = [];
   for (const s of setups) {
     const tile = tiles.find((t) => t.type === s.lure_type);
-    if (!tile) tiles.push({ type: s.lure_type, name: (TYPE_NAME as Record<string, string>)[s.lure_type] ?? s.lure_type, lines: 1, depth: { ...s.depth_ft }, speed: { ...s.speed_mph }, top: s.lure_type === topType });
+    if (!tile) tiles.push({ type: s.lure_type, name: typeName(s.lure_type, s.body_style), lines: 1, depth: { ...s.depth_ft }, speed: { ...s.speed_mph }, top: s.lure_type === topType });
     else { tile.lines++; tile.depth = { min: Math.min(tile.depth.min, s.depth_ft.min), max: Math.max(tile.depth.max, s.depth_ft.max) }; tile.speed = { min: Math.min(tile.speed.min, s.speed_mph.min), max: Math.max(tile.speed.max, s.speed_mph.max) }; }
   }
   return tiles;

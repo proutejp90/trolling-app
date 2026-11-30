@@ -57,16 +57,18 @@ function useFootTable({ caption, children }: { caption: string; children: ReactN
  * evidence, on one twelve-column grid. Every number on it is one the phone screens already show;
  * whatever the rows do not hold is passed in and laid out under them, so nothing is hidden.
  */
-export function Dashboard({ rec, explanation, writing, portName, date, portControl, onConditions, onEdit, above, status, controls, questions, rest }: {
+export function Dashboard({ rec, explanation, writing, portName, date, portControl, onConditions, onEdit, above, status, season, controls, questions, rest }: {
   rec: Recommendation; explanation: Explanation; writing: boolean; portName: string; date: string;
   /** The port select, the same ports as Home. */ portControl: ReactNode; onConditions: () => void; onEdit: () => void;
   /** A notice that sits above everything, such as an error. It takes a row only when there is one. */ above?: ReactNode;
+  /** The period's targets, which rules applied, and the cold-water notices. */ season?: ReactNode;
   /** Words for a screen reader only, such as a question that was just added. */ status?: ReactNode;
   /** The day strip, the date field and Refresh. */ controls: ReactNode; /** The question panels. */ questions: ReactNode; /** The rest of the phone result. */ rest: ReactNode;
 }) {
   // The phone's top bar is hidden while the dashboard is up: the rail does its job.
   useEffect(() => { document.documentElement.dataset.dash = ""; return () => { delete document.documentElement.dataset.dash; }; }, []);
   const c = rec.conditions, p = c.forecast_panel, tz = p.time_zone, result = rec.engine;
+  const alertsFirst = Boolean(rec.notices?.alerts_first) && p.alerts.length > 0;
   const window = p.is_today ? null : timeWindow(c.time_window, c.sunrise, c.sunset);
   const now = p.is_today ? c.now : null;
   const { column, point } = columnFor(rec);
@@ -132,6 +134,13 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
             <Link href="/log?start=1" className="wl-btn wl-btn-primary dash-start">Start a trip</Link>
           </div>
         </header>
+        {/* The season: who the setup is for and which rules built it. In cold water an alert moves up here from the forecast card. */}
+        {season || alertsFirst ? (
+          <div data-span={12} className="flex flex-col gap-4">
+            {alertsFirst ? p.alerts.map((al) => <AlertNotice key={al.headline} alert={al} timeZone={tz} />) : null}
+            {season}
+          </div>
+        ) : null}
 
         {/* 2. The plan: what to run. */}
         <PlanPanel rec={rec} explanation={explanation} writing={writing} onConditions={onConditions} onEdit={onEdit} className="dash-card dash-plan" />
@@ -198,7 +207,7 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
             </div>
           ) : null}
           {/* A warning is never see-through. */}
-          {p.alerts.map((al) => <AlertNotice key={al.headline} alert={al} timeZone={tz} />)}
+          {alertsFirst ? null : p.alerts.map((al) => <AlertNotice key={al.headline} alert={al} timeZone={tz} />)}
         </Card>
 
         {/* 4. The evidence. */}

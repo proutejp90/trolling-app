@@ -8,8 +8,11 @@ const fires = (code: string, c: C, th: Threshold[] = thresholds) => codes(evalua
 const day = { clarity: "clear" as const, sky: "bright" as const };
 const at = (ft: number, extra: Partial<EngineContext> = {}): C => ({ date: "2026-07-15", ...day, lure_depth_ft: ft, ...extra });
 
+const warm = { temp_f: 60, source: "measured" as const }, chilly = { temp_f: 44, source: "measured" as const };
+
 const cases: [string, C[], C[]][] = [
-  ["R01", [{ date: "2026-04-01" }, { date: "2026-05-31" }], [{ date: "2026-06-01" }, { date: "2026-03-31" }]],
+  // Before April 16 the dates say cold water, so R01 needs the water to be warm to speak for early April.
+  ["R01", [{ date: "2026-04-16" }, { date: "2026-05-31" }, { date: "2026-04-01", season_temp: warm }], [{ date: "2026-06-01" }, { date: "2026-03-31" }, { date: "2026-04-15" }, { date: "2026-05-10", season_temp: chilly }]],
   ["R02", [{ date: "2026-06-01" }, { date: "2026-07-31" }], [{ date: "2026-05-31" }, { date: "2026-08-01" }]],
   ["R03", [{ date: "2026-08-01" }, { date: "2026-08-31" }], [{ date: "2026-07-31" }, { date: "2026-09-01" }]],
   ["R04", [{ date: "2026-09-01" }, { date: "2026-10-31" }], [{ date: "2026-08-31" }, { date: "2026-11-01" }]],
@@ -27,7 +30,7 @@ const cases: [string, C[], C[]][] = [
   ["R16", [at(30, { mode: "staging" }), { date: "2026-09-15", lure_depth_ft: 30 }], [at(30, { mode: "offshore" })]],
   ["R17", [at(30, { mode: "staging" })], [at(30, { mode: "offshore", lure_types_available: ["plug"] })]],
   ["R18", [at(30, { mode: "offshore", lure_types_available: ["plug"] })], [at(30, { mode: "staging" })]],
-  ["R19", [at(30), { date: "2026-04-10" }], [{ date: "2026-01-10" }]],
+  ["R19", [at(30), { date: "2026-04-20" }], [{ date: "2026-01-10" }]],
   ["R20", [at(110.1), at(55.1, { clarity: "murky" })], [at(110), at(55, { clarity: "murky" })]],
   ["P01", [at(54.9)], [at(55)]],
   ["P02", [at(55), at(100)], [at(54.9), at(100.1)]],
@@ -41,6 +44,16 @@ const cases: [string, C[], C[]][] = [
   ["P10", [at(80.1)], [at(80)]],
   ["P11", [at(30)], [{ date: "2026-02-10" }]],
   ["P12", [at(30)], [{ date: "2026-02-10" }]],
+  // Cold water: each fires in the cold season only, whether the dates or the water temperature decided it.
+  ["C01", [{ date: "2026-11-01" }, { date: "2026-04-15" }, { date: "2026-05-10", season_temp: chilly }, { date: "2026-10-01", season_temp: chilly }], [{ date: "2026-10-31" }, { date: "2026-04-16" }, { date: "2026-12-10", season_temp: warm }, { date: "2026-07-15", season_temp: chilly }]],
+  ["C02", [{ date: "2026-03-01" }, { date: "2026-04-15" }], [{ date: "2026-02-28" }, { date: "2026-04-16" }, { date: "2026-05-10", season_temp: chilly }, { date: "2026-03-10", lure_depth_ft: 10 }]],
+  ["C03", [{ date: "2026-11-01", water_depth_ft: 40 }, { date: "2026-10-20", season_temp: chilly, water_depth_ft: 30 }], [{ date: "2026-11-10" }, { date: "2026-12-01", water_depth_ft: 40 }, { date: "2026-10-20", water_depth_ft: 40 }]],
+  ["C04", [{ date: "2026-01-10" }], [{ date: "2026-07-10" }]],
+  ["C05", [{ date: "2026-01-10" }], [{ date: "2026-07-10" }]],
+  ["C06", [{ date: "2026-01-10" }], [{ date: "2026-07-10" }]],
+  ["C07", [{ date: "2026-01-10", clarity: "clear" }], [{ date: "2026-01-10" }, { date: "2026-01-10", clarity: "murky" }, at(30)]],
+  ["C08", [{ date: "2026-01-10" }], [{ date: "2026-07-10" }]],
+  ["C09", [{ date: "2026-03-01" }, { date: "2026-03-31" }], [{ date: "2026-02-28" }, { date: "2026-04-01" }, { date: "2026-03-10", season_temp: warm, temp_source_level: 4, break_depth_ft: 40 }]],
 ];
 
 describe("each rule at its boundaries", () => {
@@ -191,6 +204,8 @@ describe("properties over random contexts", () => {
         water_depth_ft: pick([40, 70, 150, undefined] as const),
         lines_available: pick([2, 3, 4, 6, 8, undefined] as const),
         wind_history: rnd() < 0.3 ? windFrom(pick([0, 45, 90, 180, 270]), 30) : undefined,
+        // These properties describe the Chinook rules, so the water is warm on every date drawn.
+        season_temp: warm,
       });
       const r = evaluate(c, rules, thresholds, catalog);
       if (r.status !== "ok") { expect(r.setups).toEqual([]); continue; }
