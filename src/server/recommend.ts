@@ -8,7 +8,7 @@ import { tempBands, type TempBand } from "@/lib/temp-bands";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { evaluate, seasonFor, thresholdMap, type EngineContext, type EngineResult, type Season } from "@recommender/engine";
-import { COLD_WATER_NOTICE, ICE_NOTICE, seasonLine } from "@/lib/year-round";
+import { ICE_NOTICE, seasonLine } from "@/lib/year-round";
 import { seasonReading } from "./season";
 import { agentConfigured, agentModel, callModel } from "./agent/client";
 import { explain, type ModelCall } from "./agent/explain";
@@ -74,8 +74,8 @@ export interface Recommendation {
    * and the sentence that says what decided it. The line is null in summer when there is nothing to say.
    */
   season: Season & { station: { name: string; distance_mi: number; days: number } | null; line: string | null };
-  /** Standing notices for cold water. The app cannot see ice and never says a launch is open. */
-  notices: { cold_water: string | null; ice: string | null; regulations: boolean; alerts_first: boolean };
+  /** Standing notes in the cold season. The app cannot see ice and never says a launch is open. The owner removed the cold-water safety notice (2026-11-30). */
+  notices: { ice: string | null; regulations: boolean; alerts_first: boolean };
   /** Only the questions the data could not answer. */
   questions: QuestionField[];
   engine: EngineResult;
@@ -345,7 +345,6 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
 
   const md = (name: string, fallback: number) => limit(name, fallback);
   const coldLine = md("cold_season_max_f", 50);
-  const surfaceCold = [conditions.water_temp_surface_f, reading.temp?.temp_f ?? null].some((f) => f !== null && f < coldLine);
   const winterMonth = month === 12 || month <= 3;
   return {
     season: {
@@ -353,7 +352,6 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
       line: seasonLine(engine.season, reading.station, { max_f: coldLine, days: reading.window_days, start: md("cold_season_start", 1101), end: md("cold_season_end", 415), guard_start: md("summer_guard_start", 601), guard_end: md("summer_guard_end", 930) }),
     },
     notices: {
-      cold_water: engine.season.cold || surfaceCold ? COLD_WATER_NOTICE : null,
       ice: engine.season.cold && winterMonth ? ICE_NOTICE : null,
       regulations: engine.season.cold, alerts_first: engine.season.cold,
     },

@@ -188,19 +188,27 @@ test.describe("recommendation flow", () => {
     await expect(page.getByText("Lore", { exact: true }).first()).toBeVisible();
   });
 
-  test("a winter date gets a cold-water setup: targets, body baits, the cold-water notice, and no Out of season card", async ({ page }) => {
+  test("a winter date gets a cold-water setup: targets as chips, the rules line that opens, body baits, and no cold-water notice", async ({ page }) => {
     await start(page, "2027-01-15");
     await answer(page);
     await shown(page);
     await expect(page.getByRole("heading", { name: "Out of season" })).toHaveCount(0);
     const season = page.getByRole("region", { name: "Season" });
     await expect(season.locator("[data-season-targets]")).toHaveText("Brown trout, steelhead and coho");
+    // The species as chips, each with a fish icon and its word.
+    await expect(season.locator("ol li")).toHaveText(["Brown trout", "Steelhead", "Coho"]);
+    // The owner removed the cold-water safety notice.
+    await expect(season.getByRole("note")).toHaveCount(0);
+    await expect(page.getByText(/dangerous within minutes/)).toHaveCount(0);
+    // The rules line is one closed row; the details open from it.
+    const more = season.locator("[data-season-more]");
+    await expect(more.locator("summary")).toHaveText(/^Cold-water rules$/);
+    expect((await more.locator("summary").boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await expect(season.locator("[data-season-line]")).toBeHidden();
+    await more.locator("summary").click();
     // Which rules applied and what decided it: no temperature reaches January from October, so the calendar did.
     await expect(season.locator("[data-season-line]")).toHaveText("Cold-water rules apply. No surface temperature is available for this date, so the calendar decided: the cold-water rules run from November 1 to April 15.");
-    const notice = season.getByRole("note");
-    await expect(notice).toContainText("Cold water");
-    await expect(notice).toContainText("Water this cold is dangerous within minutes. Wear a life jacket, and tell someone your plan.");
-    await expect(notice).toContainText("The app cannot see ice. It does not know whether a launch or harbor is open.");
+    await expect(season.locator("[data-ice]")).toHaveText("The app cannot see ice. It does not know whether a launch or harbor is open.");
     const link = season.getByRole("link", { name: "Michigan Fishing Regulations" });
     await expect(link).toHaveAttribute("href", "https://www.michigan.gov/dnrdigests");
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(48);
@@ -212,11 +220,11 @@ test.describe("recommendation flow", () => {
     await expect(page.getByText(/House plug/)).toHaveCount(0);
     await expect(page.getByText("Vary your speed until a fish hits, then hold that speed.")).toBeVisible();
     await expect(page.getByText("Depth comes from the cold-water rules, which rest on captains' articles and not on a measurement.").first()).toBeVisible();
-    // The notice reads in all three themes, and is never colour alone: it has a word and an icon.
+    // The details read in all three themes. The rules line has a word and an icon, never colour alone.
     for (const theme of ["night", "day", "red"]) {
       await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
-      await expect(notice.locator("svg")).toBeVisible();
-      for (const sel of ["[data-cold-notice] p", "[data-season-line]", "[data-regulations] p"]) {
+      await expect(more.locator("summary svg").first()).toBeVisible();
+      for (const sel of ["[data-ice]", "[data-season-line]", "[data-regulations] p"]) {
         const line = season.locator(sel).first();
         // The measurement hides the letters to read the ground under them, so the colour is read fresh in each theme.
         const ink = await line.evaluate((el) => { (el as HTMLElement).style.color = ""; return getComputedStyle(el).color; });
