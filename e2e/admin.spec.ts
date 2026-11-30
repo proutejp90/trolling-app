@@ -271,4 +271,31 @@ test.describe("admin", () => {
       if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/rule-audit.png` });
     } finally { await db.query("delete from public.rule_audit"); }
   });
+  test("the lure queue lists lures anglers typed, most anglers first, and the owner approves, merges or rejects each", async ({ page }) => {
+    await db.query("delete from public.catalog_submissions");
+    await db.query(`insert into public.catalog_submissions (key, raw_name, lure_type, size_text, color_text, times_logged, anglers, built_at) values
+      ('spoon|northern king nk28||blue dolphin', 'Northern King NK28', 'spoon', null, 'Blue Dolphin', 9, 4, now()),
+      ('plug|mystery plug||', 'Mystery Plug', 'plug', null, null, 2, 1, now())`);
+    try {
+      await signIn(page, owner);
+      await page.goto("/admin");
+      await expect(page.getByRole("heading", { level: 1, name: "Rules" })).toBeVisible();
+      await page.getByRole("navigation", { name: "Admin" }).getByRole("button", { name: /^Lure queue/ }).click();
+      const rows = page.getByRole("list", { name: "Lure queue" }).getByRole("listitem");
+      await expect(rows).toHaveCount(2);
+      await expect(rows.first()).toContainText("Northern King NK28");
+      await expect(rows.first()).toContainText("Spoon · Blue Dolphin · 4 anglers, 9 passes");
+      await expect(page.locator("body")).not.toContainText(angler.email);
+      // Merge needs a catalog lure picked first.
+      const first = rows.first();
+      await expect(first.getByRole("button", { name: "Merge" })).toBeDisabled();
+      await first.getByRole("button", { name: "Approve" }).click();
+      await expect(first.locator(".mr-badge").first()).toHaveText("Approved");
+      await expect.poll(async () => (await db.query("select status from public.catalog_submissions where raw_name = 'Northern King NK28'")).rows[0].status).toBe("approved");
+      await rows.nth(1).getByRole("button", { name: "Reject" }).click();
+      await expect.poll(async () => (await db.query("select status from public.catalog_submissions where raw_name = 'Mystery Plug'")).rows[0].status).toBe("rejected");
+      await first.getByRole("button", { name: "Reopen" }).click();
+      await expect.poll(async () => (await db.query("select status from public.catalog_submissions where raw_name = 'Northern King NK28'")).rows[0].status).toBe("new");
+    } finally { await db.query("delete from public.catalog_submissions"); }
+  });
 });

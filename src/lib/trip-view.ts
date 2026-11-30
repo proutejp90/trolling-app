@@ -27,7 +27,7 @@ export function withType(setup: Setup, type: LureType): Setup {
   if (type === setup.lure_type) return setup;
   const keepAttractor = takesAttractor(type) && takesAttractor(setup.lure_type);
   return {
-    ...setup, lure_type: type, lure_id: null, finish_id: null,
+    ...setup, lure_type: type, lure_id: null, finish_id: null, lure_name_text: null, lure_size_text: null, lure_color_text: null,
     attractor_id: keepAttractor ? setup.attractor_id : null, attractor_finish_id: keepAttractor ? setup.attractor_finish_id : null,
     leader_in: takesAttractor(type) ? (keepAttractor && setup.leader_in ? setup.leader_in : DEFAULT_LEADER[type]) : null,
   };
@@ -39,7 +39,10 @@ export function setupLine(setup: Setup, catalog: Catalog | null): string {
   const lure = catalog?.lures.find((l) => l.id === setup.lure_id);
   const finish = lure?.finishes.find((f) => f.id === setup.finish_id);
   // The catalog's own name already says what the lure is, so the type is not repeated in front of it.
-  return lure ? [lure.name, finish?.name].filter(Boolean).join(", ") : type;
+  if (lure) return [lure.name, finish?.name].filter(Boolean).join(", ");
+  // A lure typed because the catalog lacks it reads in the angler's own words.
+  if (setup.lure_name_text) return `${type} · ${[setup.lure_name_text, setup.lure_size_text, setup.lure_color_text].filter(Boolean).join(", ")}`;
+  return type;
 }
 export const depthAndSpeed = (setup: Setup) => `${setup.lure_depth_ft} ft down, ${setup.speed_mph.toFixed(1)} mph`;
 

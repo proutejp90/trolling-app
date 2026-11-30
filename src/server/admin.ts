@@ -239,3 +239,39 @@ export async function listAudit(q: Queryable): Promise<AdminAudit[]> {
   const { rows } = await q.query("select rule_code, conditions, expected, observed, passes, anglers, built_at from public.rule_audit order by rule_code, passes desc");
   return rows.map((r) => ({ ...(r as unknown as AdminAudit), built_at: new Date(r.built_at as string).toISOString() }));
 }
+
+export interface AdminSubmission { id: string; raw_name: string; lure_type: string; size_text: string | null; color_text: string | null; times_logged: number; anglers: number; status: "new" | "approved" | "merged" | "rejected"; merged_into: string | null; merged_name: string | null; built_at: string }
+export interface AdminModel { id: string; name: string; lure_type: string }
+
+/** The catalog review queue: lures anglers who said yes logged that the catalog lacks, most anglers first. It names no angler. */
+export async function listSubmissions(q: Queryable): Promise<AdminSubmission[]> {
+  const { rows } = await q.query(
+    `select s.id, s.raw_name, s.lure_type, s.size_text, s.color_text, s.times_logged, s.anglers, s.status, s.merged_into, s.built_at,
+            case when m.id is not null then k.name || ' ' || m.name end as merged_name
+     from public.catalog_submissions s left join public.models m on m.id = s.merged_into left join public.makers k on k.id = m.maker_id
+     order by (s.status = 'new') desc, s.anglers desc, s.times_logged desc, s.raw_name`);
+  return rows.map((r) => ({ ...(r as unknown as AdminSubmission), built_at: new Date(r.built_at as string).toISOString() }));
+}
+
+/** Catalog models a queued lure can be merged into, named by maker. */
+export async function listModels(q: Queryable): Promise<AdminModel[]> {
+  const { rows } = await q.query(`select m.id, k.name || ' ' || m.name as name, m.lure_type from public.models m join public.makers k on k.id = m.maker_id
+    where m.active and not m.is_generic and m.name not like '%(placeholder)%' order by k.name, m.name`);
+  return rows as unknown as AdminModel[];
+}
+
+/**
+ * The owner's decision on a queued lure. Approving marks it for the catalog file, which the owner
+ * fills in and approves as before: nothing is added to the catalog here. Merging says it is a
+ * catalog lure under another name. New puts it back in the queue.
+ */
+export async function decideSubmission(q: Queryable, id: string, status: AdminSubmission["status"], mergedInto: string | null): Promise<{ ok: true; submission: AdminSubmission } | { ok: false; error: string }> {
+  if (!["new", "approved", "merged", "rejected"].includes(status)) return { ok: false, error: "Choose approve, merge, reject or new." };
+  if (status === "merged" && !mergedInto) return { ok: false, error: "Choose the catalog lure it is." };
+  if (mergedInto && !(await q.query("select 1 from public.models where id = $1", [mergedInto])).rowCount) return { ok: false, error: "That catalog lure is not in the catalog." };
+  const done = await q.query(
+    `update public.catalog_submissions set status = $2, merged_into = $3, decided_at = case when $2 = 'new' then null else now() end where id = $1 returning id`,
+    [id, status, status === "merged" ? mergedInto : null]);
+  if (!done.rowCount) return { ok: false, error: "No such lure in the queue. It may have left it at the last rebuild." };
+  return { ok: true, submission: (await listSubmissions(q)).find((x) => x.id === id)! };
+}

@@ -48,6 +48,18 @@ export function Select({ label, value, onChange, options, none }: { label: strin
   );
 }
 
+const OTHER = "__other";
+
+function TextField({ label, value, max, onChange }: { label: string; value: string; max: number; onChange: (v: string) => void }) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="wl-label">{label}</label>
+      <input id={id} type="text" value={value} maxLength={max} autoComplete="off" onChange={(e) => onChange(e.target.value)} className={`${inputClass} wl-glass-control`} />
+    </div>
+  );
+}
+
 export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | null; apply: Apply; onCancel: () => void }) {
   const ports = catalog?.ports ?? [];
   // The port list can arrive after this form opens, so the default is worked out on every render, not once.
@@ -104,10 +116,25 @@ function SetLineForm({ line, start, catalog, phoneSpeed, onSave, onCancel }: { l
   const set = (change: Partial<Setup>) => setSetup((s) => ({ ...s, ...change }));
   const lures = luresFor(catalog, setup.lure_type), lure = lures.find((l) => l.id === setup.lure_id);
   const flashers = attractors(catalog), flasher = flashers.find((l) => l.id === setup.attractor_id);
+  // Typing a lure the catalog lacks: the name is needed; size and colour are optional.
+  const typing = setup.lure_name_text !== null && setup.lure_name_text !== undefined;
+  const typedOk = !typing || Boolean(setup.lure_name_text?.trim());
+  const save = () => onSave(typing ? { ...setup, lure_name_text: setup.lure_name_text!.trim(), lure_size_text: setup.lure_size_text?.trim() || null, lure_color_text: setup.lure_color_text?.trim() || null } : setup);
   return (
     <div className="flex flex-col gap-4 p-4">
       <Choice legend="Lure type" options={LURE_TYPES} value={setup.lure_type} onChange={(type) => setSetup((s) => withType(s, type))} />
-      {lures.length ? <Select label="Lure" value={setup.lure_id} none="Not recorded" options={lures} onChange={(id) => set({ lure_id: id, finish_id: null })} /> : null}
+      <Select
+        label="Lure" value={typing ? OTHER : setup.lure_id} none="Not recorded" options={[...lures, { id: OTHER, name: "Not in the list: type it" }]}
+        onChange={(id) => (id === OTHER ? set({ lure_id: null, finish_id: null, lure_name_text: setup.lure_name_text ?? "" }) : set({ lure_id: id, finish_id: null, lure_name_text: null, lure_size_text: null, lure_color_text: null }))}
+      />
+      {typing ? (
+        <div className="flex flex-col gap-3 rounded-md border border-border p-3" data-typed-lure>
+          <p className="text-small text-ink-2">In your own words. Lures several anglers log are reviewed for the catalog, without your name, if you said yes to improving the app.</p>
+          <TextField label="Lure name" value={setup.lure_name_text ?? ""} max={80} onChange={(v) => set({ lure_name_text: v })} />
+          <TextField label="Size (optional)" value={setup.lure_size_text ?? ""} max={40} onChange={(v) => set({ lure_size_text: v || null })} />
+          <TextField label="Colour (optional)" value={setup.lure_color_text ?? ""} max={60} onChange={(v) => set({ lure_color_text: v || null })} />
+        </div>
+      ) : null}
       {lure?.finishes.length ? <Select label="Finish" value={setup.finish_id} none="Not recorded" options={lure.finishes} onChange={(id) => set({ finish_id: id })} /> : null}
       {takesAttractor(setup.lure_type) ? (
         <>
@@ -122,7 +149,7 @@ function SetLineForm({ line, start, catalog, phoneSpeed, onSave, onCancel }: { l
       <Stepper label="Water depth" value={setup.water_depth_ft ?? null} onChange={(v) => set({ water_depth_ft: v })} step={10} min={10} max={1000} unit="ft" start={100} />
       <Stepper label="Break depth" value={setup.break_depth_ft ?? null} onChange={(v) => set({ break_depth_ft: v })} step={5} min={5} max={400} unit="ft" start={50} />
       <div className="flex flex-col gap-2">
-        <Button onClick={() => onSave(setup)}>{line.current ? "Change it" : "Line down"}</Button>
+        <Button disabled={!typedOk} onClick={save}>{!typedOk ? "Type the lure's name" : line.current ? "Change it" : "Line down"}</Button>
         <Button variant="quiet" onClick={onCancel}>Cancel</Button>
       </div>
     </div>

@@ -21,7 +21,7 @@ export async function loadLogData(q: Queryable, userId: string): Promise<LogData
              from public.trips t join public.ports p on p.id = t.port_id where t.user_id = $1 order by t.started_at desc`, [userId]),
     q.query(`select x.id, x.trip_id, p.name as port, x.line_name, x.started_at, x.ended_at, x.lure_type, x.lure_id, x.finish_id, c.maker_color_name as finish_name,
                x.attractor_id, x.attractor_finish_id, x.leader_in, x.lure_depth_ft, x.speed_mph, x.speed_source, x.break_depth_ft, x.water_depth_ft, x.clarity,
-               x.lat, x.lon, x.outcome, x.hit_at, x.species, x.recommendation_id, x.lure_temp_f, x.sky, x.notes
+               x.lat, x.lon, x.outcome, x.hit_at, x.species, x.recommendation_id, x.lure_temp_f, x.sky, x.notes, x.lure_name_text, x.lure_size_text, x.lure_color_text
              from public.passes x join public.trips t on t.id = x.trip_id join public.ports p on p.id = t.port_id left join public.colorways c on c.id = x.finish_id
              where t.user_id = $1 order by x.started_at desc, x.created_at desc, x.id`, [userId]),
     q.query(`select r.id, r.trip_id, p.name as port, r.taken_at, r.lat, r.lon, r.break_depth_ft, r.profile, r.speed_at_ball_mph, r.ball_depth_ft, r.surface_speed_mph
@@ -40,7 +40,9 @@ export async function loadLogData(q: Queryable, userId: string): Promise<LogData
     trips: trips.rows.map((t): DataTrip => ({ ...(t as unknown as DataTrip), started_at: iso(t.started_at)!, ended_at: iso(t.ended_at) })),
     passes: passes.rows.map((p): DataPass => ({
       ...(p as unknown as DataPass), started_at: iso(p.started_at)!, ended_at: iso(p.ended_at)!, hit_at: iso(p.hit_at),
-      lure_name: p.lure_id ? lureNames.get(p.lure_id as string) ?? null : null,
+      // A lure the catalog lacks is named in the angler's own words, with its size; its colour stands in for a finish.
+      lure_name: p.lure_id ? lureNames.get(p.lure_id as string) ?? null : p.lure_name_text ? [p.lure_name_text, p.lure_size_text].filter(Boolean).join(", ") : null,
+      finish_name: (p.finish_name as string | null) ?? (p.lure_color_text as string | null) ?? null,
       leader_in: num(p.leader_in), lure_depth_ft: num(p.lure_depth_ft), speed_mph: num(p.speed_mph), break_depth_ft: num(p.break_depth_ft), water_depth_ft: num(p.water_depth_ft), lure_temp_f: num(p.lure_temp_f),
     })),
     probes: probes.rows.map((r): DataProbe => ({

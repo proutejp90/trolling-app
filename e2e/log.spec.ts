@@ -303,6 +303,34 @@ test.describe("a trip on the water", () => {
     expect(trip[0]).toMatchObject({ clarity: "stained", lines: ["Port rigger", "Starboard rigger"] });
   });
 
+  test("a lure the catalog lacks is typed on the trip screen, shown in the angler's words, and stored with the pass", async ({ page }) => {
+    await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
+    await signIn(page, angler);
+    await page.addInitScript(() => localStorage.setItem("last-port", "Ludington"));
+    await page.goto("/log");
+    await page.getByRole("button", { name: "Start a trip" }).click();
+    const lines = page.getByRole("group", { name: "Lines" });
+    for (const name of ["Starboard rigger", "Port diver", "Starboard diver"]) await lines.getByText(name).click();
+    await page.getByRole("button", { name: "Start trip" }).click();
+    const port = card(page, "Port rigger");
+    await port.getByRole("button", { name: "Set line" }).click();
+    await port.getByLabel("Lure", { exact: true }).selectOption({ label: "Not in the list: type it" });
+    // The name is needed before the line can go down.
+    await expect(port.getByRole("button", { name: "Type the lure's name" })).toBeDisabled();
+    await port.getByLabel("Lure name").fill("  Northern King NK28 ");
+    await port.getByLabel("Colour (optional)").fill("Blue Dolphin");
+    await shape(page, [], "Set line, typing a lure");
+    await port.getByRole("button", { name: "Line down" }).click();
+    await expect(port.getByText("Spoon · Northern King NK28, Blue Dolphin")).toBeVisible();
+    await page.getByRole("button", { name: "End trip" }).click();
+    await page.getByRole("button", { name: "End trip" }).click();
+    await expect(page.getByRole("heading", { name: "Trip ended" })).toBeVisible();
+    await synced(page);
+    const row = (await db.query(`select p.lure_id, p.lure_name_text, p.lure_size_text, p.lure_color_text from public.passes p join public.trips t on t.id = p.trip_id
+      where t.user_id = $1 and p.lure_name_text is not null`, [angler.id])).rows;
+    expect(row).toEqual([{ lure_id: null, lure_name_text: "Northern King NK28", lure_size_text: null, lure_color_text: "Blue Dolphin" }]);
+  });
+
   test("G17 on the phone: a probe reading saved on the trip sets the depth of the next setup, marked as the angler's own", async ({ page }) => {
     await db.query("delete from public.trips where user_id = $1", [angler.id]);
     await db.query("delete from public.probe_readings where user_id = $1", [angler.id]);
