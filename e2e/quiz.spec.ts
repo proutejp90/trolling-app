@@ -924,13 +924,30 @@ test.describe("prefilled conditions and the forecast panel", () => {
       // The chart sits in an inner-glass frame; night hours are shaded, daylight hours are not; bars keep their colour.
       const frame = forecast.locator(".wl-chart-frame");
       expect(await frame.evaluate((el) => { const s = getComputedStyle(el); return [s.borderTopLeftRadius, s.backdropFilter]; })).toEqual(["20px", "blur(28px) saturate(1.7)"]);
-      const grounds = await frame.locator("svg rect[fill^='var(--glass-']").evaluateAll((all) => [...new Set(all.map((r) => getComputedStyle(r).fill))].sort());
+      const grounds = await frame.locator("svg rect[data-ground]").evaluateAll((all) => [...new Set(all.map((r) => getComputedStyle(r).fill))].sort());
       expect(grounds).toEqual(["rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0.28)"].sort());
-      expect(await frame.locator("svg rect[data-hour]").first().evaluate((r) => getComputedStyle(r).fill)).toBe(await token(page, "ink-3"));
+      // The wind is one line at full strength over a soft area that fades down; data is never glass.
+      const viz5 = await token(page, "viz-5");
+      expect(await frame.locator("svg path[data-line]").evaluate((el) => { const c = getComputedStyle(el); return [c.stroke, c.strokeWidth, c.fill, c.opacity]; })).toEqual([viz5, "2.5px", "none", "1"]);
+      expect(await frame.locator("svg path[data-area]").evaluate((el) => getComputedStyle(el).fill)).toMatch(/^url\(/);
+      expect(await frame.locator("svg linearGradient stop").evaluateAll((all) => all.map((el) => { const c = getComputedStyle(el); return [c.stopColor, c.stopOpacity]; }))).toEqual([[viz5, "0.45"], [await token(page, "viz-1"), "0.05"]]);
+      // Dashed grid lines at white 12%, each with its number; direction dials at white 8% with an 18% edge, every third hour, with the compass point.
+      const grid = await frame.locator("svg line[data-grid]").evaluateAll((all) => all.map((el) => { const c = getComputedStyle(el); return [c.stroke, c.strokeDasharray]; }));
+      expect(grid.length).toBeGreaterThan(0);
+      for (const g of grid) expect(g).toEqual(["rgba(255, 255, 255, 0.12)", "2px, 4px"]);
+      const dials = await frame.locator(".wl-dial").evaluateAll((all) => all.map((el) => { const c = getComputedStyle(el), b = el.getBoundingClientRect(); return { size: [b.width, b.height], fill: c.backgroundColor, edge: c.boxShadow, point: el.nextElementSibling?.textContent }; }));
+      expect(dials).toHaveLength(8);
+      for (const d of dials) { expect(d).toMatchObject({ size: [22, 22], fill: "rgba(255, 255, 255, 0.08)", point: "SW" }); expect(d.edge).toContain("rgba(255, 255, 255, 0.18)"); }
+      await expect(frame.getByText("Wind by hour · mph", { exact: true })).toBeVisible();
+      await expect(frame.locator("[data-peak]")).toHaveText(/^Peak \d+ at 11 PM$/);
       // Today there is no "your time": the legend lists Now and Night, and nothing on the screen is ember.
       await expect(frame.getByRole("list", { name: "Chart key" }).getByRole("listitem")).toHaveText(["Now", "Night"]);
       await expect(page.locator(".wl-ember-dot, .wl-ember-bar, .wl-ember-underline, .text-ember-text")).toHaveCount(0);
       // Hour cards are inner glass at 22px. The NOW card has the lume edge, a soft ring and a lume time; no other card has an accent.
+      await expect(forecast.locator(".wl-hour[data-now] .wl-hour-time")).toHaveText("Now, 10 AM, the current hour");
+      // Today the angler has chosen no hours, so there is no "During your time" card; the source pill is under the title.
+      await expect(page.getByRole("region", { name: "During your time" })).toHaveCount(0);
+      await expect(page.locator(".wl-chip-outline", { hasText: "Forecast · NWS" })).toBeVisible();
       const cards = await forecast.locator(".wl-hour").evaluateAll((all) => all.map((el) => { const s = getComputedStyle(el); return { now: el.hasAttribute("data-now"), radius: s.borderTopLeftRadius, edge: s.borderTopColor, ring: /0px 0px 0px 3px/.test(s.boxShadow), time: getComputedStyle(el.querySelector(".wl-hour-time")!).color }; }));
       expect(cards.filter((c) => c.now)).toHaveLength(1);
       const lume = rgb(await token(page, "lume")), ink2 = await token(page, "ink-2");
@@ -973,6 +990,17 @@ test.describe("prefilled conditions and the forecast panel", () => {
         await expect(pill).toHaveText(/^Your time \d{1,2}( [AP]M)?–\d{1,2} [AP]M$/);
         expect(await pill.locator(".wl-ember-dot").evaluate((el) => [el.getBoundingClientRect().width, getComputedStyle(el).backgroundColor])).toEqual([8, ember]);
         const forecast = forecastPanel(page), frame = forecast.locator(".wl-chart-frame");
+        // The section leads with the angler's hours, and a card gives the range of wind, waves and rain across them.
+        await expect(header(page, "Forecast")).toContainText(/^ForecastYour time: \d+(–\d+)? mph SW(, waves [\d.]+(–[\d.]+)? ft)?$/);
+        const during = page.getByRole("region", { name: "During your time" });
+        await expect(during.getByRole("heading", { name: "During your time" })).toBeVisible();
+        await expect(during.locator(".wl-chip")).toHaveText(/^\d{1,2}( [AP]M)?–\d{1,2} [AP]M$/);
+        expect(await during.locator(".wl-chip .wl-ember-dot").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(ember);
+        expect(await during.locator(".wl-field").evaluateAll((all) => all.map((f) => f.querySelector(".wl-label")!.textContent))).toEqual(["Wind", "Waves", "Rain"]);
+        await expect(during.locator(".wl-field", { hasText: "Wind" })).toContainText(/^Wind\d+(–\d+)?mphSW$/);
+        await expect(during.locator(".wl-field", { hasText: "Rain" })).toContainText(/^Rain\d+(–\d+)?%(Steady|Highest at \d{1,2} [AP]M)$/);
+        // Its ground is glass at Night and a flat surface-1 card otherwise; never ember.
+        expect(await during.evaluate((el) => { const c = getComputedStyle(el); return [c.backdropFilter !== "none", c.backgroundColor]; })).toEqual(theme === "night" ? [true, "rgba(0, 0, 0, 0)"] : [false, await token(page, "surface-1")]);
         // On the chart: a 3px ember bar along the top of those hours, the words under it, and no band behind them in Day or Red light.
         const bar = frame.locator(".relative > .wl-ember-bar");
         expect(await bar.evaluate((el) => { const b = el.getBoundingClientRect(), p = el.parentElement!.getBoundingClientRect(), s = getComputedStyle(el); return [Math.round(b.height), s.backgroundColor, Math.round(b.top - p.top), b.width > 20]; })).toEqual([3, ember, 0, true]);
@@ -1011,7 +1039,11 @@ test.describe("prefilled conditions and the forecast panel", () => {
         expect(await forecast.evaluate((el) => { const s = getComputedStyle(el); return [s.backgroundColor, s.borderTopLeftRadius, s.borderTopWidth]; })).toEqual([await token(page, "surface-2"), "20px", "1px"]);
         // The hour cards and the chart's grounds are what they were: the focus card's lume-text edge, surface-2 by day, surface-1 by night.
         expect(await forecast.locator(".wl-hour[data-focus]").evaluate((el) => { const s = getComputedStyle(el); return [s.borderTopColor, s.borderTopWidth, s.borderTopLeftRadius, s.backgroundColor]; })).toEqual([await token(page, "lume-text"), "2px", "12px", await token(page, "surface-2")]);
-        expect(await forecast.locator(".wl-chart-frame svg rect[fill^='var(--glass-']").evaluateAll((all) => [...new Set(all.map((r) => getComputedStyle(r).fill))].sort())).toEqual([await token(page, "surface-1"), await token(page, "surface-2")].sort());
+        expect(await forecast.locator(".wl-chart-frame svg rect[data-ground]").evaluateAll((all) => [...new Set(all.map((r) => getComputedStyle(r).fill))].sort())).toEqual([await token(page, "surface-1"), await token(page, "surface-2")].sort());
+        // The chart's grid lines and dials are Waterline's own surfaces and edges here.
+        expect(await forecast.locator(".wl-chart-frame svg line[data-grid]").first().evaluate((el) => getComputedStyle(el).stroke)).toBe(await token(page, "border"));
+        expect(await forecast.locator(".wl-dial").first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(await token(page, "surface-3"));
+        expect(await forecast.locator(".wl-chart-frame svg path[data-line]").evaluate((el) => getComputedStyle(el).stroke)).toBe(await token(page, "viz-5"));
         expect(await forecast.locator(".wl-chart-frame").evaluate((el) => getComputedStyle(el).padding)).toBe("0px");
         // A secondary button, a neutral chip and the table toggle keep Waterline's own look.
         const controls = await page.locator(".wl-chip.wl-glass-control, .wl-btn.wl-glass-control").evaluateAll((all) => all.map((el) => ({ chip: el.classList.contains("wl-chip"), radius: getComputedStyle(el).borderTopLeftRadius, edge: getComputedStyle(el).borderTopWidth })));

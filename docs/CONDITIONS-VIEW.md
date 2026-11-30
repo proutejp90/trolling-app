@@ -1,5 +1,7 @@
 # Conditions screen: collapsible sections and a visual forecast
 
+> **Updated Nov 30, 2026.** The Forecast chart described below (wind bars with arrows) was replaced by the owner's board "Forecast · liquid glass, less orange": a line over an area with direction dials, a "During your time" card and a source pill. See `docs/WATERLINE-2.md` C1 and DECISIONS.md, "The Forecast board".
+
 One build step for Claude Code, on its own branch with one pull request. It comes from the owner's review of the live Conditions screen (Grand Haven, Nov 29, 2026). Build it after WATERLINE Part C, or as part of it: it replaces WATERLINE C4.
 
 ## Prompt to paste into Claude Code
