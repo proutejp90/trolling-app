@@ -1506,7 +1506,7 @@ test.describe("fishing reports", () => {
     const notes = zone(page, "Recent reports");
     await expect(notes.getByText("Agrees", { exact: true })).toBeVisible();
     await expect(notes.getByText("Agrees", { exact: true }).locator("svg")).toHaveCount(1);
-    await expect(notes.getByText(/The October 13 South Haven report had fish 55 to 75 ft down in 80 to 120 ft of water on plug, spoon, which agrees with this spread\./)).toBeVisible();
+    await expect(notes.getByText(/The October 13 South Haven report had Chinook 55 to 75 ft down in 80 to 120 ft of water on plug, spoon, which agrees with this spread\./)).toBeVisible();
     await expect(notes.getByText("Michigan DNR, October 13.")).toBeVisible();
     await page.getByRole("button", { name: "Change conditions" }).click();
     await expect(page.getByRole("listitem").filter({ has: page.getByText("Depth", { exact: true }) })).toContainText("Report");

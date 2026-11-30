@@ -1038,6 +1038,16 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **This also outranks "smaller".** In cold water and in clear bright water the rules prefer the smallest spoon; that preference now picks among real spoons first.
 - A real lure whose colors are all excluded, or have no base color yet, gives way to a placeholder that has a finish to run.
 
+## Year-round recommendations, part 2: reports through the year
+
+- **The species was already stored on every report row.** What was missing was where the fish were caught. `report_rows.fished_from` is `boat`, `pier` or `harbor`. A river or inland ice-fishing line has no value, so it cannot be stored in any season.
+- **The extraction prompt changed** (version 2026-11-30.1): it now keeps pier and harbor lines, adds unnamed "trout", and says where each row was caught. It has not been run against the real model here, because that needs the API key. Reports already stored are not read again; their rows count as `boat`, which is what they were.
+- **Which lines count** is decided when a recommendation is made. Chinook season: Chinook and unnamed salmon, from boats, as before. Cold season: brown trout, steelhead, lake trout, coho, and unnamed trout or salmon, from the lake, a pier or the harbor.
+- **A cold-season note** names the species, the lures and the place, and is shown for every report used, with an Agrees or Conflicts chip only when the report gave a lure depth to compare. Summer notes now name the species too ("had Chinook 50 to 100 ft down").
+- **In cold water a report never sets the depth.** A break depth in a report is not used there. A report can still raise or lower confidence when its lure depth agrees or conflicts.
+- **The paused notice.** When the newest report stored is older than `report_max_age_days`, the result says so and shows what that report held for the port, marked as too old to use. In the cold season it uses the spec's sentence. In the Chinook season it says only "The app has no Michigan DNR report newer than July 20", because the app cannot tell a seasonal pause from a report it failed to read.
+- **Left for later:** giving shared catch reports and the angler's own log more weight in cold months. Neither changed here.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

@@ -13,7 +13,7 @@ import { seasonReading } from "./season";
 import { agentConfigured, agentModel, callModel } from "./agent/client";
 import { explain, type ModelCall } from "./agent/explain";
 import type { Explanation, ReportRow } from "./agent/schema";
-import { evidenceFrom, judge, loadReportRows, onePerReport, reportBreak, type Verdict } from "./reports/use";
+import { evidenceFrom, judge, loadReportRows, newestReportDate, onePerReport, pausedLine, perReport, reportBreak, seasonNote, speciesFor, type NearbyRow, type Verdict } from "./reports/use";
 import { templateExplanation } from "./agent/template";
 import { buildConditions, loadConditions, type Conditions, type DataSource, type DayKind, type TimeOfDay } from "./conditions";
 import { clockReading, type ClockReading } from "./clock";
@@ -101,6 +101,8 @@ export interface Recommendation {
   sources: { sky: "forecast" | "you" | "time of day" | null; wind: "forecast" | "buoy" | "you" | null; depth: string; depth_kind: "probe" | "buoy" | "model" | "report" | "break" | "lure" | "default" | "cold" | null };
   /** Michigan DNR report rows from the last 21 days, this port's and its neighbors', one per report, each with its verdict. */
   reports: (ReportRow & { verdict: Verdict; distance_mi: number })[];
+  /** Set when the newest report stored is too old to use: the sentence that says so, and what that last report held for this port, if anything. It never drives the setup. */
+  reports_paused: { last_date: string; line: string; note: string | null } | null;
   /** False for a date the reports say nothing about: the past, or beyond the forecast horizon. */
   reports_apply: boolean;
   /** The values the engine ran on, for the chips on the result screen. */
@@ -189,13 +191,22 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   // A break depth the angler gives beats the model and a surface reading, but not a buoy's measured profile.
   const useAnglerBreak = conditions.temp_source_level !== 1 && a.break_depth_ft !== undefined;
   // Recent DNR reports speak for today and the days just ahead, not for a date months off or in the past.
-  // The report lines kept so far are about Chinook, so in the cold season none is used until the reports follow the period's targets.
-  const reportsApply = (conditions.day_kind === "today" || conditions.day_kind === "forecast") && !season.cold;
-  const nearby = deps.db && reportsApply
-    ? await loadReportRows(deps.db, port, deps.now, Number(ruleset.thresholds.find((t) => t.name === "report_max_age_days")?.value ?? 21), Number(ruleset.thresholds.find((t) => t.name === "report_neighbor_miles")?.value ?? 30))
-    : [];
+  const reportsApply = conditions.day_kind === "today" || conditions.day_kind === "forecast";
+  // Which report lines count follows the period's targets: Chinook and unnamed salmon from boats in the Chinook season;
+  // brown trout, steelhead, lake trout and coho from the lake, a pier or the harbor in the cold season.
+  const reportSpecies = speciesFor(season), reportMaxDays = limit("report_max_age_days", 21), reportMiles = limit("report_neighbor_miles", 30);
+  const nearby = deps.db && reportsApply ? await loadReportRows(deps.db, port, deps.now, reportMaxDays, reportMiles, { species: reportSpecies, shore: season.cold }) : [];
+  // No report recent enough anywhere: the DNR has paused, or the app has not read one. The last one is shown with its date and drives nothing.
+  let paused: Recommendation["reports_paused"] = null;
+  if (deps.db && reportsApply && port.id) {
+    const newest = await newestReportDate(deps.db, deps.now);
+    if (newest && (deps.now.getTime() - new Date(`${newest}T12:00:00Z`).getTime()) / 86_400_000 > reportMaxDays) {
+      const last: NearbyRow | undefined = perReport(await loadReportRows(deps.db, port, deps.now, reportMaxDays, reportMiles, { species: reportSpecies, shore: season.cold, on: newest }), reportSpecies)[0];
+      paused = { last_date: newest, line: pausedLine(newest, season.cold), note: last ? `${last.port}: ${seasonNote(last)}` : null };
+    }
+  }
   // Level 3: a temperature break stated in a recent report, used when no profile and no answer gives one.
-  const fromReport = !probe && !useAnglerBreak && (conditions.temp_source_level === 2 || conditions.temp_source_level === 5) ? reportBreak(nearby) : null;
+  const fromReport = !season.cold && !probe && !useAnglerBreak && (conditions.temp_source_level === 2 || conditions.temp_source_level === 5) ? reportBreak(nearby) : null;
   const level = probe ? 0 : conditions.temp_source_level === 1 ? 1 : useAnglerBreak ? 4 : fromReport ? 3 : conditions.temp_source_level;
   const modeled = level === "1m" ? conditions.model : null;
   const modelPoint = conditions.model?.points.find((p) => p.label === conditions.model!.point) ?? null;
@@ -255,7 +266,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   // A lure depth the angler typed is their answer, level 4 on the ladder, whatever the buoys say.
   const confidenceLevel = engine.depth_source === "angler" ? 4 : coldDepth ? 5 : (level as 0 | 1 | "1m" | 2 | 3 | 4 | 5);
   // Whether a report agrees or conflicts is worked out in code. The angler's log joins in Phase 5b.
-  const reports = onePerReport(nearby).map((r) => ({ ...r, verdict: judge(r, engine) }));
+  const reports = (engine.season.cold ? perReport(nearby, reportSpecies) : onePerReport(nearby)).map((r) => ({ ...r, verdict: judge(r, engine) }));
   const evidence = evidenceFrom(reports), judged = reports.find((r) => r.verdict !== null);
   const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
   const reportLine = judged ? (judged.verdict === "agrees" ? ` The ${day(judged.report_date)} Michigan DNR report for ${judged.port} agrees.` : ` The ${day(judged.report_date)} Michigan DNR report for ${judged.port} had fish at a different depth.`) : "";
@@ -359,7 +370,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     inputs: { sky: sky ?? null, wind_calm: windCalm ?? null, clarity: a.clarity ?? null },
     traits,
     confidence, confidence_reason, ruleset_source: ruleset.source, recommendation_id,
-    reports, reports_apply: reportsApply,
+    reports, reports_apply: reportsApply, reports_paused: paused,
     explanation: withPersonal(templateExplanation(engine, conditions, confidence_reason, reports), engine),
     // The agent's prompt and evals are written for the Chinook rules. Until they cover cold water, its reasons are the templates.
     agent_available: status === "ok" && engine.setups.length > 0 && !engine.season.cold && agentConfigured(),

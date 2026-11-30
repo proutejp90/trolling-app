@@ -312,11 +312,23 @@ export function Result({ rec, explanation, writing, modeAnswered, onConditions, 
             <ul className="flex flex-col gap-3">
               {explanation.report_notes.map((n) => (
                 <li key={n.text} className="flex items-start gap-3">
-                  <Chip tone={n.agrees ? "lume" : "warn"} icon={n.agrees ? Check : TriangleAlert}>{n.agrees ? "Agrees" : "Conflicts"}</Chip>
-                  <span className="text-ink-2">{n.text} <span className="text-ink-3">Michigan DNR, {monthName(n.report_date)}.</span></span>
+                  {/* A note with no verdict only says what the report held. */}
+                  {n.agrees === null ? <Chip tone="neutral">Report</Chip> : <Chip tone={n.agrees ? "lume" : "warn"} icon={n.agrees ? Check : TriangleAlert}>{n.agrees ? "Agrees" : "Conflicts"}</Chip>}
+                  <span className="text-ink-2">{n.text} <span className="text-ink-2">Michigan DNR, {monthName(n.report_date)}.</span></span>
                 </li>
               ))}
             </ul>
+          </Panel>
+        </Zone>
+      ) : null}
+
+      {/* No report recent enough to use: said plainly, with the last one and its date. It did not shape the setup. */}
+      {rec.reports_paused ? (
+        <Zone label="Last report">
+          <Panel className="flex flex-col gap-2 p-4" data-reports-paused>
+            <p>{rec.reports_paused.line}</p>
+            {rec.reports_paused.note ? <p className="text-ink-2">{rec.reports_paused.note} <span>Michigan DNR, {monthName(rec.reports_paused.last_date)}.</span></p> : null}
+            <p className="text-small text-ink-2">It is too old to use, so it did not shape this setup.</p>
           </Panel>
         </Zone>
       ) : null}
@@ -332,7 +344,7 @@ export function Result({ rec, explanation, writing, modeAnswered, onConditions, 
       <Zone label="Good to know">
         <MutedPanel className="text-small text-ink-2">
           <ul className="flex list-disc flex-col gap-1 pl-5">
-            {[...caveatsToShow(explanation.caveats, rec.sources.depth), ...(rec.reports_apply && rec.reports.length === 0 ? ["No Michigan DNR fishing report for this port or its neighbors in the last 21 days."] : []), ...(result.season?.cold ? ["Fishing reports are not used in cold water yet: the report lines kept so far are about Chinook."] : []), coverageLimit(result.season ?? { cold: false }), ...KNOWN_LIMITS].map((line) => <li key={line}>{line}</li>)}
+            {[...caveatsToShow(explanation.caveats, rec.sources.depth), ...(rec.reports_apply && rec.reports.length === 0 && !rec.reports_paused ? ["No Michigan DNR fishing report for this port or its neighbors in the last 21 days."] : []), coverageLimit(result.season ?? { cold: false }), ...KNOWN_LIMITS].map((line) => <li key={line}>{line}</li>)}
           </ul>
           <p className="mt-3 border-t border-border pt-3">{FOOTER}</p>
         </MutedPanel>

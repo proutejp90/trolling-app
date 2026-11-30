@@ -46,7 +46,8 @@ export interface Explanation {
   model: string | null;
   conditions_summary: string;
   groups: { lure_type: SetupLureType; reasons: Reason[] }[];
-  report_notes: { text: string; report_date: string; agrees: boolean }[];
+  /** `agrees` is null for a note that only says what a report held, with no verdict on the spread. */
+  report_notes: { text: string; report_date: string; agrees: boolean | null }[];
   confidence_reason: string;
   caveats: string[];
 }
@@ -54,6 +55,10 @@ export interface Explanation {
 /** A validated fishing report row passed to the agent. Text fields are untrusted. */
 export interface ReportRow {
   port: string; report_date: string; species: string;
+  /** Where the fish were caught: boats on the lake, a pier, or the harbor. River and inland lines are never stored. */
+  fished_from?: "boat" | "pier" | "harbor";
+  /** Every species the report named at this port that the period targets, first target first, and the lures named for them. */
+  all_species?: string[]; all_lures?: string[];
   water_depth_min_ft: number | null; water_depth_max_ft: number | null;
   lure_depth_min_ft: number | null; lure_depth_max_ft: number | null;
   lures: string[]; colors: string[]; water_temp_f: number | null; break_depth_ft: number | null; notes: string | null;
