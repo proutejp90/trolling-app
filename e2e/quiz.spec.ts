@@ -148,7 +148,8 @@ test.describe("recommendation flow", () => {
     await shown(page);
     await expect(page.getByText(/^Forecasts do not reach \d+ days ahead\. Results use month defaults\.$/)).toBeVisible();
     // Golden scenario G11, through the whole stack.
-    await expect(page.getByText("2.0 to 2.2 mph").first()).toBeVisible();
+    // The spread speed, read from the gauge (the Left out panel that also said it is gone).
+    await expect(page.getByRole("img", { name: /^Run the whole spread at 2\.0 to 2\.2 mph at the lure/ }).first()).toBeVisible();
     await expect(page.getByText(/^50 to 90/).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Flasher and fly" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Meat rig" })).toBeVisible();
