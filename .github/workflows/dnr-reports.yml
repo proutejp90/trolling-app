@@ -1,0 +1,55 @@
+name: Read DNR reports
+
+# Reads Michigan DNR weekly fishing reports into the app on demand: to catch up reports a scheduled
+# run missed, or to read named reports again. The scheduled reads stay on Netlify (ingest-reports).
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: "Report ids to read, such as MIDNR-430c1d6, separated by spaces. Leave empty to catch up whatever has not been read."
+        required: false
+        default: ""
+      runs:
+        description: "When catching up: how many rounds of two reports to read at most."
+        required: false
+        default: "6"
+
+concurrency:
+  group: dnr-reports
+  cancel-in-progress: false
+
+# The job proves who it is with a token GitHub signs for this workflow, so no secret is stored here.
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SITE_URL: ${{ vars.SITE_URL || 'https://evanstism.netlify.app' }}
+      IDS: ${{ inputs.ids }}
+      RUNS: ${{ inputs.runs }}
+    steps:
+      - name: Read the reports
+        run: |
+          set -euo pipefail
+          post() {
+            # A fresh token each call: GitHub's lasts only a few minutes.
+            token=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$SITE_URL" | jq -r .value)
+            status=$(curl -s -o out.json -w '%{http_code}' -X POST "$SITE_URL/api/jobs/reports" -H "authorization: Bearer $token" -H "content-type: application/json" --data "$1")
+            cat out.json; echo
+            if [ "$status" -ge 300 ]; then echo "The app answered $status." >&2; exit 1; fi
+          }
+          if [ -n "$IDS" ]; then
+            ids=($IDS)
+            for ((i = 0; i < ${#ids[@]}; i += 2)); do
+              post "$(printf '%s\n' "${ids[@]:i:2}" | jq -R . | jq -sc '{ids: .}')"
+            done
+          else
+            for ((n = 0; n < ${RUNS:-6}; n++)); do
+              post '{}'
+              if jq -e '.skipped != null' out.json > /dev/null; then break; fi
+            done
+          fi

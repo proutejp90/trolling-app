@@ -31,7 +31,10 @@ export async function ingestReports(q: Queryable, now: Date, opts: { call: Extra
 
   const stored = new Set((await q.query("select source_url from public.reports")).rows.map((r) => r.source_url as string));
   const today = now.toISOString().slice(0, 10);
-  const oldest = new Date(now.getTime() - (opts.maxAgeDays ?? 28) * 86_400_000).toISOString().slice(0, 10);
+  // How far back a run looks for a report it has not stored: the season so far, so a missed run, or a first run
+  // late in the season, catches up. The newest comes first, so a new report is never held up behind old ones.
+  const catchUp = opts.maxAgeDays ?? Number((await q.query("select value from public.thresholds where name = 'report_catchup_days'")).rows[0]?.value ?? 120);
+  const oldest = new Date(now.getTime() - (Number.isFinite(catchUp) && catchUp > 0 ? catchUp : 120) * 86_400_000).toISOString().slice(0, 10);
   const wanted = opts.ids
     ? list.filter((l) => opts.ids!.includes(l.id))
     : list.filter((l) => l.report_date >= oldest && l.report_date <= today && (opts.reextract || !stored.has(l.url))).slice(0, opts.limit ?? 2);
