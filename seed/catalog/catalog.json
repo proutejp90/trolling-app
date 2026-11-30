@@ -5,100 +5,474 @@
  },
  "patterns": [
   {
-   "name": "42nd"
+   "name": "42nd",
+   "base_color": "black",
+   "secondary_color": "silver",
+   "review": "approved"
   },
   {
-   "name": "Blue Dolphin"
+   "name": "Blue Dolphin",
+   "base_color": "blue",
+   "secondary_color": "green",
+   "review": "approved"
   },
   {
-   "name": "Green Dolphin"
+   "name": "Green Dolphin",
+   "base_color": "green",
+   "secondary_color": "chartreuse",
+   "review": "approved"
   },
   {
-   "name": "Caramel Dolphin"
+   "name": "Caramel Dolphin",
+   "base_color": "yellow",
+   "secondary_color": "copper",
+   "review": "approved"
   },
   {
-   "name": "Carbon 14"
+   "name": "Carbon 14",
+   "base_color": "black",
+   "secondary_color": "white",
+   "review": "approved"
   },
   {
-   "name": "Chilly Willy"
+   "name": "Chilly Willy",
+   "base_color": "chartreuse",
+   "secondary_color": "white",
+   "review": "approved"
   },
   {
-   "name": "Dirty White Boy"
+   "name": "Dirty White Boy",
+   "base_color": "white",
+   "secondary_color": "green",
+   "review": "approved"
   },
   {
-   "name": "Double Orange Crush"
+   "name": "Double Orange Crush",
+   "base_color": "orange",
+   "secondary_color": "pink",
+   "review": "approved"
   },
   {
-   "name": "Bloody Nose"
+   "name": "Bloody Nose",
+   "base_color": "white",
+   "secondary_color": "red",
+   "review": "approved"
   },
   {
-   "name": "Greasy Chicken"
+   "name": "Greasy Chicken",
+   "base_color": "orange",
+   "secondary_color": "gold",
+   "review": "approved"
   },
   {
-   "name": "Blue Jeans"
+   "name": "Blue Jeans",
+   "base_color": "blue",
+   "secondary_color": "white",
+   "review": "approved"
   },
   {
-   "name": "Green Jeans"
+   "name": "Green Jeans",
+   "base_color": "green",
+   "secondary_color": "white",
+   "review": "approved"
   },
   {
-   "name": "Glow Frog"
+   "name": "Glow Frog",
+   "base_color": "green",
+   "secondary_color": "chartreuse",
+   "review": "approved"
   },
   {
-   "name": "Two Face"
+   "name": "Two Face",
+   "base_color": "white",
+   "secondary_color": "green",
+   "review": "approved"
   },
   {
-   "name": "Michael Jackson"
+   "name": "Michael Jackson",
+   "base_color": "white",
+   "secondary_color": "black",
+   "review": "approved"
   },
   {
-   "name": "Mixed Veggie"
+   "name": "Mixed Veggie",
+   "base_color": "green",
+   "secondary_color": "orange",
+   "review": "approved"
   },
   {
-   "name": "NBK"
+   "name": "NBK",
+   "base_color": "green",
+   "secondary_color": "black",
+   "review": "approved"
   },
   {
-   "name": "Wonderbread"
+   "name": "Wonderbread",
+   "base_color": "white",
+   "secondary_color": "pink",
+   "review": "approved"
   },
   {
-   "name": "Alewife"
+   "name": "Alewife",
+   "base_color": "silver",
+   "secondary_color": "black",
+   "review": "approved"
   },
   {
-   "name": "Blueberry Muffin"
+   "name": "Blueberry Muffin",
+   "base_color": "purple",
+   "secondary_color": "yellow",
+   "review": "approved"
   },
   {
-   "name": "Kevorkian"
+   "name": "Kevorkian",
+   "base_color": "red",
+   "secondary_color": "copper",
+   "review": "approved"
   },
   {
-   "name": "Mongoose"
+   "name": "Mongoose",
+   "base_color": "green",
+   "secondary_color": "chartreuse",
+   "review": "approved"
   },
   {
-   "name": "Chartreuse Alewife"
+   "name": "Chartreuse Alewife",
+   "base_color": "chartreuse",
+   "secondary_color": "silver",
+   "review": "approved"
   },
   {
-   "name": "Hulk"
+   "name": "Hulk",
+   "base_color": "green",
+   "secondary_color": "orange",
+   "review": "approved"
   },
   {
-   "name": "Orange Hulk"
+   "name": "Orange Hulk",
+   "base_color": "orange",
+   "secondary_color": "black",
+   "review": "approved"
   },
   {
-   "name": "Pink Alewife"
+   "name": "Pink Alewife",
+   "base_color": "pink",
+   "secondary_color": "silver",
+   "review": "approved"
   },
   {
-   "name": "Blue Alewife"
+   "name": "Blue Alewife",
+   "base_color": "blue",
+   "secondary_color": "silver",
+   "review": "approved"
   },
   {
-   "name": "Green Alewife"
+   "name": "Green Alewife",
+   "base_color": "green",
+   "secondary_color": "silver",
+   "review": "approved"
   },
   {
-   "name": "Gerry Green"
+   "name": "Gerry Green",
+   "base_color": "green",
+   "secondary_color": "silver",
+   "review": "approved"
   },
   {
-   "name": "Mountain Dew"
+   "name": "Mountain Dew",
+   "base_color": "chartreuse",
+   "secondary_color": "silver",
+   "review": "approved"
   },
   {
-   "name": "Chrome Frog"
+   "name": "Chrome Frog",
+   "base_color": "green",
+   "secondary_color": "black",
+   "review": "approved"
   },
   {
-   "name": "Black Ladder"
+   "name": "Dreamweaver Moon Cricket",
+   "base_color": "black",
+   "secondary_color": "green",
+   "review": "approved"
+  },
+  {
+   "name": "Dreamweaver Sea Sick Waddler",
+   "base_color": "black",
+   "secondary_color": "white",
+   "review": "approved"
+  },
+  {
+   "name": "Dreamweaver Blue Leopard Double UV",
+   "base_color": "green",
+   "secondary_color": "pink",
+   "review": "approved"
+  },
+  {
+   "name": "Michigan Stinger Can't Afford It",
+   "base_color": "chartreuse",
+   "secondary_color": "green",
+   "review": "approved"
+  },
+  {
+   "name": "Michigan Stinger Diehard",
+   "base_color": "white",
+   "secondary_color": "green",
+   "review": "approved"
+  },
+  {
+   "name": "Michigan Stinger Gator",
+   "base_color": "green",
+   "secondary_color": "black",
+   "review": "approved"
+  },
+  {
+   "name": "Michigan Stinger Jordo",
+   "base_color": "pink",
+   "secondary_color": "chartreuse",
+   "review": "approved"
+  },
+  {
+   "name": "Michigan Stinger UV Yellow Tuxedo",
+   "base_color": "yellow",
+   "secondary_color": "blue",
+   "review": "approved"
+  },
+  {
+   "name": "Michigan Stinger Watermelon",
+   "base_color": "green",
+   "secondary_color": "pink",
+   "review": "approved"
+  },
+  {
+   "name": "Moonshine Lures 5 Eyes",
+   "base_color": "white",
+   "secondary_color": "blue",
+   "review": "approved"
+  },
+  {
+   "name": "Moonshine Lures Atomic Melon",
+   "base_color": "orange",
+   "secondary_color": "green",
+   "review": "approved"
+  },
+  {
+   "name": "Moonshine Lures Agent Orange",
+   "base_color": "orange",
+   "review": "approved"
+  },
+  {
+   "name": "Moonshine Lures Bad Toad",
+   "base_color": "green",
+   "secondary_color": "orange",
+   "review": "approved"
+  },
+  {
+   "name": "Moonshine Lures Blue Flounder",
+   "base_color": "blue",
+   "secondary_color": "white",
+   "review": "approved"
+  },
+  {
+   "name": "Moonshine Lures Burnt Bread",
+   "base_color": "black",
+   "secondary_color": "white",
+   "review": "approved"
+  },
+  {
+   "name": "Moonshine Lures Dancing Anchovy",
+   "base_color": "white",
+   "secondary_color": "blue",
+   "review": "approved"
+  },
+  {
+   "name": "Moonshine Lures Flounder Pounder",
+   "base_color": "white",
+   "secondary_color": "green",
+   "review": "approved"
+  },
+  {
+   "name": "Moonshine Lures Mongolian Beef",
+   "base_color": "white",
+   "secondary_color": "orange",
+   "review": "approved"
+  },
+  {
+   "name": "Moonshine Lures Raspberry Carbon",
+   "base_color": "black",
+   "secondary_color": "pink",
+   "review": "approved"
+  },
+  {
+   "name": "Moonshine Lures Road Toad",
+   "base_color": "black",
+   "secondary_color": "green",
+   "review": "approved"
+  },
+  {
+   "name": "Moonshine Lures Sand Burr",
+   "base_color": "white",
+   "secondary_color": "black",
+   "review": "approved"
+  },
+  {
+   "name": "Silver Streak Monkey Puke",
+   "base_color": "gold",
+   "secondary_color": "red",
+   "review": "approved"
+  },
+  {
+   "name": "Silver Streak Orange Crush",
+   "base_color": "orange",
+   "secondary_color": "red",
+   "review": "approved"
+  },
+  {
+   "name": "Silver Streak Kevorkamuffin",
+   "base_color": "purple",
+   "secondary_color": "pink",
+   "review": "approved"
+  },
+  {
+   "name": "Silver Streak Yellow Jacket",
+   "base_color": "yellow",
+   "secondary_color": "red",
+   "review": "approved"
+  },
+  {
+   "name": "Silver Streak Jerry Lee",
+   "base_color": "orange",
+   "secondary_color": "white",
+   "review": "approved"
+  },
+  {
+   "name": "Silver Streak Black Fin Tuna",
+   "base_color": "green",
+   "secondary_color": "gold",
+   "review": "approved"
+  },
+  {
+   "name": "Dreamweaver White-Double Pearl Glow",
+   "base_color": "white",
+   "review": "approved"
+  },
+  {
+   "name": "Dreamweaver White Crush-Pearl Glow",
+   "base_color": "white",
+   "review": "approved"
+  },
+  {
+   "name": "Dreamweaver Chrome-Green Dots",
+   "marking": "dots",
+   "base_color": "silver",
+   "secondary_color": "green",
+   "review": "approved"
+  },
+  {
+   "name": "Dreamweaver Kevin's Girlfriend",
+   "base_color": "green",
+   "secondary_color": "blue",
+   "review": "approved"
+  },
+  {
+   "name": "Dreamweaver Chrome-Live Wire",
+   "base_color": "silver",
+   "secondary_color": "green",
+   "review": "approved"
+  },
+  {
+   "name": "Dreamweaver Dreamcatcher",
+   "base_color": "white",
+   "review": "approved"
+  },
+  {
+   "name": "Dreamweaver Hawg Wild",
+   "base_color": "orange",
+   "secondary_color": "green",
+   "review": "approved"
+  },
+  {
+   "name": "Dreamweaver Blue Glow Crush",
+   "base_color": "blue",
+   "secondary_color": "white",
+   "review": "approved"
+  },
+  {
+   "name": "Dreamweaver Lite Green-Crush Glow",
+   "base_color": "green",
+   "secondary_color": "white",
+   "review": "approved"
+  },
+  {
+   "name": "Dreamweaver Double Chrome",
+   "base_color": "silver",
+   "review": "approved"
+  },
+  {
+   "name": "Luhr Jensen BLACK LADDER GLO GREEN",
+   "marking": "ladder",
+   "base_color": "green",
+   "secondary_color": "black",
+   "review": "approved"
+  },
+  {
+   "name": "Luhr Jensen BLACK LADDER GLO WHITE",
+   "marking": "ladder",
+   "base_color": "white",
+   "secondary_color": "black",
+   "review": "approved"
+  },
+  {
+   "name": "Luhr Jensen RED DOT GLO WHITE",
+   "marking": "dots",
+   "base_color": "white",
+   "secondary_color": "red",
+   "review": "approved"
+  },
+  {
+   "name": "Luhr Jensen SILVER",
+   "base_color": "silver",
+   "review": "approved"
+  },
+  {
+   "name": "Silver Horde Mylar Green",
+   "base_color": "green",
+   "review": "approved"
+  },
+  {
+   "name": "Silver Horde Green Spatter Glow",
+   "marking": "spatter",
+   "base_color": "green",
+   "review": "approved"
+  },
+  {
+   "name": "Silver Horde Chartreuse Spatter Glow",
+   "marking": "spatter",
+   "base_color": "chartreuse",
+   "review": "approved"
+  },
+  {
+   "name": "Silver Horde Glow Green",
+   "base_color": "green",
+   "review": "approved"
+  },
+  {
+   "name": "Silver Horde Mop Chartreuse Dot",
+   "marking": "dots",
+   "base_color": "chartreuse",
+   "review": "approved"
+  },
+  {
+   "name": "Silver Horde White",
+   "base_color": "white",
+   "review": "approved"
+  },
+  {
+   "name": "Silver Horde Glow/UV Purple Haze Black Ladder",
+   "marking": "ladder",
+   "base_color": "purple",
+   "secondary_color": "black",
+   "review": "approved"
   }
  ],
  "makers": [
@@ -323,7 +697,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12327_source_1667173202.jpg"
-       }
+       },
+       "pattern": "Dreamweaver Moon Cricket"
       },
       {
        "name": "Natural Born Killer (NBK)",
@@ -344,7 +719,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12538_source_1771441983.jpg"
-       }
+       },
+       "pattern": "Dreamweaver Sea Sick Waddler"
       },
       {
        "name": "Super Glow Wonderbread",
@@ -398,7 +774,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/12445_source_1763478398.jpg"
-       }
+       },
+       "pattern": "Dreamweaver Blue Leopard Double UV"
       },
       {
        "name": "Exclusive Color - UV Alewife",
@@ -444,7 +821,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5258_source_1667165426.jpg"
-       }
+       },
+       "pattern": "Dreamweaver White-Double Pearl Glow"
       },
       {
        "name": "White Crush-Pearl Glow",
@@ -454,7 +832,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5257_source_1667165426.jpg"
-       }
+       },
+       "pattern": "Dreamweaver White Crush-Pearl Glow"
       },
       {
        "name": "Chrome-Green Dots",
@@ -464,7 +843,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5361_source_1667165430.jpg"
-       }
+       },
+       "pattern": "Dreamweaver Chrome-Green Dots"
       },
       {
        "name": "Chrome-Gerry Green",
@@ -507,7 +887,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5373_source_1667165431.jpg"
-       }
+       },
+       "pattern": "Dreamweaver Kevin's Girlfriend"
       },
       {
        "name": "Chrome Frog",
@@ -561,7 +942,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5222_source_1667165424.jpg"
-       }
+       },
+       "pattern": "Dreamweaver Chrome-Live Wire"
       },
       {
        "name": "Dreamcatcher",
@@ -571,7 +953,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5306_source_1667165430.jpg"
-       }
+       },
+       "pattern": "Dreamweaver Dreamcatcher"
       },
       {
        "name": "Hawg Wild",
@@ -581,7 +964,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5675_source_1660047463.jpg"
-       }
+       },
+       "pattern": "Dreamweaver Hawg Wild"
       },
       {
        "name": "Carbon 14",
@@ -602,7 +986,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5658_source_1660047462.jpg"
-       }
+       },
+       "pattern": "Dreamweaver Blue Glow Crush"
       },
       {
        "name": "Lite Green-Crush Glow",
@@ -612,7 +997,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5251_source_1763564489.jpg"
-       }
+       },
+       "pattern": "Dreamweaver Lite Green-Crush Glow"
       },
       {
        "name": "White UV-Wonderbread",
@@ -666,7 +1052,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5503_source_1667165435.jpg"
-       }
+       },
+       "pattern": "Dreamweaver Double Chrome"
       }
      ],
      "colors_in_every_size_verified": false
@@ -719,7 +1106,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20095_source_1667179382.jpg"
-       }
+       },
+       "pattern": "Michigan Stinger Can't Afford It"
       },
       {
        "name": "Carbon 14",
@@ -740,7 +1128,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20294_source_1667179391.jpg"
-       }
+       },
+       "pattern": "Michigan Stinger Diehard"
       },
       {
        "name": "Dirty White Boy",
@@ -772,7 +1161,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20144_source_1667179384.jpg"
-       }
+       },
+       "pattern": "Michigan Stinger Gator"
       },
       {
        "name": "Jordo",
@@ -782,7 +1172,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20260_source_1667179389.jpg"
-       }
+       },
+       "pattern": "Michigan Stinger Jordo"
       },
       {
        "name": "Kevorkian",
@@ -880,7 +1271,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20197_source_1667179387.jpg"
-       }
+       },
+       "pattern": "Michigan Stinger UV Yellow Tuxedo"
       },
       {
        "name": "UV Mixed Veggies",
@@ -923,7 +1315,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/20505_source_1667179395.jpg"
-       }
+       },
+       "pattern": "Michigan Stinger Watermelon"
       },
       {
        "name": "42 Seconds",
@@ -978,7 +1371,8 @@
         "url": "https://www.acmetackle.com/cdn/shop/files/5-eyes-moonmaster-rv.jpg?v=1739500132&width=105",
         "source_type": "maker",
         "larger_url": "https://www.acmetackle.com/cdn/shop/files/5-eyes-moonmaster-rv.jpg?v=1739500132"
-       }
+       },
+       "pattern": "Moonshine Lures 5 Eyes"
       },
       {
        "name": "Atomic Melon",
@@ -987,7 +1381,8 @@
         "url": "https://www.acmetackle.com/cdn/shop/files/atomic-melon-moonmaster-rv.jpg?v=1739502802&width=105",
         "source_type": "maker",
         "larger_url": "https://www.acmetackle.com/cdn/shop/files/atomic-melon-moonmaster-rv.jpg?v=1739502802"
-       }
+       },
+       "pattern": "Moonshine Lures Atomic Melon"
       },
       {
        "name": "Agent Orange",
@@ -996,7 +1391,8 @@
         "url": "https://www.acmetackle.com/cdn/shop/files/agent-orange-moonmaster-rv.jpg?v=1739502823&width=105",
         "source_type": "maker",
         "larger_url": "https://www.acmetackle.com/cdn/shop/files/agent-orange-moonmaster-rv.jpg?v=1739502823"
-       }
+       },
+       "pattern": "Moonshine Lures Agent Orange"
       },
       {
        "name": "Bad Toad",
@@ -1005,7 +1401,8 @@
         "url": "https://www.acmetackle.com/cdn/shop/files/bad-toad-moonmaster-rv.jpg?v=1739502845&width=105",
         "source_type": "maker",
         "larger_url": "https://www.acmetackle.com/cdn/shop/files/bad-toad-moonmaster-rv.jpg?v=1739502845"
-       }
+       },
+       "pattern": "Moonshine Lures Bad Toad"
       },
       {
        "name": "Blue Flounder",
@@ -1014,7 +1411,8 @@
         "url": "https://www.acmetackle.com/cdn/shop/files/blue-flounder-moonmaster-rv.jpg?v=1739502870&width=105",
         "source_type": "maker",
         "larger_url": "https://www.acmetackle.com/cdn/shop/files/blue-flounder-moonmaster-rv.jpg?v=1739502870"
-       }
+       },
+       "pattern": "Moonshine Lures Blue Flounder"
       },
       {
        "name": "Blue Jeans",
@@ -1033,7 +1431,8 @@
         "url": "https://www.acmetackle.com/cdn/shop/files/burnt-bread-moonmaster-rv.jpg?v=1739502914&width=105",
         "source_type": "maker",
         "larger_url": "https://www.acmetackle.com/cdn/shop/files/burnt-bread-moonmaster-rv.jpg?v=1739502914"
-       }
+       },
+       "pattern": "Moonshine Lures Burnt Bread"
       },
       {
        "name": "Dancing Anchovy",
@@ -1042,7 +1441,8 @@
         "url": "https://www.acmetackle.com/cdn/shop/files/dancing-anchovy-moonmaster-rv.jpg?v=1739502936&width=105",
         "source_type": "maker",
         "larger_url": "https://www.acmetackle.com/cdn/shop/files/dancing-anchovy-moonmaster-rv.jpg?v=1739502936"
-       }
+       },
+       "pattern": "Moonshine Lures Dancing Anchovy"
       },
       {
        "name": "Flounder Pounder",
@@ -1051,7 +1451,8 @@
         "url": "https://www.acmetackle.com/cdn/shop/files/flounder-pounder-moonmaster-rv.jpg?v=1739502963&width=105",
         "source_type": "maker",
         "larger_url": "https://www.acmetackle.com/cdn/shop/files/flounder-pounder-moonmaster-rv.jpg?v=1739502963"
-       }
+       },
+       "pattern": "Moonshine Lures Flounder Pounder"
       },
       {
        "name": "Glow Bloody Nose",
@@ -1090,7 +1491,8 @@
         "url": "https://www.acmetackle.com/cdn/shop/files/mongolian-beef-moonmaster-rv.jpg?v=1739503047&width=105",
         "source_type": "maker",
         "larger_url": "https://www.acmetackle.com/cdn/shop/files/mongolian-beef-moonmaster-rv.jpg?v=1739503047"
-       }
+       },
+       "pattern": "Moonshine Lures Mongolian Beef"
       },
       {
        "name": "Orange Hulk",
@@ -1109,7 +1511,8 @@
         "url": "https://www.acmetackle.com/cdn/shop/files/raspberry-carbon-moonmaster-rv.jpg?v=1739503093&width=105",
         "source_type": "maker",
         "larger_url": "https://www.acmetackle.com/cdn/shop/files/raspberry-carbon-moonmaster-rv.jpg?v=1739503093"
-       }
+       },
+       "pattern": "Moonshine Lures Raspberry Carbon"
       },
       {
        "name": "Road Toad",
@@ -1118,7 +1521,8 @@
         "url": "https://www.acmetackle.com/cdn/shop/files/road-toad-moonmaster-rv.jpg?v=1739503114&width=105",
         "source_type": "maker",
         "larger_url": "https://www.acmetackle.com/cdn/shop/files/road-toad-moonmaster-rv.jpg?v=1739503114"
-       }
+       },
+       "pattern": "Moonshine Lures Road Toad"
       },
       {
        "name": "Sand Burr",
@@ -1127,7 +1531,8 @@
         "url": "https://www.acmetackle.com/cdn/shop/files/sand-burr-moonmaster-rv.jpg?v=1739503147&width=105",
         "source_type": "maker",
         "larger_url": "https://www.acmetackle.com/cdn/shop/files/sand-burr-moonmaster-rv.jpg?v=1739503147"
-       }
+       },
+       "pattern": "Moonshine Lures Sand Burr"
       },
       {
        "name": "Wonder Bread",
@@ -1243,7 +1648,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26131_source_1667180671.jpg"
-       }
+       },
+       "pattern": "Silver Streak Monkey Puke"
       },
       {
        "name": "Natural Born Killer (NBK)",
@@ -1264,7 +1670,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26140_source_1667180671.jpg"
-       }
+       },
+       "pattern": "Silver Streak Orange Crush"
       },
       {
        "name": "Pink Alewife",
@@ -1329,7 +1736,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26314_source_1667180676.jpg"
-       }
+       },
+       "pattern": "Silver Streak Kevorkamuffin"
       },
       {
        "name": "Michael Jackson",
@@ -1350,7 +1758,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26043_source_1659990260.jpg"
-       }
+       },
+       "pattern": "Silver Streak Yellow Jacket"
       },
       {
        "name": "Jerry Lee",
@@ -1360,7 +1769,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/26008_source_1667180666.jpg"
-       }
+       },
+       "pattern": "Silver Streak Jerry Lee"
       },
       {
        "name": "Black Fin Tuna",
@@ -1370,7 +1780,8 @@
         "source_type": "retailer",
         "credit": "FishUSA",
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/25997_source_1659990257.jpg"
-       }
+       },
+       "pattern": "Silver Streak Black Fin Tuna"
       }
      ]
     }
@@ -1393,12 +1804,12 @@
      "colorways": [
       {
        "name": "BLACK LADDER GLO GREEN",
-       "pattern": "Black Ladder",
+       "pattern": "Luhr Jensen BLACK LADDER GLO GREEN",
        "source_url": "https://berrysbait.com/products/j-plug"
       },
       {
        "name": "BLACK LADDER GLO WHITE",
-       "pattern": "Black Ladder",
+       "pattern": "Luhr Jensen BLACK LADDER GLO WHITE",
        "source_url": "https://berrysbait.com/products/j-plug"
       },
       {
@@ -1408,11 +1819,13 @@
       },
       {
        "name": "RED DOT GLO WHITE",
-       "source_url": "https://berrysbait.com/products/j-plug"
+       "source_url": "https://berrysbait.com/products/j-plug",
+       "pattern": "Luhr Jensen RED DOT GLO WHITE"
       },
       {
        "name": "SILVER",
-       "source_url": "https://berrysbait.com/products/j-plug"
+       "source_url": "https://berrysbait.com/products/j-plug",
+       "pattern": "Luhr Jensen SILVER"
       }
      ]
     }
@@ -1439,7 +1852,8 @@
       },
       {
        "name": "Mylar Green",
-       "source_url": "https://sportco.com/ace-hi-plug"
+       "source_url": "https://sportco.com/ace-hi-plug",
+       "pattern": "Silver Horde Mylar Green"
       },
       {
        "name": "Double Glow",
@@ -1447,19 +1861,23 @@
       },
       {
        "name": "Green Spatter Glow",
-       "source_url": "https://sportco.com/ace-hi-plug"
+       "source_url": "https://sportco.com/ace-hi-plug",
+       "pattern": "Silver Horde Green Spatter Glow"
       },
       {
        "name": "Chartreuse Spatter Glow",
-       "source_url": "https://sportco.com/ace-hi-plug"
+       "source_url": "https://sportco.com/ace-hi-plug",
+       "pattern": "Silver Horde Chartreuse Spatter Glow"
       },
       {
        "name": "Glow Green",
-       "source_url": "https://sportco.com/ace-hi-plug"
+       "source_url": "https://sportco.com/ace-hi-plug",
+       "pattern": "Silver Horde Glow Green"
       },
       {
        "name": "Mop Chartreuse Dot",
-       "source_url": "https://sportco.com/ace-hi-plug"
+       "source_url": "https://sportco.com/ace-hi-plug",
+       "pattern": "Silver Horde Mop Chartreuse Dot"
       },
       {
        "name": "Jambo Special",
@@ -1475,11 +1893,12 @@
       },
       {
        "name": "White",
-       "source_url": "https://sportco.com/ace-hi-plug"
+       "source_url": "https://sportco.com/ace-hi-plug",
+       "pattern": "Silver Horde White"
       },
       {
        "name": "Glow/UV Purple Haze Black Ladder",
-       "pattern": "Black Ladder",
+       "pattern": "Silver Horde Glow/UV Purple Haze Black Ladder",
        "source_url": "https://sportco.com/ace-hi-plug"
       }
      ]

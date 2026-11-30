@@ -30,6 +30,8 @@ const fileSchema = z.object({
   patterns: z.array(z.object({
     name: text, family: text.optional(), aliases: z.array(text).default([]),
     base_color: z.enum(BASE_COLORS).optional(), secondary_color: z.enum(BASE_COLORS).optional(), marking: z.enum(MARKINGS).optional(),
+    /** Whether the owner has seen this base color. A proposed one loads but is not recommended on color. */
+    review: z.enum(["needs_review", "approved"]).default("needs_review"),
   }).strict()).default([]),
   makers: z.array(z.object({
     name: text, website: z.string().trim().optional(), is_house_brand: z.boolean().default(false),
@@ -66,7 +68,7 @@ export interface CatalogPlan {
   makers: { name: string; website: string | null; is_house_brand: boolean; photos_allowed: boolean; photo_permission: object | null }[];
   models: { maker: string; name: string; lure_type: string; attractor_kind: string; body_style: string | null; speed_min_mph: number | null; speed_max_mph: number | null; source_url: string | null }[];
   sizes: { maker: string; model: string; size_label: string; length_in: number | null; weight_oz: number | null }[];
-  patterns: { canonical_name: string; family: string | null; base_color: string | null; secondary_color: string | null; marking: string }[];
+  patterns: { canonical_name: string; family: string | null; base_color: string | null; secondary_color: string | null; marking: string; review_status: "reviewed" | "unreviewed" }[];
   aliases: { pattern: string; alias: string }[];
   colorways: {
     maker: string; model: string; maker_color_name: string; pattern: string | null; finish_types: string[]; finish_strength: string;
@@ -106,7 +108,11 @@ export function planCatalog(input: unknown): CatalogPlan {
   for (const p of file.patterns) {
     if (known.some((k) => same(k.canonical_name, p.name))) { plan.problems.push(`The pattern ${p.name} is listed twice.`); continue; }
     known.push({ canonical_name: p.name, aliases: p.aliases });
-    plan.patterns.push({ canonical_name: p.name, family: p.family ?? null, base_color: p.base_color ?? null, secondary_color: p.secondary_color ?? null, marking: p.marking ?? "none" });
+    if (p.review === "approved" && !p.base_color) plan.problems.push(`The pattern ${p.name} is marked approved but has no base color.`);
+    plan.patterns.push({
+      canonical_name: p.name, family: p.family ?? null, base_color: p.base_color ?? null, secondary_color: p.secondary_color ?? null, marking: p.marking ?? "none",
+      review_status: p.base_color && p.review === "approved" ? "reviewed" : "unreviewed",
+    });
     for (const alias of new Set(p.aliases)) plan.aliases.push({ pattern: p.name, alias });
   }
 
@@ -193,7 +199,50 @@ export function planCatalog(input: unknown): CatalogPlan {
   return plan;
 }
 
-export interface ApplyResult { added: CatalogPlan["counts"] }
+/** How many colors the file gives a base color, and how many of those the rules may use. */
+export interface ColorSummary {
+  patterns_approved: number; patterns_proposed: number;
+  /** Colors with no base color from any source. */
+  colors_blank: number;
+  /** Colors whose base color comes only from a pattern still waiting for the owner. */
+  colors_proposed: number;
+  /** Colors the rules can recommend on color: from an approved pattern or a plain color word in the name. */
+  colors_recommendable: number;
+}
+export function colorSummary(plan: CatalogPlan): ColorSummary {
+  const pattern = new Map(plan.patterns.map((p) => [p.canonical_name, p]));
+  const out: ColorSummary = {
+    patterns_approved: plan.patterns.filter((p) => p.base_color && p.review_status === "reviewed").length,
+    patterns_proposed: plan.patterns.filter((p) => p.base_color && p.review_status === "unreviewed").length,
+    colors_blank: 0, colors_proposed: 0, colors_recommendable: 0,
+  };
+  for (const c of plan.colorways) {
+    const p = c.pattern ? pattern.get(c.pattern) : undefined;
+    if (c.base_color_override || (p?.base_color && p.review_status === "reviewed")) { if (!c.discontinued) out.colors_recommendable++; }
+    else if (p?.base_color) out.colors_proposed++;
+    else out.colors_blank++;
+  }
+  return out;
+}
+
+/**
+ * Colors whose name carries a plain color word that differs from their pattern's base color.
+ * The name's word wins today (it is stored as the color's override), so the owner should see these.
+ */
+export function nameColorDisagreements(plan: CatalogPlan): { maker: string; model: string; color: string; name_says: string; pattern_says: string }[] {
+  const pattern = new Map(plan.patterns.map((p) => [p.canonical_name, p]));
+  return plan.colorways.flatMap((c) => {
+    const p = c.pattern ? pattern.get(c.pattern) : undefined;
+    return c.base_color_override && p?.base_color && p.base_color !== c.base_color_override
+      ? [{ maker: c.maker, model: c.model, color: c.maker_color_name, name_says: c.base_color_override, pattern_says: p.base_color }] : [];
+  });
+}
+
+export interface ApplyResult {
+  added: CatalogPlan["counts"];
+  /** Rows already in that the file changed: a pattern's base color or review, a color's pattern. */
+  changed: { patterns: number; colorways: number };
+}
 
 /**
  * Writes a plan's rows. A row that is already there is left as it is, apart from the facts a
@@ -205,6 +254,7 @@ export async function applyCatalog(q: Queryable, plan: CatalogPlan): Promise<App
   if (plan.problems.length) throw new Error(`The catalog file has ${plan.problems.length} problem${plan.problems.length === 1 ? "" : "s"}. Nothing was written.`);
   if (!plan.approved) throw new Error("The catalog file is not approved. Fill in who approved it and when; nothing was written.");
   const added = { makers: 0, models: 0, sizes: 0, patterns: 0, aliases: 0, colorways: 0, skus: 0, photos: 0 };
+  const changed = { patterns: 0, colorways: 0 };
   const one = async (sql: string, args: unknown[]) => (await q.query(sql, args)).rows[0] as { id: string } | undefined;
   /** The id of the row just added, or of the one already there. */
   const idOf = async (ins: { id: string } | undefined, sql: string, args: unknown[]) => ins?.id ?? (await one(sql, args))!.id;
@@ -236,13 +286,20 @@ export async function applyCatalog(q: Queryable, plan: CatalogPlan): Promise<App
       family = await idOf(await one("insert into public.pattern_families (name) values ($1) on conflict (name) do nothing returning id", [p.family]),
         "select id from public.pattern_families where name = $1", [p.family]);
     }
-    // A base color written in an approved file has been looked at by the owner: that is the review.
-    const ins = await one(
+    // The pattern's base color is the file's: a proposed one waits for the owner, an approved one is the review.
+    // A pattern the file gives no base color is left as it is, so a color set elsewhere is never wiped.
+    const row = (await q.query(
       `insert into public.patterns (canonical_name, family_id, base_color, secondary_color, marking, review_status)
-       values ($1, $2, $3, $4, $5, $6) on conflict (canonical_name) do nothing returning id`,
-      [p.canonical_name, family, p.base_color, p.secondary_color, p.marking, p.base_color ? "reviewed" : "unreviewed"]);
-    if (ins) added.patterns++;
-    patternId.set(p.canonical_name, await idOf(ins, "select id from public.patterns where canonical_name = $1", [p.canonical_name]));
+       values ($1, $2, $3, $4, $5, $6)
+       on conflict (canonical_name) do update set base_color = excluded.base_color, secondary_color = excluded.secondary_color,
+         marking = excluded.marking, review_status = excluded.review_status
+       where excluded.base_color is not null
+         and (patterns.base_color, patterns.secondary_color, patterns.marking, patterns.review_status)
+           is distinct from (excluded.base_color, excluded.secondary_color, excluded.marking, excluded.review_status)
+       returning id, (xmax = 0) as inserted`,
+      [p.canonical_name, family, p.base_color, p.secondary_color, p.marking, p.review_status])).rows[0] as { id: string; inserted: boolean } | undefined;
+    if (row?.inserted) added.patterns++; else if (row) changed.patterns++;
+    patternId.set(p.canonical_name, await idOf(row, "select id from public.patterns where canonical_name = $1", [p.canonical_name]));
   }
   for (const a of plan.aliases) {
     const ins = await one("insert into public.pattern_aliases (pattern_id, alias) values ($1, $2) on conflict do nothing returning id", [patternId.get(a.pattern), a.alias]);
@@ -260,13 +317,15 @@ export async function applyCatalog(q: Queryable, plan: CatalogPlan): Promise<App
       `update public.colorways set discontinued = $3, source_url = coalesce($4, source_url), last_checked = coalesce($5, last_checked)
        where model_id = $1 and maker_color_name = $2 returning id`, [model, c.maker_color_name, c.discontinued, c.source_url, c.last_checked]);
     colorwayId.set(`${c.maker}\n${c.model}\n${c.maker_color_name}`, id);
+    // A color the file moves to another pattern follows it, so it takes that pattern's base color.
+    if (!ins && c.pattern && await one("update public.colorways set pattern_id = $2 where id = $1 and pattern_id is distinct from $2 returning id", [id, patternId.get(c.pattern)])) changed.colorways++;
   }
   for (const s of plan.skus) {
     const ins = await one("insert into public.skus (colorway_id, model_size_id, maker_code, shop_url) values ($1, $2, $3, $4) on conflict (colorway_id, model_size_id) do nothing returning id",
       [colorwayId.get(`${s.maker}\n${s.model}\n${s.colorway}`), sizeId.get(`${s.maker}\n${s.model}\n${s.size}`), s.maker_code, s.shop_url]);
     if (ins) added.skus++;
   }
-  return { added };
+  return { added, changed };
 }
 
 export interface SizedPhoto { width: number; height: number; files: { px: (typeof PHOTO_SIZES)[number]; bytes: Buffer }[] }

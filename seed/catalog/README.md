@@ -24,7 +24,7 @@ Running it again is safe. Rows already in are left alone, and a photo already st
 | Field | Meaning |
 |---|---|
 | `approved` | `null` until you approve the file. Then `{ "by", "on" }`. The job refuses to write without it. |
-| `patterns[]` | Named color patterns shared across makers: `name`, optional `family`, `aliases`, and `base_color`, `secondary_color`, `marking` when you know them. A `base_color` written here counts as reviewed. |
+| `patterns[]` | Named color patterns shared across makers: `name`, optional `family`, `aliases`, and `base_color`, `secondary_color`, `marking` when you know them. `review` is `needs_review` (the default) or `approved`: a base color loads either way, but only an approved one is recommended on color. |
 | `makers[].name`, `website`, `is_house_brand` | The maker. |
 | `makers[].photos_allowed` | `false` hides all this maker's photos. |
 | `makers[].photo_permission` | `{ "granted_by", "granted_on", "terms" }` once the maker has said yes in writing. Its photos are then marked "permission granted". |
@@ -52,3 +52,13 @@ A photo is `{ "url", "source_type", "credit" }` or, for your own, `{ "file", "so
 - Links must start with `https://`. JPEG, PNG, WebP, AVIF or GIF, up to 20 MB.
 - Each photo is stored as three WebP files, 96, 320 and 1024 px on the long edge, in the `lure-photos` storage bucket. The link and the credit are kept with it.
 - Unverified photos show only while the `show_unverified_photos` setting is on. `PERMISSION-REQUEST.md` is a short note to send a maker.
+
+## Base colors
+
+The base colors are reviewed in `base_colors_proposed.csv`, one row per color (`docs/BASE-COLORS.md`). To change one, edit its row; to approve a row, add an `approved` column and put `yes` in it. A shared pattern is approved once every row for it says yes. Then:
+
+```bash
+npm run catalog:base-colors -- --write
+```
+
+This writes the colors into `catalog.json`: one base color per shared pattern, a pattern of its own for each color without one (named for its maker and color), and Black Ladder as a marking rather than a pattern. Check and load the file as above. Loading again updates each pattern's base color and review, and moves a color to the pattern the file now gives it.
