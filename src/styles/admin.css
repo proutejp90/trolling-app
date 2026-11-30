@@ -67,3 +67,7 @@
 /* Rule audit: what the rule expects, with what app anglers' figures show under it. */
 .adm-audit .mr-title { white-space: normal; }
 .adm-audit-observed { display: block; color: var(--text-secondary); font-size: 13px; margin-top: 2px; }
+
+/* Lure queue: the decisions wrap under the lure on a narrow screen. */
+.adm-queue-actions { flex-wrap: wrap; gap: var(--space-2); }
+.adm-queue-actions .mr-input { width: auto; max-width: 240px; }

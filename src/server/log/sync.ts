@@ -31,6 +31,8 @@ const passOp = z.object({
   started_at: when, ended_at: when,
   lure_type: z.enum(["spoon", "flasher_fly", "meat_rig", "plug"]),
   lure_id: id.nullish(), finish_id: id.nullish(), attractor_id: id.nullish(), attractor_finish_id: id.nullish(),
+  /** A lure the catalog lacks, in the angler's words. Untrusted text: stored and shown, never acted on. */
+  lure_name_text: text(80).nullish(), lure_size_text: text(40).nullish(), lure_color_text: text(60).nullish(),
   leader_in: z.number().positive().max(200).nullish(),
   lure_depth_ft: z.number().min(0).max(400).nullish(),
   speed_mph: z.number().min(0).max(10).nullish(),
@@ -100,7 +102,8 @@ export const SNAPSHOT_MAX_AGE_HOURS = 3;
 const MAX_AHEAD_MS = 24 * 3_600_000;
 
 const PASS_COLUMNS = ["line_name", "started_at", "ended_at", "lure_type", "lure_id", "finish_id", "attractor_id", "attractor_finish_id", "leader_in", "lure_depth_ft", "speed_mph", "speed_source",
-  "lure_temp_f", "break_depth_ft", "water_depth_ft", "clarity", "sky", "lat", "lon", "outcome", "hit_at", "species", "notes", "recommendation_id"] as const;
+  "lure_temp_f", "break_depth_ft", "water_depth_ft", "clarity", "sky", "lat", "lon", "outcome", "hit_at", "species", "notes", "recommendation_id",
+  "lure_name_text", "lure_size_text", "lure_color_text"] as const;
 const REFERENCES = ["lure_id", "finish_id", "attractor_id", "attractor_finish_id", "recommendation_id"] as const;
 
 export async function applyOps(q: Queryable, userId: string, ops: unknown[], now: Date, opts: SyncOptions = {}): Promise<{ results: OpResult[] }> {

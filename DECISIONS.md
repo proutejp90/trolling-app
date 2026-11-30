@@ -1203,6 +1203,14 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **Sizes** are all marked unconfirmed, since the retailers disagree on several. The Rapala J-9's colours were not collected, so the model is marked as not every colour confirmed in every size. Rapala part numbers go on the J-11.
 - **Photos** could not be checked from the build machine (its network does not reach the photo host). The Seed catalog workflow fetches each one when it loads the file and reports any that fail.
 
+## The catalog review queue (docs/ACCOUNTS-PRIVACY.md, "Grow the catalog")
+
+- **On the phone:** the Lure list on Set line ends with "Not in the list: type it", which opens Lure name (needed), Size and Colour (optional) in the angler's own words. They go with the pass as `lure_name_text`, `lure_size_text` and `lure_color_text`, and the line's row, history and export show them. Changing the lure type clears them. Picking a catalog lure clears them.
+- **The queue** (`catalog_submissions`) is rebuilt each night with the combined figures, from the passes of anglers who said yes only. Two anglers' words meet when they match ignoring case and spacing, with the lure type; the name shown is the spelling most anglers used, each angler counting once. It counts passes and anglers and names no angler. No minimum number of anglers: the spec names none, and the queue is the owner's alone.
+- **The owner's decision** (approve, merge into a catalog model, reject, reopen) is kept across rebuilds while the lure is still logged. A lure nobody who said yes logs any more leaves the queue, decision and all, so a No or a deleted account carries through.
+- **Approve adds nothing to the catalog.** The catalog still comes only from the owner's approved file; approving marks a lure for it. Merge records which catalog model it is.
+- **The words are untrusted text:** shown as text, never acted on, and kept out of the combined figures and the explainer.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

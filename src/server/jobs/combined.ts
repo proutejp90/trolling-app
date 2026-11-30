@@ -159,7 +159,49 @@ export async function rebuildCombined(q: Queryable, now: Date, ruleset?: Ruleset
   const names = new Map(((await q.query("select id::text, canonical_name from public.patterns")).rows as { id: string; canonical_name: string }[]).map((r) => [r.id, r.canonical_name]));
   const audit = auditRules(stats, ruleset ?? await loadRuleset(q), names);
   await q.query("select public.replace_rule_audit($1::jsonb, $2)", [JSON.stringify(audit), now]);
-  return { passes_read: passes.length, anglers: new Set(passes.map((p) => p.angler)).size, figures: stats.length, audit: audit.length };
+  // The review queue: lures typed by anglers who said yes. Typed words only; no note, time or place is read.
+  const typedRows = (await q.query(
+    `select t.user_id::text as angler, x.lure_type, x.lure_name_text as name, x.lure_size_text as size, x.lure_color_text as color
+     from public.passes x join public.trips t on t.id = x.trip_id
+     join public.angler_choices a on a.user_id = t.user_id and a.improve_app = 'yes'
+     where x.lure_name_text is not null`)).rows as TypedLure[];
+  const submissions = gatherSubmissions(typedRows);
+  await q.query("select public.replace_catalog_submissions($1::jsonb, $2)", [JSON.stringify(submissions), now]);
+  return { passes_read: passes.length, anglers: new Set(passes.map((p) => p.angler)).size, figures: stats.length, audit: audit.length, submissions: submissions.length };
+}
+
+/** A lure an angler typed on a pass because the catalog lacked it. The angler id is for counting only. */
+export interface TypedLure { angler: string; lure_type: SetupLureType; name: string; size: string | null; color: string | null }
+export interface SubmissionRow { key: string; raw_name: string; lure_type: SetupLureType; size_text: string | null; color_text: string | null; times_logged: number; anglers: number }
+
+const fold = (v: string | null) => (v ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+/** Where two anglers' words for the same lure meet: case and spacing aside, with the lure type. */
+export const submissionKey = (lureType: string, name: string, size: string | null, color: string | null) => [lureType, fold(name), fold(size), fold(color)].join("|");
+
+/** The review queue's rows: one per lure, its most common spelling, how many passes and anglers logged it. Pure. */
+export function gatherSubmissions(typed: readonly TypedLure[]): SubmissionRow[] {
+  const groups = new Map<string, { lure_type: SetupLureType; spellings: Map<string, number>; sizes: Map<string, number>; colors: Map<string, number>; passes: number; anglers: Set<string> }>();
+  const tidy = (v: string | null) => (v ? v.trim().replace(/\s+/g, " ") : null);
+  for (const t of typed) {
+    if (!fold(t.name)) continue;
+    const key = submissionKey(t.lure_type, t.name, t.size, t.color);
+    let g = groups.get(key);
+    if (!g) { g = { lure_type: t.lure_type, spellings: new Map(), sizes: new Map(), colors: new Map(), passes: 0, anglers: new Set() }; groups.set(key, g); }
+    g.passes++; g.anglers.add(t.angler);
+    // Each angler's spelling counts once, so one angler logging often does not set the name everyone sees.
+    const once = (m: Map<string, number>, v: string | null) => { const w = tidy(v); if (w) m.set(`${t.angler}\u0000${w}`, 1); };
+    once(g.spellings, t.name); once(g.sizes, t.size); once(g.colors, t.color);
+  }
+  const commonest = (m: Map<string, number>) => {
+    const counts = new Map<string, number>();
+    for (const k of m.keys()) { const w = k.split("\u0000")[1]!; counts.set(w, (counts.get(w) ?? 0) + 1); }
+    let best: string | null = null;
+    for (const [w, n] of counts) if (best === null || n > counts.get(best)!) best = w;
+    return best;
+  };
+  return [...groups.entries()]
+    .map(([key, g]) => ({ key, raw_name: commonest(g.spellings)!, lure_type: g.lure_type, size_text: commonest(g.sizes), color_text: commonest(g.colors), times_logged: g.passes, anglers: g.anglers.size }))
+    .sort((a, b) => b.anglers - a.anglers || b.times_logged - a.times_logged || a.raw_name.localeCompare(b.raw_name));
 }
 
 /** What a request's figures are chosen by: the trip's month, the setup's depth, and the sky, clarity and temperature it knows. */

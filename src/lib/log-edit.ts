@@ -20,6 +20,7 @@ export function passEdit(p: DataPass, change: { lure_depth_ft?: number; speed_mp
     // Only a landed fish has a species.
     species: outcome === "landed" ? (change.species !== undefined ? change.species : p.species) : null,
     lure_temp_f: p.lure_temp_f ?? null, sky: p.sky ?? null, notes: p.notes ?? null,
+    lure_name_text: p.lure_name_text ?? null, lure_size_text: p.lure_size_text ?? null, lure_color_text: p.lure_color_text ?? null,
   };
 }
 

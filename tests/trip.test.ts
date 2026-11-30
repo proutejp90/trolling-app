@@ -154,6 +154,13 @@ describe("trip screen helpers", async () => {
     expect(setupLine({ ...spoon, lure_id: "a", finish_id: "f" }, catalog)).toBe("Magnum spoon, Green glow");
     expect(setupLine(spoon, catalog)).toBe("Spoon");
     expect(setupLine({ ...spoon, lure_id: "gone" }, null)).toBe("Spoon");
+    // A lure the catalog lacks reads in the angler's words.
+    expect(setupLine({ ...spoon, lure_name_text: "Northern King NK28", lure_size_text: "Standard", lure_color_text: null }, catalog)).toBe("Spoon · Northern King NK28, Standard");
+  });
+
+  it("a typed lure goes with the pass, and changing the lure type clears it", () => {
+    const typed = { ...spoon, lure_name_text: "Northern King NK28", lure_size_text: null, lure_color_text: "Blue Dolphin" };
+    expect(withType(typed, "plug")).toMatchObject({ lure_name_text: null, lure_size_text: null, lure_color_text: null });
   });
 
   it("time down and phone speed read plainly", () => {

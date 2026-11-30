@@ -4,6 +4,7 @@ import pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { deleteAccount, saveImproveApp } from "../src/server/account";
 import { appStatsFor, rebuildCombined } from "../src/server/jobs/combined";
+import { decideSubmission } from "../src/server/admin";
 import { applyOps, syncInput } from "../src/server/log/sync";
 
 const url = process.env.DATABASE_URL;
@@ -88,5 +89,50 @@ describe.skipIf(!url)("combined figures", () => {
     await db.query("update public.thresholds set value = '6' where name = 'min_anglers_stat'");
     try { expect(await appStatsFor(db, { month: 7, depth_ft: 50, sky: null, clarity: null, temp_f: null })).toEqual([]); }
     finally { await db.query("update public.thresholds set value = '5' where name = 'min_anglers_stat'"); }
+  });
+  /** One trip of passes on a lure the catalog lacks, typed as given. */
+  async function typed(user: string, name: string, n = 1, over: { size?: string; color?: string } = {}) {
+    const trip = randomUUID();
+    const passes = Array.from({ length: n }, (_, i) => ({
+      type: "pass", id: randomUUID(), trip_id: trip, line_name: "Port rigger", started_at: `2026-07-1${i % 9}T10:00:00Z`, ended_at: `2026-07-1${i % 9}T10:30:00Z`,
+      lure_type: "spoon", lure_id: null, finish_id: null, attractor_id: null, attractor_finish_id: null, leader_in: null, lure_depth_ft: 55, speed_mph: 2.5, speed_source: "gps",
+      lure_name_text: name, lure_size_text: over.size ?? null, lure_color_text: over.color ?? null, lat: 43.95, lon: -86.55, outcome: "no_hit", hit_at: null, species: null,
+    }));
+    const { results } = await applyOps(db, user, syncInput.parse({ ops: [
+      { type: "trip", id: trip, port: "Ludington", started_at: "2026-07-10T09:00:00Z", ended_at: "2026-07-19T14:00:00Z", lines: ["Port rigger"], clarity: "clear", speed_source: "gps" }, ...passes,
+    ] }).ops, now);
+    expect(results.every((r) => r.status === "saved")).toBe(true);
+  }
+  const queue = async () => (await db.query("select raw_name, lure_type, size_text, color_text, times_logged, anglers, status from public.catalog_submissions order by raw_name")).rows;
+
+  it("lures typed by anglers who said yes join the review queue with counts and no angler; a No adds nothing", async () => {
+    await db.query("delete from public.catalog_submissions");
+    for (const a of anglers.slice(0, 3)) await saveImproveApp(db, a.id, "yes", now);
+    await saveImproveApp(db, anglers[3]!.id, "no", now);
+    await typed(anglers[0]!.id, "Northern King NK28", 2, { color: "Blue Dolphin" });
+    await typed(anglers[1]!.id, "northern king  nk28", 1, { color: "blue dolphin" });
+    await typed(anglers[3]!.id, "Secret Spoon", 4);
+    await typed(anglers[4]!.id, "Never Answered", 1);
+    const out = await rebuildCombined(db, now);
+    expect(out.submissions).toBe(1);
+    expect(await queue()).toEqual([{ raw_name: "Northern King NK28", lure_type: "spoon", size_text: null, color_text: "Blue Dolphin", times_logged: 3, anglers: 2, status: "new" }]);
+    const cols = (await db.query("select column_name from information_schema.columns where table_schema = 'public' and table_name = 'catalog_submissions'")).rows.map((r) => r.column_name);
+    expect(cols.filter((c) => /user|email|angler_id|lat|lon/.test(c))).toEqual([]);
+  });
+
+  it("the owner's decision survives the nightly rebuild, and a lure nobody who said yes logs any more leaves the queue", async () => {
+    await db.query("delete from public.catalog_submissions");
+    await saveImproveApp(db, anglers[0]!.id, "yes", now);
+    await typed(anglers[0]!.id, "Dreamweaver SS", 1);
+    await rebuildCombined(db, now);
+    const id = (await db.query("select id from public.catalog_submissions")).rows[0].id;
+    const model = (await db.query("select id from public.models limit 1")).rows[0].id;
+    expect(await decideSubmission(db, id, "merged", null)).toEqual({ ok: false, error: "Choose the catalog lure it is." });
+    expect((await decideSubmission(db, id, "merged", model)).ok).toBe(true);
+    await rebuildCombined(db, now);
+    expect((await db.query("select status, merged_into from public.catalog_submissions")).rows).toEqual([{ status: "merged", merged_into: model }]);
+    await saveImproveApp(db, anglers[0]!.id, "no", now);
+    await rebuildCombined(db, now);
+    expect(await queue()).toEqual([]);
   });
 });

@@ -13,6 +13,7 @@ export interface DataPass {
   clarity: string | null; lat: number | null; lon: number | null; outcome: string; hit_at: string | null; species: string | null; recommendation_id: string | null;
   /** Carried so that an edit sends the pass back whole. */
   lure_temp_f?: number | null; sky?: string | null; notes?: string | null;
+  lure_name_text?: string | null; lure_size_text?: string | null; lure_color_text?: string | null;
 }
 export interface DataProbe {
   id: string; trip_id: string | null; port: string | null; taken_at: string; lat: number | null; lon: number | null;

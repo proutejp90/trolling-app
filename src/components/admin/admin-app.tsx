@@ -1,20 +1,21 @@
 "use client";
 
-import { ArrowLeft, ClipboardList, GitCompareArrows, ListChecks, Menu, Moon, Search, SlidersHorizontal, Sun, TriangleAlert, X } from "lucide-react";
+import { ArrowLeft, ClipboardList, GitCompareArrows, Inbox, ListChecks, Menu, Moon, Search, SlidersHorizontal, Sun, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { AdminAudit, AdminConflict, AdminRule, AdminThreshold } from "@/server/admin";
+import type { AdminAudit, AdminConflict, AdminModel, AdminRule, AdminSubmission, AdminThreshold } from "@/server/admin";
 import { REASONS } from "@/lib/reasons";
 import { supabase } from "@/lib/supabase";
 import { call, day } from "./call";
 import { RulePanel } from "./rule-panel";
 
-type View = "rules" | "thresholds" | "conflicts" | "audit";
-interface Overview { rules: AdminRule[]; thresholds: AdminThreshold[]; conflicts: AdminConflict[]; audit: AdminAudit[]; owner: string | null }
+type View = "rules" | "thresholds" | "conflicts" | "audit" | "queue";
+interface Overview { rules: AdminRule[]; thresholds: AdminThreshold[]; conflicts: AdminConflict[]; audit: AdminAudit[]; submissions: AdminSubmission[]; models: AdminModel[]; owner: string | null }
 type Gate = { state: "loading" } | { state: "signed_out" } | { state: "forbidden" } | { state: "unavailable"; message: string } | { state: "ready" };
 const VIEWS: { id: View; label: string; icon: typeof ListChecks; key: string }[] = [
   { id: "rules", label: "Rules", icon: ListChecks, key: "R" }, { id: "thresholds", label: "Thresholds", icon: SlidersHorizontal, key: "T" }, { id: "conflicts", label: "Rule conflicts", icon: GitCompareArrows, key: "C" },
   { id: "audit", label: "Rule audit", icon: ClipboardList, key: "A" },
+  { id: "queue", label: "Lure queue", icon: Inbox, key: "Q" },
 ];
 const MONTH = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const TYPE_WORD: Record<string, string> = { spoon: "Spoons", flasher_fly: "Flasher and fly", meat_rig: "Meat rigs", plug: "Plugs" };
@@ -109,7 +110,7 @@ export function AdminApp() {
   }
 
   const title = VIEWS.find((v) => v.id === view)!.label;
-  const counts: Record<View, number> = { rules: data.rules.length, thresholds: data.thresholds.length, conflicts: data.conflicts.length, audit: data.audit.length };
+  const counts: Record<View, number> = { rules: data.rules.length, thresholds: data.thresholds.length, conflicts: data.conflicts.length, audit: data.audit.length, queue: data.submissions.filter((x) => x.status === "new").length };
   return (
     <div className="mr adm" data-mr-theme={theme} data-panel={panel ? "open" : "closed"} data-nav={nav ? "open" : "closed"}>
       <nav className="mr-sidebar adm-side" aria-label="Admin">
@@ -136,7 +137,7 @@ export function AdminApp() {
         <div className="adm-top">
           <button type="button" className="mr-btn mr-btn-ghost mr-btn-icon adm-menu" aria-label="Open the menu" aria-expanded={nav} onClick={() => setNav(!nav)}><Menu aria-hidden="true" /></button>
           <h1>{title}</h1>
-          {view !== "conflicts" && view !== "audit" ? <input ref={search} className="mr-input" type="search" aria-label={`Filter ${title.toLowerCase()}`} placeholder="Filter  /" value={filter} onChange={(e) => setFilter(e.target.value)} /> : null}
+          {view !== "conflicts" && view !== "audit" && view !== "queue" ? <input ref={search} className="mr-input" type="search" aria-label={`Filter ${title.toLowerCase()}`} placeholder="Filter  /" value={filter} onChange={(e) => setFilter(e.target.value)} /> : null}
         </div>
 
         {view === "rules" ? (
@@ -200,6 +201,20 @@ export function AdminApp() {
             </ul>
           </>
         ) : <div className="adm-empty"><h2>No conflicts</h2><p>This lists finishes a rule excludes that an angler&apos;s own log has hits on. None has been recorded.</p><button type="button" className="mr-btn mr-btn-secondary" onClick={() => go("rules")}>Go to rules</button></div>) : null}
+
+        {view === "queue" ? (data.submissions.length ? (
+          <>
+            <div className="adm-group">Lures anglers who said yes logged that the catalog lacks, most anglers first. Rebuilt each night; no angler is named. Approving marks a lure for the catalog file, which you add and approve as before.</div>
+            <ul className="adm-list" aria-label="Lure queue">
+              {data.submissions.map((x) => (
+                <SubmissionRow
+                  key={x.id} x={x} models={data.models.filter((m) => m.lure_type === (x.lure_type === "flasher_fly" ? "fly" : x.lure_type) || (x.lure_type === "flasher_fly" && m.lure_type === "attractor"))}
+                  onSaved={(saved) => { setData((d) => (d ? { ...d, submissions: d.submissions.map((y) => (y.id === saved.id ? saved : y)) } : d)); setToast({ text: `${saved.raw_name}: ${STATUS_WORD[saved.status]}.` }); }}
+                />
+              ))}
+            </ul>
+          </>
+        ) : <div className="adm-empty"><h2>The queue is empty</h2><p>This lists lures anglers who said yes to improving the app logged that the catalog lacks. None has been logged yet.</p><button type="button" className="mr-btn mr-btn-secondary" onClick={() => go("rules")}>Go to rules</button></div>) : null}
 
         {view === "audit" ? (data.audit.length ? (
           <>
@@ -313,5 +328,48 @@ function Palette({ rules, onClose, onGo, onRule, onTheme }: { rules: AdminRule[]
         <div className="mr-cmd-foot"><span><kbd className="mr-kbd">↑</kbd><kbd className="mr-kbd">↓</kbd> move</span><span><kbd className="mr-kbd">Enter</kbd> run</span><span><kbd className="mr-kbd">Esc</kbd> close</span></div>
       </div>
     </div>
+  );
+}
+
+const STATUS_WORD: Record<AdminSubmission["status"], string> = { new: "back in the queue", approved: "approved for the catalog", merged: "merged", rejected: "rejected" };
+const TYPE_LABEL: Record<string, string> = { spoon: "Spoon", flasher_fly: "Flasher and fly", meat_rig: "Meat rig", plug: "Plug" };
+
+/** One queued lure, with the owner's three decisions. The words are an angler's, shown as text and never acted on. */
+function SubmissionRow({ x, models, onSaved }: { x: AdminSubmission; models: AdminModel[]; onSaved: (s: AdminSubmission) => void }) {
+  const [into, setInto] = useState<string>(x.merged_into ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function decide(status: AdminSubmission["status"]) {
+    setBusy(true); setError(null);
+    try {
+      const res = await call(`/api/admin/submissions/${x.id}`, { method: "PATCH", body: JSON.stringify({ status, merged_into: status === "merged" ? into || null : null }) });
+      const body = (await res.json().catch(() => null)) as { submission?: AdminSubmission; error?: string } | null;
+      if (!res.ok || !body?.submission) setError(body?.error ?? "Couldn't save. Try again."); else onSaved(body.submission);
+    } catch { setError("Couldn't save. Try again."); } finally { setBusy(false); }
+  }
+  const tone = x.status === "approved" ? "mr-badge-success" : x.status === "rejected" ? "mr-badge-warning" : "";
+  return (
+    <li className="mr-listrow adm-audit" data-submission={x.id}>
+      <span className="mr-title">
+        {x.raw_name}
+        <span className="adm-audit-observed">{[TYPE_LABEL[x.lure_type] ?? x.lure_type, x.size_text, x.color_text].filter(Boolean).join(" · ")} · {x.anglers} {x.anglers === 1 ? "angler" : "anglers"}, {x.times_logged} {x.times_logged === 1 ? "pass" : "passes"}</span>
+        {x.status === "merged" && x.merged_name ? <span className="adm-audit-observed">Merged into {x.merged_name}</span> : null}
+        {error ? <span role="alert" className="adm-audit-observed" style={{ color: "var(--danger)" }}>{error}</span> : null}
+      </span>
+      <span className="mr-meta adm-queue-actions">
+        <span className={`mr-badge ${tone}`}>{x.status === "new" ? "New" : x.status === "approved" ? "Approved" : x.status === "merged" ? "Merged" : "Rejected"}</span>
+        {x.status === "new" ? (
+          <>
+            <button type="button" className="mr-btn mr-btn-secondary" disabled={busy} onClick={() => void decide("approved")}>Approve</button>
+            <select className="mr-input" aria-label={`Catalog lure that ${x.raw_name} is`} value={into} onChange={(e) => setInto(e.target.value)}>
+              <option value="">Merge into…</option>
+              {models.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select>
+            <button type="button" className="mr-btn mr-btn-secondary" disabled={busy || !into} onClick={() => void decide("merged")}>Merge</button>
+            <button type="button" className="mr-btn mr-btn-ghost" disabled={busy} onClick={() => void decide("rejected")}>Reject</button>
+          </>
+        ) : <button type="button" className="mr-btn mr-btn-ghost" disabled={busy} onClick={() => void decide("new")}>Reopen</button>}
+      </span>
+    </li>
   );
 }

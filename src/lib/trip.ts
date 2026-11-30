@@ -20,6 +20,8 @@ export interface Setup {
   leader_in: number | null; lure_depth_ft: number; speed_mph: number;
   water_depth_ft?: number | null; break_depth_ft?: number | null;
   recommendation_id?: string | null;
+  /** A lure the catalog lacks, in the angler's own words. Set only when no catalog lure is picked. */
+  lure_name_text?: string | null; lure_size_text?: string | null; lure_color_text?: string | null;
 }
 export interface ActivePass extends Setup { id: string; started_at: string; lat: number | null; lon: number | null; probe?: (ProbeReading & { taken_at: string }) | null }
 
@@ -81,6 +83,7 @@ const count = (t: TripState, passes: number, hits = 0, landed = 0): TripState =>
 const setupOf = (p: Setup): Setup => ({
   lure_type: p.lure_type, lure_id: p.lure_id, finish_id: p.finish_id, attractor_id: p.attractor_id, attractor_finish_id: p.attractor_finish_id, leader_in: p.leader_in,
   lure_depth_ft: p.lure_depth_ft, speed_mph: p.speed_mph, water_depth_ft: p.water_depth_ft ?? null, break_depth_ft: p.break_depth_ft ?? null, recommendation_id: p.recommendation_id ?? null,
+  ...(p.lure_name_text ? { lure_name_text: p.lure_name_text, lure_size_text: p.lure_size_text ?? null, lure_color_text: p.lure_color_text ?? null } : {}),
 });
 
 function entry(t: TripState, line: LineState, pass: ActivePass, endedAt: string, outcome: Outcome, where?: Position | null): PassOp {
