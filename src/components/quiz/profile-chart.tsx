@@ -86,7 +86,7 @@ export function ModelProfile({ model, now, timeZone, bare }: { model: ModelView;
       </div>
       <div className="p-4">
         <p className="text-ink-2 tabular-nums">
-          {point.break_ft ? `Break ${point.break_ft.min} to ${point.break_ft.max} ft down.` : "No break: the water does not cool with depth here."}
+          {point.break_ft ? `Break ${point.break_ft.min} to ${point.break_ft.max} ft down.` : point.mixed ? `No break: the water is mixed, ${point.mixed.min_f} to ${point.mixed.max_f} °F from top to bottom.` : "No break: the water does not cool with depth here."}
           {point.surface_temp_f !== null ? ` Surface ${point.surface_temp_f} °F.` : ""}
           {model.is_forecast && label === model.point && model.break_today_ft ? ` Today's break: ${model.break_today_ft.min} to ${model.break_today_ft.max} ft.` : ""}
         </p>

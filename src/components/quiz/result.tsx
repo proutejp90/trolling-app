@@ -14,7 +14,7 @@ import { List, ListRow } from "@/components/ui/list-row";
 import { ChartFrame } from "@/components/charts/frame";
 import { RangeBars } from "@/components/charts/range-bars";
 import { WaterColumnChart } from "@/components/charts/water-column";
-import { evidenceShare, speedRows, steepest, waterColumn, type ProfileSource } from "@/lib/water-column";
+import { evidenceShare, profileBreak, speedRows, waterColumn, type ProfileSource } from "@/lib/water-column";
 import { LurePicture } from "@/components/ui/lure-picture";
 import { capBadges, conditionChips, dataAge } from "@/lib/chips";
 import { monthName } from "@/lib/format";
@@ -214,10 +214,13 @@ export function columnFor(rec: Recommendation) {
   const one = (d: number | null) => (d === null ? null : { min: d, max: d });
   const column = waterColumn({
     setups: result.setups, profile: probed ? probed.profile : measured ?? modelPt?.profile ?? null,
-    break_ft: probed ? one(probed.break_depth_ft) : measured ? one(steepest(measured)) : modelPt?.break_ft ?? null,
+    break_ft: probed ? one(probed.break_depth_ft) : measured ? one(profileBreak(measured, c.limits.break_min_drop_f ?? 0)) : modelPt?.break_ft ?? null,
     source, depth_kind: rec.sources.depth_kind,
   });
-  return { column, source, point };
+  // Why there is no break, when the profile is there but the water is mixed: its coldest and warmest readings.
+  const temps = (probed ? probed.profile : measured ?? modelPt?.profile ?? null)?.map((p) => p.temp_f) ?? [];
+  const mixed = !column.break_ft && !probed && temps.length >= 2 ? { min_f: Math.min(...temps), max_f: Math.max(...temps) } : null;
+  return { column, source, point, mixed };
 }
 
 export function Result({ rec, explanation, writing, modeAnswered, onConditions, onEdit, desk = false }: {

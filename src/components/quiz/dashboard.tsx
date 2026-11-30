@@ -62,7 +62,7 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
   const alertsFirst = Boolean(rec.notices?.alerts_first) && p.alerts.length > 0;
   const window = p.is_today ? null : timeWindow(c.time_window, c.sunrise, c.sunset);
   const now = p.is_today ? c.now : null;
-  const { column, point } = columnFor(rec);
+  const { column, point, mixed } = columnFor(rec);
   const tiles = lureTiles(result.setups), row = planRow(tiles.length);
   const waterDepth = point?.water_depth_ft ?? null;
   const scale = depthScale(waterDepth, [...tiles.map((t) => t.depth), ...(column.break_ft ? [column.break_ft] : [])]);
@@ -154,8 +154,8 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
             <h2 className="text-title-2">Break</h2>
             <div data-tile-break><span className="wl-label">Depth</span><p className="dash-num dash-num-lg wl-num"><span className="dash-num-value">{column.break_ft ? rangeWords(column.break_ft) : "—"}</span>{column.break_ft ? <span className="wl-unit">ft</span> : null}</p></div>
             <div className="mt-auto flex flex-col gap-1">
-              <DepthBar range={column.break_ft} scale={scale} tone="lume" label={column.break_ft ? `The break: ${rangeWords(column.break_ft).replace("–", " to ")} ft, in ${scale} ft` : "No break to draw"} />
-              <p className="text-small text-ink-2">{column.break_ft ? column.source_line : "No temperature profile to read a break from."}</p>
+              <DepthBar range={column.break_ft} scale={scale} tone="lume" label={column.break_ft ? `The break: ${rangeWords(column.break_ft).replace("–", " to ")} ft, in ${scale} ft` : mixed ? "No break: the water is mixed" : "No break to draw"} />
+              <p className="text-small text-ink-2" data-break-note>{column.break_ft ? column.source_line : mixed ? `No break: the water is mixed, ${mixed.min_f} to ${mixed.max_f} °F from top to bottom.` : "No temperature profile to read a break from."}</p>
             </div>
           </Card>
         ) : null}
