@@ -92,3 +92,61 @@ def test_sample_points_walk_straight_offshore():
     assert all(p["lon"] > port["lon"] for p in west)
     # Water that never gets deep enough gives no point for that depth.
     assert [p["label"] for p in lm.sample_points(port, lat, lon, np.minimum(h, 30))] == ["near"]
+
+
+# ---------- trying again ----------
+
+def test_a_step_that_fails_is_tried_again_and_its_answer_used():
+    calls, waits = [], []
+    def flaky():
+        calls.append(1)
+        if len(calls) < 3:
+            raise RuntimeError("NetCDF: HDF error")
+        return "read"
+    assert lm.again(flaky, (RuntimeError,), tries=3, wait_s=5, sleep=waits.append) == "read"
+    assert len(calls) == 3
+    assert waits == [5, 10]  # a little longer each time
+
+
+def test_after_the_last_try_the_error_is_raised():
+    def broken():
+        raise RuntimeError("NetCDF: HDF error")
+    with pytest.raises(RuntimeError):
+        lm.again(broken, (RuntimeError,), tries=3, wait_s=0, sleep=lambda s: None)
+
+
+def test_an_error_that_is_not_listed_is_not_retried():
+    calls = []
+    def missing():
+        calls.append(1)
+        raise OSError("no such file")
+    with pytest.raises(OSError):
+        lm.again(missing, (RuntimeError,), tries=3, wait_s=0, sleep=lambda s: None)
+    assert len(calls) == 1
+
+
+def test_a_refused_upload_is_retried_only_when_the_app_itself_failed():
+    import urllib.error
+    def http(code):
+        return urllib.error.HTTPError("https://example.test/api/jobs/model", code, "x", None, None)
+    assert lm.worth_retrying(http(500)) and lm.worth_retrying(http(502)) and lm.worth_retrying(http(503))
+    assert lm.worth_retrying(urllib.error.URLError("timed out")) and lm.worth_retrying(TimeoutError())
+    # The app said no for a reason of its own: asking again changes nothing.
+    assert not lm.worth_retrying(http(401)) and not lm.worth_retrying(http(400)) and not lm.worth_retrying(http(404))
+
+
+def test_a_damaged_file_is_read_again(monkeypatch):
+    tries, real = [], netCDF4.Dataset
+    class Damaged:
+        def __init__(self, url):
+            tries.append(url)
+            if len(tries) < 2:
+                raise RuntimeError("NetCDF: HDF error")
+            self.d = real(SAMPLE)
+        def __enter__(self): return self.d
+        def __exit__(self, *a): self.d.close()
+    monkeypatch.setattr(netCDF4, "Dataset", Damaged)
+    monkeypatch.setattr(lm, "RETRY_WAIT_S", 0)
+    got = lm.read_temps("https://example.test/x.nc", [0, 1, 2])
+    assert got is not None and len(tries) == 2
+    assert got[0].shape[1] == 3

@@ -27,7 +27,9 @@ import json
 import math
 import os
 import sys
+import time
 import urllib.parse
+import urllib.error
 import urllib.request
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -145,21 +147,50 @@ def sample_points(port: dict, lat: np.ndarray, lon: np.ndarray, h: np.ndarray, m
 
 # ---------- reading files and posting ----------
 
+# One bad moment should not cost the app its model until the next run: a file NOAA is still writing reads as
+# damaged, and the app can be briefly unable to save. Each is tried again a few times, a little longer apart.
+RETRY_TRIES = 3
+RETRY_WAIT_S = 20
+
+
+def again(step, errors: tuple, tries: int = RETRY_TRIES, wait_s: float | None = None, sleep=time.sleep, when=lambda err: True):
+    """Runs a step, trying again after one of the errors listed. The last error is raised."""
+    wait_s = RETRY_WAIT_S if wait_s is None else wait_s
+    for attempt in range(1, tries + 1):
+        try:
+            return step()
+        except errors as err:
+            if attempt == tries or not when(err):
+                raise
+            print(f"try {attempt} of {tries} failed ({err}); trying again", file=sys.stderr)
+            sleep(wait_s * attempt)
+
+
+def worth_retrying(err: Exception) -> bool:
+    """A failure of the app or the network may pass. A refusal (bad token, bad request) will not."""
+    return err.code >= 500 if isinstance(err, urllib.error.HTTPError) else True
+
 def read_grid(url: str):
     import netCDF4
-    with netCDF4.Dataset(url + "#mode=bytes") as d:
-        lon = d["lon"][:].data.astype(float)
-        return d["lat"][:].data.astype(float), np.where(lon > 180, lon - 360, lon), d["h"][:].data.astype(float), d["siglay"][:].data.astype(float)
+
+    def read():
+        with netCDF4.Dataset(url + "#mode=bytes") as d:
+            lon = d["lon"][:].data.astype(float)
+            return d["lat"][:].data.astype(float), np.where(lon > 180, lon - 360, lon), d["h"][:].data.astype(float), d["siglay"][:].data.astype(float)
+    return again(read, (RuntimeError,))
 
 
 def read_temps(url: str, nodes: list[int]) -> tuple[np.ndarray, np.ndarray] | None:
     """Temperature (layers by nodes) and surface height at the nodes, or None when the file is not there."""
     import netCDF4
     order = sorted(set(nodes))
-    try:
+
+    def read():
         with netCDF4.Dataset(url + "#mode=bytes") as d:
-            temp = d["temp"][0, :, order].data.astype(float)
-            zeta = d["zeta"][0, order].data.astype(float)
+            return d["temp"][0, :, order].data.astype(float), d["zeta"][0, order].data.astype(float)
+    try:
+        # A file that is there but reads as damaged is tried again. A file that is not there is simply missing.
+        temp, zeta = again(read, (RuntimeError,))
     except OSError:
         return None
     at = {n: i for i, n in enumerate(order)}
@@ -196,10 +227,15 @@ def credential(site: str) -> str | None:
 
 def call(site: str, method: str, body: dict | None = None) -> dict:
     data = None if body is None else json.dumps(body).encode()
-    req = urllib.request.Request(f"{site}/api/jobs/model", data=data, method=method,
-                                 headers={"authorization": f"Bearer {credential(site)}", "content-type": "application/json"})
-    with urllib.request.urlopen(req, timeout=120) as res:
-        return json.loads(res.read())
+
+    def send():
+        # A fresh token each try: GitHub's lasts only a few minutes.
+        req = urllib.request.Request(f"{site}/api/jobs/model", data=data, method=method,
+                                     headers={"authorization": f"Bearer {credential(site)}", "content-type": "application/json"})
+        with urllib.request.urlopen(req, timeout=120) as res:
+            return json.loads(res.read())
+    # Storing the same profiles twice changes nothing, so a retry is safe.
+    return again(send, (urllib.error.URLError, TimeoutError), when=worth_retrying)
 
 
 def main() -> int:

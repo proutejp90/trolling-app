@@ -1064,6 +1064,12 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **Spacing:** 14px between Home's blocks. The gaps between the result's own zones further down were left as they are.
 - **Not compared against the canvas boards**, which need the owner's sign-in. Built from this doc alone.
 
+## A sturdier lake model
+
+- **What happened.** On 2026-11-29 one lake model run failed (the app could not save it while the database password was being reset). Runs were landing about 10 hours apart, the limit on a run's age was 12 hours, and the app lost its model, and with it the break, until a run was started by hand.
+- **The job tries again.** A NOAA file that reads as damaged, and an upload the app or the network fails, are each tried three times, a little longer apart. A refusal (a bad token or a bad request) is not retried. Uploads are upserts, so sending one twice changes nothing.
+- **`model_max_age_h` is 24, up from 12**, by the owner's go-ahead. This changes build-spec scenario G26, which had a 15-hour-old run skipped: that run is now used, with its age said, and a run older than a day is skipped. The migration raises only the seeded value, so a value the owner has set in admin is left alone.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
