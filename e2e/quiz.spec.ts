@@ -1032,7 +1032,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       // The dashboard says the same: its gauge and its Next 4 hours card.
       await page.setViewportSize({ width: 1440, height: 1000 });
       await expect(page.locator("[data-dash-grid]")).toBeVisible();
-      await expect(page.getByRole("img", { name: new RegExp(`^Run the whole spread at ${speed.replace("–", " to ")} mph`) })).toBeVisible();
+      await expect(page.locator("#desk-run [data-answer-speed] .home-big-num")).toHaveText(`${speed} mph`);
       const card = page.locator("section,div").filter({ has: page.getByRole("heading", { name: "Next 4 hours" }) }).last();
       await expect(card.getByText(waves, { exact: true }).first()).toBeVisible();
     });
@@ -1326,7 +1326,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       expect([...rows.values()].filter((r) => r.length > 1).length).toBeGreaterThanOrEqual(4);
       for (const r of rows.values()) expect(Math.max(...r.map((c) => c.bottom)) - Math.min(...r.map((c) => c.bottom)), r.map((c) => c.what).join(" | ")).toBeLessThanOrEqual(1);
       // One gutter everywhere: 16px between neighbours in a row, and between one row and the next.
-      const tops = [...rows.keys()].sort((a, b) => a - b), plan = rows.get(tops.find((t) => rows.get(t)!.some((c) => c.what.includes("dash-plan")))!)!.sort((a, b) => a.left - b.left);
+      const tops = [...rows.keys()].sort((a, b) => a - b), plan = rows.get(tops.find((t) => rows.get(t)!.some((c) => c.what === "Run this today"))!)!.sort((a, b) => a.left - b.left);
       for (let k = 1; k < plan.length; k++) expect(plan[k]!.left - plan[k - 1]!.right).toBeCloseTo(16, 0);
       const forecastRow = rows.get(tops.find((t) => rows.get(t)!.some((c) => c.what.startsWith("Forecast")))!)!;
       expect(forecastRow[0]!.top - plan[0]!.bottom).toBeCloseTo(16, 0);
@@ -1343,7 +1343,11 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await expect(page.getByRole("link", { name: "Start a trip" })).toHaveAttribute("href", "/log?start=1");
       await expect(dash(page).getByText("Plan · Wed Oct 14", { exact: true })).toBeVisible();
       // The rows, in the order of the angler's question: what to run, the weather, the evidence.
-      await expect(dash(page).locator("[data-card] > .dash-head h2")).toHaveText(["Forecast · next 24 hours", "Next 4 hours", "Water column", "Why the app thinks so", /· 48 hours$/]);
+      // The answer first, then the water, then the weather, then the evidence (the owner's board "Desktop · Plan (12-column)").
+      await expect(dash(page).locator("[data-dash-grid] > [data-card] > .dash-head h2")).toHaveText(["Run this today", "On the water now", "Forecast · next 24 hours", "Next 4 hours", "Water column", "Why the app thinks so", "Lure details"]);
+      // Run this today spans eight columns beside On the water now's four, and the evidence row is three fours.
+      const span = (w: number) => Math.round((w + 16) / (col + 16));
+      expect(plan.map((c) => span(c.right - c.left))).toEqual([8, 4]);
       await screens(page, "dashboard", [1024, 1440, 1920]);
     });
 
@@ -1380,18 +1384,16 @@ test.describe("prefilled conditions and the forecast panel", () => {
       const d = dash(page);
       const text = async (sel: string) => (await d.locator(sel).first().textContent())!.replace(/\s+/g, " ").trim();
       const wide = {
-        speed: await text(".wl-gauge-center .wl-num"),
-        depth: await d.locator("[data-tile-depth]").evaluateAll((all) => Object.fromEntries(all.map((el) => [el.getAttribute("data-tile-depth"), el.querySelector(".dash-num-value")!.textContent]))),
-        lureSpeed: await d.locator("[data-tile-speed]").evaluateAll((all) => Object.fromEntries(all.map((el) => [el.getAttribute("data-tile-speed"), el.querySelector(".dash-num-value")!.textContent]))),
-        confidence: await text(".dash-plan .wl-chip"),
+        speed: (await text("#desk-run [data-answer-speed] .home-big-num")).replace(/\s*mph$/i, ""),
+        depth: await d.locator("[data-depth-bar]").evaluateAll((all) => Object.fromEntries(all.map((el) => [el.getAttribute("data-depth-bar"), el.querySelector(".desk-bars-range")!.textContent!.replace(/\s*ft$/, "")]))),
+        confidence: await text("#desk-run .dash-head .wl-chip"),
+        now: await d.locator("[data-now-tile]").evaluateAll((all) => Object.fromEntries(all.map((el) => [el.getAttribute("data-now-tile"), el.querySelector(".home-now-num")!.textContent]))),
         rows: await d.locator(".wl-chart-row").evaluateAll((all) => Object.fromEntries(all.map((row) => [row.getAttribute("data-row"), Object.fromEntries([...row.querySelectorAll("[data-hour]")].map((c) => [c.getAttribute("data-hour"), (c.lastChild?.textContent ?? "").trim()]))]))),
         chart: await d.locator(".wl-chart-desk svg rect[data-hour]").evaluateAll((all) => Object.fromEntries(all.map((r) => [r.getAttribute("data-hour"), r.getAttribute("data-mph")]))),
         sky: await d.locator(".wl-chart-row[data-row='Sky'] svg").evaluateAll((all) => all.map((svg) => svg.getAttribute("aria-label"))),
         peak: await text("[data-peak]"),
         window: await d.locator("[data-window-card] .dash-field").evaluateAll((all) => all.map((f) => f.textContent!.replace(/\s+/g, " ").trim())),
         sun: [await text(".dash-field:has-text('Sunrise') .dash-num"), await text(".dash-field:has-text('Sunset') .dash-num")],
-        station: await d.locator("[data-station-row]").evaluateAll((all) => Object.fromEntries(all.map((r) => [r.getAttribute("data-station-row"), r.querySelector(".dash-num")!.firstChild!.textContent]))),
-        stationName: (await text("[data-card]:has([data-station-row]) .dash-head h2")).replace(" · 48 hours", ""),
         evidence: await d.locator("[data-evidence]").evaluateAll((all) => all.map((li) => li.textContent!.trim())),
         reasons: await d.locator("[data-top-reasons] > li > span:last-child").allTextContents(),
       };
@@ -1421,8 +1423,9 @@ test.describe("prefilled conditions and the forecast panel", () => {
       for (const [type, depth] of Object.entries(wide.depth)) {
         const fields = page.locator(`#setup-${type} .wl-field-value`);
         expect((await fields.nth(0).evaluate((el) => el.firstChild!.textContent))!.replace(" to ", "–")).toBe(depth);
-        expect((await fields.nth(1).evaluate((el) => el.firstChild!.textContent))!.replace(" to ", "–")).toBe(wide.lureSpeed[type]);
       }
+      // On the water now says the same on both.
+      expect(await page.locator("[data-now-tile]").evaluateAll((all) => Object.fromEntries(all.map((el) => [el.getAttribute("data-now-tile"), el.querySelector(".home-now-num")!.textContent])))).toEqual(wide.now);
       // Every top reason is one of the reasons the phone gives under "Why this setup", and the counts are of those reasons.
       const phoneReasons = new Set(await page.locator("[id^='setup-'] details li > div > span:last-child").allTextContents());
       for (const reason of wide.reasons) expect(phoneReasons.has(reason), reason).toBe(true);
@@ -1436,12 +1439,6 @@ test.describe("prefilled conditions and the forecast panel", () => {
       expect((await forecast.locator("[data-peak]").textContent())!.trim()).toBe(wide.peak);
       await expect(forecast.locator(".wl-field", { hasText: "Sunrise" })).toContainText(wide.sun[0]!);
       await expect(forecast.locator(".wl-field", { hasText: "Sunset" })).toContainText(wide.sun[1]!);
-      expect(Object.keys(wide.station).length).toBeGreaterThan(0);
-      // A port has a Water stations section only when a station near it reports water.
-      for (const title of ["Wind stations", "Water stations"]) if (await zone(page, title).count()) await unfold(page, title);
-      const used = page.getByRole("listitem").filter({ hasText: wide.stationName }).first();
-      await expect(used).toBeVisible();
-      if (wide.station.Wind) await expect(used).toContainText(`${wide.station.Wind}mph`);
     });
 
     test("the rail and the port select work from the keyboard, focus shows, and every target is at least 48px", async ({ page }) => {
@@ -1474,7 +1471,9 @@ test.describe("prefilled conditions and the forecast panel", () => {
       // The port select: the same ports as Home, changed with the keyboard.
       const port = d.getByLabel("Port");
       await page.getByRole("heading", { level: 1 }).focus();
+      // Under the port's name sits the rules line, which opens; the port select is the next stop after it.
       await page.keyboard.press("Tab");
+      if (!(await port.evaluate((el) => el === document.activeElement))) await page.keyboard.press("Tab");
       await expect(port).toBeFocused();
       expect(await port.evaluate((el) => getComputedStyle(el).outlineWidth)).toBe("3px");
       expect(await port.locator("option").count()).toBeGreaterThan(5);
@@ -1490,7 +1489,8 @@ test.describe("prefilled conditions and the forecast panel", () => {
         const d = dash(page);
         const ink = await token(page, "ink"), ink2 = await token(page, "ink-2"), lumeText = await token(page, "on-glass-lume-text"), sonar = await token(page, "on-glass-sonar");
         for (const [sel, colour] of [
-          [".dash-tile .wl-label", ink2], [".dash-tile .dash-num", ink], [".dash-tile h2", ink], [".dash-tile .dash-depth .text-ink-2 span", ink2], [".dash-tile .text-lume-text", lumeText],
+          [".desk-run-num .wl-label", ink], [".desk-run-num .home-big-num", ink], [".desk-spread-row .text-small", ink], [".desk-bars-name .text-lume-text", lumeText], [".desk-bars-ticks", ink2],
+          ["[data-now-tile] .wl-label", ink2], ["[data-now-tile] .home-now-num", ink], ["[data-now-tile] .text-small", ink2], [".desk-line .text-ink-2", ink2], [".dash-foot .home-link", lumeText],
           [".wl-chart-row-label", ink2], [".wl-chart-row[data-row='Rain %'] [data-hour]", sonar], [".wl-chart-row[data-row='Wind mph'] [data-hour]", ink],
           [".dash-head h2", ink], [".dash-foot .text-small", ink2], [".dash-field .wl-label", ink2], [".dash-nav-item:not([aria-current]) span", ink2], [".dash-nav-item[aria-current] span", ink],
         ] as const) {
@@ -1499,9 +1499,9 @@ test.describe("prefilled conditions and the forecast panel", () => {
           expect(await contrastOver(line, colour), sel).toBeGreaterThanOrEqual(4.5);
         }
         // Tiles are inner glass at 22px, cards are glass panels at 28px, and the advisory stays solid.
-        expect(await d.locator(".dash-tile").first().evaluate((el) => [getComputedStyle(el).borderTopLeftRadius, getComputedStyle(el).backdropFilter])).toEqual(["22px", "blur(28px) saturate(1.7)"]);
+        expect(await d.locator(".desk-run-num").first().evaluate((el) => [getComputedStyle(el).borderTopLeftRadius, getComputedStyle(el).backdropFilter])).toEqual(["22px", "blur(28px) saturate(1.7)"]);
         expect(await d.locator("[data-card].wl-glass-panel").first().evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe("28px");
-        expect(await d.locator("section.bg-alert-soft").first().evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).backdropFilter])).toEqual([await token(page, "alert-soft"), "none"]);
+        expect(await d.locator(".bg-alert-soft").first().evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).backdropFilter])).toEqual([await token(page, "alert-soft"), "none"]);
       });
     }
   });
