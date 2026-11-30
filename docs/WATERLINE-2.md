@@ -271,16 +271,15 @@ Today every angler screen is a 448px phone column (`max-w-md`), centered even on
 
 At 1440px (the reference), with padding 16px top, 24px right, 24px bottom and 16px left:
 
-- **Two columns:** a 220px side rail and the content, 24px apart. The rail runs the full height of the content: its top lines up with the header and its bottom with the last row of cards.
-- **Content:** one 12-column grid with 16px gutters, both ways. At 1440px a column is 81.7px and the content is 1156px. Build it once with CSS grid (`grid-template-columns: repeat(12, minmax(0, 1fr))`, `gap: 16px`) and place every card with `grid-column: span N`. No card sets its own width, margin or offset.
-- Between 1024px and 1279px the rail shrinks to 72px, with icons only, and each icon gets an `aria-label` and a visible label on focus. From 1280px it's full width.
+- **Two columns:** a 72px side rail and the content, 24px apart. The rail runs the full height of the content: its top lines up with the header and its bottom with the last row of cards.
+- **Content:** one 12-column grid with 16px gutters, both ways. At 1440px a column is 94px and the content is 1304px. Build it once with CSS grid (`grid-template-columns: repeat(12, minmax(0, 1fr))`, `gap: 16px`) and place every card with `grid-column: span N`. No card sets its own width, margin or offset.
 - The content stops growing at 1600px and centers.
 
 **Grid rules.** These are what keep the grid solid. The board "Desktop dashboard · 12-column grid overlay" shows the columns over the design.
 
-1. **Every card spans whole columns** (2, 4, 8 or 12 here), so every card edge on the screen falls on a column edge. The headline tiles sit in a 6-up grid inside the 12 columns, so each tile is exactly 2 columns.
+1. **Every card spans whole columns** (2, 4, 8 or 12 here), so every card edge on the screen falls on a column edge.
 2. **Rows stretch.** Cards in the same row are the same height (`align-items: stretch`, the grid default). Nothing ends partway down a row.
-3. **Stacks fill their row.** Where two cards are stacked in one column span (speed over why; one card per lure type), the stack is a flex column with a 16px gap, and its last card grows (`flex: 1`) so the stack's bottom meets the row's bottom.
+3. **Content fills its card.** Cards are flex columns: the footer (sources, "Show as a table") sits at the bottom with `margin-top: auto`, so a stretched card has its spare space above the footer, never as a blank band at the bottom. If you ever stack two cards in one span, the stack is a flex column with a 16px gap and its last card grows (`flex: 1`).
 4. **One gutter, everywhere:** 16px between cards, between stacked cards and between rows. The only other gap is the 24px between the rail and the content.
 5. **One inner spacing:** every card has 16px padding on all sides. Card headers are at least 56px tall, with the title on the left and a label or pill on the right, on `--glass-strip` with a `--glass-hair` line under them. Data fields inside cards use 12px top and bottom, 16px left and right.
 6. **One radius per level:** cards 28px, tiles and inner cards 22px, controls full.
@@ -291,31 +290,35 @@ Add a Playwright check at 1440px that reads every card's left and right edges in
 
 ### D3. Side rail
 
-A `.wl-glass-panel` (radius 28px), sticky, full height:
+A 72px `.wl-glass-panel` (radius 28px) running the content's full height:
 
-- The app name at the top, `title-2`.
-- Navigation, 48px rows with a 20px icon: **Plan** (this screen), **Conditions** (the Conditions step) and **Your log** (`/log`). The current one gets a `--glass-control` fill, a lume icon and `aria-current="page"`. These are the app's real screens: don't add more.
-- At the bottom: the **Port** select (the same ports as Home, 48px), the theme control, and the status light with its words ("Live data · 23 min ago").
+- At the top, the app mark (32px), with `aria-label="Conditions recommender"`.
+- Navigation, 56px wide and at least 60px tall, each a 22px icon with its name under it in 11px text (always visible, never icon-only): **Plan** (this screen), **Conditions** (the Conditions step) and **Your log** (`/log`). The current one gets a `--glass-control` fill, a lume icon and `aria-current="page"`. These are the app's real screens: don't add more.
+- At the bottom: the theme control (a 48px round button, `aria-label` naming the current theme, opening the same three-way menu) and the status light with "Live" and the data age under it.
 - The phone app bar is hidden at these widths, because the rail does its job.
 
 ### D4. Rows
 
-1. **Header** (12 columns): the date in `label` ("Plan · Mon Nov 30"), the port as the `h1`, then on the right the "Your time" pill (ember dot), the "Forecast · NWS" and "Buoy · NDBC" source pills, and the screen's one lume button, **Start a trip**, which goes to `/log?start=1`. Add that: `log-home.tsx` opens `StartTrip` when the page loads with `start=1` and the angler is signed in (otherwise sign-in first, then Start trip), then drops the parameter from the address.
-2. **Headline tiles** (six, 2 columns each), `.wl-glass-inner`, at least 132px tall: label (`label`), number (`data-lg`, 30px, never wrapping) and unit, then a sub-line naming the source and age. Left to right:
-   - Speed at lure: the whole-spread range, "Whole spread · plan".
-   - Lure depth: the spread's depth range, "Two lure types · plan" (or the count the plan has).
-   - Break: the break depth, with its source and age.
-   - Wind now, Waves now, Water temp: the station's latest readings, "Buoy · 1 h ago". Each has a 28px sparkline of the last 48 hours under the number, in the station card's style (`viz-5` line, `viz-1` area at 55%, a lume dot on the latest reading, a gap where readings are missing). The sparkline has an `aria-label` that names the range.
+The order follows the angler's question: what to run first, then the weather, then the evidence.
+
+1. **Header** (12 columns): the date in `label` ("Plan · Wed Jul 15"), the port as the `h1`. On the right: the **Port** select (the same ports as Home, 48px, glass control), the "Your time" pill (ember dot, 48px), and the screen's one lume button, **Start a trip**, which goes to `/log?start=1`. Add that: `log-home.tsx` opens `StartTrip` when the page loads with `start=1` and the angler is signed in (otherwise sign-in first, then Start trip), then drops the parameter from the address. Source labels don't go in the header; each card names its own source in its footer.
+2. **The plan** (one row, all `.wl-glass-inner` except the first):
+   - **Plan card** (4 columns): the phone result's plan panel as it is: the speed gauge, "Run the whole spread", the plan sentence, the confidence chip, and the evidence chips under a hairline.
+   - **One tile per lure type** in the spread (2 columns each): name in `title-2` with a "2 lines" pill, Depth (`data-lg`, 36px), Speed (26px), both `nowrap`. At the bottom, a depth bar: a 6px `--glass-track` for 0 to the water's depth, with the lure's range as a 12px `viz-4` bar on it, labelled 0 and the water depth. The engine's top pick gets "▲ Top pick" in `lume-text` under its bar, the same words as the water column.
+   - **Break** (2 columns): the break depth, the same depth bar with the break's range in `lume`, then the source and age.
+   - **Water fished** (2 columns): the water depth at the chosen point, a full depth bar in `viz-1`, then the point and model ("Mid point · NOAA lake model").
+   - If the spread has one lure type, its tile is 4 columns. If it has three, the plan card stays 4 and the three lure tiles and Break share the remaining 8 (2 each) and Water fished drops to the Why card's chips.
 3. **Forecast** (8 columns) and **During your time** (4 columns):
-   - The wind chart from C1, drawn to the card's width, with its legend and "Show as a table" in the footer.
-   - "During your time": Wind, Waves, Rain and Air for the chosen hours, in a 2 × 2 grid, and below them any NWS advisory as its solid `alert-soft` panel. Without a chosen time, the card is "Next 4 hours" and has no ember dot.
-4. **Hour by hour** (12 columns): the hour cards from C1, now through 12 hours ahead, sharing the width equally, with no sideways scroll. Your hours keep the ember underline; NOW keeps its lume edge.
-5. **Bottom row:**
-   - Water column (4 columns), as on the phone.
-   - Speed by lure type, with Why the app thinks so under it (4 columns, stacked).
-   - One card per lure type in the spread (4 columns, stacked): name, line count, Depth and Speed. The numbers use `data-md` (32px) at these widths and never wrap.
+   - **Forecast · next 24 hours:** the wind chart from C1, drawn to the card's width, with a 72px label gutter on the left. Under the hour labels, four rows lined up with the chart's hours, one value per hour, each row labelled in the gutter in `label-sm`: **Sky** (the 18px sky icon, with its `aria-label` naming the hour and sky), **Rain %** (`sonar`), **Waves ft** and **Wind mph**. This replaces the separate hour strip on desktop, so wind isn't shown three times. Footer: the legend (Your time, Now, Night), the source and age ("NWS · fetched 23 min ago"), and "Show as a table" on the right.
+   - **During your time:** Wind, Waves, Rain and Air for the chosen hours in a 2 × 2 grid, then sunrise and sunset, then any NWS advisory as its solid `alert-soft` panel. Footer: its sources. Without a chosen time, the card is "Next 4 hours" and has no ember dot.
+4. **The evidence** (4 + 4 + 4):
+   - **Water column**, as on the phone.
+   - **Why the app thinks so:** the counts by kind of evidence, as on the phone, then "Top reasons": the first four of the result's reasons, each a row with its kind in a pill (Science, Reports, Lore, Your log) and the reason's text, then "All 7 reasons" (the real count) in the footer, which opens the full list.
+   - **Station · 48 hours** (the station the result used, by name): Wind, Waves and Water temp, each a row with the latest value on the right in `data-md` and a 56px sparkline under it (`viz-5` line, `viz-1` area at 55%, a lume dot on the latest reading, a gap labelled "NO DATA" where readings are missing), with "48 h ago" and "Now" under it. Footer: the station id and "Show as a table". This replaces the three buoy tiles, so each reading appears once.
 
 Every chart keeps its table. Tapping or clicking any chart still reads its value.
+
+**One day of data.** Every card shows the same date and place. In tests and screenshots, use one fixture day for the result, the forecast and the station; never mix days.
 
 ### D5. What not to do
 
@@ -326,7 +329,7 @@ Every chart keeps its table. Tapping or clicking any chart still reads its value
 ### Part D acceptance
 
 - At 1440px the result shows the D4 rows with no horizontal scroll, matching the board "Desktop dashboard (neutral glass)".
-- The grid check passes: every card edge sits on a column edge, cards in a row share a top and bottom, and the rail's bottom meets the last row. At 1024px the rail is icons only, and below 1024px the phone layout is unchanged.
+- The grid check passes: every card edge sits on a column edge, cards in a row share a top and bottom, and the rail's bottom meets the last row. Below 1024px the phone layout is unchanged.
 - Every number on the dashboard matches the phone result and conditions for the same fixture (a test compares them).
 - Rail navigation and the port select work with the keyboard; focus is visible; every target is at least 48px.
 - Screenshots at 1024px, 1440px and 1920px, in Night, Day and Red light, are attached to the pull request.
