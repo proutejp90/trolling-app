@@ -212,3 +212,16 @@ export function hourRows(hours: readonly ForecastHour[], waves: readonly WaveHou
     air_f: h.air_temp_f, daylight: isDay(h.valid_at, sunrise, sunset), sky: skyIcon(h, sunrise, sunset),
   }));
 }
+
+/**
+ * The Forecast section's one-line summary, the same on Home and on Conditions. With chosen hours it
+ * leads with them; today it leads with now. The rain chance is added only when the forecast has some.
+ */
+export function forecastLine(input: { hours: readonly ForecastHour[]; waves: readonly WaveHour[] | null; observed: (ObservedWaves & { period_s?: number | null }) | null; now: string | null; window: Span | null; timeZone: string }): string {
+  const summary = forecastSummary(input.hours, input.waves, input.observed, input.now, input.window);
+  const yours = input.window ? duringYourTime(input.hours, input.waves, input.window) : null;
+  const mine = yours ? yourTimeLine(yours) : null;
+  if (mine) return yours!.rain && yours!.rain.max > 0 ? `${mine}, rain to ${Math.round(yours!.rain.max)}%` : mine;
+  const line = summaryLine(summary, input.timeZone);
+  return summary.wind && summary.rain && summary.rain.pct > 0 ? `${line} · rain to ${Math.round(summary.rain.pct)}%` : line;
+}

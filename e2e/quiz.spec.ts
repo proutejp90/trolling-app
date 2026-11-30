@@ -105,7 +105,7 @@ test.describe("recommendation flow", () => {
     // A second visit: no port to pick, no button to press, and the water clarity is not asked again.
     await page.reload();
     await expect(page.getByRole("button", { name: "Get setup" })).toHaveCount(0);
-    await expect(page.getByLabel("Port")).toHaveValue("Muskegon");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Muskegon");
     await expect(page.getByRole("button", { name: "Today", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText(/^Today, now\. Data updated \d+:\d\d AM\.$/)).toBeVisible();
     await expect(group(page, "Water clarity")).toHaveCount(0);
@@ -231,7 +231,8 @@ test.describe("recommendation flow", () => {
     await page.clock.setFixedTime(new Date("2026-11-28T15:00:00Z"));
     await page.goto("/");
     await page.getByRole("button", { name: "Get setup" }).click();
-    await expect(page.getByRole("heading", { name: "Muskegon, November 28" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Muskegon", exact: true })).toBeVisible();
+    await expect(page.getByText("Sat Nov 28", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Out of season" })).toHaveCount(0);
     await expect(page.getByText(/season runs April/)).toHaveCount(0);
     // Only what the app could not answer itself is asked.
@@ -250,7 +251,8 @@ test.describe("day selection", () => {
     expect(await strip.evaluateAll((all) => all.map((b) => b.getAttribute("aria-label")))).toEqual(["Today", "Tomorrow", "Fri 16", "Sat 17", "Sun 18", "Mon 19", "Tue 20", "Another day"]);
     await expect(strip).toHaveText(["Today14", "Thu15", "Fri16", "Sat17", "Sun18", "Mon19", "Tue20", "Other…"]);
     await page.getByRole("button", { name: "Fri 16" }).click();
-    await expect(page.getByRole("heading", { name: "Muskegon, October 16" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Muskegon", exact: true })).toBeVisible();
+    await expect(page.getByText("Fri Oct 16", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Fri 16" })).toHaveAttribute("aria-pressed", "true");
     // Another day takes a time window, and starts at first light.
     await expect(group(page, "Time on the water").getByRole("radio", { name: "First light" })).toBeChecked();
@@ -342,19 +344,19 @@ test.describe("screens", () => {
     await open(page);
     await answer(page, { break: "60" });
     await shown(page);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Muskegon, October 14");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Muskegon");
     await page.getByRole("button", { name: "View conditions" }).scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     await page.getByRole("button", { name: "View conditions" }).click();
     await atTop("Conditions at Muskegon");
     await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^Forecast/, /^Temperature at depth/, /^Water stations/, /^Wind stations/, /^Wind, last 48 hours/, /^Farther stations, not used/]);
     await page.getByRole("button", { name: "Back" }).click();
-    await atTop("Muskegon, October 14");
+    await atTop("Muskegon");
     await page.getByRole("button", { name: "Change conditions" }).click();
     await atTop("Conditions in use");
     await page.getByRole("button", { name: "Done" }).click();
-    await atTop("Muskegon, October 14");
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText(["On the water", "Depth", "Your spread · 4 lines", "If nothing bites", "Good to know"]);
+    await atTop("Muskegon");
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^Forecast/, "Your spread · 4 lines", "If nothing bites", "Good to know"]);
   });
 
   test("answering one question moves none of the others", async ({ page }) => {
@@ -383,7 +385,9 @@ test.describe("screens", () => {
     expect(await check("Bright")).toBe("0");
     await choose(page, "Wind", "Calm");
     await shown(page);
-    await expect(page.locator("section", { has: page.getByRole("heading", { name: "On the water" }) }).getByText("Done")).toBeVisible();
+    // Every question answered: the panels shrink to one row of what the angler said, with a way back in.
+    await expect(page.getByRole("heading", { name: "On the water" })).toHaveCount(0);
+    await expect(page.locator("[data-you-said]")).toHaveText("You saidMidday · Overcast · Calm · Clear waterEdit");
   });
 
   // April 20, not April 1: with no temperature the calendar gives the cold-water rules through April 15.
@@ -406,7 +410,7 @@ test.describe("screens", () => {
       await expect(page.getByRole("group", { name: /^Speed at the lure by lure type/ })).toHaveCount(types >= 2 ? 1 : 0);
       await shots(page, `grand-haven-${date}`);
       // The result is zoned, each input has a chip with its source, and status badges carry an icon.
-      await expect(page.getByRole("heading", { level: 2 })).toHaveText(["When", "On the water", "Your spread · 4 lines", "If nothing bites", "Good to know"]);
+      await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^Forecast/, "Your spread · 4 lines", "If nothing bites", "Good to know"]);
       await expect(page.getByRole("list", { name: "What the setup is based on" }).getByRole("listitem")).toHaveText(["Sky bright · you", "Wind breezy · you", "Clarity clear · you", "Depth · month default"]);
       for (const text of ["Low confidence", "No live water data"]) await expect(page.getByText(text, { exact: true }).locator("svg")).toHaveCount(1);
       const cards = page.locator("section[id^='setup-']");
@@ -806,7 +810,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
     await page.getByRole("button", { name: "View conditions" }).click();
     const forecast = zone(page, "Forecast");
     // Closed or open, the header carries the glance: wind now, the peak to come, the wave range.
-    await expect(header(page, "Forecast")).toContainText(/^ForecastWind \d+ mph SW now, \d+ mph SW by 11 PM · waves 2–4 ft$/);
+    await expect(header(page, "Forecast")).toContainText(/^ForecastWind \d+ mph SW now, \d+ mph SW by 11 PM · waves 2–4 ft( · rain to \d+%)?$/);
     for (const label of ["Wind now", "Peak wind", "Waves", "Rain", "Sunrise", "Sunset"]) await expect(forecast.getByText(label, { exact: true }).first()).toBeVisible();
     await expect(forecast.locator(".wl-field", { hasText: "Wind now" })).toContainText(/SW · forecast for 10 AM/);
     await expect(forecast.locator(".wl-field", { hasText: "Rain" })).toContainText(/23%11 PM · highest chance, forecast/);
@@ -896,6 +900,145 @@ test.describe("prefilled conditions and the forecast panel", () => {
     await expect(page.getByText(/Nearshore marine forecast/)).toBeVisible(); // the text covers the coming days
   });
   // Waterline 2, part C (docs/WATERLINE-2.md): the real screens at Night, and unchanged in Day and Red light.
+  test.describe("Home layout: the setup first, the forecast in a toggle", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+    const homeForecast = (page: Page) => page.locator("[data-home-forecast]");
+    const toggle = (page: Page) => homeForecast(page).getByRole("button", { name: /^Forecast/ });
+    const top = async (l: Locator) => (await l.first().boundingBox())!.y + (await l.page().evaluate(() => window.scrollY));
+
+    test("an open question shows its panel and no You said row; once answered, the row replaces the panels", async ({ page }) => {
+      await open(page, "Ludington");
+      await expect(group(page, "Water clarity")).toBeVisible();
+      await expect(page.locator("[data-you-said]")).toHaveCount(0);
+      await choose(page, "Water clarity", "Clear");
+      await choose(page, "What you know", "I know the break");
+      await page.getByLabel("Break depth, in feet").fill("60");
+      await shown(page);
+      await expect(group(page, "Water clarity")).toHaveCount(0);
+      await expect(page.locator("[data-you-said]")).toHaveText("You saidClear water · 60 ftEdit");
+      const edit = page.locator("[data-you-said]").getByRole("button", { name: "Edit" });
+      expect((await edit.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      await edit.click();
+      await expect(page.getByRole("heading", { name: "Conditions in use" })).toBeVisible();
+    });
+
+    test("the answer comes first: advisory, header, day and time, You said, the plan, the lure tiles and the Forecast header, within two screens", async ({ page }) => {
+      await toResult(page);
+      const blocks = [
+        page.locator(`section[aria-label="${headline}"]`), page.getByRole("heading", { level: 1 }), page.getByRole("group", { name: "Day" }), page.locator("[data-your-time]"),
+        page.locator("[data-you-said]"), page.locator("[data-your-setup]"), page.getByText("Run the whole spread", { exact: true }), page.locator("[data-lure-tiles]"), toggle(page),
+      ];
+      const tops = [];
+      for (const b of blocks) { await expect(b.first()).toBeVisible(); tops.push(await top(b)); }
+      expect(tops).toEqual([...tops].sort((a, b) => a - b));
+      expect(tops[tops.length - 1]!).toBeLessThan(1700);
+      // The header: the date in small letters over the port, the one h1.
+      await expect(page.getByText("Wed Oct 14", { exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ludington");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+      await expect(page.locator("[data-your-time]")).toHaveText("Your time · Now");
+      expect((await page.locator("[data-your-time]").boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      // Still one filled button at most.
+      expect(await page.locator(".wl-btn-primary").count()).toBeLessThanOrEqual(1);
+      // The toggle starts closed, with the words and the small wind line: a dot at now, and no bar, since today has no chosen hours.
+      await expect(toggle(page)).toHaveAttribute("aria-expanded", "false");
+      await expect(toggle(page)).toContainText(/^ForecastWind \d+ mph SW now/);
+      const spark = homeForecast(page).locator("[data-wind-spark]");
+      await expect(spark).toBeVisible();
+      await expect(spark).toHaveAttribute("aria-hidden", "true");
+      expect(await spark.evaluate((el) => { const b = el.getBoundingClientRect(); return [b.width, b.height]; })).toEqual([76, 26]);
+      await expect(spark.locator("[data-now]")).toHaveCount(1);
+      await expect(spark.locator("[data-yours]")).toHaveCount(0);
+      // Full conditions closes the page: a 56px pill that goes to the Conditions step.
+      const full = page.locator("[data-full-conditions]");
+      expect((await full.boundingBox())!.height).toBeGreaterThanOrEqual(56);
+      await screens(page, "home-forecast-closed", [390]);
+      await full.click();
+      await expect(page.getByRole("heading", { name: "Conditions at Ludington" })).toBeVisible();
+    });
+
+    test("on a narrow phone the small wind line is left out", async ({ page }) => {
+      await page.setViewportSize({ width: 340, height: 740 });
+      await toResult(page);
+      await expect(homeForecast(page).locator("[data-wind-spark]")).toBeHidden();
+      await expect(toggle(page)).toContainText(/Wind \d+ mph SW now/);
+    });
+
+    test("the Forecast toggle opens by tap and by keyboard, starts closed, and is remembered apart from the Conditions step's", async ({ page }) => {
+      await toResult(page);
+      await expect(toggle(page)).toHaveAttribute("aria-expanded", "false");
+      await toggle(page).click();
+      await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
+      await expect(homeForecast(page).getByText("Peak wind")).toBeVisible();
+      // Open, the small line is gone: the chart below says it in full.
+      await expect(homeForecast(page).locator("[data-wind-spark]")).toHaveCount(0);
+      await screens(page, "home-forecast-open", [390]);
+      await page.reload();
+      // The break depth is this visit's answer, so it is asked again. The toggle's state is not.
+      await choose(page, "What you know", "I know the break");
+      await page.getByLabel("Break depth, in feet").fill("60");
+      await shown(page);
+      await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
+      // Conditions' own Forecast section is where it was left, whatever Home's is.
+      await page.locator("[data-full-conditions]").click();
+      const there = header(page, "Forecast");
+      const before = await there.getAttribute("aria-expanded");
+      await there.click();
+      await expect(there).toHaveAttribute("aria-expanded", before === "true" ? "false" : "true");
+      await page.getByRole("button", { name: /^Back/ }).first().click();
+      await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
+      // Closed from the keyboard.
+      await toggle(page).focus();
+      await page.keyboard.press("Enter");
+      await expect(toggle(page)).toHaveAttribute("aria-expanded", "false");
+      await page.keyboard.press("Space");
+      await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
+      await page.keyboard.press("Space");
+      await page.locator("[data-full-conditions]").click();
+      await expect(header(page, "Forecast")).toHaveAttribute("aria-expanded", before === "true" ? "false" : "true");
+    });
+
+    test("Home's forecast and the Conditions step's show the same numbers", async ({ page }) => {
+      await toResult(page);
+      await toggle(page).click();
+      const words = async (section: Locator) => (await section.innerText()).replace(/\s+/g, " ").trim();
+      const home = await words(homeForecast(page).locator("section.wl-panel").first());
+      expect(home).toMatch(/peak wind/i);
+      await page.locator("[data-full-conditions]").click();
+      await unfold(page, "Forecast");
+      expect(await words(zone(page, "Forecast").first())).toBe(home);
+    });
+
+    test("tapping a lure tile goes to that lure type's setup card", async ({ page }) => {
+      await toResult(page);
+      const tiles = page.locator("[data-lure-tile]");
+      const types = await tiles.evaluateAll((all) => all.map((el) => el.getAttribute("data-lure-tile")));
+      expect(types.length).toBeGreaterThan(0);
+      // Two across; every number on a tile is one its setup card shows.
+      if (types.length > 1) expect(Math.abs((await tiles.nth(0).boundingBox())!.y - (await tiles.nth(1).boundingBox())!.y)).toBeLessThan(2);
+      await expect(page.locator("[data-lure-tiles]").getByText("Top pick")).toHaveCount(1);
+      const last = types[types.length - 1]!;
+      const card = page.locator(`#setup-${last}`);
+      expect(await card.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(844);
+      await page.locator(`[data-lure-tile="${last}"]`).click();
+      await expect.poll(() => card.evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(120);
+    });
+
+    test("nothing the phone result showed before is missing", async ({ page }) => {
+      await toResult(page);
+      // Every section the result had before the reorder, in its order, with the forecast added above them.
+      await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^Forecast/, /^Your spread · \d lines?$/, "If nothing bites", "Good to know"]);
+      for (const region of [/^Lure depths against water temperature/, /^Speed at the lure by lure type/]) await expect(page.getByRole("group", { name: region })).toHaveCount(1);
+      await expect(page.getByRole("region", { name: "Season" })).toBeVisible();
+      await expect(page.getByRole("list", { name: "What the setup is based on" })).toBeVisible();
+      for (const name of ["View conditions", "Change conditions"]) await expect(page.getByRole("button", { name })).toBeVisible();
+      expect(await page.locator("section[id^='setup-']").count()).toBe(await page.locator("[data-lure-tile]").count());
+      await expect(page.getByText("Why this setup").first()).toBeVisible();
+      // The water column and the speed chart each keep their table.
+      expect(await page.getByText("Show as a table").count()).toBeGreaterThanOrEqual(2);
+    });
+  });
+
   const THEMES = ["night", "day", "red"] as const;
   const forecastPanel = (page: Page) => zone(page, "Forecast");
   async function themedResult(page: Page, theme: (typeof THEMES)[number], date?: string) {
@@ -934,6 +1077,8 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await expect(page.locator("h1")).toHaveCount(1);
       expect(await page.locator(".wl-btn-primary:visible").count()).toBeLessThanOrEqual(1);
       // Secondary buttons, neutral chips and the port select are glass controls; a status chip keeps its own fill.
+      // The port select sits behind Change port now.
+      if (!(await page.locator("select.wl-glass-control").count())) await page.getByRole("button", { name: "Change port" }).click();
       for (const sel of [".wl-btn.wl-glass-control", ".wl-chip.wl-glass-control", "select.wl-glass-control"]) expect((await style(page, sel, ["backdrop-filter", "border-top-left-radius"])), sel).toEqual({ "backdrop-filter": "blur(28px) saturate(1.7)", "border-top-left-radius": "9999px" });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     });
@@ -1022,7 +1167,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
         expect(await pill.locator(".wl-ember-dot").evaluate((el) => [el.getBoundingClientRect().width, getComputedStyle(el).backgroundColor])).toEqual([8, ember]);
         const forecast = forecastPanel(page), frame = forecast.locator(".wl-chart-frame");
         // The section leads with the angler's hours, and a card gives the range of wind, waves and rain across them.
-        await expect(header(page, "Forecast")).toContainText(/^ForecastYour time: \d+(–\d+)? mph SW(, waves [\d.]+(–[\d.]+)? ft)?$/);
+        await expect(header(page, "Forecast")).toContainText(/^ForecastYour time: \d+(–\d+)? mph SW(, waves [\d.]+(–[\d.]+)? ft)?(, rain to \d+%)?$/);
         const during = page.getByRole("region", { name: "During your time" });
         await expect(during.getByRole("heading", { name: "During your time" })).toBeVisible();
         await expect(during.locator(".wl-chip")).toHaveText(/^\d{1,2}( [AP]M)?–\d{1,2} [AP]M$/);
@@ -1158,7 +1303,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await page.setViewportSize({ width: 1023, height: 800 });
       await expect(dash(page)).toHaveCount(0);
       await expect(page.locator(".wl-topbar")).toBeVisible();
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Ludington, October 14$/);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Ludington$/);
       const main = (await page.locator("main").boundingBox())!;
       expect(main.width).toBe(448);
       await shown(page);
@@ -1533,12 +1678,18 @@ test.describe("port and location", () => {
     await expect(page.getByLabel("Port")).toHaveValue("Muskegon");
     await page.getByLabel("Port").selectOption("Holland");
     await page.getByRole("button", { name: "Get setup" }).click();
-    await expect(page.getByRole("heading", { name: "Holland, October 14" })).toBeVisible();
-    // Changing the port on Home loads it at once.
+    await expect(page.getByRole("heading", { name: "Holland", exact: true })).toBeVisible();
+    // The port choice no longer takes a card: it opens from Change port, loads the port at once, and closes.
+    await expect(page.getByLabel("Port")).toHaveCount(0);
+    const change = page.getByRole("button", { name: "Change port" });
+    expect((await change.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await change.click();
     await page.getByLabel("Port").selectOption("Muskegon");
-    await expect(page.getByRole("heading", { name: "Muskegon, October 14" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Muskegon", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+    await expect(page.getByLabel("Port")).toHaveCount(0);
     await page.reload();
-    await expect(page.getByLabel("Port")).toHaveValue("Muskegon");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Muskegon");
   });
 
   test("with location already allowed, the nearest port opens with no tap", async ({ page, context }) => {
@@ -1546,7 +1697,8 @@ test.describe("port and location", () => {
     await context.setGeolocation({ latitude: 43.063, longitude: -86.228 }); // Grand Haven
     await page.clock.setFixedTime(new Date(NOW));
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Grand Haven, October 14" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Grand Haven", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Change port" }).click();
     await expect(page.getByLabel("Port")).toHaveValue("Grand Haven");
     expect((await portOrder(page))[0]).toBe("Grand Haven, MI");
   });
@@ -1555,6 +1707,7 @@ test.describe("port and location", () => {
     await open(page);
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation({ latitude: 43.063, longitude: -86.228 });
+    await page.getByRole("button", { name: "Change port" }).click();
     await page.getByRole("button", { name: "Use my location" }).click();
     await expect(page.getByLabel("Port")).toHaveValue("Grand Haven");
     await expect(page.getByText("Nearest port: Grand Haven.")).toBeVisible();

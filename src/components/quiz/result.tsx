@@ -21,6 +21,9 @@ import { monthName } from "@/lib/format";
 import { caveatsToShow, FOOTER, KNOWN_LIMITS, TAG_EXPLAINER, typeName } from "@/lib/reasons";
 import { coverageLimit } from "@/lib/year-round";
 import { SeasonNote } from "./season-note";
+import { LureTiles } from "./lure-tiles";
+import { HomeForecast } from "./forecast-panel";
+import { depthScale, lureTiles } from "@/lib/dashboard";
 
 const CONFIDENCE_ICON = { high: CircleCheck, medium: CircleAlert, low: CircleX } as const;
 type Range = { min: number; max: number };
@@ -232,7 +235,7 @@ export function Result({ rec, explanation, writing, modeAnswered, onConditions, 
   }
   const c = rec.conditions;
   const lines = result.setups.length;
-  const { column } = columnFor(rec);
+  const { column, point } = columnFor(rec);
   const speeds = speedRows(result.setups);
   // Which "Why this setup" is open. Tapping a lure in the water column goes to its card.
   const isOpen = (type: string, i: number) => openType[type] ?? i === 0;
@@ -266,7 +269,16 @@ export function Result({ rec, explanation, writing, modeAnswered, onConditions, 
         ) : null}
         {/* A reading of the angler's own that was set aside: said here, so the fall back down the ladder is no surprise. */}
         {rec.probe && !rec.probe.used ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{c.messages.find((m) => m.startsWith("Your probe reading")) ?? "Your probe reading was not used."}</p> : null}
-        {desk ? null : <PlanPanel rec={rec} explanation={explanation} writing={writing} onConditions={onConditions} onEdit={onEdit} />}
+        {desk ? null : (
+          <>
+            <p className="wl-label" data-your-setup>Your setup</p>
+            <PlanPanel rec={rec} explanation={explanation} writing={writing} onConditions={onConditions} onEdit={onEdit} />
+            {/* The glance: one tile a lure type. The setup cards below keep the colours, the lures and the reasons. */}
+            <LureTiles setups={result.setups} scale={depthScale(point?.water_depth_ft ?? null, [...lureTiles(result.setups).map((t) => t.depth), ...(column.break_ft ? [column.break_ft] : [])])} onLure={toLure} />
+            {/* The forecast sits right under the answer, closed until it is wanted. */}
+            <HomeForecast c={c} />
+          </>
+        )}
       </div>
 
       <Zone label={`Your spread · ${lines} ${lines === 1 ? "line" : "lines"}`}>
@@ -349,6 +361,12 @@ export function Result({ rec, explanation, writing, modeAnswered, onConditions, 
           <p className="mt-3 border-t border-border pt-3">{FOOTER}</p>
         </MutedPanel>
       </Zone>
+
+      {desk ? null : (
+        <button type="button" className="home-full wl-glass-control" onClick={onConditions} data-full-conditions>
+          Full conditions <ChevronRight size={20} strokeWidth={2.5} aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }

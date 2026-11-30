@@ -7,19 +7,15 @@ import type { ForecastPanel as Panel_ } from "@/server/forecast-panel";
 import { Chip, ChipRow } from "@/components/ui/chip";
 import { Button } from "@/components/ui/button";
 import { Collapsible } from "@/components/ui/collapsible";
-import { ForecastChart } from "@/components/ui/forecast-chart";
 import { ChartFrame } from "@/components/charts/frame";
 import { Line } from "@/components/charts/line";
 import { Sparkline } from "@/components/charts/sparkline";
 import { fromNorthOrEast, WindStrip } from "@/components/charts/wind-strip";
 import { StationCard } from "./station-card";
-import { ForecastTable } from "@/components/ui/forecast-table";
-import { HourStrip } from "@/components/ui/hour-strip";
-import { SkyKey } from "@/components/ui/sky-icon";
-import { DataField, FieldGrid } from "@/components/ui/data-field";
+import { Forecast, forecastSummaryLine } from "./forecast-panel";
 import { List, ListRow, TrailValue } from "@/components/ui/list-row";
 import { capBadges, isStale } from "@/lib/chips";
-import { chartLabel, chartScale, duringLines, duringYourTime, focusIndex, forecastSummary, hourLabel, hourRows, summaryLine, timeRange, timeWindow, waveRange, yourTimeLine } from "@/lib/forecast-view";
+import { timeRange, timeWindow } from "@/lib/forecast-view";
 import { ago, compassPoint, windFrom, windHistoryLine } from "@/lib/format";
 import { alertOffice, marinePeriods } from "@/lib/marine";
 import { useSections } from "@/lib/use-sections";
@@ -77,10 +73,8 @@ function StationRow({ r, staleHours, farther, onOpen }: { r: StationReading; sta
   );
 }
 
-const clock = (iso: string, timeZone: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone });
 const dayAndTime = (iso: string, timeZone: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone });
 const weekdayAndTime = (iso: string, timeZone: string) => new Date(iso).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone }).replace(",", "");
-const minutesSince = (iso: string, now: string) => Math.max(0, Math.round((new Date(now).getTime() - new Date(iso).getTime()) / 60_000));
 
 /**
  * An advisory exactly as the National Weather Service issued it: the event, when it ends and who
@@ -101,101 +95,6 @@ export function AlertNotice({ alert, timeZone }: { alert: Panel_["alerts"][numbe
       </div>
       <a href={alert.url} target="_blank" rel="noreferrer" className="wl-btn wl-btn-ghost -mb-2 mt-1 px-0 text-ink underline underline-offset-2">Read the full text at weather.gov</a>
     </section>
-  );
-}
-
-/** The trip day's weather as stored, drawn. It gives no advice and no rating of the day. */
-function Forecast({ c }: { c: Conditions }) {
-  const p = c.forecast_panel, tz = p.time_zone;
-  const stale = p.stale || p.alerts_stale;
-  const window = p.is_today ? null : timeWindow(c.time_window, c.sunrise, c.sunset);
-  const now = p.is_today ? c.now : null;
-  const rows = hourRows(p.hours, p.forecast_waves?.hours ?? null, c.sunrise, c.sunset, tz);
-  const s = forecastSummary(p.hours, p.forecast_waves?.hours ?? null, p.observed_waves, now, window);
-  const focus = focusIndex(p.hours, now, window);
-  // The forecast for the angler's own hours, when they chose some: a range of each number. It rates nothing.
-  const during = duringYourTime(p.hours, p.forecast_waves?.hours ?? null, window), lines = during ? duringLines(during, tz) : null;
-  const pointName = { near: "near-shore", mid: "mid", off: "offshore" } as const;
-  const dir = (deg: number | null) => (deg === null ? "" : ` ${compassPoint(deg)}`);
-  const measured = s.observed ? `Now ${s.observed.height_ft} ft${p.observed_waves?.period_s != null ? `, ${p.observed_waves.period_s} second period` : ""} · ${s.observed.station}, ${ago(s.observed.age_minutes)}, measured` : null;
-  return (
-    <>
-      {during && lines && window ? (
-        <section className="wl-during wl-glass-inner" aria-label="During your time">
-          <div className="wl-during-head">
-            <h3 className="m-0 text-ui text-ink">During your time</h3>
-            <span className="wl-chip wl-glass-control"><span className="wl-ember-dot" aria-hidden="true" />{timeRange(window, tz)}</span>
-          </div>
-          <FieldGrid cols={3}>
-            <DataField label="Wind" size="sm" value={lines.wind?.value ?? null} unit="mph" sub={lines.wind?.sub ?? "No wind in the forecast"} />
-            <DataField label="Waves" size="sm" value={lines.waves?.value ?? null} unit="ft" sub={lines.waves?.sub ?? "No waves in the forecast"} />
-            <DataField label="Rain" size="sm" value={lines.rain?.value ?? null} unit="%" sub={lines.rain?.sub ?? "No rain chance in the forecast"} />
-          </FieldGrid>
-        </section>
-      ) : null}
-      {p.hours.length ? (
-        <>
-          <FieldGrid>
-            <DataField
-              label={s.wind?.basis === "now" ? "Wind now" : s.wind?.basis === "your time" ? "Wind, your time" : "Wind"} value={s.wind ? Math.round(s.wind.mph) : null} unit="mph"
-              sub={s.wind ? `${dir(s.wind.dir_deg).trim()} · forecast for ${hourLabel(s.wind.valid_at, tz)}` : "No wind in the forecast"}
-            />
-            <DataField label="Peak wind" value={s.peak ? Math.round(s.peak.mph) : null} unit="mph" sub={s.peak ? `${hourLabel(s.peak.valid_at, tz)}${dir(s.peak.dir_deg)} · forecast` : "No wind in the forecast"} />
-          </FieldGrid>
-          <div className="border-t border-border">
-            <FieldGrid>
-              <DataField
-                label="Waves" value={s.waves ? waveRange(s.waves).replace(" ft", "") : s.observed ? s.observed.height_ft : null} unit="ft"
-                sub={<>{s.waves ? "Forecast for the day" : s.observed ? null : "No source has waves"}{measured ? <span className="block">{measured}</span> : null}</>}
-              />
-              <DataField label="Rain" value={s.rain ? Math.round(s.rain.pct) : null} unit="%" sub={s.rain ? `${hourLabel(s.rain.valid_at, tz)} · highest chance, forecast` : "No rain chance in the forecast"} />
-            </FieldGrid>
-          </div>
-        </>
-      ) : <p className="p-4 text-ink-2">No forecast covers that time.</p>}
-      {!p.hours.length && measured ? <p className="border-t border-border px-4 py-3 text-ink-2">Waves: {measured}.</p> : null}
-      {c.sunrise && c.sunset ? (
-        <div className="border-t border-border">
-          <FieldGrid>
-            <DataField label="Sunrise" size="sm" value={clock(c.sunrise, tz)} />
-            <DataField label="Sunset" size="sm" value={clock(c.sunset, tz)} />
-          </FieldGrid>
-        </div>
-      ) : null}
-      {p.hours.length ? (
-        <>
-          <div className="border-t border-border px-4 pb-2 pt-3">
-            <ForecastChart rows={rows} top={chartScale(p.hours)} now={now ? Date.parse(now) : null} window={window} label={chartLabel(p.hours, s, tz)} peak={s.peak ? { mph: Math.round(s.peak.mph), hour: hourLabel(s.peak.valid_at, tz) } : null} />
-          </div>
-          <div className="min-w-0 px-4 pb-3">
-            <HourStrip rows={rows} focus={focus} focusLabel={now ? "the current hour" : window ? "the start of your time" : "the first hour"} focusIsNow={Boolean(now)} window={window} />
-            <SkyKey />
-          </div>
-          <details className="border-t border-border px-4">
-            <summary className="wl-table-toggle wl-glass-control flex min-h-touch cursor-pointer items-center text-ink-2">Show as a table</summary>
-            <div className="-mx-4 overflow-x-auto"><ForecastTable rows={rows} waves={Boolean(p.forecast_waves)} /></div>
-          </details>
-        </>
-      ) : null}
-      <div className="flex flex-col gap-2 border-t border-border px-4 py-3">
-        <p className="text-small text-ink-3">
-          National Weather Service.
-          {p.fetched_at ? ` Forecast fetched ${ago(minutesSince(p.fetched_at, c.now))}.` : ""}
-          {p.is_today && p.alerts_fetched_at ? ` Alerts checked ${ago(minutesSince(p.alerts_fetched_at, c.now))}.` : ""}
-        </p>
-        {stale ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <Chip tone="warn" icon={Clock}>Stale</Chip>
-            <a href={p.more_url} target="_blank" rel="noreferrer" className="inline-flex min-h-touch items-center text-lume-text underline underline-offset-2">See the current forecast at weather.gov</a>
-          </div>
-        ) : null}
-        {p.forecast_waves && p.hours.length ? (
-          <p className="text-small text-ink-3">
-            Waves are the National Weather Service forecast at the {pointName[p.forecast_waves.point]} point, over {p.forecast_waves.water_depth_ft} ft of water. A forecast, not a measurement.
-          </p>
-        ) : null}
-      </div>
-    </>
   );
 }
 
@@ -251,12 +150,9 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
     : c.temp_profile && c.temp_station ? `${c.temp_station.name} · measured`
     : point ? [point.break_ft ? `Break ${point.break_ft.min}–${point.break_ft.max} ft` : "No break", point.surface_temp_f !== null ? `surface ${point.surface_temp_f} °F` : null, "modeled"].filter(Boolean).join(" · ")
     : "No source has temperature at depth";
-  const now = p.is_today ? c.now : null;
   const yourTime = p.is_today ? null : timeWindow(c.time_window, c.sunrise, c.sunset);
-  const forecastToday = summaryLine(forecastSummary(p.hours, p.forecast_waves?.hours ?? null, p.observed_waves, now, p.is_today ? null : timeWindow(c.time_window, c.sunrise, c.sunset)), tz);
-  const yoursNow = yourTime ? duringYourTime(p.hours, p.forecast_waves?.hours ?? null, yourTime) : null;
-  // With chosen hours the section leads with them; today it leads with now.
-  const forecastLine = (yoursNow ? yourTimeLine(yoursNow) : null) ?? forecastToday;
+  // The same line Home shows on its Forecast toggle.
+  const forecastLine = forecastSummaryLine(c);
   const windSentence = windHistoryLine(c.wind_48h, c.days_to_trip);
   const shown: Section[] = ["forecast", "depth", ...(water.length ? ["water" as const] : []), ...(wind.length ? ["wind" as const] : []), "wind48", ...(p.marine ? ["marine" as const] : []), ...(far.length ? ["far" as const] : [])];
   const anyOpen = shown.some((k) => open[k]);

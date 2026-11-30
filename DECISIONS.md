@@ -1048,6 +1048,21 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **The paused notice.** When the newest report stored is older than `report_max_age_days`, the result says so and shows what that report held for the port, marked as too old to use. In the cold season it uses the spec's sentence. In the Chinook season it says only "The app has no Michigan DNR report newer than July 20", because the app cannot tell a seasonal pause from a report it failed to read.
 - **Left for later:** giving shared catch reports and the angler's own log more weight in cold months. Neither changed here.
 
+## Home layout: the setup first, the forecast in a toggle (docs/HOME-LAYOUT.md)
+
+- **Change port opens an inline panel**, not a sheet: the same port field as before, under the header. Picking a port closes it and puts focus on the `h1`. "Use my location" leaves it open so its note ("Nearest port: Grand Haven.") can be read.
+- **The data status keeps today's words** ("Today, now. Data updated 10:00 AM."), which the spec allows. It sits on its own line under the Your time pill and Refresh, because the three do not fit one row at 390px.
+- **Tapping Your time opens the edit step** with the time row open. There is no separate picker.
+- **You said lists only what the angler answered**, in the order the conditions are kept (time, sky, wind, clarity, where, lines, depth). A value the data supplied is not listed. When the angler said nothing the row is left out; "Change conditions" in the plan panel still leads to the edit step.
+- **Words in the row** are the app's existing value names. Clarity reads "Clear water"; a break or lure depth reads "60 ft".
+- **A late question** shows as its own group panel above the row. If it arrives while earlier questions are still open, all the panels show as before.
+- **The When panel** for a day that is not today shows only with the other question panels. Once everything is answered, the time is changed from the Your time pill.
+- **The rain range** ("rain to 23%") is added to the Forecast summary on both Home and Conditions, since they share one line, and only when the forecast has rain above zero.
+- **The lure tiles reuse the dashboard's arithmetic** (`lureTiles`, `depthScale`). The depth bar runs to the water depth when the lake model gives one, otherwise to the deepest lure.
+- **The open state is kept for the browser session**, the same as Conditions' sections, under `home-forecast-open`.
+- **Spacing:** 14px between Home's blocks. The gaps between the result's own zones further down were left as they are.
+- **Not compared against the canvas boards**, which need the owner's sign-in. Built from this doc alone.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
