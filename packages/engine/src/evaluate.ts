@@ -584,6 +584,12 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
     const lures = [...c.lures].filter((l) => { const lb = lureBand(l); return !lb || overlap(lb, finalSpread); });
     if (!lures.length) { drop(c.type, `No ${TYPE_LABEL[c.type].toLowerCase()} in the catalog hold their action at the spread speed of ${fmt(finalSpread)}.`); continue; }
     if (preferSmaller || smaller.has(c.type)) lures.sort((a, b) => (a.size_in ?? 99) - (b.size_in ?? 99));
+    // A real lure leads a stand-in, as long as the color rules leave it a finish to run. The sort keeps the order within each group.
+    const require = requireFinishes.get(c.type) ?? [];
+    const runnable = (l: CatalogLure) => colorStage(l, colorRules, fields, ct, require).ranked.length > 0;
+    // A stand-in with a finish to run still beats a real lure with none.
+    const order = new Map(lures.map((l) => [l.id, (runnable(l) ? 0 : 2) + (l.is_placeholder ? 1 : 0)]));
+    lures.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
     // Body baits come in more than one shape. A rule that asks for several gets one of each across its lines, in the order it names them.
     const shapes = c.type === "plug" && plugStyles.length > 1 ? plugStyles.map((style) => lures.find((l) => l.body_style === style)).filter((l): l is CatalogLure => Boolean(l)) : [];
     const run = shapes.length > 1 ? shapes.slice(0, count) : [lures[0]!];
@@ -597,7 +603,7 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
       let attractor: CatalogLure | null = null;
       let attractorFinish: CatalogFinish | null = null;
       if (needsAttractor(c.type)) {
-        attractor = attractors()[0]!;
+        attractor = attractors().find((l) => !l.is_placeholder && colorStage(l, colorRules, fields, ct, []).ranked.length > 0) ?? attractors()[0]!;
         attractorFinish = finishesFor(attractor, []).ranked[0]?.finish ?? null;
       }
       const lb = lureBand(lure);

@@ -155,4 +155,10 @@ describe.skipIf(!url)("year-round recommendations", () => {
     expect(r.season).toMatchObject({ cold: true, basis: "dates", temp_f: null });
     expect(r.season.line).toMatch(/No surface temperature is available for this date, so the calendar decided/);
   });
+
+  it("every seeded lure is marked a stand-in, the house plugs included, so a real lure from the catalog file leads it", async () => {
+    const { catalog } = await loadRuleset(db);
+    expect(catalog.lures.length).toBeGreaterThan(0);
+    for (const l of catalog.lures) expect(l.is_placeholder, l.name).toBe(true);
+  });
 });
