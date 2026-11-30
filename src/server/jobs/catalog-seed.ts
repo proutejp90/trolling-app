@@ -184,9 +184,12 @@ export function planCatalog(input: unknown): CatalogPlan {
         // A plain colour word in the name stands as the colour's own base, as long as its pattern is not still waiting for
         // the owner: a proposed colour, word or not, is not recommended until the owner has seen it.
         const waiting = pattern !== null && plan.patterns.some((p) => p.canonical_name === pattern && p.base_color !== null && p.review_status !== "reviewed");
+        // On a body bait or a dodger the base is the colour of the side, judged from the photo (docs/TROUT-CATALOG.md):
+        // a chrome body is silver whatever the back, and of two colour words the one covering more side leads. The name's word does not decide there.
+        const bySide = ["stickbait", "crankbait", "dodger"].includes(model.body_style ?? "") && pattern !== null && plan.patterns.some((p) => p.canonical_name === pattern && p.base_color !== null);
         plan.colorways.push({
           maker: maker.name, model: model.name, maker_color_name: c.name, pattern, finish_types: parsed.finish_types, finish_strength: parsed.finish_strength,
-          back: parsed.back, blade_color: parsed.blade_color, tape: parsed.tape, base_color_override: c.base_color ?? (waiting ? null : parsed.base_color),
+          back: parsed.back, blade_color: parsed.blade_color, tape: parsed.tape, base_color_override: c.base_color ?? (waiting || bySide ? null : parsed.base_color),
           edition: c.edition ?? parsed.edition, exclusive_to: c.exclusive_to ?? null,
           discontinued: c.discontinued, source_url: c.source_url || null, last_checked: c.checked_on ?? null,
           // A color the file states outright, or a pattern it names, needs no second look.

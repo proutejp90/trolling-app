@@ -60,11 +60,13 @@ describe("the catalog file with the trout lures", () => {
     const pattern = new Map(plan.patterns.map((p) => [p.canonical_name, p]));
     expect(trout.every((c) => c.pattern && pattern.get(c.pattern)?.base_color)).toBe(true);
   });
-  it("recommends none of them on colour while they wait for review, colour word in the name or not", () => {
+  it("approved by the owner, all can be recommended, on the colour of the side and not a word in the name", () => {
     const pattern = new Map(plan.patterns.map((p) => [p.canonical_name, p]));
-    expect(trout.every((c) => pattern.get(c.pattern!)!.review_status === "unreviewed")).toBe(true);
+    expect(trout.every((c) => pattern.get(c.pattern!)!.review_status === "reviewed")).toBe(true);
+    // Wally Diver "Chrome Blue" is a chrome body: silver, as approved, not the blue its name says.
     expect(trout.filter((c) => c.base_color_override)).toEqual([]);
-    expect(colorSummary(plan)).toMatchObject({ patterns_proposed: 171, colors_proposed: 171, colors_recommendable: 123 });
+    expect(pattern.get(trout.find((c) => c.maker_color_name === "Chrome Blue")!.pattern!)!.base_color).toBe("silver");
+    expect(colorSummary(plan)).toMatchObject({ patterns_proposed: 0, colors_proposed: 0, colors_recommendable: 294 });
   });
   it("loads the body baits as plugs with their shape, the dodger as an attractor, and the six exclusives under the maker's names", () => {
     const models = new Map(plan.models.map((m) => [`${m.maker}/${m.name}`, m]));
