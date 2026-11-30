@@ -175,7 +175,7 @@ test.describe("recommendation flow", () => {
     await shown(page);
     await expect(page.getByText(/^Forecasts do not reach \d+ days ahead\. Results use month defaults\.$/)).toBeVisible();
     // Golden scenario G11, through the whole stack.
-    await expect(page.getByText("2.0 to 2.2 mph").first()).toBeVisible();
+    await expect(page.locator("[id^='setup-'] .wl-field", { hasText: "Speed at the lure" }).first()).toContainText("2.0 to 2.2mph");
     await expect(page.getByText(/^50 to 90/).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Flasher and fly" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Meat rig" })).toBeVisible();
@@ -209,7 +209,8 @@ test.describe("recommendation flow", () => {
     // Each chart keeps a table, closed until asked for.
     for (const chart of [column, speed]) expect(await chart.locator("xpath=ancestor::figure").locator("details").evaluate((d) => (d as HTMLDetailsElement).open)).toBe(false);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
-    await expect(page.getByText(/Spoons run at 2\.4 to 3\.0 mph.*One spread cannot serve both\./)).toBeVisible();
+    // Why spoons were left out is not shown: the owner took the Left out section away.
+    await expect(page.getByText(/One spread cannot serve both\./)).toHaveCount(0);
     await expect(page.getByText(/month defaults/)).toHaveCount(2); // beside the confidence badge, and in the source line under the water column
     await expect(page.getByText("Reports", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("Lore", { exact: true }).first()).toBeVisible();
@@ -1401,6 +1402,19 @@ test.describe("prefilled conditions and the forecast panel", () => {
       const groups = d.locator("[data-reasons-for]");
       expect(await groups.evaluateAll((all) => all.map((g) => g.getAttribute("data-reasons-for")))).toEqual(await d.locator("[data-spread-row]").evaluateAll((all) => all.map((r) => r.getAttribute("data-spread-row"))));
       for (const g of await groups.all()) expect(await g.locator("li").count()).toBeGreaterThan(0);
+    });
+
+    test("there is no Left out section, on the desktop or the phone", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await themedResult(page, "night");
+      await expect(dash(page).getByRole("heading", { name: "Left out" })).toHaveCount(0);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await shown(page);
+      for (const t of ["Water column", "Why the app thinks so", "Lure details"]) {
+        const head = page.getByRole("button", { name: new RegExp(`^${t}`) }).first();
+        if ((await head.getAttribute("aria-expanded")) !== "true") await head.click();
+      }
+      await expect(page.getByText("Left out", { exact: true })).toHaveCount(0);
     });
 
     test("a lure's picture opens large to show the pattern, with its name and colours; Escape closes it and focus goes back", async ({ page }) => {

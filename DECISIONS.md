@@ -1182,6 +1182,12 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - The pictures in Run this today's spread rows (phone and desktop) stay as they are: each row is already a button that goes to Lure details, and a button cannot sit inside a button.
 - A native dialog: Escape, Close, or a tap outside closes it, and focus returns to the picture. Its contents are built only while it is open, so nothing hidden in it is read by a screen reader or found on the page. The picture's tap target is 48 px whatever its size.
 
+## No Left out section
+
+- The owner asked for the Left out section to go, on the phone and the desktop. It listed lure types and lures the engine dropped and the engine's notes. The engine still records all of it (`dropped_types`, `dropped_lures`, `notes`), and the owner's admin and the explaining agent still see it; only the angler's screen stops listing it.
+- The notes it carried included "Your log has N hits on X. Rule R.. keeps it out", which no longer shows on the setup. The same disagreements are still kept for the owner in Rule conflicts.
+- This replaces proutejp90/trolling-app#69 from another session, which was written against older screens.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

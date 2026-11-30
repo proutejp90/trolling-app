@@ -253,7 +253,6 @@ function DeskRest({ rec, explanation, writing, modeAnswered, onConditions, onEdi
   void writing; void onEdit; void onConditions;
   // The lines themselves, their pictures, flashers and reasons are in the cards above: Lure details and Why the app thinks so.
   const toLure = (type: string) => document.getElementById(`setup-${type}`)?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  const leftOut = [...result.dropped_types.map((d) => d.reason), ...result.dropped_lures.map((d) => `${d.name}: ${d.reason}`), ...result.notes];
   return (
     <div className={desk ? "dash-rest" : "flex flex-col gap-8"}>
       {/* Zone 1, the plan. No label: it is the top of the page. */}
@@ -284,7 +283,7 @@ function DeskRest({ rec, explanation, writing, modeAnswered, onConditions, onEdi
         {rec.probe && !rec.probe.used ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{c.messages.find((m) => m.startsWith("Your probe reading")) ?? "Your probe reading was not used."}</p> : null}
       </div>
 
-      {(lines && speeds) || leftOut.length ? <Zone label={`Your spread · ${lines} ${lines === 1 ? "line" : "lines"}`}>
+      {lines && speeds ? <Zone label={`Your spread · ${lines} ${lines === 1 ? "line" : "lines"}`}>
         {lines && (!desk || speeds) ? (
           <Panel>
             <PanelBody className="flex flex-col gap-6">
@@ -303,12 +302,6 @@ function DeskRest({ rec, explanation, writing, modeAnswered, onConditions, onEdi
               ) : null}
             </PanelBody>
           </Panel>
-        ) : null}
-        {leftOut.length ? (
-          <MutedPanel>
-            <h3 className="wl-panel-title">Left out</h3>
-            <ul className="mt-2 flex list-disc flex-col gap-2 pl-5 text-ink-2">{leftOut.map((text) => <li key={text}>{text}</li>)}</ul>
-          </MutedPanel>
         ) : null}
       </Zone> : null}
 
@@ -383,7 +376,6 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
   const isOpen = (type: string, i: number) => openType[type] ?? i === 0;
   const toLure = (type: string) => { show("details"); scrollTo(`setup-${type}`); };
   const toWhy = () => { show("why"); scrollTo("home-why"); };
-  const leftOut = [...result.dropped_types.map((d) => d.reason), ...result.dropped_lures.map((d) => `${d.name}: ${d.reason}`), ...result.notes];
   const depth = spreadDepth(result.setups);
   const reasons = topReasons(explanation.groups, 99);
   const confidenceChips = conditionChips({
@@ -476,12 +468,6 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
           {groups.map((g, i) => (
             <SetupCard key={g.type} type={g.type} setups={g.setups} traits={rec.traits} open={isOpen(g.type, i)} onToggle={(o) => setOpenType((now) => ({ ...now, [g.type]: o }))} reasons={explanation.groups.find((x) => x.lure_type === g.type)?.reasons ?? []} />
           ))}
-          {leftOut.length ? (
-            <MutedPanel>
-              <h3 className="wl-panel-title">Left out</h3>
-              <ul className="mt-2 flex list-disc flex-col gap-2 pl-5 text-ink-2">{leftOut.map((text) => <li key={text}>{text}</li>)}</ul>
-            </MutedPanel>
-          ) : null}
           {rec.notes?.length ? (
             <Panel>
               <PanelHeader title="Your notes" right={<Chip tone="neutral">Your own words</Chip>} />
