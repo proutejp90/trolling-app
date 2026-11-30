@@ -1146,6 +1146,23 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **The footer** is one Privacy link at the foot of every page.
 - **Not done here, for the owner before inviting anyone:** a lawyer's read of the page, age limits, state privacy laws, and a real email service for sign-in links.
 
+## Accounts and privacy, part two: combined figures (docs/ACCOUNTS-PRIVACY.md)
+
+- **What this piece builds:** `catalog_stats` and `rule_audit`, rebuilt from scratch each night at 3:20 AM Eastern (`netlify/functions/rebuild-combined.mts` calls `/api/jobs/combined` with `CRON_SECRET`), the tie-breaker in the Color stage, the App anglers line under the Reports tag, and a Rule audit screen for the owner.
+- **Not built here, and why:**
+  - **The catalog review queue** (`catalog_submissions`). The log has no way to type a lure that is not in the catalog: a pass records a catalog lure and color, or none. The queue needs that entry on the phone first, so it is its own piece.
+  - **Probe depths into `dive_tables`.** There is no `dive_tables` table; the spec assumes one. Stopped and reported rather than guessed.
+  - **The Presentation stage.** Its lure types come in the order rules give, with no score to break a tie on, and the figures are kept by pattern. Only the Color stage uses them.
+  - **Cold-water speeds and when each species shows at each port.** Not in this piece.
+- **Who counts:** only anglers whose `angler_choices.improve_app` is yes. No answer counts as no.
+- **What is read:** lure type, the color's pattern, lure depth, clarity, sky, temperature at the lure, the month and whether the pass had a hit. Not read: email, note text, time of day, position or port. The angler id is held in memory to count anglers and test the share rule, and never stored. Neither table has a column for an angler (tested).
+- **How a figure is split:** month (the spec's "period"; the engine's season period needs a surface temperature most passes do not carry), a 20 ft band of lure depth (wider than the 10 ft personal band, so five anglers can share one), light from the pass's sky, clarity, and a 5 °F band at the lure. Eight figures per pattern and lure type: the broad one, each condition alone, the month with its depth band, and everything together. A dimension not split reads `any`. A pass whose value is unknown sits out the figures split by it.
+- **Guardrails:** `min_anglers_stat` (5) and `max_angler_share` (0.4, kept at exactly 40%), both owner estimates in the thresholds table. A request also refuses a stored figure under the current minimum. A hit is `hit` or `landed`; passes with no fish count, so a figure is a hit rate.
+- **Which figure a request reads:** for each pattern and lure type, the narrowest figure whose every split matches the trip's month, the setup's depth, and the sky, clarity and lure temperature it knows. The depth is the rules' own, so the engine runs once without figures, then again with them. The figures cannot move depth (tested).
+- **How much a figure weighs:** at most 0.004 on a finish's score, less than the score's rounding, in proportion to its hit rate. It only orders finishes the rules score the same, and never lifts one over a finish a rule ranks higher, never brings back an excluded one, never touches depth, speed or lure (engine tests, and a test through the database). A finish a figure put on a line is listed in `engine.app_anglers`, and a line is attached in code under Reports: "App anglers: N hits in M passes on X, from K anglers, in conditions like these. The rules rank it the same as the colors it was chosen over."
+- **The rule audit:** for each lure type, month and depth band with figures, the engine is run as the rules alone would run there. Listed: a pattern a rule excludes that app anglers hit at least as often as the best pattern the rules allow, and a pattern a rule ranks first that app anglers hit at under half the rate of one ranked lower. Owner only, in the admin's Rule audit screen. No rule changes itself.
+- **Each table is replaced whole** by a database function (`replace_catalog_stats`, `replace_rule_audit`), so a reader sees the old figures or the new, never a mix. A failed rebuild leaves yesterday's.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

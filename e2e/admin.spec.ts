@@ -194,6 +194,8 @@ test.describe("admin", () => {
   test("the owner saves a threshold and the next recommendation reads it; a bad value is refused in words", async ({ page, request }) => {
     await signIn(page, owner);
     await page.goto("/admin");
+    // The keys work once the screens have loaded.
+    await expect(page.getByRole("heading", { level: 1, name: "Rules" })).toBeVisible();
     // The command palette goes there from the keyboard.
     await page.keyboard.press("Control+k");
     const palette = page.getByRole("dialog", { name: "Search and go" });
@@ -246,5 +248,27 @@ test.describe("admin", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Get a starting setup" })).toBeVisible();
     expect((await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--accent"))).trim()).toBe("");
     expect(await page.locator(".mr").count()).toBe(0);
+  });
+  test("the rule audit lists where the combined figures disagree with a rule, with the numbers and no angler named; with none it says so", async ({ page }) => {
+    await db.query("delete from public.rule_audit");
+    await signIn(page, owner);
+    await page.goto("/admin");
+    await page.getByRole("navigation", { name: "Admin" }).getByRole("button", { name: /^Rule audit/ }).click();
+    await expect(page.getByRole("heading", { name: "Nothing to review" })).toBeVisible();
+    await db.query(`insert into public.rule_audit (rule_code, conditions, expected, observed, passes, anglers, built_at)
+      values ('R11', '{"lure_type": "plug", "month": 7, "depth_band_ft": "60 to 80"}', 'Rule R11 keeps Plain red out of plugs here.',
+              'App anglers: 30 hits in 100 passes (30%) from 6 anglers on Plain red. The best pattern the rules allow, Green glow: 8 hits in 100 passes (8%) from 6 anglers.', 100, 6, '2026-10-14T08:20:00Z')`);
+    try {
+      await page.reload();
+      await page.getByRole("navigation", { name: "Admin" }).getByRole("button", { name: /^Rule audit/ }).click();
+      const row = page.getByRole("list", { name: "Rule audit" }).getByRole("listitem");
+      await expect(row).toHaveCount(1);
+      await expect(row).toContainText("R11");
+      await expect(row).toContainText("Rule R11 keeps Plain red out of plugs here.");
+      await expect(row).toContainText("30 hits in 100 passes (30%) from 6 anglers");
+      await expect(row).toContainText("Plugs · July · 60 to 80 ft");
+      await expect(page.locator("body")).not.toContainText(angler.email);
+      if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/rule-audit.png` });
+    } finally { await db.query("delete from public.rule_audit"); }
   });
 });

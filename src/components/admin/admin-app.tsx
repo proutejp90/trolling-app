@@ -1,20 +1,23 @@
 "use client";
 
-import { ArrowLeft, GitCompareArrows, ListChecks, Menu, Moon, Search, SlidersHorizontal, Sun, TriangleAlert, X } from "lucide-react";
+import { ArrowLeft, ClipboardList, GitCompareArrows, ListChecks, Menu, Moon, Search, SlidersHorizontal, Sun, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { AdminConflict, AdminRule, AdminThreshold } from "@/server/admin";
+import type { AdminAudit, AdminConflict, AdminRule, AdminThreshold } from "@/server/admin";
 import { REASONS } from "@/lib/reasons";
 import { supabase } from "@/lib/supabase";
 import { call, day } from "./call";
 import { RulePanel } from "./rule-panel";
 
-type View = "rules" | "thresholds" | "conflicts";
-interface Overview { rules: AdminRule[]; thresholds: AdminThreshold[]; conflicts: AdminConflict[]; owner: string | null }
+type View = "rules" | "thresholds" | "conflicts" | "audit";
+interface Overview { rules: AdminRule[]; thresholds: AdminThreshold[]; conflicts: AdminConflict[]; audit: AdminAudit[]; owner: string | null }
 type Gate = { state: "loading" } | { state: "signed_out" } | { state: "forbidden" } | { state: "unavailable"; message: string } | { state: "ready" };
 const VIEWS: { id: View; label: string; icon: typeof ListChecks; key: string }[] = [
   { id: "rules", label: "Rules", icon: ListChecks, key: "R" }, { id: "thresholds", label: "Thresholds", icon: SlidersHorizontal, key: "T" }, { id: "conflicts", label: "Rule conflicts", icon: GitCompareArrows, key: "C" },
+  { id: "audit", label: "Rule audit", icon: ClipboardList, key: "A" },
 ];
+const MONTH = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const TYPE_WORD: Record<string, string> = { spoon: "Spoons", flasher_fly: "Flasher and fly", meat_rig: "Meat rigs", plug: "Plugs" };
 const STAGE: Record<string, string> = { location: "Location", depth: "Depth", presentation: "Presentation", color: "Color", speed: "Speed", tip: "Tip" };
 const TAG: Record<string, string> = { science: "Science", reports: "Reports", lore: "Lore" };
 const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
@@ -106,7 +109,7 @@ export function AdminApp() {
   }
 
   const title = VIEWS.find((v) => v.id === view)!.label;
-  const counts: Record<View, number> = { rules: data.rules.length, thresholds: data.thresholds.length, conflicts: data.conflicts.length };
+  const counts: Record<View, number> = { rules: data.rules.length, thresholds: data.thresholds.length, conflicts: data.conflicts.length, audit: data.audit.length };
   return (
     <div className="mr adm" data-mr-theme={theme} data-panel={panel ? "open" : "closed"} data-nav={nav ? "open" : "closed"}>
       <nav className="mr-sidebar adm-side" aria-label="Admin">
@@ -133,7 +136,7 @@ export function AdminApp() {
         <div className="adm-top">
           <button type="button" className="mr-btn mr-btn-ghost mr-btn-icon adm-menu" aria-label="Open the menu" aria-expanded={nav} onClick={() => setNav(!nav)}><Menu aria-hidden="true" /></button>
           <h1>{title}</h1>
-          {view !== "conflicts" ? <input ref={search} className="mr-input" type="search" aria-label={`Filter ${title.toLowerCase()}`} placeholder="Filter  /" value={filter} onChange={(e) => setFilter(e.target.value)} /> : null}
+          {view !== "conflicts" && view !== "audit" ? <input ref={search} className="mr-input" type="search" aria-label={`Filter ${title.toLowerCase()}`} placeholder="Filter  /" value={filter} onChange={(e) => setFilter(e.target.value)} /> : null}
         </div>
 
         {view === "rules" ? (
@@ -197,6 +200,24 @@ export function AdminApp() {
             </ul>
           </>
         ) : <div className="adm-empty"><h2>No conflicts</h2><p>This lists finishes a rule excludes that an angler&apos;s own log has hits on. None has been recorded.</p><button type="button" className="mr-btn mr-btn-secondary" onClick={() => go("rules")}>Go to rules</button></div>) : null}
+
+        {view === "audit" ? (data.audit.length ? (
+          <>
+            <div className="adm-group">Where the combined figures from anglers who said yes disagree with a rule. Rebuilt each night, {day(data.audit[0]!.built_at)} last. No rule changes itself.</div>
+            <ul className="adm-list" aria-label="Rule audit">
+              {data.audit.map((a, i) => (
+                <li key={`${a.rule_code}/${i}`} className="mr-listrow adm-audit">
+                  <span className="mr-id">{a.rule_code}</span>
+                  <span className="mr-title">{a.expected}<span className="adm-audit-observed">{a.observed}</span></span>
+                  <span className="mr-meta">
+                    <span className="mr-badge">{[a.conditions.lure_type ? TYPE_WORD[a.conditions.lure_type] ?? a.conditions.lure_type : null, a.conditions.month ? MONTH[a.conditions.month] : null, a.conditions.depth_band_ft ? `${a.conditions.depth_band_ft} ft` : null].filter(Boolean).join(" · ")}</span>
+                    <span className="mr-badge">{a.anglers} anglers</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : <div className="adm-empty"><h2>Nothing to review</h2><p>This lists rules that the combined figures from anglers who said yes contradict. A figure needs at least five anglers, and none disagrees with a rule yet.</p><button type="button" className="mr-btn mr-btn-secondary" onClick={() => go("rules")}>Go to rules</button></div>) : null}
       </main>
 
       {rule ? (

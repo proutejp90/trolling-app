@@ -3,6 +3,8 @@
  * The agent joins in Phase 3; everything here works without it.
  */
 import { personalChanged, personalPasses, recordConflicts, withPersonal } from "./log/personal";
+import { appStatsFor } from "./jobs/combined";
+import { withAppAnglers } from "./app-anglers";
 import type { PersonalPass } from "@recommender/engine";
 import { tempBands, type TempBand } from "@/lib/temp-bands";
 import { createHash } from "node:crypto";
@@ -240,7 +242,16 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   if (deps.db && deps.user && port.id) {
     try { own = await personalPasses(deps.db, deps.user.id, port.id, input.date, limit("report_neighbor_miles", 30)); } catch (err) { console.error("the angler's passes could not be read; the rules stand alone", err); }
   }
-  const engine = evaluate(own?.length ? { ...context, personal_passes: own } : context, ruleset.rules, ruleset.thresholds, ruleset.catalog);
+  const withOwn: EngineContext = own?.length ? { ...context, personal_passes: own } : context;
+  let engine = evaluate(withOwn, ruleset.rules, ruleset.thresholds, ruleset.catalog);
+  // Combined figures from anglers who said yes break ties the rules leave in color. They are chosen by the setup's
+  // own depth, so the rules run first; the figures cannot move the depth, and the second run keeps it (tested).
+  if (deps.db && engine.status === "ok" && engine.depth_ft) {
+    try {
+      const app_stats = await appStatsFor(deps.db, { month, depth_ft: (engine.depth_ft.min + engine.depth_ft.max) / 2, sky: context.sky ?? null, clarity: context.clarity ?? null, temp_f: context.lure_temp_f ?? null });
+      if (app_stats.length) engine = evaluate({ ...withOwn, app_stats }, ruleset.rules, ruleset.thresholds, ruleset.catalog);
+    } catch (err) { console.error("combined figures could not be read; the rules stand alone", err); }
+  }
   if (deps.db && deps.user && port.id && engine.personal?.conflicts.length && deps.store !== false) await recordConflicts(deps.db, deps.user.id, port.id, engine);
 
   // Clarity is asked only when it would change the spread: the engine is run once per answer and compared.
@@ -369,7 +380,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     traits,
     confidence, confidence_reason, ruleset_source: ruleset.source, recommendation_id,
     reports, reports_apply: reportsApply, reports_paused: paused,
-    explanation: withPersonal(templateExplanation(engine, conditions, confidence_reason, reports), engine),
+    explanation: withAppAnglers(withPersonal(templateExplanation(engine, conditions, confidence_reason, reports), engine), engine),
     agent_available: status === "ok" && engine.setups.length > 0 && agentConfigured(),
   };
 }
@@ -402,7 +413,7 @@ export async function explainRecommendation(
        order by created_at desc limit 1`,
       [key, new Date(deps.now.getTime() - 30 * 60_000)],
     );
-    if (hit.rows[0]) return { explanation: withPersonal(hit.rows[0].agent_output as Explanation, rec.engine), cached: true, attempts: 0, rejections: [] };
+    if (hit.rows[0]) return { explanation: withAppAnglers(withPersonal(hit.rows[0].agent_output as Explanation, rec.engine), rec.engine), cached: true, attempts: 0, rejections: [] };
   }
 
   const result = await explain(
@@ -420,5 +431,5 @@ export async function explainRecommendation(
   }
   // Why answers were rejected is returned for diagnosis. It holds check messages only, never the model's text.
   // The Your log reasons are the engine's, attached after the model's words were checked and stored.
-  return { explanation: withPersonal(result.explanation, rec.engine), cached: false, attempts: result.attempts, rejections: result.rejections };
+  return { explanation: withAppAnglers(withPersonal(result.explanation, rec.engine), rec.engine), cached: false, attempts: result.attempts, rejections: result.rejections };
 }

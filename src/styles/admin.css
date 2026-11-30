@@ -63,3 +63,7 @@
 .adm-panel .mr-field { min-width: 0; }
 .adm-panel .mr-input { width: 100%; min-width: 0; box-sizing: border-box; }
 .adm-panel input[type="checkbox"] { width: auto; }
+
+/* Rule audit: what the rule expects, with what app anglers' figures show under it. */
+.adm-audit .mr-title { white-space: normal; }
+.adm-audit-observed { display: block; color: var(--text-secondary); font-size: 13px; margin-top: 2px; }

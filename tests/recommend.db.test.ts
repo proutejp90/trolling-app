@@ -52,6 +52,40 @@ describe.skipIf(!url)("live conditions from the cache", () => {
     expect(stored.rows[0]).toEqual({ temp_source_level: "4", confidence: "low", requested_for: "2026-10-14" });
   });
 
+  it("combined figures break ties in color only: the depth, the speed and every rule's ranking stay as the rules set them", async () => {
+    const now = "2026-10-14T14:00:00Z";
+    await refresh("autumn", now);
+    const ask = { port: "Muskegon", date: "2026-10-14", time_of_day: "day" as const, answers: { clarity: "clear" as const, sky: "bright" as const, wind: "breezy" as const, break_depth_ft: 60 } };
+    await db.query("delete from public.catalog_stats");
+    const plain = await recommend(ask, { db, now: new Date(now) });
+    // A figure for every pattern on offer, the later a finish ranks the better its figure, so any tie the rules leave is turned around.
+    const ruleset = await loadRuleset(db);
+    const patterns = new Map(ruleset.catalog.lures.flatMap((l) => l.finishes.map((f) => [f.id, f.pattern_id] as const)));
+    let rank = 0;
+    try {
+      for (const [type, list] of Object.entries(plain.engine.finish_ranking)) for (const f of list!) {
+        const pattern = patterns.get(f.finish_id);
+        if (!pattern) continue;
+        rank++;
+        await db.query(`insert into public.catalog_stats (pattern_id, lure_type, period, depth_band, light, clarity, temp_band, passes, hits, anglers, built_at)
+          values ($1, $2, 'any', 'any', 'any', 'any', 'any', 100, $3, 6, now()) on conflict do nothing`, [pattern, type, Math.min(100, rank * 3)]);
+      }
+      const r = await recommend(ask, { db, now: new Date(now) });
+      expect(r.engine.depth_ft).toEqual(plain.engine.depth_ft);
+      expect(r.engine.spread_speed_mph).toEqual(plain.engine.spread_speed_mph);
+      for (const [type, list] of Object.entries(r.engine.finish_ranking)) {
+        // Each finish keeps its rules' score; only finishes on the same score change places.
+        const score = new Map(plain.engine.finish_ranking[type as keyof typeof plain.engine.finish_ranking]!.map((f) => [f.finish_id, f.score]));
+        expect(list!.map((f) => f.score)).toEqual(list!.map((f) => score.get(f.finish_id)));
+        expect([...list!.map((f) => f.score)]).toEqual([...list!.map((f) => f.score)].sort((a, b) => b - a));
+      }
+      expect(r.engine.app_anglers.length).toBeGreaterThan(0);
+      const said = r.explanation.groups.flatMap((g) => g.reasons).filter((x) => x.text.startsWith("App anglers:"));
+      expect(said.length).toBe(r.engine.app_anglers.length);
+      expect(said.every((x) => x.tags.join() === "reports")).toBe(true);
+    } finally { await db.query("delete from public.catalog_stats"); }
+  });
+
   it("winter: with every buoy pulled it falls to level 5 and says so", async () => {
     // After April 15, so with no temperature the calendar gives the Chinook rules and their month default.
     const now = "2026-04-20T14:00:00Z";

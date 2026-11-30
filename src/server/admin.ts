@@ -229,3 +229,13 @@ export async function listConflicts(q: Queryable): Promise<AdminConflict[]> {
      from public.rule_conflicts c join public.ports p on p.id = c.port_id group by c.rule_code, c.finish_name, p.name order by max(c.last_seen_at) desc`);
   return rows.map((r) => ({ ...(r as unknown as AdminConflict), last_seen_at: new Date(r.last_seen_at as string).toISOString() }));
 }
+
+export interface AdminAudit { rule_code: string; conditions: { lure_type?: string; month?: number; depth_band_ft?: string }; expected: string; observed: string; passes: number; anglers: number; built_at: string }
+/**
+ * Where the combined figures from app anglers disagree with a rule, from last night's rebuild
+ * (docs/ACCOUNTS-PRIVACY.md). It names no angler. The owner decides; no rule changes itself.
+ */
+export async function listAudit(q: Queryable): Promise<AdminAudit[]> {
+  const { rows } = await q.query("select rule_code, conditions, expected, observed, passes, anglers, built_at from public.rule_audit order by rule_code, passes desc");
+  return rows.map((r) => ({ ...(r as unknown as AdminAudit), built_at: new Date(r.built_at as string).toISOString() }));
+}
