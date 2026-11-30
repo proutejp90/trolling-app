@@ -14,6 +14,7 @@ import { Sparkline } from "@/components/charts/sparkline";
 import { fromNorthOrEast, WindStrip } from "@/components/charts/wind-strip";
 import { StationCard } from "./station-card";
 import { HourStrip } from "@/components/ui/hour-strip";
+import { SkyKey } from "@/components/ui/sky-icon";
 import { DataField, FieldGrid } from "@/components/ui/data-field";
 import { List, ListRow, TrailValue } from "@/components/ui/list-row";
 import { capBadges, isStale } from "@/lib/chips";
@@ -152,6 +153,7 @@ function Forecast({ c }: { c: Conditions }) {
           </div>
           <div className="min-w-0 px-4 pb-3">
             <HourStrip rows={rows} focus={focus} focusLabel={now ? "the current hour" : window ? "the start of your time" : "the first hour"} />
+            <SkyKey />
           </div>
           <details className="border-t border-border px-4">
             <summary className="flex min-h-touch cursor-pointer items-center text-ink-2">Show as a table</summary>

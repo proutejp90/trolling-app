@@ -13,6 +13,7 @@ import { Gauge } from "@/components/ui/gauge";
 import { List, ListRow, TrailValue } from "@/components/ui/list-row";
 import { LurePicture } from "@/components/ui/lure-picture";
 import { MutedPanel, Panel, PanelBody, PanelHeader, Zone } from "@/components/ui/panel";
+import { SkyKey } from "@/components/ui/sky-icon";
 import { ZoneBar } from "@/components/ui/zone-bar";
 import { Bars, RankedBars } from "@/components/charts/bars";
 import { ChartFrame } from "@/components/charts/frame";
@@ -275,6 +276,39 @@ export function ComponentGallery() {
             </PanelBody></Panel>
           </Zone>
         </div>
+
+        {/* Waterline 2 (docs/WATERLINE-2.md): glass at Night, flat in Day and Red light. The scene sits behind, so there is something to blur. */}
+        <Zone label="Glass">
+          <div data-glass-demo className="rounded-lg p-3" style={{ background: "var(--scene)" }}>
+            <div className="wl-panel wl-glass-panel" data-glass="panel">
+              <div className="wl-panel-body flex flex-col gap-3">
+                <p className="text-ink-2">A section panel. Text on it is ink, ink-2 or ink-3.</p>
+                <div className="wl-glass-inner p-3" data-glass="inner">
+                  <span className="wl-label" data-glass-label>Label on inner glass</span>
+                  <p className="text-small text-ink-2" data-glass-text>Small text on inner glass is ink-2.</p>
+                </div>
+                <ChipRow><span className="wl-chip wl-glass-control" data-glass="control">Control</span><span className="wl-chip wl-glass-control"><span className="wl-ember-dot" aria-hidden="true" />Your time 6–10 AM</span></ChipRow>
+              </div>
+            </div>
+          </div>
+        </Zone>
+
+        <Zone label="Ember marks">
+          <Panel><PanelBody className="flex flex-col gap-3">
+            <p className="text-small text-ink-2">Ember means &ldquo;this is yours&rdquo;. It is only ever one of these.</p>
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="flex items-center gap-2 text-small"><span className="wl-ember-dot" data-ember="dot" aria-hidden="true" />Dot</span>
+              <span className="flex w-24 flex-col gap-1 text-small"><span className="wl-ember-bar" data-ember="bar" aria-hidden="true" />Bar</span>
+              <span className="flex flex-col items-center gap-1"><span className="font-data text-label-sm text-ink-2">7 AM</span><span className="wl-ember-underline" data-ember="underline" aria-hidden="true" /></span>
+              <span className="font-data text-label-sm uppercase text-ember-text" data-ember="word">Your time</span>
+              <Chip tone="ember">Your log</Chip>
+            </div>
+          </PanelBody></Panel>
+        </Zone>
+
+        <Zone label="Sky icons">
+          <SkyKey />
+        </Zone>
 
         <Zone label="StatusLight">
           <div className="flex flex-wrap gap-5"><Light status="live" /><Light status="stale" /><Light status="failed" /><Light status="offline" /></div>

@@ -5,8 +5,8 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 //   status: a soft fill with a word, and an icon when it names a state;
 //   source: an outline with a dot, saying where a number came from;
 //   evidence tag: a 48px button around a chip (TagButton below).
-const tones = { neutral: "", lume: "wl-chip-lume", sonar: "wl-chip-sonar", warn: "wl-chip-warn", alert: "wl-chip-alert" } as const;
-const dots = { neutral: "var(--ink-3)", lume: "var(--lume-text)", sonar: "var(--sonar)", warn: "var(--warn)", alert: "var(--alert)" } as const;
+const tones = { neutral: "", lume: "wl-chip-lume", ember: "wl-chip-ember", sonar: "wl-chip-sonar", warn: "wl-chip-warn", alert: "wl-chip-alert" } as const;
+const dots = { neutral: "var(--ink-3)", lume: "var(--lume-text)", ember: "var(--ember)", sonar: "var(--sonar)", warn: "var(--warn)", alert: "var(--alert)" } as const;
 
 export type ChipTone = keyof typeof tones;
 
@@ -47,7 +47,8 @@ export const EVIDENCE_TAGS = {
   science: { label: "Science", tone: "sonar" },
   reports: { label: "Reports", tone: "warn" },
   lore: { label: "Lore", tone: "neutral" },
-  your_log: { label: "Your log", tone: "lume" },
+  // Ember means "this is yours" (docs/WATERLINE-2.md, B3). This chip is the one place ember-soft is a background.
+  your_log: { label: "Your log", tone: "ember" },
 } as const satisfies Record<string, { label: string; tone: ChipTone }>;
 
 /** Confidence, always with its word and an icon. Waterline has no green: high confidence is a lume chip. */

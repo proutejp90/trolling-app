@@ -1,16 +1,15 @@
 "use client";
 
-import { ArrowUp, Cloud, CloudRain, CloudSun, Moon, Sun } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { useEffect, useRef } from "react";
-import type { HourRow, SkyIcon } from "@/lib/forecast-view";
+import type { HourRow } from "@/lib/forecast-view";
+import { SkyIcon } from "./sky-icon";
 import { compassPoint } from "@/lib/format";
-
-const ICON: Record<SkyIcon, typeof Sun> = { sun: Sun, moon: Moon, partly: CloudSun, cloud: Cloud, rain: CloudRain };
 
 /**
  * An addition to Waterline: the forecast hours as a sideways row of cards, in the style of the
  * DayStrip. Each card prints every number for its hour, so the sky icon never carries a meaning
- * alone. The focus card (the current hour, or the first hour of the angler's time) has a
+ * alone. The icons are two-tone, drawn with the sky tokens (sky-icon.tsx). The focus card (the current hour, or the first hour of the angler's time) has a
  * lume-text edge and is scrolled into view when the strip appears.
  */
 export function HourStrip({ rows, focus, focusLabel, label = "Forecast by hour" }: { rows: HourRow[]; focus: number; focusLabel: string; label?: string }) {
@@ -23,11 +22,10 @@ export function HourStrip({ rows, focus, focusLabel, label = "Forecast by hour" 
   return (
     <ul ref={strip} className="wl-days wl-hours" aria-label={label}>
       {rows.map((r, i) => {
-        const Icon = ICON[r.sky.icon];
         return (
           <li key={r.valid_at} className="wl-hour" data-focus={i === focus ? "" : undefined} data-hour={r.hour}>
             <span className="font-data text-label-sm text-ink-2">{r.hour}{i === focus ? <span className="sr-only">, {focusLabel}</span> : null}</span>
-            <Icon size={24} strokeWidth={2} role="img" aria-label={r.sky.label} className="text-ink-2" />
+            <SkyIcon kind={r.sky.icon} label={r.sky.label} />
             <span className="flex items-baseline gap-1">
               <span className="wl-num text-data-sm" data-field="wind">{r.wind_mph ?? "—"}</span>
               <span className="wl-unit" style={{ margin: 0 }}>mph</span>

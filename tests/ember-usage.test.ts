@@ -1,0 +1,39 @@
+/**
+ * Ember means "this is yours", and it appears only as small marks (docs/WATERLINE-2.md, B3):
+ * a dot, a 3px bar, an underline, ember-text words, and the Your log chip on ember-soft.
+ * Never a card's background, a band, an outline or a ring.
+ */
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+function* files(dir: string): Generator<string> {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) yield* files(path);
+    else if (/\.(tsx?|css)$/.test(name)) yield path;
+  }
+}
+const GENERATED = new Set(["src/styles/tokens.css", "src/styles/waterline.css", "src/styles/meridian.css"]);
+const sources = [...files("src")].filter((f) => !GENERATED.has(f)).map((f) => ({ file: f, text: readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "") }));
+const hits = (re: RegExp) => sources.flatMap(({ file, text }) => [...text.matchAll(re)].map((m) => `${file}: ${m[0]}`));
+
+describe("ember is used only as small marks", () => {
+  it("is never a background, a border or a ring in a class name", () => {
+    expect(hits(/\bbg-ember(?!-soft\b)[\w-]*/g)).toEqual([]);
+    expect(hits(/\b(?:border|ring|outline|divide|shadow|from|to|via)-ember[\w-]*/g)).toEqual([]);
+  });
+  it("ember-soft is the background of the Your log chip and nothing else", () => {
+    expect(hits(/\bbg-ember-soft\b/g)).toEqual([]); // the chip uses Waterline's own .wl-chip-ember class
+    const soft = sources.filter(({ text }) => /--ember-soft/.test(text)).map((s) => s.file);
+    expect(soft).toEqual([]); // only the generated waterline.css sets it, on .wl-chip-ember
+    const chip = sources.filter(({ text }) => /wl-chip-ember|tone="ember"|tone: "ember"/.test(text)).map((s) => s.file).sort();
+    expect(chip).toEqual(["src/app/dev/components/gallery.tsx", "src/components/quiz/result.tsx", "src/components/ui/chip.tsx"]); // the test page, the result screen, and the chip itself
+  });
+  it("as a fill it is only the three marks: the dot, the bar and the underline", () => {
+    const fills = sources.flatMap(({ file, text }) => [...text.matchAll(/([^{}\n]*)\{[^{}]*(?:background|border|outline|box-shadow)[^;{}]*var\(--ember(?:-edge)?\)[^{}]*\}/g)].map((m) => `${file}: ${m[1]!.trim()}`));
+    expect(fills.sort()).toEqual(["src/styles/waterline-additions.css: .wl-ember-bar", "src/styles/waterline-additions.css: .wl-ember-dot", "src/styles/waterline-additions.css: .wl-ember-underline"]);
+    // In SVG it may be the fill of a small mark, and the words may be ember-text. Nothing strokes an outline in ember.
+    expect(hits(/stroke="var\(--ember[\w-]*\)"/g)).toEqual([]);
+  });
+});

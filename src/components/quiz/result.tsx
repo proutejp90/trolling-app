@@ -244,7 +244,7 @@ export function Result({ rec, explanation, writing, portName, date, modeAnswered
             {/* The angler's own log: what it did to this spread, or how far it is from being used. Shown only to them. */}
             {own && (own.status !== "too_few" || own.passes > 0) ? (
               <div data-your-log className="flex flex-col items-start gap-1 rounded-md bg-surface-1 p-3">
-                <Chip tone="lume">Your log</Chip>
+                <Chip tone="ember">Your log</Chip>
                 <p className="text-small text-ink-2">
                   {own.status === "too_few"
                     ? `${own.passes} of ${own.passes + own.needed} passes at this depth, near here, around this time of year. ${own.needed} more before your own results are used.`

@@ -789,7 +789,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     // Only the strip scrolls sideways, never the page.
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-    await expect(forecast.locator(".wl-hour").first().getByRole("img")).toHaveAttribute("aria-label", /^(Clear, day|Clear, night|Partly cloudy|Cloudy|Rain likely)$/);
+    await expect(forecast.locator(".wl-hour").first().getByRole("img")).toHaveAttribute("aria-label", /^(Clear|Night, clear|Partly cloudy|Night, partly cloudy|Cloudy|Showers|Rain likely|Thunderstorms)$/);
     // The chart, the strip and the table say the same thing for every hour.
     const numbers = await forecast.evaluate((el) => {
       const text = (n: Element | null | undefined) => n?.textContent?.trim() ?? "";

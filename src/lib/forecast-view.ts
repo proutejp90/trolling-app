@@ -5,7 +5,11 @@ import { compassPoint } from "./format";
  * phone from the forecast panel as the server sent it. Nothing rates the day: these are the
  * National Weather Service's numbers, picked out and put in order.
  */
-export interface ForecastHour { valid_at: string; wind_speed_mph: number | null; wind_dir_deg: number | null; sky_cover_pct: number | null; precip_pct: number | null; air_temp_f: number | null }
+export interface ForecastHour {
+  valid_at: string; wind_speed_mph: number | null; wind_dir_deg: number | null; sky_cover_pct: number | null; precip_pct: number | null; air_temp_f: number | null;
+  /** The National Weather Service's few words for the hour ("Chance Showers And Thunderstorms"). The forecast panel does not carry it yet. */
+  short_forecast?: string | null;
+}
 export interface WaveHour { valid_at: string; height_ft: number }
 export interface ObservedWaves { station: string; height_ft: number; age_minutes: number }
 export interface Span { from: number; to: number }
@@ -13,6 +17,8 @@ export type Window = "now" | "first_light" | "morning" | "midday" | "evening";
 
 /** The sky icon is rain from this chance of rain up. */
 export const RAIN_PCT = 50;
+/** In daylight, from this chance up to that one, with the sky under the cloud line, it is showers: sun, cloud and drops. */
+export const SHOWERS_PCT = 30;
 /** Under that, it is a cloud from this much cloud cover, */
 export const CLOUD_PCT = 70;
 /** partly cloudy from this much, and the sun or moon below it. */
@@ -22,8 +28,16 @@ export const SCALE_FLOOR_MPH = 25;
 /** How long the band for the angler's time is drawn. */
 export const WINDOW_HOURS = 3;
 
-export type SkyIcon = "sun" | "moon" | "partly" | "cloud" | "rain";
-const SKY_LABEL: Record<SkyIcon, string> = { sun: "Clear, day", moon: "Clear, night", partly: "Partly cloudy", cloud: "Cloudy", rain: "Rain likely" };
+/** The eight sky icons, in the order the sky key lists them. */
+export const SKY_KINDS = ["sun", "moon", "partly", "night-partly", "cloud", "showers", "rain", "storm"] as const;
+export type SkyIcon = (typeof SKY_KINDS)[number];
+/** What a screen reader says for each. They describe the sky; none of them rates the day. */
+export const SKY_LABEL: Record<SkyIcon, string> = {
+  sun: "Clear", moon: "Night, clear", partly: "Partly cloudy", "night-partly": "Night, partly cloudy",
+  cloud: "Cloudy", showers: "Showers", rain: "Rain likely", storm: "Thunderstorms",
+};
+/** The words in a short forecast that mean thunder. */
+const THUNDER = /thunder|t-?storm/i;
 
 const isDay = (iso: string, sunrise: string | null, sunset: string | null) => {
   if (!sunrise || !sunset) return true;
@@ -33,8 +47,14 @@ const isDay = (iso: string, sunrise: string | null, sunset: string | null) => {
 };
 
 export function skyIcon(hour: ForecastHour, sunrise: string | null, sunset: string | null): { icon: SkyIcon; label: string } {
-  const rain = hour.precip_pct ?? 0, cloud = hour.sky_cover_pct ?? 0;
-  const icon: SkyIcon = rain >= RAIN_PCT ? "rain" : cloud >= CLOUD_PCT ? "cloud" : cloud >= PARTLY_PCT ? "partly" : isDay(hour.valid_at, sunrise, sunset) ? "sun" : "moon";
+  const rain = hour.precip_pct ?? 0, cloud = hour.sky_cover_pct ?? 0, day = isDay(hour.valid_at, sunrise, sunset);
+  const icon: SkyIcon =
+    hour.short_forecast && THUNDER.test(hour.short_forecast) ? "storm"
+    : rain >= RAIN_PCT ? "rain"
+    : day && rain >= SHOWERS_PCT && cloud < CLOUD_PCT ? "showers"
+    : cloud >= CLOUD_PCT ? "cloud"
+    : cloud >= PARTLY_PCT ? (day ? "partly" : "night-partly")
+    : day ? "sun" : "moon";
   return { icon, label: SKY_LABEL[icon] };
 }
 

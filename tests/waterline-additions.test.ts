@@ -18,6 +18,9 @@ const GLASS = ["scene", "glass-panel", "glass-inner", "glass-control", "glass-ed
 const FLAT = {
   scene: "var(--bg)", "glass-panel": "var(--surface-2)", "glass-inner": "var(--surface-1)", "glass-control": "var(--surface-2)", "glass-edge": "var(--border)",
   "glass-highlight": "none", "glass-shadow": "none", "glass-blur": "none", "glass-strip": "var(--surface-1)", "glass-hair": "var(--border)", "glass-track": "var(--surface-3)", "glass-night": "var(--surface-1)",
+  // Part B: the sheen, and the top bar as today's full-width bar.
+  "glass-sheen": "none", "topbar-position": "static", "topbar-gap-top": "0px", "topbar-gap-x": "0px", "topbar-radius": "0px",
+  "topbar-fill": "var(--surface-1)", "topbar-side-edge": "transparent", "topbar-bottom-edge": "var(--border)",
 };
 
 describe("ember", () => {
@@ -72,8 +75,26 @@ describe("where raw colours may live", () => {
     const hexes = [...additions.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map((m) => m[0].toLowerCase()).sort();
     expect(hexes).toEqual(["#050607", "#161d1e", "#16201f", "#171c20", "#1a1e24", "#1c2227", "#4552b0", "#9a6700", "#b8c4ff", "#e05a4c", "#ffb3aa", "#ffd23f"].sort());
   });
-  it("the additions load after the tokens they point at, and nothing uses them yet", () => {
+  it("the additions load after the tokens they point at", () => {
     expect(globals.indexOf('@import "./waterline-additions.css"')).toBeGreaterThan(globals.indexOf('@import "./tokens.css"'));
-    expect(additions).not.toMatch(/\.wl-glass|backdrop-filter:\s*var/); // classes arrive in Part B
+  });
+});
+
+describe("glass classes", () => {
+  const NIGHT = ':root:not([data-theme="day"]):not([data-theme="red"])';
+  it("apply at Night only, so in Day and Red light an element keeps the look it has today", () => {
+    const rules = [...additions.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) => m[1]!.trim()).filter((sel) => /\.wl-glass-/.test(sel));
+    expect(rules.length).toBeGreaterThanOrEqual(5);
+    for (const sel of rules) expect(sel.startsWith(NIGHT), sel).toBe(true);
+  });
+  it("draw the panel, the inner card and the control from the glass variables, with the sheen under the words", () => {
+    const rule = (sel: string) => { const at = additions.indexOf(`${NIGHT} ${sel} {`); expect(at, sel).toBeGreaterThan(-1); return additions.slice(at).split("}")[0]!.replace(/\s+/g, " "); };
+    expect(rule(".wl-glass-panel")).toMatch(/border-radius: 28px; background: var\(--glass-panel\); box-shadow: var\(--glass-highlight\), var\(--glass-shadow\);/);
+    expect(rule(".wl-glass-inner")).toMatch(/border-radius: 20px; background: var\(--glass-inner\); box-shadow: var\(--glass-highlight\);/);
+    expect(rule(".wl-hour.wl-glass-inner")).toMatch(/border-radius: 22px/);
+    expect(rule(".wl-glass-control")).toMatch(/border-radius: 9999px; background: var\(--glass-control\);/);
+    const shared = rule(":is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control)");
+    expect(shared).toMatch(/border: 1px solid var\(--glass-edge\); -webkit-backdrop-filter: var\(--glass-blur\); backdrop-filter: var\(--glass-blur\);/);
+    expect(rule(":is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control)::before")).toMatch(/z-index: -1; .*background: var\(--glass-sheen\); pointer-events: none;/);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartLabel, chartScale, focusIndex, forecastSummary, hourRows, skyIcon, summaryLine, timeWindow, CLOUD_PCT, PARTLY_PCT, RAIN_PCT, SCALE_FLOOR_MPH } from "../src/lib/forecast-view";
+import { chartLabel, chartScale, focusIndex, forecastSummary, hourRows, skyIcon, summaryLine, timeWindow, CLOUD_PCT, PARTLY_PCT, RAIN_PCT, SCALE_FLOOR_MPH, SHOWERS_PCT, SKY_KINDS, SKY_LABEL } from "../src/lib/forecast-view";
 
 const TZ = "America/Detroit";
 // 24 hours of Oct 14 at the port (EDT, UTC-4): wind rises from 4 to 22 mph at 10 PM, then eases.
@@ -13,25 +13,51 @@ const sunrise = "2026-10-14T11:57:00Z", sunset = "2026-10-14T23:04:00Z";
 const at = (h: number) => hours[h]!.valid_at;
 
 describe("skyIcon", () => {
-  const hour = (sky: number | null, rain: number | null, h = 12) => ({ ...hours[h]!, sky_cover_pct: sky, precip_pct: rain });
-  it("names its thresholds", () => expect([RAIN_PCT, CLOUD_PCT, PARTLY_PCT]).toEqual([50, 70, 30]));
+  const hour = (sky: number | null, rain: number | null, h = 12, short: string | null = null) => ({ ...hours[h]!, sky_cover_pct: sky, precip_pct: rain, short_forecast: short });
+  const kind = (...a: Parameters<typeof hour>) => skyIcon(hour(...a), sunrise, sunset).icon;
+  it("names its thresholds", () => expect([RAIN_PCT, SHOWERS_PCT, CLOUD_PCT, PARTLY_PCT]).toEqual([50, 30, 70, 30]));
+  it("has eight kinds, each with the words a screen reader says", () => {
+    expect(SKY_KINDS).toEqual(["sun", "moon", "partly", "night-partly", "cloud", "showers", "rain", "storm"]);
+    expect(SKY_KINDS.map((k) => SKY_LABEL[k])).toEqual(["Clear", "Night, clear", "Partly cloudy", "Night, partly cloudy", "Cloudy", "Showers", "Rain likely", "Thunderstorms"]);
+  });
+  it("is a storm when the hour's short forecast mentions thunder, before anything else", () => {
+    expect(skyIcon(hour(10, 5, 12, "Slight Chance Thunderstorms"), sunrise, sunset)).toEqual({ icon: "storm", label: "Thunderstorms" });
+    expect(kind(100, 90, 2, "Showers And Thunderstorms Likely")).toBe("storm");
+    expect(kind(100, 90, 12, "T-storms")).toBe("storm");
+    expect(kind(100, 90, 12, "Rain Showers")).toBe("rain");
+    // The forecast panel does not carry the short forecast today: with none, this rule is skipped.
+    expect(skyIcon({ ...hours[12]!, sky_cover_pct: 100, precip_pct: 90 }, sunrise, sunset).icon).toBe("rain");
+  });
   it("is rain when the chance is at least 50%, whatever the cloud", () => {
     expect(skyIcon(hour(10, 50), sunrise, sunset)).toEqual({ icon: "rain", label: "Rain likely" });
-    expect(skyIcon(hour(100, 49), sunrise, sunset).icon).toBe("cloud");
+    expect(kind(100, 49)).toBe("cloud");
   });
-  it("is cloud from 70% cover and partly from 30%", () => {
+  it("is showers in daylight at 30 to 49% with under 70% cover; at night or under heavier cloud it is not", () => {
+    expect(skyIcon(hour(40, 30), sunrise, sunset)).toEqual({ icon: "showers", label: "Showers" });
+    expect([kind(0, 49), kind(69, 30)]).toEqual(["showers", "showers"]);
+    expect(kind(40, 29)).toBe("partly");
+    expect(kind(70, 40)).toBe("cloud");
+    expect([kind(40, 40, 2), kind(10, 40, 2)]).toEqual(["night-partly", "moon"]);
+  });
+  it("is cloud from 70% cover, and partly from 30%: the sun's by day, the moon's by night", () => {
     expect(skyIcon(hour(70, 0), sunrise, sunset)).toEqual({ icon: "cloud", label: "Cloudy" });
     expect(skyIcon(hour(69, 0), sunrise, sunset)).toEqual({ icon: "partly", label: "Partly cloudy" });
-    expect(skyIcon(hour(30, 0), sunrise, sunset).icon).toBe("partly");
+    expect(kind(30, 0)).toBe("partly");
+    expect(skyIcon(hour(30, 0, 2), sunrise, sunset)).toEqual({ icon: "night-partly", label: "Night, partly cloudy" });
+    expect(kind(70, 0, 2)).toBe("cloud");
   });
   it("is the sun by day and the moon by night under 30%", () => {
-    expect(skyIcon(hour(29, 0, 12), sunrise, sunset)).toEqual({ icon: "sun", label: "Clear, day" });
-    expect(skyIcon(hour(0, 0, 2), sunrise, sunset)).toEqual({ icon: "moon", label: "Clear, night" });
-    expect(skyIcon(hour(0, 0, 20), sunrise, sunset).icon).toBe("moon");
+    expect(skyIcon(hour(29, 0, 12), sunrise, sunset)).toEqual({ icon: "sun", label: "Clear" });
+    expect(skyIcon(hour(0, 0, 2), sunrise, sunset)).toEqual({ icon: "moon", label: "Night, clear" });
+    expect(kind(0, 0, 20)).toBe("moon");
   });
   it("with no cloud figure it shows only day or night, and with no sun times it takes the day", () => {
-    expect(skyIcon(hour(null, null, 2), sunrise, sunset).icon).toBe("moon");
+    expect(kind(null, null, 2)).toBe("moon");
     expect(skyIcon(hour(null, null, 2), null, null).icon).toBe("sun");
+  });
+  it("returns every one of the eight kinds across a day of hours", () => {
+    const day = [hour(0, 0, 12), hour(0, 0, 2), hour(40, 0, 12), hour(40, 0, 2), hour(80, 0, 12), hour(40, 35, 12), hour(80, 60, 12), hour(80, 60, 12, "Thunderstorms")];
+    expect(day.map((h) => skyIcon(h, sunrise, sunset).icon)).toEqual([...SKY_KINDS]);
   });
 });
 

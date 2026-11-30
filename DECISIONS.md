@@ -902,6 +902,26 @@ Variables only. Nothing on any screen uses them yet.
 
 For the owner's Waterline artifact: the five sky colours, the twelve glass variables and the Night scene are additions to add there. Once they are, the entries here come out of `waterline-additions.css`.
 
+## Waterline 2, part B: glass classes, the top bar, ember marks and sky icons (2026-11-30)
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Where glass rules apply | The three glass classes are written for Night only. In Day and Red light a glass class does nothing and the element keeps the look its own Waterline class gives it | A neutral chip is `surface-3` today and a secondary button has a 2px `border-strong` edge. A glass class that painted `surface-2` and a 1px `border` in Day would have changed them, and the doc says Day and Red light look exactly as they do today |
+| Night with glass off | The same rules, with every variable flat: `surface-2` panels, `surface-1` inner cards, `border` edges, no blur, no sheen. The glass radii (28, 20, full) stay | The doc lists the flat surfaces and says nothing about radius |
+| The sheen | A `::before` at `z-index: -1` inside the surface's own stacking context | Over the fill and under the words, so it never films the text |
+| Extra variables | `--glass-sheen`, and seven `--topbar-*` variables that make one `.wl-topbar` rule a full-width bar in Day and Red light and a floating pill at Night | Glass turns off through variables alone, so the top bar's shape has to be variables too |
+| Top bar height | At Night the pill's edge is an inset shadow, so the bar is 56px tall with its edge. Day and Red light keep their 1px hairline under the bar | The doc says 56px tall |
+| "It stays sticky" | The bar is not sticky today. It is sticky at Night only | A floating pill that scrolled away would lose its point. Day and Red light keep today's bar, as the doc says |
+| Small labels on inner glass | `.wl-label` and `.wl-unit` inside `.wl-glass-inner` are `ink-2` at Night | The doc's rule, applied in one place so no screen can forget it |
+| The contrast check | Hides the words, photographs each line's own box on inner glass over the scene, and takes the brightest pixel | The card's top highlight and edge are brighter than anything text sits on |
+| Thunderstorms | `skyIcon()` reads an optional `short_forecast` on the hour. The forecast panel does not carry it, so the storm icon never shows yet | The doc: skip the rule, add no API call |
+| Showers | Daylight only, 30 to 49% rain, under 70% cloud. At night the same hour is `night-partly`, or `moon` under 30% cloud | The doc's rule 3 says "in daylight" |
+| Sky labels | "Clear, day" became "Clear" and "Clear, night" became "Night, clear" | The doc's table. These are the only words that changed |
+| Sky key icons | Decoration (`aria-hidden`) beside their words. In the hour strip each icon is an image with its label | A label on both the icon and the words would be read twice |
+| Where the sky key sits | Straight under the hour strip. The chart's legend arrives in part C and will sit above it | The doc places it under the legend |
+| Your log chip | Waterline's own `.wl-chip-ember`, on the result's evidence tags and personal results line | It was a lume chip. Ember is "yours" |
+| Ember marks | `.wl-ember-dot`, `.wl-ember-bar` and `.wl-ember-underline` in CSS. `tests/ember-usage.test.ts` also refuses ember as any other background, border, outline or shadow in a stylesheet, and as an SVG stroke | The doc's test greps class names; this covers the other ways ember could become a fill |
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
