@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import { advisoryLine, columnSummary, freshness, rangeText, rulesLine, spreadDepth, spreadRows, waterNow, whySummary, windChange } from "../src/lib/home-top";
+
+const tz = "America/Detroit";
+const setup = (rank: number, lure_type: string, depth: [number, number], extra: object = {}) => ({ rank, lure_type, depth_ft: { min: depth[0], max: depth[1] }, speed_mph: { min: 2.4, max: 3 }, finish_id: `f${rank}`, finish_name: `Finish ${rank}`, lure_name: `Lure ${rank}`, body_style: null, ...extra });
+
+describe("the answer card's numbers", () => {
+  it("the lure depth runs across every setup", () => {
+    expect(spreadDepth([setup(1, "plug", [25, 37]), setup(2, "spoon", [30, 50])] as never)).toEqual({ min: 25, max: 50 });
+    expect(spreadDepth([])).toBeNull();
+  });
+  it("one row a lure type, in rank order, with its line count and first setup", () => {
+    const rows = spreadRows([setup(1, "plug", [25, 37], { body_style: "stickbait" }), setup(2, "plug", [25, 37], { body_style: "crankbait" }), setup(3, "spoon", [25, 37]), setup(4, "spoon", [25, 37])] as never);
+    expect(rows.map((r) => [r.type, r.count, r.first.rank, r.name, r.top])).toEqual([["plug", 2, 1, "Body bait", true], ["spoon", 2, 3, "Spoon", false]]);
+  });
+  it("a range reads as one number when both ends agree", () => {
+    expect(rangeText({ min: 2.4, max: 3 }, 1)).toBe("2.4–3.0");
+    expect(rangeText({ min: 30, max: 30 })).toBe("30");
+  });
+});
+
+describe("the summaries of the closed panels", () => {
+  it("the water column says where the spread sits against the break", () => {
+    expect(columnSummary({ min: 25, max: 37 }, { min: 39, max: 42 })).toBe("Spread at 25–37 ft, just above the break at 39–42 ft");
+    expect(columnSummary({ min: 25, max: 37 }, { min: 96, max: 106 })).toBe("Spread at 25–37 ft, above the break at 96–106 ft");
+    expect(columnSummary({ min: 50, max: 70 }, { min: 55, max: 60 })).toBe("Spread at 50–70 ft, break at 55–60 ft");
+    expect(columnSummary({ min: 25, max: 37 }, null)).toBe("Spread at 25–37 ft");
+  });
+  it("why the app thinks so counts each kind of evidence, largest first, leaving out none it has", () => {
+    const r = (tags: string[]) => ({ text: tags.join() + Math.random(), tags });
+    expect(whySummary([r(["lore"]), r(["lore"]), r(["science", "lore"]), r(["reports"])])).toBe("4 reasons: Lore 3, Science 1, Reports 1");
+    expect(whySummary([r(["lore"])])).toBe("1 reason: Lore 1");
+  });
+});
+
+describe("the top bar and the advisory", () => {
+  it("the freshness chip says Stale in words when the data is old", () => {
+    expect(freshness({ updated_at: "2026-11-30T07:30:00Z", age_minutes: 20, stale_hours: 6, is_today: true }, tz)).toEqual({ text: "7:30 AM".replace("7:30", "2:30"), stale: false });
+    expect(freshness({ updated_at: "2026-11-30T07:30:00Z", age_minutes: 400, stale_hours: 6, is_today: true }, tz)).toEqual({ text: "Stale · 2:30 AM", stale: true });
+    // Another day has no live data to go stale.
+    expect(freshness({ updated_at: "2026-11-30T07:30:00Z", age_minutes: 400, stale_hours: 6, is_today: false }, tz)).toEqual({ text: "2:30 AM", stale: false });
+    expect(freshness({ updated_at: null, age_minutes: null, stale_hours: 6, is_today: true }, tz)).toBeNull();
+  });
+  it("an advisory says until when and who issued it", () => {
+    const alert = { event: "Small Craft Advisory", headline: "Small Craft Advisory issued November 29 at 8:40PM EST until November 30 at 4:00PM EST by NWS Grand Rapids MI", ends_at: "2026-11-30T21:00:00Z" };
+    expect(advisoryLine(alert, "2026-11-30T12:00:00Z", tz)).toBe("Until 4:00 PM today · NWS Grand Rapids");
+    expect(advisoryLine({ ...alert, ends_at: "2026-12-01T21:00:00Z" }, "2026-11-30T12:00:00Z", tz)).toBe("Until Tue 4:00 PM · NWS Grand Rapids");
+    expect(advisoryLine({ ...alert, ends_at: null, headline: "Gale Warning" }, "2026-11-30T12:00:00Z", tz)).toBe("No end time given · National Weather Service");
+  });
+  it("the rules line is the season row's own words", () => {
+    expect(rulesLine({ cold: true, basis: "measured", temp_f: 46.3, line: "x" })).toBe("Cold-water rules · surface 46 °F");
+    expect(rulesLine({ cold: false, basis: "summer_guard", temp_f: 66, line: null })).toBe("Chinook rules");
+    expect(rulesLine({ cold: true, basis: "dates", temp_f: null, line: "x" })).toBe("Cold-water rules");
+  });
+});
+
+describe("on the water now", () => {
+  const hour = (h: number, mph: number | null, extra: object = {}) => ({ valid_at: `2026-11-30T${String(h).padStart(2, "0")}:00:00Z`, wind_speed_mph: mph, wind_dir_deg: 315, sky_cover_pct: 50, precip_pct: 20, air_temp_f: 35, ...extra });
+  it("how the wind changes by the day's end, in words that describe and never rate", () => {
+    const day = [hour(12, 14), hour(15, 12), hour(18, 9), hour(23, 6)];
+    expect(windChange(day, 14, Date.parse("2026-11-30T12:00:00Z"), tz)).toBe("Eases to 6 by 6 PM");
+    expect(windChange(day.map((h, i) => ({ ...h, wind_speed_mph: [10, 14, 22, 18][i]! })), 10, Date.parse("2026-11-30T12:00:00Z"), tz)).toBe("Rises to 22 by 1 PM");
+    expect(windChange(day.map((h) => ({ ...h, wind_speed_mph: 12 })), 13, Date.parse("2026-11-30T12:00:00Z"), tz)).toBe("Steady");
+    expect(windChange([], 13, Date.parse("2026-11-30T12:00:00Z"), tz)).toBeNull();
+  });
+  const conditions = (over: object = {}) => ({
+    now: "2026-11-30T12:10:00Z", time_window: "now", sunrise: "2026-11-30T12:40:00Z", sunset: "2026-11-30T22:00:00Z", water_temp_surface_f: 44.2,
+    readings: [{ station: "Muskegon Buoy", used_for: ["water", "wind"], wind_speed_mph: 13.6, wind_dir_deg: 330, age_minutes: 20 }],
+    forecast_panel: {
+      is_today: true, time_zone: tz, hours: [hour(12, 14), hour(13, 13), hour(14, 12), hour(15, 11), hour(18, 9), hour(23, 6)],
+      forecast_waves: { point: "near", water_depth_ft: 62, hours: [12, 13, 14, 15, 16].map((h, i) => ({ valid_at: `2026-11-30T${h}:00:00Z`, height_ft: [4, 3.6, 3.2, 3, 2][i]!, period_s: null, direction_deg: null })) },
+      observed_waves: { station: "Muskegon Buoy", height_ft: 4.6, period_s: 6, age_minutes: 20 },
+    },
+    ...over,
+  });
+  it("today: the buoy's wind, the next four hours of waves, the water the result used", () => {
+    const w = waterNow(conditions() as never);
+    expect(w.wind).toMatchObject({ value: "14", unit: "mph NNW", sub: "Eases to 6 by 6 PM", source: "buoy" });
+    expect(w.waves).toMatchObject({ value: "3–4", unit: "ft", sub: "Buoy 4.6 ft now" });
+    expect(w.water).toMatchObject({ value: "44.2", unit: "°F", sub: "Air 35°, 20% rain" });
+  });
+  it("with no station wind, the forecast's current hour", () => {
+    expect(waterNow(conditions({ readings: [] }) as never).wind).toMatchObject({ value: "14", unit: "mph NW", source: "forecast" });
+  });
+  it("a tile with nothing to show says so, never a guess", () => {
+    const w = waterNow(conditions({ readings: [], water_temp_surface_f: null, forecast_panel: { ...conditions().forecast_panel, hours: [], forecast_waves: null, observed_waves: null } }) as never);
+    for (const t of [w.wind, w.waves, w.water]) expect(t).toMatchObject({ value: "—", sub: "No reading" });
+  });
+  it("another day: the forecast for the chosen time, with no buoy line", () => {
+    const w = waterNow(conditions({ time_window: "midday", sunrise: "2026-11-30T12:40:00Z", sunset: "2026-11-30T22:00:00Z", forecast_panel: { ...conditions().forecast_panel, is_today: false, observed_waves: null } }) as never);
+    expect(w.wind.source).toBe("forecast");
+    expect(w.waves.sub).not.toMatch(/Buoy/);
+  });
+});

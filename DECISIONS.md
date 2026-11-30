@@ -1077,6 +1077,21 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **The engine is unchanged.** It finds its own break from a profile for rule R05 in the Chinook season, where a mixed column is rare and the temperature band usually sets the depth first. The cold-water rules do not read the break.
 - **The phone Home has no break card.** The Home layout spec gives tiles only for lure types; the break shows in the water column below them. The desktop dashboard has a Break tile.
 
+## Home: the answer at the top (docs/HOME-TOP.md)
+
+- **The h1 is always there.** While a question is open, or the setup is loading, the "Run this today" card shows its header with "Answer the question above to see the setup." (or "Loading…") in place of the numbers, so the page always has its one heading and focus has somewhere to go after a port change.
+- **The data status line.** On today it is kept for screen readers only; the freshness chip shows the time. On another day it stays visible under the Your time pill, because it says what kind of day it is ("Forecasts do not reach…", "Shown for review, not as advice.").
+- **Where the plan panel's other parts went.** Confidence is on the answer card. The data-age chip, the confidence reason, the Your log box, "Writing reasons…", the chips that say what the setup is based on and Change conditions are in Why the app thinks so, with the location sentence ("In cold water, salmon have moved deep…") at its top. View conditions is the Full conditions link beside On the water now.
+- **Lure details** also holds Left out and Recent reports, which the doc's list did not name; nothing is dropped. Their headings are h3 inside the panel's h2.
+- **The probe notice** ("Your probe reading was not used") sits above the answer card, since it changes the answer.
+- **Big numbers are 40px**, as the doc says, not Waterline's `data-xl` (72px). The tiles' numbers are 28px so three fit across a 390px phone.
+- **The water column summary.** "just above the break at" when the spread ends 15 ft or less above the break; "above the break at" when further; ", break at" when the spread reaches the break. With today's mixed-water rule (see "No break in mixed water"), Muskegon's near-shore water has no break, so the board's "Break 39–42 ft" does not appear; the summary reads "Spread at 25–37 ft".
+- **The wind sub-line** compares the wind now with the forecast for the rest of the trip day: the larger of the drop and the rise, if 3 mph or more, at the first hour it is reached. The forecast panel carries only the trip day's hours, so the sparkline covers at most the rest of that day, not a full 24 hours.
+- **The waves tile** uses the same range as the dashboard's Next 4 hours card (or During your time on another day). With no forecast waves but a buoy reading, the buoy's height is the value.
+- **The rules line** on the card's footer is the season row's own words, shared code.
+- **Lure tiles and the plan panel left the phone.** `lure-tiles.tsx` is removed. The gauge stays on the desktop dashboard.
+- **The desktop dashboard is unchanged**, including its own port select.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

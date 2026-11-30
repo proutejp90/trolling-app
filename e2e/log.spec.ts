@@ -337,6 +337,9 @@ test.describe("a trip on the water", () => {
         const choice = page.getByRole("group", { name: group, exact: true }).getByRole("radio", { name: option, exact: true });
         if (await choice.count() && !(await choice.isChecked())) await choice.check({ force: true });
       }
+      // The chips that say what the setup is based on sit in Why the app thinks so, closed on the phone Home.
+      const why = page.getByRole("button", { name: /^Why the app thinks so/ });
+      if ((await why.getAttribute("aria-expanded", { timeout: 1000 })) === "false") await why.click();
       await expect(page.getByText("Depth · your probe")).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 15_000 });
     await expect(page.getByRole("group", { name: "What you know", exact: true })).toHaveCount(0);
@@ -346,7 +349,7 @@ test.describe("a trip on the water", () => {
     const swatches = page.getByRole("img", { name: /^Drawn swatch: / });
     expect(await swatches.count()).toBeGreaterThanOrEqual(2);
     // The Conditions screen charts the reading under its own name, above the buoys and the model.
-    await page.getByRole("button", { name: "View conditions" }).click();
+    await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().click();
     const reading = page.locator("section").filter({ has: page.getByText("Your probe", { exact: true }) }).first();
     await expect(reading.getByText(/^Your probe reading, \d+ minutes? ago\. It sets the depth of your setup\.$/)).toBeVisible();
     await expect(reading.getByText("60ft down", { exact: true })).toBeVisible();
@@ -389,6 +392,9 @@ test.describe("a trip on the water", () => {
       }
       const depth = page.getByLabel("Break depth, in feet");
       if (await depth.count() && !(await depth.inputValue())) await depth.fill("60");
+      // The angler's notes sit in Lure details, a closed panel on the phone Home.
+      const details = page.getByRole("button", { name: /^Lure details/ });
+      if ((await details.getAttribute("aria-expanded", { timeout: 1000 })) === "false") await details.click();
       await expect(page.getByRole("heading", { name: "Your notes" })).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 15_000 });
     const notes = card(page, "Your notes");
@@ -467,7 +473,7 @@ test.describe("airplane mode", () => {
     await page.goto("/log");
     await expect(page.getByRole("button", { name: "Start a trip" })).toBeVisible();
     await page.goto("/");
-    await expect(page.getByText(/^Today, now\./)).toBeVisible();
+    await expect(page.getByText(/^Today, now\./)).toBeAttached();
     await page.goto("/log");
     await expect(page.getByRole("button", { name: "Start a trip" })).toBeVisible();
     return { context, page };
@@ -817,7 +823,9 @@ test.describe("personal results on the result screen", () => {
     await page.getByRole("group", { name: "Sky", exact: true }).getByText("Bright", { exact: true }).click();
     await page.getByRole("group", { name: "What you know", exact: true }).getByText("I know the break", { exact: true }).click();
     await page.getByLabel("Break depth, in feet").fill("60");
-    await expect(page.getByText("Run the whole spread", { exact: true })).toBeVisible();
+    await expect(page.locator("[data-answer-speed]")).toBeVisible();
+    // The water column, the reasons and the setup cards sit in closed panels on the phone Home.
+    for (const title of ["Water column", "Why the app thinks so", "Lure details"]) await page.getByRole("button", { name: new RegExp(`^${title}`) }).click();
   };
   const topRow = (page: Page) => page.locator("section[id^='setup-']").first().getByRole("listitem").first();
 
