@@ -1,10 +1,9 @@
 /**
- * Waterline 2, part B (docs/WATERLINE-2.md): glass at Night and flat everywhere else, the top bar,
+ * Waterline 2 and 3 (docs/WATERLINE-2.md, docs/WATERLINE-3.md): glass in all three themes, the top bar,
  * ember marks and the sky icons. The component test page is open in this run (DEV_GALLERY=1).
  */
 import { expect, test, type Page } from "@playwright/test";
-import sharp from "sharp";
-import { look, lum, prefer, rgb, token } from "./look";
+import { contrastOver, look, prefer, token } from "./look";
 
 const THEMES = ["night", "day", "red"] as const;
 async function open(page: Page, theme: (typeof THEMES)[number], path: string) {
@@ -15,102 +14,98 @@ async function open(page: Page, theme: (typeof THEMES)[number], path: string) {
 const gallery = (page: Page, theme: (typeof THEMES)[number]) => open(page, theme, "/dev/components");
 /** The first screen of the app, which carries the top bar. */
 const home = (page: Page, theme: (typeof THEMES)[number]) => open(page, theme, "/");
+/** What each theme's glass is made of, as the browser reports it (docs/WATERLINE-3.md, A1). */
+const GLASS = {
+  night: { panel: "linear-gradient(rgba(18, 24, 30, 0.62), rgba(10, 14, 18, 0.55))", control: "rgba(255, 255, 255, 0.08)", edge: "rgba(255, 255, 255, 0.14)", highlight: "rgba(255, 255, 255, 0.28) 0px 1px 0px 0px inset", shadow: "rgba(0, 0, 0, 0.45) 0px 10px 30px", sheen: "rgba(255, 255, 255, 0.16) 0%", rim: false },
+  day: { panel: "linear-gradient(rgba(255, 255, 255, 0.46), rgba(255, 255, 255, 0.24))", control: "rgba(255, 255, 255, 0.45)", edge: "rgba(255, 255, 255, 0.9)", highlight: "rgba(255, 255, 255, 0.95) 0px 1px 0px 0px inset", shadow: "rgba(15, 23, 32, 0.16) 0px 10px 30px", sheen: "rgba(255, 255, 255, 0.65) 0%", rim: true },
+  red: { panel: "linear-gradient(rgba(34, 7, 6, 0.62), rgba(16, 3, 2, 0.55))", control: "rgba(255, 122, 107, 0.08)", edge: "rgba(255, 122, 107, 0.22)", highlight: "rgba(255, 150, 140, 0.22) 0px 1px 0px 0px inset", shadow: "rgba(0, 0, 0, 0.5) 0px 10px 30px", sheen: "rgba(255, 122, 107, 0.08) 0%", rim: false },
+} as const;
+
 test.describe("glass", () => {
-  test("at Night the three glass classes are frosted, each with its own radius, edge and sheen", async ({ page }) => {
-    await gallery(page, "night");
-    const panel = await look(page, '[data-glass="panel"]'), inner = await look(page, '[data-glass="inner"]'), control = await look(page, '[data-glass="control"]');
-    for (const g of [panel, inner, control]) {
-      expect(g.blur).toBe("blur(28px) saturate(1.7)");
-      expect(g.edge).toBe("rgba(255, 255, 255, 0.14)");
-      expect(g.shadow).toContain("rgba(255, 255, 255, 0.28) 0px 1px 0px 0px inset");
-    }
-    expect([panel.radius, inner.radius, control.radius]).toEqual(["28px", "20px", "9999px"]);
-    expect(panel.image).toContain("linear-gradient(rgba(18, 24, 30, 0.62), rgba(10, 14, 18, 0.55))");
-    expect(panel.shadow).toContain("rgba(0, 0, 0, 0.45) 0px 10px 30px");
-    expect(inner.shadow).not.toContain("10px 30px");
-    expect(control.color).toBe("rgba(255, 255, 255, 0.08)");
-    // The sheen is its own layer, under the words.
-    const sheen = await page.locator('[data-glass="panel"]').evaluate((el) => { const s = getComputedStyle(el, "::before"); return { image: s.backgroundImage, z: s.zIndex, events: s.pointerEvents }; });
-    expect(sheen).toMatchObject({ z: "-1", events: "none" });
-    expect(sheen.image).toContain("linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%");
-  });
-
-  for (const theme of ["day", "red"] as const) {
-    test(`in ${theme} the same classes change nothing: a panel is a flat panel and a chip is a chip`, async ({ page }) => {
+  for (const theme of THEMES) {
+    test(`${theme}: the three glass classes are frosted, each with its own radius, edge and sheen, and Day alone has a rim`, async ({ page }) => {
       await gallery(page, theme);
+      const g = GLASS[theme];
       const panel = await look(page, '[data-glass="panel"]'), inner = await look(page, '[data-glass="inner"]'), control = await look(page, '[data-glass="control"]');
-      // Exactly what Waterline's own classes give them: take the glass class off each and nothing about it changes.
-      for (const [kind, withGlass] of [["panel", panel], ["inner", inner], ["control", control]] as const) {
-        await page.locator(`[data-glass="${kind}"]`).evaluate((el) => el.classList.remove("wl-glass-panel", "wl-glass-inner", "wl-glass-control"));
-        expect(await look(page, `[data-glass="${kind}"]`), kind).toEqual(withGlass);
+      for (const surface of [panel, inner, control]) {
+        expect(surface.blur).toBe("blur(28px) saturate(1.7)");
+        expect(surface.edge).toBe(g.edge);
+        expect(surface.shadow).toContain(g.highlight);
       }
-      for (const g of [panel, inner, control]) { expect(g.blur).toBe("none"); expect(g.image).toBe("none"); }
-      expect(panel.color).toBe(await token(page, "surface-2"));
-      expect(panel.radius).toBe("20px");
-      expect(await page.locator('[data-glass="panel"]').evaluate((el) => getComputedStyle(el, "::before").content)).toBe("none");
+      expect([panel.radius, inner.radius, control.radius]).toEqual(["28px", "20px", "9999px"]);
+      expect(panel.image).toContain(g.panel);
+      expect(panel.shadow).toContain(g.shadow);
+      expect(inner.shadow).not.toContain("10px 30px");
+      expect(control.color).toBe(g.control);
+      // The sheen and the rim are their own layers, under the words.
+      for (const kind of ["panel", "inner", "control"]) {
+        const layers = await page.locator(`[data-glass="${kind}"]`).evaluate((el) => { const b = getComputedStyle(el, "::before"), a = getComputedStyle(el, "::after"); return { sheen: b.backgroundImage, zs: [b.zIndex, a.zIndex], events: [b.pointerEvents, a.pointerEvents], rim: a.boxShadow }; });
+        expect(layers).toMatchObject({ zs: ["-1", "-1"], events: ["none", "none"] });
+        expect(layers.sheen).toContain(`linear-gradient(135deg, ${g.sheen}`);
+        // Day's rim: a bright top edge and a soft shade at the bottom, inside the surface, and a faint dark line outside it.
+        if (g.rim) { expect(layers.rim).toContain("rgba(255, 255, 255, 0.55) 0px 0px 0px 1px inset"); expect(layers.rim).toContain("rgba(15, 23, 32, 0.1) 0px -10px 20px -14px inset"); }
+        else expect(layers.rim).toBe("none");
+      }
+      expect(panel.shadow.includes("rgba(5, 7, 10, 0.06) 0px 0px 0px 1px")).toBe(g.rim);
+      // The scene is behind the page: five glows on the theme's own base.
+      expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toMatch(/^radial-gradient\(.*radial-gradient\(.*radial-gradient\(.*radial-gradient\(.*radial-gradient\(/);
     });
   }
 
-  for (const [name, value] of [["prefers-reduced-transparency", "reduce"], ["prefers-contrast", "more"]] as const) {
-    test(`with ${name}: ${value}, Night is flat: no blur, no scene, solid surfaces`, async ({ page, browserName }) => {
-      test.skip(browserName !== "chromium", "the preference is set through Chromium's own tools");
-      await prefer(page, name, value);
-      await gallery(page, "night");
-      expect(await page.evaluate((q) => matchMedia(q).matches, `(${name}: ${value})`)).toBe(true);
-      const panel = await look(page, '[data-glass="panel"]'), inner = await look(page, '[data-glass="inner"]'), control = await look(page, '[data-glass="control"]');
-      for (const g of [panel, inner, control]) { expect(g.blur).toBe("none"); expect(g.image).toBe("none"); expect(g.edge).toBe(await token(page, "border")); }
-      expect([panel.color, inner.color, control.color]).toEqual([await token(page, "surface-2"), await token(page, "surface-1"), await token(page, "surface-2")]);
-      expect(panel.shadow).toBe("none");
-      expect((await look(page, "[data-glass-demo]")).image).toBe("none"); // the scene is the plain background
-      expect(await page.locator('[data-glass="panel"]').evaluate((el) => getComputedStyle(el, "::before").backgroundImage)).toBe("none");
-      // The top bar is the full-width bar again.
-      await page.goto("/");
-      expect(await look(page, ".wl-topbar")).toMatchObject({ position: "static", x: 0, y: 0, w: 390, radius: "0px", blur: "none" });
-    });
-  }
-
-  test("small text on inner glass at Night is ink-2, and it passes AA over the brightest the glass gets", async ({ page }) => {
-    await gallery(page, "night");
-    const card = page.locator('[data-glass="inner"]');
-    await card.scrollIntoViewIfNeeded();
-    const colors = await card.evaluate((el) => [...el.querySelectorAll("[data-glass-label], [data-glass-text]")].map((n) => getComputedStyle(n).color));
-    const ink2 = await token(page, "ink-2");
-    expect(colors).toEqual([ink2, ink2]);
-    // Hide the words, photograph the glass where each line of words sits, and take its brightest pixel: the worst case for light text.
-    await card.evaluate((el) => { for (const n of el.querySelectorAll<HTMLElement>("*")) n.style.color = "transparent"; });
-    for (const line of await card.locator("[data-glass-label], [data-glass-text]").all()) {
-      const { data } = await sharp(await line.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-      let brightest = 0;
-      for (let i = 0; i < data.length; i += 3) brightest = Math.max(brightest, lum([data[i]!, data[i + 1]!, data[i + 2]!]));
-      expect((lum(rgb(ink2)) + 0.05) / (brightest + 0.05)).toBeGreaterThanOrEqual(4.5);
+  for (const theme of THEMES) {
+    for (const [name, value] of [["prefers-reduced-transparency", "reduce"], ["prefers-contrast", "more"]] as const) {
+      test(`${theme} with ${name}: ${value} is flat: no blur, no scene, no sheen, no rim, solid surfaces`, async ({ page, browserName }) => {
+        test.skip(browserName !== "chromium", "the preference is set through Chromium's own tools");
+        await prefer(page, name, value);
+        await gallery(page, theme);
+        expect(await page.evaluate((q) => matchMedia(q).matches, `(${name}: ${value})`)).toBe(true);
+        const panel = await look(page, '[data-glass="panel"]'), inner = await look(page, '[data-glass="inner"]'), control = await look(page, '[data-glass="control"]');
+        for (const g of [panel, inner, control]) { expect(g.blur).toBe("none"); expect(g.image).toBe("none"); expect(g.edge).toBe(await token(page, "border")); }
+        expect([panel.color, inner.color, control.color]).toEqual([await token(page, "surface-2"), await token(page, "surface-1"), await token(page, "surface-2")]);
+        expect(panel.shadow).not.toMatch(/10px 30px|inset/);
+        expect(await page.evaluate(() => { const b = getComputedStyle(document.body); return [b.backgroundImage, b.backgroundColor]; })).toEqual(["none", await token(page, "bg")]);
+        expect(await page.locator('[data-glass="panel"]').evaluate((el) => [getComputedStyle(el, "::before").backgroundImage, getComputedStyle(el, "::after").boxShadow])).toEqual(["none", "none"]);
+        // Accent words are the tokens themselves again.
+        expect(await page.locator('[data-ember="word"]').evaluate((el) => getComputedStyle(el).color)).toBe(await token(page, "ember-text"));
+        // The top bar is the full-width bar again, on surface-1 with a hairline under it.
+        await page.goto("/");
+        expect(await look(page, ".wl-topbar")).toMatchObject({ position: "static", x: 0, y: 0, w: 390, h: 57, radius: "0px", blur: "none", color: await token(page, "surface-1") });
+        expect(await page.locator(".wl-topbar").evaluate((el) => { const c = getComputedStyle(el); return [c.borderBottomWidth, c.borderBottomColor, c.borderTopWidth]; })).toEqual(["1px", await token(page, "border"), "0px"]);
+      });
     }
-  });
+  }
+
+  for (const theme of THEMES) {
+    test(`${theme}: small text on inner glass is ink-2, and it passes AA over what the glass actually shows`, async ({ page }) => {
+      await gallery(page, theme);
+      const card = page.locator('[data-glass="inner"]');
+      await card.scrollIntoViewIfNeeded();
+      const ink2 = await token(page, "ink-2");
+      for (const line of await card.locator("[data-glass-label], [data-glass-text]").all()) {
+        expect(await line.evaluate((el) => getComputedStyle(el).color)).toBe(ink2);
+        expect(await contrastOver(line, ink2)).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
 });
 
 test.describe("top bar", () => {
-  test("at Night it is a floating glass pill: 56px tall, 10px down, 12px in, and it stays put as the page scrolls", async ({ page }) => {
-    await home(page, "night");
-    const bar = await look(page, ".wl-topbar");
-    expect(bar).toMatchObject({ position: "sticky", x: 12, y: 10, w: 390 - 24, h: 56, radius: "9999px", blur: "blur(28px) saturate(1.7)", color: "rgba(255, 255, 255, 0.08)" });
-    expect(bar.shadow).toContain("rgba(0, 0, 0, 0.45) 0px 10px 30px");
-    // The one lume button on the screen is a solid fill, never glass.
-    await expect(page.locator(".wl-btn-primary:visible")).toHaveCount(1);
-    expect(await page.locator(".wl-btn-primary").evaluate((el) => { const c = getComputedStyle(el); return [c.backgroundColor, c.backgroundImage, c.backdropFilter]; })).toEqual([await token(page, "lume"), "none", "none"]);
-    // And the Night scene is behind the page.
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toMatch(/^radial-gradient\(.*#?/);
-    // On a short screen, so the page is sure to scroll.
-    await page.setViewportSize({ width: 390, height: 260 });
-    await page.evaluate(() => window.scrollTo(0, 200));
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(60);
-    expect(await look(page, ".wl-topbar")).toMatchObject({ x: 12, y: 10 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  });
-  for (const theme of ["day", "red"] as const) {
-    test(`in ${theme} it is today's bar: full width on surface-1 with a hairline under it`, async ({ page }) => {
+  for (const theme of THEMES) {
+    test(`${theme}: it is a floating glass pill: 56px tall, 10px down, 12px in, and it stays put as the page scrolls`, async ({ page }) => {
       await home(page, theme);
+      const g = GLASS[theme];
       const bar = await look(page, ".wl-topbar");
-      expect(bar).toMatchObject({ position: "static", x: 0, y: 0, w: 390, h: 57, radius: "0px", blur: "none", shadow: "none", color: await token(page, "surface-1") });
-      expect(await page.locator(".wl-topbar").evaluate((el) => { const s = getComputedStyle(el); return [s.borderBottomWidth, s.borderBottomColor, s.borderTopWidth]; })).toEqual(["1px", await token(page, "border"), "0px"]);
+      expect(bar).toMatchObject({ position: "sticky", x: 12, y: 10, w: 390 - 24, h: 56, radius: "9999px", blur: "blur(28px) saturate(1.7)", color: g.control });
+      expect(bar.shadow).toContain(g.shadow);
+      // The one lume button on the screen is a solid fill, never glass.
+      await expect(page.locator(".wl-btn-primary:visible")).toHaveCount(1);
+      expect(await page.locator(".wl-btn-primary").evaluate((el) => { const c = getComputedStyle(el); return [c.backgroundColor, c.backgroundImage, c.backdropFilter]; })).toEqual([await token(page, "lume"), "none", "none"]);
+      // On a short screen, so the page is sure to scroll.
+      await page.setViewportSize({ width: 390, height: 260 });
+      await page.evaluate(() => window.scrollTo(0, 200));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(60);
+      expect(await look(page, ".wl-topbar")).toMatchObject({ x: 12, y: 10 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     });
   }
 });
@@ -124,7 +119,8 @@ test.describe("ember marks", () => {
       expect(await size('[data-ember="dot"]')).toEqual({ w: 8, h: 8, fill: ember, radius: "9999px" });
       expect(await size('[data-ember="bar"]')).toMatchObject({ h: 3, fill: ember, radius: "1.5px" });
       expect(await size('[data-ember="underline"]')).toEqual({ w: 22, h: 3, fill: ember, radius: "1.5px" });
-      expect(await page.locator('[data-ember="word"]').evaluate((el) => getComputedStyle(el).color)).toBe(await token(page, "ember-text"));
+      // The word sits on a glass panel, so it reads the on-glass colour: the token itself, or a shade darker in Day.
+      expect(await page.locator('[data-ember="word"]').evaluate((el) => getComputedStyle(el).color)).toBe(await token(page, "on-glass-ember-text"));
       const chip = page.locator(".wl-chip-ember", { hasText: "Your log" }).first();
       expect(await chip.evaluate((el) => { const s = getComputedStyle(el); return [s.backgroundColor, s.color]; })).toEqual([await token(page, "ember-soft"), await token(page, "ember-text")]);
     });

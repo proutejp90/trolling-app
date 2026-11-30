@@ -1,4 +1,4 @@
-/** Waterline 2, Part A: ember, the sky colours and the glass variables exist in all three themes, and glass is Night only. */
+/** Waterline 2 and 3: ember, the sky colours and the glass variables in all three themes, each with its own glass and scene. */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -15,15 +15,19 @@ function vars(css: string, selector: string): Record<string, string> {
 }
 const SELECTOR = { night: ':root, [data-theme="night"]', day: '[data-theme="day"]', red: '[data-theme="red"]' };
 const GLASS = ["scene", "glass-panel", "glass-inner", "glass-control", "glass-edge", "glass-highlight", "glass-shadow", "glass-blur", "glass-strip", "glass-hair", "glass-track", "glass-night"];
+/** What every theme falls back to with glass turned off: expressions over Waterline's own tokens. */
 const FLAT = {
   scene: "var(--bg)", "glass-panel": "var(--surface-2)", "glass-inner": "var(--surface-1)", "glass-control": "var(--surface-2)", "glass-edge": "var(--border)",
   "glass-highlight": "none", "glass-shadow": "none", "glass-blur": "none", "glass-strip": "var(--surface-1)", "glass-hair": "var(--border)", "glass-track": "var(--surface-3)", "glass-night": "var(--surface-1)",
-  // Part B: the sheen, and the top bar as today's full-width bar.
-  "glass-day": "var(--surface-2)", "glass-yours": "transparent", // part C: a chart's daylight hours and the angler's hours
-  "glass-grid": "var(--border)", "glass-dial": "var(--surface-3)", "glass-dial-edge": "var(--border-strong)", // the Forecast board's grid lines and dials
-  "glass-sheen": "none", "topbar-position": "static", "topbar-gap-top": "0px", "topbar-gap-x": "0px", "topbar-radius": "0px",
-  "topbar-fill": "var(--surface-1)", "topbar-side-edge": "transparent", "topbar-bottom-edge": "var(--border)",
+  "glass-day": "var(--surface-2)", "glass-yours": "transparent", "glass-grid": "var(--border)", "glass-dial": "var(--surface-3)", "glass-dial-edge": "var(--border-strong)",
+  "glass-sheen": "none", "glass-rim-line": "transparent", "glass-rim": "none", "now-edge": "var(--lume-text)",
+  "on-glass-ink-3": "var(--ink-3)", "on-glass-lume-text": "var(--lume-text)", "on-glass-sonar": "var(--sonar)", "on-glass-ember-text": "var(--ember-text)",
+  "topbar-position": "static", "topbar-gap-top": "0px", "topbar-gap-x": "0px", "topbar-radius": "0px",
+  "topbar-fill": "var(--surface-1)", "topbar-side-edge": "transparent", "topbar-bottom-edge": "var(--border)", "topbar-hairline": "1px",
 };
+const SHEEN = (a: string, b: string) => `linear-gradient(135deg, ${a} 0%, transparent 28%, transparent 72%, ${b} 100%)`;
+const SCENE = (c: string[]) => new RegExp(`^radial-gradient\\(120% 22% at 10% 0%, ${c[0]} 0%, transparent 60%\\), radial-gradient\\(90% 20% at 100% 25%, ${c[1]} 0%, transparent 60%\\), radial-gradient\\(100% 22% at 0% 55%, ${c[2]} 0%, transparent 60%\\), radial-gradient\\(90% 20% at 100% 80%, ${c[3]} 0%, transparent 60%\\), radial-gradient\\(100% 18% at 10% 100%, ${c[4]} 0%, transparent 60%\\), ${c[5]}$`);
+const PILL = { "topbar-position": "sticky", "topbar-gap-top": "10px", "topbar-gap-x": "12px", "topbar-radius": "9999px", "topbar-fill": "var(--glass-control)", "topbar-side-edge": "var(--glass-edge)", "topbar-bottom-edge": "var(--glass-edge)" };
 
 describe("ember", () => {
   it("comes from the design system's tokens, with the owner's values in every theme", () => {
@@ -46,7 +50,7 @@ describe("sky colours", () => {
 });
 
 describe("glass", () => {
-  it("is frosted at Night, with every variable the spec lists", () => {
+  it("Night is as built: frosted dark glass over the graphite scene", () => {
     const night = vars(additions, SELECTOR.night);
     expect(Object.keys(night)).toEqual(expect.arrayContaining(GLASS));
     expect(night).toMatchObject({
@@ -55,27 +59,76 @@ describe("glass", () => {
       "glass-control": "rgb(255 255 255 / .08)", "glass-edge": "rgb(255 255 255 / .14)",
       "glass-highlight": "inset 0 1px 0 rgb(255 255 255 / .28)", "glass-shadow": "0 10px 30px rgb(0 0 0 / .45)", "glass-blur": "blur(28px) saturate(170%)",
       "glass-strip": "rgb(255 255 255 / .035)", "glass-hair": "rgb(255 255 255 / .10)", "glass-track": "rgb(255 255 255 / .09)", "glass-night": "rgb(0 0 0 / .28)",
+      "glass-day": "transparent", "glass-yours": "rgb(255 255 255 / .05)", "glass-grid": "rgb(255 255 255 / .12)", "glass-dial": "rgb(255 255 255 / .08)", "glass-dial-edge": "rgb(255 255 255 / .18)",
+      "glass-sheen": SHEEN("rgb(255 255 255 / .16)", "rgb(255 255 255 / .06)"), "glass-rim-line": "transparent", "glass-rim": "none", "now-edge": "var(--lume)",
+      "on-glass-ink-3": "var(--ink-3)", "on-glass-lume-text": "var(--lume-text)", "on-glass-sonar": "var(--sonar)", "on-glass-ember-text": "var(--ember-text)", ...PILL,
     });
-    expect(night.scene).toMatch(/^radial-gradient\(120% 22% at 10% 0%, #1c2227 0%, transparent 60%\),.* #050607$/);
-    expect(night.scene!.match(/radial-gradient/g)).toHaveLength(5);
+    expect(night.scene).toMatch(SCENE(["#1c2227", "#16201f", "#1a1e24", "#171c20", "#161d1e", "#050607"]));
   });
-  it("is today's flat surfaces in Day and Red light", () => {
-    for (const theme of ["day", "red"] as const) expect(vars(additions, SELECTOR[theme]), theme).toMatchObject(FLAT);
+  it("Day is white glass over a tinted scene, with a rim, an ink edge for NOW and darker accent text on glass", () => {
+    const day = vars(additions, SELECTOR.day);
+    expect(day).toMatchObject({
+      "glass-panel": "linear-gradient(180deg, rgb(255 255 255 / .46), rgb(255 255 255 / .24))",
+      "glass-inner": "linear-gradient(180deg, rgb(255 255 255 / .48), rgb(255 255 255 / .22))",
+      "glass-control": "rgb(255 255 255 / .45)", "glass-edge": "rgb(255 255 255 / .90)",
+      "glass-highlight": "inset 0 1px 0 rgb(255 255 255 / .95)", "glass-shadow": "0 10px 30px rgb(15 23 32 / .16)", "glass-blur": "blur(28px) saturate(170%)",
+      "glass-strip": "rgb(255 255 255 / .28)", "glass-hair": "rgb(5 7 10 / .10)", "glass-track": "rgb(5 7 10 / .08)", "glass-night": "rgb(5 7 10 / .05)",
+      "glass-day": "transparent", "glass-yours": "rgb(5 7 10 / .035)", "glass-grid": "rgb(5 7 10 / .12)", "glass-dial": "rgb(5 7 10 / .06)", "glass-dial-edge": "rgb(5 7 10 / .18)",
+      "glass-sheen": SHEEN("rgb(255 255 255 / .65)", "rgb(255 255 255 / .35)"),
+      "glass-rim-line": "rgb(5 7 10 / .06)",
+      "glass-rim": "inset 0 0 0 1px rgb(255 255 255 / .55), inset 0 12px 24px -12px rgb(255 255 255 / .9), inset 0 -10px 20px -14px rgb(15 23 32 / .10)",
+      "now-edge": "var(--lume-edge)",
+      "on-glass-ink-3": "#47505b", "on-glass-lume-text": "#3f5c00", "on-glass-sonar": "#00566f", "on-glass-ember-text": "#963200", ...PILL,
+    });
+    expect(day.scene).toMatch(SCENE(["#a9c0d3", "#b5d4c3", "#c3c2dc", "#adc5d6", "#b5d4c3", "#dde4ea"]));
   });
-  it("turns off at Night, to the same flat surfaces, for reduced transparency, more contrast, and browsers with no backdrop blur", () => {
+  it("Red light is dark red glass over a black and red scene, and nothing in it is any other hue", () => {
+    const red = vars(additions, SELECTOR.red);
+    expect(red).toMatchObject({
+      "glass-panel": "linear-gradient(180deg, rgb(34 7 6 / .62), rgb(16 3 2 / .55))",
+      "glass-inner": "linear-gradient(180deg, rgb(255 122 107 / .06), rgb(255 122 107 / .02))",
+      "glass-control": "rgb(255 122 107 / .08)", "glass-edge": "rgb(255 122 107 / .22)",
+      "glass-highlight": "inset 0 1px 0 rgb(255 150 140 / .22)", "glass-shadow": "0 10px 30px rgb(0 0 0 / .50)", "glass-blur": "blur(28px) saturate(170%)",
+      "glass-strip": "rgb(255 122 107 / .04)", "glass-hair": "rgb(255 122 107 / .16)", "glass-track": "rgb(255 122 107 / .12)", "glass-night": "rgb(0 0 0 / .45)",
+      "glass-day": "transparent", "glass-yours": "rgb(255 122 107 / .05)", "glass-grid": "rgb(255 122 107 / .12)", "glass-dial": "rgb(255 122 107 / .08)", "glass-dial-edge": "rgb(255 122 107 / .18)",
+      // The doc gives .14 for the sheen's bright corner. Drawn, that put small text on inner glass at 4.23:1; at .08 it measures 4.62:1.
+      "glass-sheen": SHEEN("rgb(255 122 107 / .08)", "rgb(255 122 107 / .05)"), "glass-rim-line": "transparent", "glass-rim": "none", "now-edge": "var(--lume)", ...PILL,
+    });
+    expect(red.scene).toMatch(SCENE(["#220606", "#1c0505", "#1e0606", "#1a0404", "#1c0505", "#000000"]));
+    // Every colour written in the block is black, or has more red than green and blue.
+    const block = additions.slice(additions.indexOf(`${SELECTOR.red} {`)).split("}")[0]!;
+    for (const m of block.matchAll(/rgb\((\d+) (\d+) (\d+)/g)) { const [r, g, b] = m.slice(1).map(Number); expect(r === 0 && g === 0 && b === 0 || (r! > g! && r! > b!), m[0]).toBe(true); }
+    for (const m of block.matchAll(/#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})\b/g)) { const [r, g, b] = m.slice(1).map((h) => parseInt(h, 16)); expect((r === 0 && g === 0 && b === 0) || (r! > g! && r! > b!), m[0]).toBe(true); }
+  });
+  it("every theme sets the same variables, so no rule can read one a theme forgot", () => {
+    const names = (t: keyof typeof SELECTOR) => Object.keys(vars(additions, SELECTOR[t])).sort();
+    expect(names("day")).toEqual(names("night"));
+    expect(names("red")).toEqual(names("night"));
+  });
+  it("turns off in every theme, to that theme's flat surfaces, for reduced transparency, more contrast, and browsers with no backdrop blur", () => {
+    const ALL = ':root, [data-theme="night"], [data-theme="day"], [data-theme="red"]';
     const guards = ["@media (prefers-reduced-transparency: reduce)", "@media (prefers-contrast: more)", "@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))"];
     for (const guard of guards) {
       const at = additions.indexOf(guard);
-      expect(at, guard).toBeGreaterThan(additions.indexOf(SELECTOR.red)); // after the themes, so it wins
-      expect(vars(additions.slice(at), SELECTOR.night), guard).toEqual(FLAT);
+      expect(at, guard).toBeGreaterThan(additions.indexOf(`${SELECTOR.red} {`)); // after the themes, so it wins
+      expect(vars(additions.slice(at), ALL), guard).toEqual(FLAT);
     }
+    // Everything a theme sets for glass, the fallback sets back. (The sky colours are not glass.)
+    const themed = Object.keys(vars(additions, SELECTOR.day)).filter((k) => !k.startsWith("sky-")).sort();
+    expect(Object.keys(FLAT).filter((k) => k !== "topbar-hairline").sort()).toEqual(themed);
   });
 });
 
 describe("where raw colours may live", () => {
-  it("only the scene and the sun and moon are hexes in the additions file", () => {
-    const hexes = [...additions.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map((m) => m[0].toLowerCase()).sort();
-    expect(hexes).toEqual(["#050607", "#161d1e", "#16201f", "#171c20", "#1a1e24", "#1c2227", "#4552b0", "#9a6700", "#b8c4ff", "#e05a4c", "#ffb3aa", "#ffd23f"].sort());
+  it("only the three scenes, the sun and moon, and Day's four on-glass text colours are hexes in the additions file", () => {
+    const hexes = [...new Set([...additions.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map((m) => m[0].toLowerCase()))].sort();
+    expect(hexes).toEqual([...new Set([
+      "#1c2227", "#16201f", "#1a1e24", "#171c20", "#161d1e", "#050607", // the Night scene
+      "#a9c0d3", "#b5d4c3", "#c3c2dc", "#adc5d6", "#dde4ea", // the Day scene
+      "#220606", "#1c0505", "#1e0606", "#1a0404", "#000000", // the Red light scene
+      "#ffd23f", "#b8c4ff", "#9a6700", "#4552b0", "#ffb3aa", "#e05a4c", // sun and moon
+      "#47505b", "#3f5c00", "#00566f", "#963200", // text on Day glass
+    ])].sort());
   });
   it("the additions load after the tokens they point at", () => {
     expect(globals.indexOf('@import "./waterline-additions.css"')).toBeGreaterThan(globals.indexOf('@import "./tokens.css"'));
@@ -83,20 +136,24 @@ describe("where raw colours may live", () => {
 });
 
 describe("glass classes", () => {
-  const NIGHT = ':root:not([data-theme="day"]):not([data-theme="red"])';
-  it("apply at Night only, so in Day and Red light an element keeps the look it has today", () => {
+  it("apply in every theme: no glass rule is scoped to one", () => {
     const rules = [...additions.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) => m[1]!.trim()).filter((sel) => /\.wl-glass-/.test(sel));
-    expect(rules.length).toBeGreaterThanOrEqual(5);
-    for (const sel of rules) expect(sel.startsWith(NIGHT), sel).toBe(true);
+    expect(rules.length).toBeGreaterThanOrEqual(8);
+    for (const sel of rules) expect(/data-theme/.test(sel), sel).toBe(false);
   });
-  it("draw the panel, the inner card and the control from the glass variables, with the sheen under the words", () => {
-    const rule = (sel: string) => { const at = additions.indexOf(`${NIGHT} ${sel} {`); expect(at, sel).toBeGreaterThan(-1); return additions.slice(at).split("}")[0]!.replace(/\s+/g, " "); };
-    expect(rule(".wl-glass-panel")).toMatch(/border-radius: 28px; background: var\(--glass-panel\); box-shadow: var\(--glass-highlight\), var\(--glass-shadow\);/);
-    expect(rule(".wl-glass-inner")).toMatch(/border-radius: 20px; background: var\(--glass-inner\); box-shadow: var\(--glass-highlight\);/);
-    expect(rule(".wl-hour.wl-glass-inner")).toMatch(/border-radius: 22px/);
-    expect(rule(".wl-glass-control")).toMatch(/border-radius: 9999px; background: var\(--glass-control\);/);
-    const shared = rule(":is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control)");
-    expect(shared).toMatch(/border: 1px solid var\(--glass-edge\); -webkit-backdrop-filter: var\(--glass-blur\); backdrop-filter: var\(--glass-blur\);/);
-    expect(rule(":is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control)::before")).toMatch(/z-index: -1; .*background: var\(--glass-sheen\); pointer-events: none;/);
+  it("draw the panel, the inner card and the control from the glass variables, with the sheen and the rim under the words", () => {
+    const rule = (sel: string) => { const at = additions.indexOf(`${sel} {`); expect(at, sel).toBeGreaterThan(-1); return additions.slice(at).split("}")[0]!.replace(/\s+/g, " "); };
+    expect(rule(":root .wl-glass-panel")).toMatch(/border-radius: 28px; background: var\(--glass-panel\); box-shadow: var\(--glass-highlight\), 0 0 0 1px var\(--glass-rim-line\), var\(--glass-shadow\);/);
+    expect(rule(":root .wl-glass-inner")).toMatch(/border-radius: 20px; background: var\(--glass-inner\); box-shadow: var\(--glass-highlight\), 0 0 0 1px var\(--glass-rim-line\);/);
+    expect(rule(":root .wl-hour.wl-glass-inner")).toMatch(/border-radius: 22px/);
+    expect(rule(":root .wl-glass-control")).toMatch(/border-radius: 9999px; background: var\(--glass-control\);/);
+    expect(rule(":root :is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control)")).toMatch(/border: 1px solid var\(--glass-edge\); -webkit-backdrop-filter: var\(--glass-blur\); backdrop-filter: var\(--glass-blur\);/);
+    expect(rule(":root :is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control)::before")).toMatch(/z-index: -1; .*background: var\(--glass-sheen\); pointer-events: none;/);
+    expect(rule(":is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control, .wl-topbar)::after")).toMatch(/z-index: -1; border-radius: inherit; box-shadow: var\(--glass-rim\); pointer-events: none;/);
+  });
+  it("small text on glass is ink-2, and accent words on glass read the on-glass colours", () => {
+    expect(additions).toMatch(/:root :is\(\.wl-glass-panel, \.wl-glass-inner\) :is\(\.wl-label, \.wl-unit, \.wl-rank, \.text-ink-3\) \{ color: var\(--ink-2\); \}/);
+    for (const [cls, v] of [[".text-sonar", "on-glass-sonar"], [".text-ember-text", "on-glass-ember-text"]] as const) expect(additions).toContain(`${cls} { color: var(--${v}); }`);
+    expect(additions).toMatch(/:is\(\.text-lume-text, \.wl-btn-ghost\):not\(\.text-ink\) \{ color: var\(--on-glass-lume-text\); \}/);
   });
 });

@@ -1,13 +1,14 @@
 /*
- * Waterline additions the owner approved in docs/WATERLINE-2.md that are not in the design
- * system artifact yet: the sky colours, the glass variables and the Night scene.
+ * Waterline additions the owner approved in docs/WATERLINE-2.md and docs/WATERLINE-3.md that are
+ * not in the design system artifact yet: the sky colours, the glass variables and the three scenes.
  *
  * This is the only file outside tokens.css allowed raw hex values (scripts/lint-design.mjs):
- * the sun and moon colours and the six colours of the Night scene. Remove each entry from
- * here once design-system/waterline has it.
+ * the sun and moon colours, the six colours of each theme's scene (Night, Day and Red light),
+ * and the four darker text colours used on Day glass. Remove each entry from here once
+ * design-system/waterline has it.
  *
- * Glass is Night only. In Day and Red light every glass variable is today's flat surface, so
- * one set of classes works in every theme.
+ * Glass is used in all three themes. Each theme has its own glass values and its own scene.
+ * Glass turns off, to that theme's flat surfaces, at the foot of the variables below.
  */
 
 :root, [data-theme="night"] {
@@ -41,7 +42,6 @@
   --glass-hair: rgb(255 255 255 / .10);
   --glass-track: rgb(255 255 255 / .09);
   --glass-night: rgb(0 0 0 / .28);
-  /* The soft sheen across every glass surface. */
   /* In a chart: daylight hours get no fill, and the angler's hours a faint lift under the ember bar. */
   --glass-day: transparent;
   --glass-yours: rgb(255 255 255 / .05);
@@ -49,8 +49,19 @@
   --glass-grid: rgb(255 255 255 / .12);
   --glass-dial: rgb(255 255 255 / .08);
   --glass-dial-edge: rgb(255 255 255 / .18);
+  /* The soft sheen across every glass surface. */
   --glass-sheen: linear-gradient(135deg, rgb(255 255 255 / .16) 0%, transparent 28%, transparent 72%, rgb(255 255 255 / .06) 100%);
-  /* The top bar as a floating pill (B2): 10px from the top, 12px from each side, and it stays put as the page scrolls. */
+  /* Day's rim: nothing here. */
+  --glass-rim-line: transparent;
+  --glass-rim: none;
+  /* The NOW card's edge and ring. */
+  --now-edge: var(--lume);
+  /* Text on glass: the tokens themselves. Only Day needs darker ones. */
+  --on-glass-ink-3: var(--ink-3);
+  --on-glass-lume-text: var(--lume-text);
+  --on-glass-sonar: var(--sonar);
+  --on-glass-ember-text: var(--ember-text);
+  /* The top bar is a floating pill: 10px from the top, 12px from each side, and it stays put as the page scrolls. */
   --topbar-position: sticky;
   --topbar-gap-top: 10px;
   --topbar-gap-x: 12px;
@@ -67,31 +78,53 @@
   --sky-cloud-fill: var(--surface-3);
   --sky-rain: var(--sonar);
 
-  --scene: var(--bg);
-  --glass-panel: var(--surface-2);
-  --glass-inner: var(--surface-1);
-  --glass-control: var(--surface-2);
-  --glass-edge: var(--border);
-  --glass-highlight: none;
-  --glass-shadow: none;
-  --glass-blur: none;
-  --glass-strip: var(--surface-1);
-  --glass-hair: var(--border);
-  --glass-track: var(--surface-3);
-  --glass-night: var(--surface-1);
-  --glass-day: var(--surface-2);
-  --glass-yours: transparent;
-  --glass-grid: var(--border);
-  --glass-dial: var(--surface-3);
-  --glass-dial-edge: var(--border-strong);
-  --glass-sheen: none;
-  --topbar-position: static;
-  --topbar-gap-top: 0px;
-  --topbar-gap-x: 0px;
-  --topbar-radius: 0px;
-  --topbar-fill: var(--surface-1);
-  --topbar-side-edge: transparent;
-  --topbar-bottom-edge: var(--border);
+  /* The Day scene is more tinted than the others on purpose: white glass on an even light page
+     reads as plain white cards. Soft blue-grey, sage and lavender-grey; muted, and never warm. */
+  --scene:
+    radial-gradient(120% 22% at 10% 0%, #a9c0d3 0%, transparent 60%),
+    radial-gradient(90% 20% at 100% 25%, #b5d4c3 0%, transparent 60%),
+    radial-gradient(100% 22% at 0% 55%, #c3c2dc 0%, transparent 60%),
+    radial-gradient(90% 20% at 100% 80%, #adc5d6 0%, transparent 60%),
+    radial-gradient(100% 18% at 10% 100%, #b5d4c3 0%, transparent 60%),
+    #dde4ea;
+
+  --glass-panel: linear-gradient(180deg, rgb(255 255 255 / .46), rgb(255 255 255 / .24));
+  --glass-inner: linear-gradient(180deg, rgb(255 255 255 / .48), rgb(255 255 255 / .22));
+  --glass-control: rgb(255 255 255 / .45);
+  --glass-edge: rgb(255 255 255 / .90);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / .95);
+  --glass-shadow: 0 10px 30px rgb(15 23 32 / .16);
+  --glass-blur: blur(28px) saturate(170%);
+  --glass-strip: rgb(255 255 255 / .28);
+  --glass-hair: rgb(5 7 10 / .10);
+  --glass-track: rgb(5 7 10 / .08);
+  --glass-night: rgb(5 7 10 / .05);
+  --glass-day: transparent;
+  --glass-yours: rgb(5 7 10 / .035);
+  --glass-grid: rgb(5 7 10 / .12);
+  --glass-dial: rgb(5 7 10 / .06);
+  --glass-dial-edge: rgb(5 7 10 / .18);
+  --glass-sheen: linear-gradient(135deg, rgb(255 255 255 / .65) 0%, transparent 28%, transparent 72%, rgb(255 255 255 / .35) 100%);
+  /* A rim makes white glass read as glass on a light page: a faint dark line outside, and inside
+     a bright top edge with a soft shade at the bottom, so the glass looks thick. */
+  --glass-rim-line: rgb(5 7 10 / .06);
+  --glass-rim: inset 0 0 0 1px rgb(255 255 255 / .55), inset 0 12px 24px -12px rgb(255 255 255 / .9), inset 0 -10px 20px -14px rgb(15 23 32 / .10);
+  /* Chartreuse has no edge on white glass, so the NOW card takes the ink edge. */
+  --now-edge: var(--lume-edge);
+  /* Day glass is see-through enough that, over the darkest part of the scene, these four fall
+     under 4.5:1. On glass they are a shade darker. The tokens themselves are unchanged. */
+  --on-glass-ink-3: #47505b;
+  --on-glass-lume-text: #3f5c00;
+  --on-glass-sonar: #00566f;
+  --on-glass-ember-text: #963200;
+  /* The top bar is a floating pill: 10px from the top, 12px from each side, and it stays put as the page scrolls. */
+  --topbar-position: sticky;
+  --topbar-gap-top: 10px;
+  --topbar-gap-x: 12px;
+  --topbar-radius: 9999px;
+  --topbar-fill: var(--glass-control);
+  --topbar-side-edge: var(--glass-edge);
+  --topbar-bottom-edge: var(--glass-edge);
 }
 
 [data-theme="red"] {
@@ -101,42 +134,60 @@
   --sky-cloud-fill: var(--surface-3);
   --sky-rain: var(--sonar);
 
-  --scene: var(--bg);
-  --glass-panel: var(--surface-2);
-  --glass-inner: var(--surface-1);
-  --glass-control: var(--surface-2);
-  --glass-edge: var(--border);
-  --glass-highlight: none;
-  --glass-shadow: none;
-  --glass-blur: none;
-  --glass-strip: var(--surface-1);
-  --glass-hair: var(--border);
-  --glass-track: var(--surface-3);
-  --glass-night: var(--surface-1);
-  --glass-day: var(--surface-2);
-  --glass-yours: transparent;
-  --glass-grid: var(--border);
-  --glass-dial: var(--surface-3);
-  --glass-dial-edge: var(--border-strong);
-  --glass-sheen: none;
-  --topbar-position: static;
-  --topbar-gap-top: 0px;
-  --topbar-gap-x: 0px;
-  --topbar-radius: 0px;
-  --topbar-fill: var(--surface-1);
-  --topbar-side-edge: transparent;
-  --topbar-bottom-edge: var(--border);
+  /* The Red light scene: black and red only, to keep night vision. */
+  --scene:
+    radial-gradient(120% 22% at 10% 0%, #220606 0%, transparent 60%),
+    radial-gradient(90% 20% at 100% 25%, #1c0505 0%, transparent 60%),
+    radial-gradient(100% 22% at 0% 55%, #1e0606 0%, transparent 60%),
+    radial-gradient(90% 20% at 100% 80%, #1a0404 0%, transparent 60%),
+    radial-gradient(100% 18% at 10% 100%, #1c0505 0%, transparent 60%),
+    #000000;
+
+  --glass-panel: linear-gradient(180deg, rgb(34 7 6 / .62), rgb(16 3 2 / .55));
+  --glass-inner: linear-gradient(180deg, rgb(255 122 107 / .06), rgb(255 122 107 / .02));
+  --glass-control: rgb(255 122 107 / .08);
+  --glass-edge: rgb(255 122 107 / .22);
+  --glass-highlight: inset 0 1px 0 rgb(255 150 140 / .22);
+  --glass-shadow: 0 10px 30px rgb(0 0 0 / .50);
+  --glass-blur: blur(28px) saturate(170%);
+  --glass-strip: rgb(255 122 107 / .04);
+  --glass-hair: rgb(255 122 107 / .16);
+  --glass-track: rgb(255 122 107 / .12);
+  --glass-night: rgb(0 0 0 / .45);
+  --glass-day: transparent;
+  --glass-yours: rgb(255 122 107 / .05);
+  --glass-grid: rgb(255 122 107 / .12);
+  --glass-dial: rgb(255 122 107 / .08);
+  --glass-dial-edge: rgb(255 122 107 / .18);
+  /* The doc gives .14 for the bright corner. Drawn, two sheens stack there (a card on a panel) and small ink-2
+     text measured 4.23:1, under AA. At .08 it measures 4.62:1. */
+  --glass-sheen: linear-gradient(135deg, rgb(255 122 107 / .08) 0%, transparent 28%, transparent 72%, rgb(255 122 107 / .05) 100%);
+  --glass-rim-line: transparent;
+  --glass-rim: none;
+  --now-edge: var(--lume);
+  --on-glass-ink-3: var(--ink-3);
+  --on-glass-lume-text: var(--lume-text);
+  --on-glass-sonar: var(--sonar);
+  --on-glass-ember-text: var(--ember-text);
+  /* The top bar is a floating pill: 10px from the top, 12px from each side, and it stays put as the page scrolls. */
+  --topbar-position: sticky;
+  --topbar-gap-top: 10px;
+  --topbar-gap-x: 12px;
+  --topbar-radius: 9999px;
+  --topbar-fill: var(--glass-control);
+  --topbar-side-edge: var(--glass-edge);
+  --topbar-bottom-edge: var(--glass-edge);
 }
 
 /*
- * Turning glass off. Night falls back to its flat surfaces when the reader asks for less
- * transparency or more contrast, or the browser cannot blur what is behind a surface.
- * The values are the same expressions Day and Red light use, so these rules change nothing there.
+ * Turning glass off. Every theme falls back to its own flat surfaces when the reader asks for
+ * less transparency or more contrast, or the browser cannot blur what is behind a surface.
+ * The values are expressions over Waterline's tokens, so one block serves all three themes.
  * They are written as overrides, not as a condition on the glass itself: a browser that does not
  * know "prefers-reduced-transparency" skips the rule and keeps the glass.
  */
 @media (prefers-reduced-transparency: reduce) {
-  :root, [data-theme="night"] {
+  :root, [data-theme="night"], [data-theme="day"], [data-theme="red"] {
     --scene: var(--bg);
     --glass-panel: var(--surface-2);
     --glass-inner: var(--surface-1);
@@ -155,6 +206,13 @@
     --glass-dial: var(--surface-3);
     --glass-dial-edge: var(--border-strong);
     --glass-sheen: none;
+    --glass-rim-line: transparent;
+    --glass-rim: none;
+    --now-edge: var(--lume-text);
+    --on-glass-ink-3: var(--ink-3);
+    --on-glass-lume-text: var(--lume-text);
+    --on-glass-sonar: var(--sonar);
+    --on-glass-ember-text: var(--ember-text);
     --topbar-position: static;
     --topbar-gap-top: 0px;
     --topbar-gap-x: 0px;
@@ -162,10 +220,11 @@
     --topbar-fill: var(--surface-1);
     --topbar-side-edge: transparent;
     --topbar-bottom-edge: var(--border);
+    --topbar-hairline: 1px;
   }
 }
 @media (prefers-contrast: more) {
-  :root, [data-theme="night"] {
+  :root, [data-theme="night"], [data-theme="day"], [data-theme="red"] {
     --scene: var(--bg);
     --glass-panel: var(--surface-2);
     --glass-inner: var(--surface-1);
@@ -184,6 +243,13 @@
     --glass-dial: var(--surface-3);
     --glass-dial-edge: var(--border-strong);
     --glass-sheen: none;
+    --glass-rim-line: transparent;
+    --glass-rim: none;
+    --now-edge: var(--lume-text);
+    --on-glass-ink-3: var(--ink-3);
+    --on-glass-lume-text: var(--lume-text);
+    --on-glass-sonar: var(--sonar);
+    --on-glass-ember-text: var(--ember-text);
     --topbar-position: static;
     --topbar-gap-top: 0px;
     --topbar-gap-x: 0px;
@@ -191,10 +257,11 @@
     --topbar-fill: var(--surface-1);
     --topbar-side-edge: transparent;
     --topbar-bottom-edge: var(--border);
+    --topbar-hairline: 1px;
   }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root, [data-theme="night"] {
+  :root, [data-theme="night"], [data-theme="day"], [data-theme="red"] {
     --scene: var(--bg);
     --glass-panel: var(--surface-2);
     --glass-inner: var(--surface-1);
@@ -213,6 +280,13 @@
     --glass-dial: var(--surface-3);
     --glass-dial-edge: var(--border-strong);
     --glass-sheen: none;
+    --glass-rim-line: transparent;
+    --glass-rim: none;
+    --now-edge: var(--lume-text);
+    --on-glass-ink-3: var(--ink-3);
+    --on-glass-lume-text: var(--lume-text);
+    --on-glass-sonar: var(--sonar);
+    --on-glass-ember-text: var(--ember-text);
     --topbar-position: static;
     --topbar-gap-top: 0px;
     --topbar-gap-x: 0px;
@@ -220,15 +294,15 @@
     --topbar-fill: var(--surface-1);
     --topbar-side-edge: transparent;
     --topbar-bottom-edge: var(--border);
+    --topbar-hairline: 1px;
   }
 }
 
 /*
- * Glass surfaces (B1). The rules apply at Night only: in Day and Red light a glass class does
- * nothing, and the element keeps the look its own Waterline class gives it today. With glass
- * turned off (above), the same rules draw Night's flat surfaces, because every value is a variable.
+ * Glass surfaces. The rules apply in all three themes and read only variables, so each theme
+ * draws its own glass, and with glass turned off (above) the same rules draw flat surfaces.
  */
-:root:not([data-theme="day"]):not([data-theme="red"]) :is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control) {
+:root :is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control) {
   position: relative;
   isolation: isolate;
   border: 1px solid var(--glass-edge);
@@ -236,7 +310,7 @@
   backdrop-filter: var(--glass-blur);
 }
 /* The sheen sits over the surface's own fill and under everything written on it. */
-:root:not([data-theme="day"]):not([data-theme="red"]) :is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control)::before {
+:root :is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control)::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -245,37 +319,47 @@
   background: var(--glass-sheen);
   pointer-events: none;
 }
+/* Day's rim, inside the surface. Like the sheen it sits over the fill and under everything written on it. */
+:is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control, .wl-topbar)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: var(--glass-rim);
+  pointer-events: none;
+}
 /* Section panels. */
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-panel {
+:root .wl-glass-panel {
   border-radius: 28px;
   background: var(--glass-panel);
-  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-rim-line), var(--glass-shadow);
 }
 /* Cards inside a panel, and hour cards (22px). No shadow. */
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-inner {
+:root .wl-glass-inner {
   border-radius: 20px;
   background: var(--glass-inner);
-  box-shadow: var(--glass-highlight);
+  box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-rim-line);
 }
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-hour.wl-glass-inner { border-radius: 22px; }
+:root .wl-hour.wl-glass-inner { border-radius: 22px; }
 /*
  * Small text on glass is ink-2. On inner glass ink-3 only just passes, and on a panel it measured 4.45:1 where the
  * sheen is brightest, under AA. So everything Waterline sets in ink-3 (labels, units, ranks, quiet lines) steps up
- * one tone on glass at Night.
+ * one tone on glass, in every theme.
  */
-:root:not([data-theme="day"]):not([data-theme="red"]) :is(.wl-glass-panel, .wl-glass-inner) :is(.wl-label, .wl-unit, .wl-rank, .text-ink-3) { color: var(--ink-2); }
+:root :is(.wl-glass-panel, .wl-glass-inner) :is(.wl-label, .wl-unit, .wl-rank, .text-ink-3) { color: var(--ink-2); }
 /* Pills, chips, the collapse button, "Show as a table". */
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-control {
+:root .wl-glass-control {
   border-radius: 9999px;
   background: var(--glass-control);
-  box-shadow: var(--glass-highlight);
+  box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-rim-line);
 }
 
 /*
- * The top bar (B2). One set of rules for every theme: the variables make it today's full-width
- * bar in Day and Red light, and a floating glass pill at Night.
+ * The top bar. One set of rules: the variables make it a floating glass pill in every theme, and
+ * the full-width flat bar when glass is turned off.
  */
-.wl-topbar {
+:root .wl-topbar {
   position: var(--topbar-position);
   top: var(--topbar-gap-top);
   z-index: var(--z-topbar, 40);
@@ -289,12 +373,12 @@
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
-/* At Night the pill's edge is drawn inside it, so the bar is 56px tall, edge included. */
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-topbar {
-  border-width: 0;
-  box-shadow: inset 0 0 0 1px var(--topbar-side-edge), var(--glass-highlight), var(--glass-shadow);
+/* The pill's edge is drawn inside it, so the bar is 56px tall, edge included. With glass off the edge is transparent and the hairline under the bar shows. */
+:root .wl-topbar {
+  border-width: 0 0 var(--topbar-hairline, 0px);
+  box-shadow: inset 0 0 0 1px var(--topbar-side-edge), var(--glass-highlight), 0 0 0 1px var(--glass-rim-line), var(--glass-shadow);
 }
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-topbar::before {
+:root .wl-topbar::before {
   content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--glass-sheen); pointer-events: none;
 }
 
@@ -318,27 +402,27 @@
 /* Waterline's own .wl class paints the page bg, so the scene needs the stronger selector. */
 body.wl { background: var(--scene); }
 
-/* Inside glass at Night: header strips, hairlines and tracks. Data marks are never touched. */
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-panel :is(.wl-panel-head, .wl-collapse-head) { background: var(--glass-strip); border-bottom-color: var(--glass-hair); border-radius: 0; }
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-panel .bg-surface-1 { background-color: var(--glass-strip); }
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-panel :is(.wl-fields > .wl-field + .wl-field, .wl-row + .wl-row, .wl-row-item + .wl-row-item, .wl-row-item + .wl-row, .wl-row + .wl-row-item, .border-border) { border-color: var(--glass-hair); }
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-panel .wl-gauge .track { stroke: var(--glass-track); }
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-panel .viz-track { background: var(--glass-track); }
+/* Inside glass: header strips, hairlines and tracks. Data marks are never touched. */
+:root .wl-glass-panel :is(.wl-panel-head, .wl-collapse-head) { background: var(--glass-strip); border-bottom-color: var(--glass-hair); border-radius: 0; }
+:root .wl-glass-panel .bg-surface-1 { background-color: var(--glass-strip); }
+:root .wl-glass-panel :is(.wl-fields > .wl-field + .wl-field, .wl-row + .wl-row, .wl-row-item + .wl-row-item, .wl-row-item + .wl-row, .wl-row + .wl-row-item, .border-border) { border-color: var(--glass-hair); }
+:root .wl-glass-panel .wl-gauge .track { stroke: var(--glass-track); }
+:root .wl-glass-panel .viz-track { background: var(--glass-track); }
 /* A pressed glass control still answers the thumb. */
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-glass-control:is(button, summary, a):active { background: rgb(255 255 255 / .16); }
+:root .wl-glass-control:is(button, summary, a):active { background: var(--glass-track); }
 
 /* The collapse chevron sits in a 36px glass circle. */
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-chev-wrap { display: grid; place-items: center; flex: none; width: 36px; height: 36px; }
+:root .wl-chev-wrap { display: grid; place-items: center; flex: none; width: 36px; height: 36px; }
 /* "Show as a table": a 48px glass capsule with lume words. */
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-table-toggle { display: inline-flex; min-height: var(--touch); margin: var(--space-2) 0; padding: 0 var(--space-4); color: var(--lume-text); }
+:root .wl-table-toggle { display: inline-flex; min-height: var(--touch); margin: var(--space-2) 0; padding: 0 var(--space-4); color: var(--on-glass-lume-text); }
 /* The frame around the forecast chart. */
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-chart-frame { padding: var(--space-3) var(--space-3) var(--space-2); }
+:root .wl-chart-frame { padding: var(--space-3) var(--space-3) var(--space-2); }
 
 /* Hour cards. Only the NOW card is lume; the angler's hours carry the ember underline; the rest have no accent. */
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-hours { padding: 4px 4px 6px; }
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-hour[data-focus] { border-color: var(--glass-edge); }
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-hour[data-now] { border-color: color-mix(in srgb, var(--lume) 85%, transparent); box-shadow: var(--glass-highlight), 0 0 0 3px color-mix(in srgb, var(--lume) 16%, transparent); }
-:root:not([data-theme="day"]):not([data-theme="red"]) .wl-hour[data-now] .wl-hour-time { color: var(--lume-text); }
+:root .wl-hours { padding: 4px 4px 6px; }
+:root .wl-hour[data-focus] { border-color: var(--glass-edge); }
+:root .wl-hour[data-now] { border-color: color-mix(in srgb, var(--now-edge) 85%, transparent); box-shadow: var(--glass-highlight), 0 0 0 3px color-mix(in srgb, var(--now-edge) 16%, transparent); }
+:root .wl-hour[data-now] .wl-hour-time { color: var(--on-glass-lume-text); }
 .wl-hour .wl-ember-underline { margin-top: -1px; }
 
 /* The chart's legend: what the ember bar, the lume line and the dark hours mean. */
@@ -350,7 +434,17 @@ body.wl { background: var(--scene); }
 
 /* The Forecast board. A direction dial: a 22px disc with the wind's arrow in it. */
 .wl-dial { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 9999px; background: var(--glass-dial); box-shadow: inset 0 0 0 1px var(--glass-dial-edge); color: var(--ink); }
-/* "During your time": a card of three fields for the angler's own hours. Flat in Day and Red light, inner glass at Night. */
+/* "During your time": a card of three fields for the angler's own hours. Inner glass; a flat surface-1 card when glass is off. */
 .wl-during { margin: var(--space-3) var(--space-3) 0; border: var(--stroke-hairline) solid var(--border); border-radius: var(--radius-md); background: var(--surface-1); overflow: hidden; }
 .wl-during-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-3) var(--space-3) 0; }
 .wl-during .wl-field { padding: var(--space-3); }
+
+/*
+ * Accent text on glass (docs/WATERLINE-3.md, A4). Words in lume-text, sonar and ember-text read
+ * the on-glass colour when they sit on a glass surface. Only Day's differ from the tokens. Fills
+ * (the lume button, ember dots and bars, chart lines and areas) are untouched: these rules set
+ * text colour on text classes only. A chip with its own solid fill keeps its own text colour.
+ */
+:root :is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control, .wl-topbar) :is(.text-lume-text, .wl-btn-ghost):not(.text-ink) { color: var(--on-glass-lume-text); }
+:root :is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control, .wl-topbar) .text-sonar { color: var(--on-glass-sonar); }
+:root :is(.wl-glass-panel, .wl-glass-inner, .wl-glass-control, .wl-topbar) .text-ember-text { color: var(--on-glass-ember-text); }

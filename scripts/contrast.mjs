@@ -55,9 +55,36 @@ marks.push(["sky-sun", "surface-2", 3], ["sky-moon", "surface-2", 3], ["sky-clou
 // Words printed inside a bar: lume-ink on the step the bar uses in that theme (viz-3; viz-4 in Red light), and on lume.
 const inBar = { night: [["lume-ink", "viz-3"]], day: [["lume-ink", "viz-3"]], red: [["lume-ink", "viz-4"]] };
 
+// Text on glass (docs/WATERLINE-3.md, A5). Glass is see-through, so what text sits on depends on the scene behind it.
+// The worst case is taken: the scene's darkest glow in Day, where text is dark, and its brightest at Night and in
+// Red light, where text is light. The panel is blended over that at its gradient's lower stop, and inner glass and
+// a glass control over the panel. The sheen and the blur are left out: both only pull the ground toward the middle.
+const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const hexOf = (rgb) => `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`;
+const over = ([r, g, b, alpha], ground) => hexOf(rgbOf(ground).map((c, i) => [r, g, b][i] * alpha + c * (1 - alpha)));
+/** The last "rgb(r g b / a)" in a value: a gradient's lower stop, or a plain fill. */
+const lowerStop = (value) => { const all = [...value.matchAll(/rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)/g)]; const m = all[all.length - 1]; return m.slice(1).map(Number); };
+function glassGrounds(theme, t) {
+  const glows = [...t.scene.matchAll(/(#[0-9a-f]{6}) 0%/gi)].map((m) => m[1]);
+  const byLum = [...glows].sort((p, q) => lum(p) - lum(q));
+  const glow = theme === "day" ? byLum[0] : byLum[byLum.length - 1];
+  const panel = over(lowerStop(t["glass-panel"]), glow);
+  return { panel, inner: over(lowerStop(t["glass-inner"]), panel), control: over(lowerStop(t["glass-control"]), panel) };
+}
+// Every text colour set on glass. Small text is ink-2 there in every theme; ink-3's on-glass shade is checked on the panel too.
+const onGlass = ["ink", "ink-2", "on-glass-lume-text", "on-glass-sonar", "on-glass-ember-text"];
+
 let failed = 0;
 for (const theme of THEMES) {
   const t = block(theme);
+  const glass = glassGrounds(theme, t);
+  for (const [ground, hex] of Object.entries(glass)) {
+    for (const fg of [...onGlass, ...(ground === "panel" ? ["on-glass-ink-3"] : [])]) {
+      const r = ratio(t[fg], hex);
+      if (r < 4.5) failed++;
+      console.log(`${theme.padEnd(5)} glass ${fg.padEnd(19)} on ${ground.padEnd(7)} ${hex} ${r.toFixed(2)} ${r < 4.5 ? "UNDER 4.5" : ""}`);
+    }
+  }
   for (const [fg, bg, bar] of marks) {
     const r = ratio(t[fg], t[bg]);
     if (r < bar) failed++;

@@ -18,12 +18,40 @@ export const rgb = (css: string) => css.match(/[\d.]+/g)!.slice(0, 3).map(Number
 
 export const style = (page: Page, sel: string, props: string[]) => page.locator(sel).first().evaluate((el, ps) => Object.fromEntries(ps.map((p) => [p, getComputedStyle(el).getPropertyValue(p)])), props);
 
-/** The contrast of a text colour against the brightest pixel behind one line of text, with the words themselves hidden. */
+/**
+ * The contrast of a text colour against what is behind one line of text, with the words themselves hidden.
+ * The worst pixel is taken: the brightest behind light text, the darkest behind dark text.
+ */
 export async function contrastOver(line: Locator, ink: string): Promise<number> {
+  return (await groundUnder(line, ink)).ratio;
+}
+/** The same, with the pixel that set it, for saying where a failure comes from. */
+export async function groundUnder(line: Locator, ink: string): Promise<{ ratio: number; pixel: number[] }> {
   await line.scrollIntoViewIfNeeded();
-  await line.evaluate((el) => { (el as HTMLElement).style.color = "transparent"; for (const n of el.querySelectorAll<HTMLElement | SVGElement>("*")) n.style.visibility = "hidden"; });
-  const { data } = await sharp(await line.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  let brightest = 0;
-  for (let i = 0; i < data.length; i += 3) brightest = Math.max(brightest, lum([data[i]!, data[i + 1]!, data[i + 2]!]));
-  return (lum(rgb(ink)) + 0.05) / (brightest + 0.05);
+  // Only where the letters are: a pill's rounded ends and its edge are not ground that text sits on.
+  const clip = await line.evaluate((el) => {
+    // The words a reader sees: text meant only for screen readers is drawn nowhere.
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent?.trim() || node.parentElement?.closest(".sr-only")) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const r = range.getBoundingClientRect();
+      left = Math.min(left, r.left); top = Math.min(top, r.top); right = Math.max(right, r.right); bottom = Math.max(bottom, r.bottom);
+    }
+    const b = Number.isFinite(left) ? { x: left, y: top, width: right - left, height: bottom - top } : el.getBoundingClientRect();
+    (el as HTMLElement).style.color = "transparent";
+    for (const n of el.querySelectorAll<HTMLElement | SVGElement>("*")) n.style.visibility = "hidden";
+    return { x: Math.floor(b.x), y: Math.floor(b.y), width: Math.max(1, Math.ceil(b.width)), height: Math.max(1, Math.ceil(b.height)) };
+  });
+  const { data } = await sharp(await line.page().screenshot({ clip })).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const text = lum(rgb(ink));
+  let worst = Infinity, pixel = [0, 0, 0];
+  for (let i = 0; i < data.length; i += 3) {
+    const px = [data[i]!, data[i + 1]!, data[i + 2]!], ground = lum(px);
+    const ratio = (Math.max(text, ground) + 0.05) / (Math.min(text, ground) + 0.05);
+    if (ratio < worst) { worst = ratio; pixel = px; }
+  }
+  return { ratio: worst, pixel };
 }
