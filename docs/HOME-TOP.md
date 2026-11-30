@@ -38,22 +38,17 @@ Design reference: the owner's canvas "Conditions Recommender: Data Viz Designs" 
 
 ## 2. Run this today
 
-One `.wl-glass-panel`:
+One `.wl-glass-panel` in three clearly separate segments, each with its own `label` heading so the eye can find speed, then lures, at a glance:
 
 - **Header strip:** "Run this today" as the page's `h1` (`title-2` size), and the confidence chip on the right (the existing `CONFIDENCE` chip with its icon and word). On a day that isn't today, the title reads "Run this on Tue Dec 1".
-- **Two big numbers,** side by side, split by a `--glass-hair` line:
-  - "Speed at the lure": the whole spread's speed (`spread_speed_mph`), `data-xl` (40px), unit "mph".
-  - "Lure depth": the spread's depth range across all setups, 40px, unit "ft".
-  - Both `nowrap`. With one lure type the numbers are that type's own.
-- **A meta line** in `small`, `ink-2`: the line count ("4 lines"), the break when known ("Break 39–42 ft") and the water fished when known ("62 ft of water"). Leave out any part that has no value.
-- **The spread:** one row per lure type, in rank order, split by hairlines, each at least 64px tall:
-  - the line count for that type in `data-md`, `ink-2` ("2×");
-  - a 40px picture of the first setup's finish, from `LurePicture` (the catalog photo, or its drawn look when there's no photo), rounded 12px;
-  - the type name in bold ("Body bait"), the finish name under it in `ink` ("Blue glow") and the lure name in `ink-2` ("Stickbait (placeholder)");
-  - "▲ Top pick" in `lume-text`, `label-sm`, on the engine's first setup's row, the same words as the water column.
-  - Tapping a row opens Lure details and scrolls to that type's setup card.
-- **Footer strip:** the rules line on the left ("Cold-water rules · surface 46 °F", the same words as the season row) and "Why this setup" (lume text, 48px) on the right, which opens Why the app thinks so and scrolls to it.
-- **No setup fits:** the card keeps its header and shows "Nothing in the catalog passes the rules for these conditions." in place of the numbers and rows.
+- **Segment 1, "Speed and depth"** (12px padding):
+  - Two inner-glass tiles side by side, 10px apart, radius 18px: "Speed at the lure" (`spread_speed_mph`) and "Lure depth" (the spread's depth range across all setups), each `data-xl` at 36px with its unit ("mph", "ft"), `nowrap`. With one lure type the numbers are that type's own.
+  - Under them, a wrapping row of small glass pills in `ink-2`: the line count ("4 lines"), the break when known ("Break 39–42 ft") and the water fished when known ("62 ft of water"). Leave out any pill that has no value.
+- **Segment 2, "Your spread"**, after a `--glass-hair` line:
+  - One inner-glass card per lure type, in rank order, 10px apart, radius 18px, at least 64px tall. Each card has three parts: a 44px picture of the first setup's finish from `LurePicture` (catalog photo, or its drawn look), rounded 12px; the type name in bold with a "▲ Top pick" pill in `lume-text` on the engine's first setup's card, then the finish name in `ink` and the lure name in `ink-2`; and on the right the line count for that type in `data-md` with "lines" under it in `label-sm`.
+  - Tapping a card opens Lure details and scrolls to that type's setup card.
+- **Footer strip** on `--glass-strip`: the rules line on the left ("Cold-water rules · surface 46 °F", the same words as the season row) and "Why this setup" (lume text, 48px) on the right, which opens Why the app thinks so and scrolls to it.
+- **No setup fits:** the card keeps its header and shows "Nothing in the catalog passes the rules for these conditions." in place of the two segments.
 
 ## 3. On the water now
 
