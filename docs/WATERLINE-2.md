@@ -75,21 +75,27 @@ Add these to `src/styles/waterline-additions.css`, per theme. Glass is used in N
 
 | Token | Night | Day | Red light |
 |---|---|---|---|
-| `--glass-panel` | `linear-gradient(180deg, rgb(18 24 30 / .62), rgb(10 14 18 / .55))` | `linear-gradient(180deg, rgb(255 255 255 / .70), rgb(255 255 255 / .52))` | `linear-gradient(180deg, rgb(34 7 6 / .62), rgb(16 3 2 / .55))` |
-| `--glass-inner` | `linear-gradient(180deg, rgb(255 255 255 / .07), rgb(255 255 255 / .025))` | `linear-gradient(180deg, rgb(255 255 255 / .60), rgb(255 255 255 / .38))` | `linear-gradient(180deg, rgb(255 122 107 / .06), rgb(255 122 107 / .02))` |
-| `--glass-control` | `rgb(255 255 255 / .08)` | `rgb(255 255 255 / .62)` | `rgb(255 122 107 / .08)` |
+| `--glass-panel` | `linear-gradient(180deg, rgb(18 24 30 / .62), rgb(10 14 18 / .55))` | `linear-gradient(180deg, rgb(255 255 255 / .46), rgb(255 255 255 / .24))` | `linear-gradient(180deg, rgb(34 7 6 / .62), rgb(16 3 2 / .55))` |
+| `--glass-inner` | `linear-gradient(180deg, rgb(255 255 255 / .07), rgb(255 255 255 / .025))` | `linear-gradient(180deg, rgb(255 255 255 / .48), rgb(255 255 255 / .22))` | `linear-gradient(180deg, rgb(255 122 107 / .06), rgb(255 122 107 / .02))` |
+| `--glass-control` | `rgb(255 255 255 / .08)` | `rgb(255 255 255 / .45)` | `rgb(255 122 107 / .08)` |
 | `--glass-edge` | `rgb(255 255 255 / .14)` | `rgb(255 255 255 / .90)` | `rgb(255 122 107 / .22)` |
 | `--glass-highlight` | `inset 0 1px 0 rgb(255 255 255 / .28)` | `inset 0 1px 0 rgb(255 255 255 / .95)` | `inset 0 1px 0 rgb(255 150 140 / .22)` |
-| `--glass-shadow` | `0 10px 30px rgb(0 0 0 / .45)` | `0 10px 30px rgb(15 23 32 / .12)` | `0 10px 30px rgb(0 0 0 / .50)` |
-| `--glass-sheen` | `rgb(255 255 255 / .16)` | `rgb(255 255 255 / .75)` | `rgb(255 122 107 / .14)` |
+| `--glass-shadow` | `0 10px 30px rgb(0 0 0 / .45)` | `0 10px 30px rgb(15 23 32 / .16)` | `0 10px 30px rgb(0 0 0 / .50)` |
+| `--glass-sheen` | `rgb(255 255 255 / .16)` | `rgb(255 255 255 / .65)` | `rgb(255 122 107 / .14)` |
 | `--glass-blur` | `blur(28px) saturate(170%)` | same | same |
-| `--glass-strip` | `rgb(255 255 255 / .035)` | `rgb(5 7 10 / .025)` | `rgb(255 122 107 / .04)` |
+| `--glass-strip` | `rgb(255 255 255 / .035)` | `rgb(255 255 255 / .28)` | `rgb(255 122 107 / .04)` |
 | `--glass-hair` | `rgb(255 255 255 / .10)` | `rgb(5 7 10 / .10)` | `rgb(255 122 107 / .16)` |
 | `--glass-track` | `rgb(255 255 255 / .09)` | `rgb(5 7 10 / .08)` | `rgb(255 122 107 / .12)` |
 | `--glass-night` | `rgb(0 0 0 / .28)` | `rgb(5 7 10 / .05)` | `rgb(0 0 0 / .45)` |
 | `--scene` | the Night scene below | the Day scene below | the Red scene below |
 
 `--glass-strip` is a panel's header strip and any band that is `surface-1` inside a panel today. `--glass-hair` replaces `border` for hairlines inside glass (between data fields, list rows, chart grid lines). `--glass-track` replaces `surface-3` for gauge, meter and bar tracks. `--glass-night` shades night hours in charts, where `surface-1` does today; daylight hours get no fill.
+
+**Day glass needs three more things** to read as glass on a light page, because white glass on a light background otherwise looks like plain white cards:
+
+- The Day scene is more tinted than the others (soft blue-grey, sage and lavender-grey, all low saturation), so there's colour for the glass to blur.
+- A rim: a 1px outline in `rgb(5 7 10 / .06)` outside every glass surface, and a `::after` with `box-shadow: inset 0 0 0 1px rgb(255 255 255 / .55), inset 0 12px 24px -12px rgb(255 255 255 / .9), inset 0 -10px 20px -14px rgb(15 23 32 / .10)`, `pointer-events: none`. That's the bright top edge and the soft shade at the bottom that make it look thick.
+- **Darker accent text on Day glass.** The glass is see-through enough that, over the darkest part of the scene, `ink-3`, `lume-text`, `sonar` and `ember-text` drop under 4.5:1. Inside glass in Day only, use these instead (scoped to `[data-theme="day"] .wl-glass-*`, as glass-only variables, not changes to the tokens): ink-3 `#47505b`, lume-text `#3f5c00`, sonar `#00566f`, ember-text `#963200`. Measured worst case on Day glass: 5.0, 4.8, 5.1 and 4.8:1. Fills (the lume button, ember dots, chart lines) keep their usual colours.
 
 Inside glass, chart overlays that are white at Night (direction dials, the "your time" wash, grid lines) use `ink` at the same low opacity in Day, and `ink` (red) in Red light. Rings around dots use `bg`.
 
@@ -108,14 +114,14 @@ Inside glass, chart overlays that are white at Night (direction dials, the "your
 | | A | B | C | D | E | BASE |
 |---|---|---|---|---|---|---|
 | Night | #1c2227 | #16201f | #1a1e24 | #171c20 | #161d1e | #050607 |
-| Day | #d9e1e8 | #dbe8e3 | #e1e4ee | #dce3e9 | #dbe8e3 | #e8ecf0 |
+| Day | #a9c0d3 | #b5d4c3 | #c3c2dc | #adc5d6 | #b5d4c3 | #dde4ea |
 | Red light | #220606 | #1c0505 | #1e0606 | #1a0404 | #1c0505 | #000000 |
 
 The glows are sized as a share of the page's height, so long screens get more of them. Don't make a scene bluer or brighter, and don't add a warm glow: the owner tried both and turned them down. Red light stays black and red only, so night vision is kept.
 
 These hexes are approved here and live only in `waterline-additions.css`. Allow that one file in `scripts/lint-design.mjs`'s hex rule, with a comment saying why.
 
-**Contrast, measured.** Over the darkest part of the Day scene and the brightest part of the Night and Red scenes, text passes AA on panels and inner cards in every theme, with one exception: `ink-3` on `.wl-glass-inner` is 4.6:1 at Night and 4.5:1 in Red light, too close, so small labels on inner glass use `ink-2` in all themes (B1). In Day every text token is at least 5.5:1 on glass.
+**Contrast, measured.** Over the darkest part of the Day scene and the brightest part of the Night and Red scenes, text passes AA on panels and inner cards in every theme, with one exception: `ink-3` on `.wl-glass-inner` is 4.6:1 at Night and 4.5:1 in Red light, too close, so small labels on inner glass use `ink-2` in all themes (B1). In Day, with the glass-only accent colours above, every text colour is at least 4.8:1 on glass over the darkest part of the scene.
 
 **Turning glass off.** In any theme, glass falls back to that theme's flat surfaces (`surface-2` panels, `surface-1` inner cards, `border` edges, no blur, `bg` instead of the scene) when any of these is true:
 
