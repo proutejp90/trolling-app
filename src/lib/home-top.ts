@@ -55,10 +55,15 @@ export function whySummary(reasons: readonly { tags: readonly string[] }[]): str
 
 const clock = (iso: string, timeZone: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone });
 
-/** The top bar's freshness chip: the time of the last update, with "Stale" in words when today's data is old. Null with no update at all. */
-export function freshness(d: { updated_at: string | null; age_minutes: number | null; stale_hours: number; is_today: boolean }, timeZone: string): { text: string; stale: boolean } | null {
+/**
+ * The top bar's freshness chip: the time of the last refresh, with "Stale" in words when that refresh is itself old.
+ * Both come from the same clock, so the chip never calls a recent time stale. How old the water reading is, is said
+ * in Why the app thinks so. Null with no refresh at all.
+ */
+export function freshness(d: { updated_at: string | null; now: string; stale_hours: number; is_today: boolean }, timeZone: string): { text: string; stale: boolean } | null {
   if (!d.updated_at) return null;
-  const stale = d.is_today && d.age_minutes !== null && isStale(d.age_minutes, d.stale_hours);
+  const minutes = (Date.parse(d.now) - Date.parse(d.updated_at)) / 60_000;
+  const stale = d.is_today && isStale(minutes, d.stale_hours);
   return { text: `${stale ? "Stale · " : ""}${clock(d.updated_at, timeZone)}`, stale };
 }
 
