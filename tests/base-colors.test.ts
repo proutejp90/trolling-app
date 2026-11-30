@@ -88,9 +88,10 @@ describe("the catalog file with the proposed base colors", () => {
       else expect(base, `${r.maker} ${r.maker_color_name}`).toBeNull();
     }
   });
-  it("keeps every proposed pattern waiting for review, so none is recommended on its color yet", () => {
-    expect(plan.patterns.filter((p) => p.base_color).every((p) => p.review_status === "unreviewed")).toBe(true);
-    expect(colorSummary(plan)).toEqual({ patterns_approved: 0, patterns_proposed: 79, colors_blank: 5, colors_proposed: 75, colors_recommendable: 48 });
+  it("has every pattern approved by the owner, so all but the five blank colors can be recommended", () => {
+    expect(rows.every((r) => r.approved === "yes")).toBe(true);
+    expect(plan.patterns.filter((p) => p.base_color).every((p) => p.review_status === "reviewed")).toBe(true);
+    expect(colorSummary(plan)).toEqual({ patterns_approved: 79, patterns_proposed: 0, colors_blank: 5, colors_proposed: 0, colors_recommendable: 123 });
   });
   it("lists the colors whose name's color word differs from the pattern's", () => {
     expect(nameColorDisagreements(plan).map((d) => d.color)).toEqual(["Blue Leopard Double UV", "Chrome-Green Dots", "Black Fin Tuna", "RED DOT GLO WHITE"]);
