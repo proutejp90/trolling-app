@@ -1170,6 +1170,12 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **On demand:** the "Read DNR reports" workflow (Actions tab, Run workflow) reads named reports, or catches up whatever is unread, two at a time. It signs in with GitHub's token for that workflow on main, the same way the lake model job does, so no secret is stored in GitHub. The sign-in check is now shared, in `src/server/job-auth.ts`.
 - **What it changes on screen:** nothing today. Setups use only reports from the last 21 days (`report_max_age_days`), and the DNR stopped for the winter after Nov. 4. The weeks are filled in so the app's report history has no hole.
 
+## Desktop: each lure once
+
+- The desktop listed the spread three times: Run this today's spread rows, the Lure details card, and the phone's full setup cards under the rows. The setup cards and their second How to run it are gone from the desktop.
+- What only the setup cards had moved up: Lure details now names a line's flasher and leader, marks Glow, UV and House brand, says "deepest lines", and warns when a line is only the closest match. Each type's "Why this setup" reasons are in Why the app thinks so: "All reasons" (and the new "Why these lures" link on Lure details) lists every reason under its lure type, in the spread's order.
+- A spread row in Run this today now goes to that type's first line in Lure details. The phone is unchanged: its setup cards sit inside the closed Lure details panel and repeat nothing.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

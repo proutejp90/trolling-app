@@ -18,6 +18,7 @@ import { ago } from "@/lib/format";
 import { columnFor } from "./result";
 import { AdvisoryRow } from "./home-answer";
 import { LureDetailsCard, RunCard, WaterNowCard } from "./desk-plan";
+import { reasonsByType } from "@/lib/dashboard";
 
 /** A card on the dashboard's grid. It spans whole columns, stretches to its row, and keeps its footer at the bottom. */
 function Card({ span, title, right, children, foot, tile = false, label, className = "", id }: {
@@ -72,6 +73,7 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
   const summary = forecastSummary(p.hours, waves, p.observed_waves, now, window);
   const card = windowCard(p.hours, waves, window, now, tz);
   const why = topReasons(explanation.groups);
+  const byType = reasonsByType(explanation.groups, result.setups);
   const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz });
   const fetched = p.fetched_at ? `NWS · fetched ${ago(Math.max(0, Math.round((Date.parse(c.now) - Date.parse(p.fetched_at)) / 60_000)))}` : "National Weather Service";
   const forecastTable = useFootTable({ caption: "Forecast by hour", children: <ForecastTable rows={rows} waves={Boolean(waves)} /> });
@@ -195,21 +197,36 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
               <div>
                 <p className="wl-label">Top reasons</p>
                 <ul className="mt-2 flex list-none flex-col gap-3 p-0" data-top-reasons>
-                  {(allReasons ? why.all.map((r) => ({ text: r.text, kinds: r.kinds })) : why.top).map((r) => (
-                    <li key={r.text} className="flex items-start gap-3"><span className="flex w-20 shrink-0 flex-col items-start gap-1">{r.kinds.map((k) => <Chip key={k} tone={k === "Science" ? "sonar" : k === "Reports" ? "warn" : k === "Your log" ? "ember" : "neutral"}>{k}</Chip>)}</span><span className="text-small text-ink-2">{r.text}</span></li>
-                  ))}
+                  {(allReasons ? [] : why.top).map((r) => <ReasonLine key={r.text} text={r.text} kinds={r.kinds} />)}
                 </ul>
+                {/* Every reason, under the lure type it is for: what each setup card's "Why this setup" used to hold. */}
+                {allReasons ? byType.map((g) => (
+                  <div key={g.type} className="mt-3" data-reasons-for={g.type}>
+                    <p className="text-small font-semibold text-ink">{g.name}</p>
+                    <ul className="mt-2 flex list-none flex-col gap-3 p-0">{g.reasons.map((r) => <ReasonLine key={r.text} text={r.text} kinds={r.kinds} />)}</ul>
+                  </div>
+                )) : null}
                 <p id={reasonsId} role="status" className="sr-only">{allReasons ? `Showing all ${why.total} reasons.` : ""}</p>
               </div>
             </>
           ) : <p className="text-ink-2">No reasons to show for this setup.</p>}
         </Card>
-        <LureDetailsCard rec={rec} onOpenAll={() => toCard(result.setups[0]?.lure_type ?? "")} />
+        <LureDetailsCard rec={rec} onWhy={toWhy} />
 
-        {/* Everything else the phone result shows, under the rows: the day and its questions, then the spread in full. */}
+        {/* Everything else the phone result shows, under the rows: the day and its questions, the speed by lure type, what was left out, the last report and Good to know. */}
         {questions}
         {rest}
       </div>
     </div>
+  );
+}
+
+/** One reason with its evidence chips. */
+function ReasonLine({ text, kinds }: { text: string; kinds: string[] }) {
+  return (
+    <li className="flex items-start gap-3">
+      <span className="flex w-20 shrink-0 flex-col items-start gap-1">{kinds.map((k) => <Chip key={k} tone={k === "Science" ? "sonar" : k === "Reports" ? "warn" : k === "Your log" ? "ember" : "neutral"}>{k}</Chip>)}</span>
+      <span className="text-small text-ink-2">{text}</span>
+    </li>
   );
 }

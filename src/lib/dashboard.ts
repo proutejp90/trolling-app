@@ -2,6 +2,7 @@
  * The desktop dashboard's arithmetic (docs/WATERLINE-3.md, part B). Everything here is worked
  * out from the result the phone screens already show: no new figure, score or summary.
  */
+import type { SetupLureType } from "@recommender/engine";
 import type { Range } from "./chart-math";
 import { duringLines, duringYourTime, hourLabel, timeRange, type ForecastHour, type Span, type WaveHour } from "./forecast-view";
 import { windFrom } from "./format";
@@ -72,6 +73,18 @@ export function windowCard(hours: readonly ForecastHour[], waves: readonly WaveH
 
 const KIND: Record<string, string> = { science: "Science", reports: "Reports", lore: "Lore", your_log: "Your log" };
 /** Every reason behind the spread, once each, in the order given: the first four for the card, all of them for its list. */
+/** Each lure type in the spread with its own reasons, in the spread's order: the dashboard's "All reasons" lists them so. */
+export function reasonsByType(groups: readonly { lure_type: string; reasons: readonly { text: string; tags: readonly string[] }[] }[], setups: readonly { lure_type: SetupLureType; body_style: string | null }[]) {
+  const out: { type: string; name: string; reasons: { text: string; kinds: string[] }[] }[] = [];
+  for (const s of setups) {
+    if (out.some((o) => o.type === s.lure_type)) continue;
+    const g = groups.find((x) => x.lure_type === s.lure_type);
+    if (!g || !g.reasons.length) continue;
+    out.push({ type: s.lure_type, name: typeName(s.lure_type, s.body_style), reasons: g.reasons.map((r) => ({ text: r.text, kinds: r.tags.map((t) => KIND[t] ?? t) })) });
+  }
+  return out;
+}
+
 export function topReasons(groups: readonly { reasons: readonly { text: string; tags: readonly string[] }[] }[], count = 4) {
   const all: { text: string; tags: readonly string[]; kinds: string[] }[] = [];
   for (const g of groups) for (const r of g.reasons) if (!all.some((x) => x.text === r.text)) all.push({ text: r.text, tags: r.tags, kinds: r.tags.map((t) => KIND[t] ?? t) });
