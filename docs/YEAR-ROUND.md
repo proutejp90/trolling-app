@@ -1,6 +1,6 @@
 # Year-round recommendations
 
-> The owner's spec, as pasted on 2026-11-30. Part 1 (engine, season decision, cold-water rules, screens) is built; "Reports through the year" is part 2. Choices it left open are in DECISIONS.md.
+> The owner's spec, as pasted on 2026-11-30. Part 1 (engine, season decision, cold-water rules, screens) and part 2 (reports through the year) are built. Choices it left open are in DECISIONS.md.
 
 Cut from the full build spec on 2026-11-29.
 

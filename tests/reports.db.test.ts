@@ -12,7 +12,7 @@ const expected = JSON.parse(readFileSync("fixtures/reports/expected-rows.json", 
 const stub: ExtractCall = async ({ user }) => {
   const port = /^Port: (.+)$/m.exec(user)![1], date = /^Report date: (.+)$/m.exec(user)![1];
   const rows = expected.reports.find((r) => r.report_date === date)!.rows.filter((r) => r.port === port).map((r) => ({
-    species: "chinook", water_depth_min_ft: null, water_depth_max_ft: null, lure_depth_min_ft: null, lure_depth_max_ft: null, lures: [], colors: [], water_temp_f: null, break_depth_ft: null, notes: null, ...r, port: undefined,
+    species: "chinook", fished_from: "boat", water_depth_min_ft: null, water_depth_max_ft: null, lure_depth_min_ft: null, lure_depth_max_ft: null, lures: [], colors: [], water_temp_f: null, break_depth_ft: null, notes: null, ...r, port: undefined,
   })).map((r) => JSON.parse(JSON.stringify(r)));
   return { rows };
 };
@@ -62,7 +62,7 @@ describe.skipIf(!url)("DNR report ingest", () => {
 
   it("a row that fails a check is stored for review and kept out of recommendations", async () => {
     const bad: ExtractCall = async ({ user }) => (/Port: Muskegon/.test(user)
-      ? { rows: [{ species: "chinook", water_depth_min_ft: 90, water_depth_max_ft: 170, lure_depth_min_ft: 50, lure_depth_max_ft: 100, lures: [], colors: [], water_temp_f: 54, break_depth_ft: null, notes: null }] }
+      ? { rows: [{ species: "chinook", fished_from: "boat", water_depth_min_ft: 90, water_depth_max_ft: 170, lure_depth_min_ft: 50, lure_depth_max_ft: 100, lures: [], colors: [], water_temp_f: 54, break_depth_ft: null, notes: null }] }
       : { rows: [] });
     await ingestReports(db, now, { call: bad, ids: ["MIDNR-425abbc"] });
     const row = (await rowsFor("Muskegon", "2026-08-19"))[0];

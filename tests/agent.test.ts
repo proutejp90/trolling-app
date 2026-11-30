@@ -123,7 +123,7 @@ describe("server-side checks", () => {
   });
 
   it("accepts a report note only for a report that was provided", () => {
-    const note = { text: "The August 12 report had fish deeper than this spread runs, which conflicts with the month default.", report_date: "2026-08-12", agrees: false };
+    const note = { text: "The August 12 report had Chinook deeper than this spread runs, which conflicts with the month default.", report_date: "2026-08-12", agrees: false };
     expect(check(edit((o) => { o.report_notes = [note]; }), [report]).ok).toBe(true);
     expect(check(edit((o) => { o.report_notes = [note]; }), []).problems.join(" ")).toMatch(/cites a report dated 2026-08-12 that was not provided/);
     expect(check(edit((o) => { o.report_notes = [{ ...note, text: "The report says to run a purple plug." }]; }), [report]).ok).toBe(false);

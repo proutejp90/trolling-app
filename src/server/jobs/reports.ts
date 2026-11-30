@@ -61,10 +61,10 @@ export async function ingestReports(q: Queryable, now: Date, opts: { call: Extra
         for (const { row, passed, problems } of r.rows!) {
           await q.query(
             `insert into public.report_rows (report_id, port_id, species, source_paragraph, water_depth_min_ft, water_depth_max_ft, lure_depth_min_ft, lure_depth_max_ft,
-                                             lures, colors, water_temp_f, break_depth_ft, notes, passed_validation, review_status)
-             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'auto')`,
+                                             lures, colors, water_temp_f, break_depth_ft, notes, passed_validation, review_status, fished_from)
+             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'auto', $15)`,
             [report, r.port.id, row.species, r.paragraph.text, row.water_depth_min_ft, row.water_depth_max_ft, row.lure_depth_min_ft, row.lure_depth_max_ft,
-             row.lures, row.colors, row.water_temp_f, row.break_depth_ft, passed ? row.notes : [row.notes, `Failed checks: ${problems.join("; ")}`].filter(Boolean).join(" "), passed],
+             row.lures, row.colors, row.water_temp_f, row.break_depth_ft, passed ? row.notes : [row.notes, `Failed checks: ${problems.join("; ")}`].filter(Boolean).join(" "), passed, row.fished_from],
           );
         }
         entry.ports.push({ port: r.port.name, rows: r.rows!.length, passed: r.rows!.filter((x) => x.passed).length });
