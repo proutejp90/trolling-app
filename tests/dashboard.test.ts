@@ -78,10 +78,10 @@ describe("why the app thinks so", () => {
     const why = topReasons(groups);
     expect(why.total).toBe(5); // "A" is given for both lure types and is one reason
     expect(why.top).toEqual([
-      { text: "A", kinds: ["Science"] }, { text: "B", kinds: ["Reports", "Lore"] }, { text: "C", kinds: ["Lore"] }, { text: "D", kinds: ["Your log"] },
+      { text: "A", kinds: ["Science"] }, { text: "B", kinds: ["Reports", "Experience"] }, { text: "C", kinds: ["Experience"] }, { text: "D", kinds: ["Your log"] },
     ]);
     expect(why.all.map((r) => r.text)).toEqual(["A", "B", "C", "D", "E"]);
-    expect(why.share.rows.map((r) => [r.label, r.count])).toEqual([["Science", 2], ["Reports", 1], ["Lore", 2], ["Your log", 1]]);
+    expect(why.share.rows.map((r) => [r.label, r.count])).toEqual([["Science", 2], ["Reports", 1], ["Experience", 2], ["Your log", 1]]);
   });
 });
 

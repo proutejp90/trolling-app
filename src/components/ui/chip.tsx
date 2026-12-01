@@ -46,7 +46,7 @@ export function TagButton({ tone = "neutral", children, className = "", ...props
 export const EVIDENCE_TAGS = {
   science: { label: "Science", tone: "sonar" },
   reports: { label: "Reports", tone: "warn" },
-  lore: { label: "Lore", tone: "neutral" },
+  lore: { label: "Experience", tone: "neutral" },
   // Ember means "this is yours" (docs/WATERLINE-2.md, B3). This chip is the one place ember-soft is a background.
   your_log: { label: "Your log", tone: "ember" },
 } as const satisfies Record<string, { label: string; tone: ChipTone }>;

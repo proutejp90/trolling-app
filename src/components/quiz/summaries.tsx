@@ -172,7 +172,7 @@ export function BriefCard({ brief, loading, heading, timeZone, onReadings, onRul
   );
 }
 
-const tagWord = (tag: string) => (tag === "science" ? "Science" : tag === "reports" ? "Reports" : "Lore");
+const tagWord = (tag: string) => (tag === "science" ? "Science" : tag === "reports" ? "Reports" : "Experience");
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const shortDate = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
 const SPECIES: Record<string, string> = { chinook: "Chinook", coho: "Coho", steelhead: "Steelhead", lake_trout: "Lake trout", brown_trout: "Brown trout", trout: "Trout", salmon: "Salmon", atlantic_salmon: "Atlantic salmon", pink_salmon: "Pink salmon" };
