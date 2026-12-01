@@ -10,7 +10,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useHomePort } from "@/lib/home-port";
 import { LAKE_OUTLINE } from "@/lib/lake-outline";
-import { MAP, latLines, layoutLabels, mapLabel, project, scaleBarPx, surfaceRects, type LakeLayer } from "@/lib/lake-map";
+import { MAP, BREAK_BANDS, bandColor, breakBand, breakStops, latLines, layoutLabels, mapLabel, project, readout, scaleBarPx, surfaceRects, tempStops, type LakeLayer } from "@/lib/lake-map";
 import type { LakeSurface, PortSnapshot } from "@/server/lake";
 import { LakeGlMap, webglAvailable } from "./lake-gl-map";
 
@@ -59,11 +59,16 @@ export function LakeView() {
 }
 
 /**
- * The fill's key (docs/PORT-MAP-REPORTS.md, 3.1): which layer is shown, its ramp, its two ends and that the numbers are
- * modeled, with the run's time. Where the grid carries breaks, a switch between surface temperature and break depth.
+ * The fill's key (docs/PORT-MAP-REPORTS.md, 3.1 and 3.3): which layer is shown, its bands with a number at every
+ * boundary, and that the numbers are modeled, with the run's time. Where the grid carries breaks, a switch between
+ * surface temperature and break depth.
  */
 function SurfaceLegend({ surface, layer, onLayer }: { surface: LakeSurface; layer: LakeLayer; onLayer: (l: LakeLayer) => void }) {
-  const mixed = layer === "break" && surface.cells.some((c) => c[3] === null);
+  const bs = surface.break_scale, ts = surface.temp_scale;
+  const anyBreak = surface.cells.some((c) => breakBand(c[3], bs) > 0);
+  const grey = layer === "break" && surface.cells.some((c) => breakBand(c[3], bs) === 0);
+  const swatches = layer === "break" ? Array.from({ length: BREAK_BANDS }, (_, i) => `var(--viz-${i + 1})`) : Array.from({ length: ts.bands }, (_, i) => `var(--temp-${bandColor(i + 1, ts.bands)})`);
+  const stops = layer === "break" ? breakStops(bs) : tempStops(ts);
   return (
     <div className="wl-panel wl-glass-panel lake-legend" data-surface-legend data-layer={layer}>
       {surface.has_breaks ? (
@@ -74,17 +79,17 @@ function SurfaceLegend({ surface, layer, onLayer }: { surface: LakeSurface; laye
       ) : null}
       <span className="wl-label">{layer === "break" ? "Break depth, ft" : "Surface temperature, °F"}</span>
       <span className="text-small text-ink-2 lake-legend-run">Modeled · run {time(surface.valid_at)}</span>
-      {layer === "break" && !surface.break_ft ? (
-        <p className="text-small text-ink lake-legend-note">The whole lake is mixed: no break anywhere.</p>
+      {layer === "break" && !anyBreak ? (
+        <p className="text-small text-ink lake-legend-note">No break above {bs.cap_ft} ft anywhere: the lake is mixed.</p>
       ) : (
         <>
-          <span className="lake-legend-ramp" aria-hidden="true">{[1, 2, 3, 4, 5].map((s) => <span key={s} style={{ background: `var(--viz-${s})` }} />)}</span>
-          <span className="lake-legend-ends font-data">
-            {layer === "break" ? <><span>{surface.break_ft!.min_ft} ft · shallow</span><span>deep · {surface.break_ft!.max_ft} ft</span></> : <><span>{surface.min_f}°</span><span>{surface.max_f}°</span></>}
+          <span className="lake-legend-ramp" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${swatches.length}, 1fr)` }}>{swatches.map((c, i) => <span key={i} style={{ background: c }} />)}</span>
+          <span className="lake-legend-ticks font-data" aria-label={layer === "break" ? `Steps of ${bs.step_ft} ft from 0 to ${bs.cap_ft} ft` : `Steps of ${ts.step} °F: ${stops.join(", ")}`}>
+            {stops.map((t, i) => <span key={i} style={{ left: `${(i / (stops.length - 1)) * 100}%` }}>{t}</span>)}
           </span>
         </>
       )}
-      {mixed ? <span className="lake-legend-mixed text-small text-ink"><span className="lake-legend-swatch" aria-hidden="true" />Mixed: no break</span> : null}
+      {grey ? <span className="lake-legend-mixed text-small text-ink"><span className="lake-legend-swatch" aria-hidden="true" />Grey: mixed, or no break above {bs.cap_ft} ft</span> : null}
     </div>
   );
 }
@@ -92,6 +97,9 @@ function SurfaceLegend({ surface, layer, onLayer }: { surface: LakeSurface; laye
 function LakeMap({ ports, selected, home, updated, onPick, surface = null, layer = "temp" }: { ports: PortSnapshot[]; selected: string | null; home: string | null; updated: string | null; onPick: (name: string) => void; surface?: LakeSurface | null; layer?: LakeLayer }) {
   const placed = useMemo(() => layoutLabels(ports.map((p) => ({ ...p, ...project(p.lat, p.lon) }))), [ports]);
   const bar = scaleBarPx(25);
+  const rects = useMemo(() => (surface ? surfaceRects(surface.cells, surface.cell_deg, surface.temp_scale, surface.break_scale) : []), [surface]);
+  // A tap on a square reads it.
+  const [reading, setReading] = useState<{ text: string; x: number; y: number } | null>(null);
   return (
     <div className="wl-panel wl-glass-panel lake-map" data-lake-map data-engine="svg" data-surface-cells={surface?.cells.length ?? 0} data-layer={layer}>
       <svg viewBox={`0 0 ${MAP.width} ${MAP.height}`} role="img" aria-label={mapLabel(ports.length, selected, surface, layer)} className="lake-svg">
@@ -107,12 +115,16 @@ function LakeMap({ ports, selected, home, updated, onPick, surface = null, layer
           <g aria-hidden="true">
             {/* The modeled surface temperature, clipped to the shoreline. */}
             <clipPath id="lake-clip"><path d={LAKE_OUTLINE} clipRule="evenodd" /></clipPath>
-            <g clipPath="url(#lake-clip)" className="lake-surface">
-              {surfaceRects(surface.cells, surface.cell_deg, surface.min_f, surface.max_f, surface.break_ft).map((r, i) => {
-                const step = layer === "break" ? r.b : r.s;
-                return <rect key={i} x={r.x} y={r.y} width={r.w + 0.3} height={r.h + 0.3} fill={step ? `var(--viz-${step})` : "var(--ink-3)"} fillOpacity={step ? undefined : 0.55} />;
-              })}
+            <g clipPath="url(#lake-clip)" className="lake-surface" onClick={(e) => {
+              const i = Number((e.target as Element).getAttribute("data-i"));
+              const r = rects[i], cell = surface.cells[i];
+              setReading(r && cell ? { text: readout(cell, surface.break_scale, surface.has_breaks), x: r.x + r.w / 2, y: r.y + r.h / 2 } : null);
+            }}>
+              {rects.map((r, i) => layer === "break"
+                ? <rect key={i} data-i={i} x={r.x} y={r.y} width={r.w + 0.3} height={r.h + 0.3} fill={r.b ? `var(--viz-${r.b})` : "var(--ink-3)"} fillOpacity={r.b ? undefined : 0.55} />
+                : <rect key={i} data-i={i} x={r.x} y={r.y} width={r.w + 0.3} height={r.h + 0.3} fill={`var(--temp-${r.s})`} />)}
             </g>
+            {reading ? <g className="lake-reading-mark"><circle cx={reading.x} cy={reading.y} r={7} /><circle cx={reading.x} cy={reading.y} r={2.5} /></g> : null}
             <path d={LAKE_OUTLINE} className="lake-shore" fillRule="evenodd" />
           </g>
         ) : null}
@@ -143,6 +155,7 @@ function LakeMap({ ports, selected, home, updated, onPick, surface = null, layer
           <text x={MAP.width - 22} y={MAP.height - 14} textAnchor="middle" className="lake-lat-label">N</text>
         </g>
       </svg>
+      {surface ? <span className="wl-chip wl-glass-control lake-reading" role="status" data-reading={reading ? "" : undefined}>{reading ? reading.text : "Tap the water for a reading"}</span> : null}
       {updated ? <span className="wl-chip wl-glass-control lake-chip"><Clock size={14} strokeWidth={2.5} aria-hidden="true" />Surface temps · {updated}</span> : null}
     </div>
   );

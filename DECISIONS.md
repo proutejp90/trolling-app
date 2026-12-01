@@ -1298,6 +1298,14 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **Squares may overrun the shore by half a cell in MapLibre** (no land layer to clip with); the SVG map clips them.
 - **Break depth layer**: each node's break by the port-profile rule (steepest cooling step), averaged per cell; a cell cooling under `break_min_drop_f` (2 °F) top to bottom is mixed and grey. Its colours run across that grid's own shallowest to deepest break. The lake's own depth (bathymetry) is not drawn: contours are out of v1.
 
+## A readable lake map (docs/PORT-MAP-REPORTS.md, 3.3, 2026-12-01)
+
+- **Scale per grid, not fixed**, but fitted to the 5th–95th percentile in whole-degree steps with numbers at every boundary, so a colour can be read as a temperature. A fixed season-long scale would paint a December lake one colour.
+- **A seven-step cool-to-warm temperature ramp**, added in `waterline-additions.css` because the viz ramp's five blues were too close to tell apart. Built from the water column's cold-zone blue and warm-zone magenta, so it means what Waterline already means by cold and warm, and it avoids ember. The owner asked for the map to "look better" and said "please do" to this proposal; the ramp is in their hands to change.
+- **The break layer stops at `break_max_ft`, 150 ft (owner's estimate)**, in fixed 30 ft steps. On 2026-12-01 half the lake's breaks were deeper than 145 ft and the deepest 510 ft: the bottom of a mixed column, not a break anyone fishes.
+- **Smoothing is drawn on the phone** from the same grid; nothing new is stored. The SVG fallback keeps squares.
+- **The grid's °F keeps tenths**; readings and the key say whole degrees.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

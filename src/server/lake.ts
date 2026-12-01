@@ -4,7 +4,7 @@
  * the map costs at most one AI call a port an hour.
  */
 import { compassPoint } from "@/lib/format";
-import { portSlug } from "@/lib/lake-map";
+import { BREAK_BANDS, portSlug, tempScale, type BreakScale, type TempScale } from "@/lib/lake-map";
 import type { Queryable } from "./db";
 import { localDate } from "./forecast-panel";
 import { recommend } from "./recommend";
@@ -34,23 +34,29 @@ export interface LakeSurface {
   break_ft: { min_ft: number; max_ft: number } | null;
   /** Whether the grid carries breaks at all: an upload from before the break layer does not. */
   has_breaks: boolean;
+  /** The colour scales the map and its key share (3.3): temperature fitted to most of the water; the break to break_max_ft. */
+  temp_scale: TempScale;
+  break_scale: BreakScale;
 }
 const SURFACE_MAX_AGE_H = 24;
 export async function lakeSurface(q: Queryable | null, now: Date): Promise<LakeSurface | null> {
   if (!q) return null;
   const row = (await q.query("select valid_at, cell_deg, cells from public.lake_surface where valid_at > $1 order by valid_at desc limit 1", [new Date(now.getTime() - SURFACE_MAX_AGE_H * 3_600_000)])).rows[0];
   if (!row) return null;
-  const minDropF = Number((await q.query("select value from public.thresholds where name = 'break_min_drop_f'")).rows[0]?.value ?? 2);
+  const th = new Map((await q.query("select name, value from public.thresholds where name in ('break_min_drop_f', 'break_max_ft')")).rows.map((r) => [r.name as string, Number(r.value)]));
+  const minDropF = th.get("break_min_drop_f") ?? 2, capFt = th.get("break_max_ft") ?? 150;
   const cells = (row.cells as number[][]).map(([lat, lon, c, brk, cool]): [number, number, number, number | null] => {
     const mixed = cool === null || cool === undefined || cool * 9 / 5 < minDropF - 1e-9;
-    return [lat!, lon!, Math.round(c! * 9 / 5 + 32), brk === null || brk === undefined || mixed ? null : Math.round(brk * 3.28084)];
+    // °F to a tenth, not whole degrees: whole degrees make the smooth map's band edges follow the squares' steps.
+    return [lat!, lon!, Math.round((c! * 9 / 5 + 32) * 10) / 10, brk === null || brk === undefined || mixed ? null : Math.round(brk * 3.28084)];
   });
   const temps = cells.map((c) => c[2]);
   const breaks = cells.map((c) => c[3]).filter((b): b is number => b !== null);
   return {
-    valid_at: new Date(row.valid_at).toISOString(), cell_deg: Number(row.cell_deg), cells, min_f: Math.min(...temps), max_f: Math.max(...temps),
+    valid_at: new Date(row.valid_at).toISOString(), cell_deg: Number(row.cell_deg), cells, min_f: Math.round(Math.min(...temps)), max_f: Math.round(Math.max(...temps)),
     break_ft: breaks.length ? { min_ft: Math.min(...breaks), max_ft: Math.max(...breaks) } : null,
     has_breaks: (row.cells as number[][]).some((c) => c.length >= 5),
+    temp_scale: tempScale(temps), break_scale: { cap_ft: capFt, step_ft: capFt / BREAK_BANDS },
   };
 }
 

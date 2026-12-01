@@ -11,7 +11,7 @@ import { Clock } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Map as GlMap } from "maplibre-gl";
 import { LAKE_OUTLINE } from "@/lib/lake-outline";
-import { lakeGeoJSON, layoutLabels, mapLabel, surfaceSquares, type LakeLayer } from "@/lib/lake-map";
+import { bandColor, breakBand, fieldImage, lakeGeoJSON, layoutLabels, mapLabel, mercY, nearestCell, readout, surfaceGrid, tempBand, type LakeLayer, type SurfaceCell } from "@/lib/lake-map";
 import type { LakeSurface } from "@/server/lake";
 import type { PortSnapshot } from "@/server/lake";
 
@@ -26,12 +26,65 @@ export function webglAvailable(): boolean {
 const LAKE_BOUNDS: [[number, number], [number, number]] = [[-88.15, 41.6], [-84.7, 46.15]];
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim() || "transparent";
 
-/** The surface grid as GeoJSON squares, or none. */
-const surfaceData = (s: LakeSurface | null) => (s ? surfaceSquares(s.cells, s.cell_deg, s.min_f, s.max_f, s.break_ft) : { type: "FeatureCollection" as const, features: [] });
-/** Each square's step (1 to 5) painted in the viz ramp, read from the theme so it follows Night, Day and Red light. */
-const rampPaint = () => ["step", ["get", "s"], token("viz-1"), 2, token("viz-2"), 3, token("viz-3"), 4, token("viz-4"), 5, token("viz-5")] as unknown as string;
+/** A colour token as red, green and blue, from the theme so the picture follows Night, Day and Red light. */
+function rgb(name: string): [number, number, number] | null {
+  const v = token(name);
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v)?.[1];
+  if (hex) {
+    const h = hex.length === 3 ? hex.split("").map((c) => c + c).join("") : hex;
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  const m = /rgba?\(([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/.exec(v);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
 
-const breakPaint = () => ["step", ["get", "b"], token("ink-3"), 1, token("viz-1"), 2, token("viz-2"), 3, token("viz-3"), 4, token("viz-4"), 5, token("viz-5")] as unknown as string;
+/** A clear 1 × 1 picture, for a map with no grid yet. */
+const BLANK = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+const NOWHERE: [[number, number], [number, number], [number, number], [number, number]] = [[-86.5, 43.01], [-86.49, 43.01], [-86.49, 43], [-86.5, 43]];
+/** How fine the smooth picture is: one pixel per 0.01° of longitude, about half a mile. */
+const PX_DEG = 0.01;
+
+type Pictures = { temp: string; break: string; coordinates: typeof NOWHERE };
+/**
+ * The grid blended into two smooth pictures (docs/PORT-MAP-REPORTS.md, 3.3), one per layer, clipped to the shore so
+ * the colour stops at the water's edge. Each pixel is blended from the squares around it, then coloured by its band,
+ * so the bands' edges run as smooth lines where the squares made steps.
+ */
+function pictures(s: LakeSurface | null): Pictures | null {
+  if (!s || !s.cells.length) return null;
+  const half = s.cell_deg / 2;
+  const b = { west: Math.min(...s.cells.map((c) => c[1])) - half, east: Math.max(...s.cells.map((c) => c[1])) + half, south: Math.min(...s.cells.map((c) => c[0])) - half, north: Math.max(...s.cells.map((c) => c[0])) + half };
+  const w = Math.ceil((b.east - b.west) / PX_DEG);
+  const yN = mercY(b.north), yS = mercY(b.south);
+  const h = Math.ceil((w * (yN - yS)) / (((b.east - b.west) * Math.PI) / 180));
+  const grid = surfaceGrid(s.cells, s.cell_deg);
+  const temps = Array.from({ length: 7 }, (_, i) => rgb(`temp-${i + 1}`));
+  const breaks = Array.from({ length: 5 }, (_, i) => rgb(`viz-${i + 1}`));
+  const grey = rgb("ink-3");
+  // Mixed water at 0.55 in all: the layer is drawn at 0.85, so its pixels carry the rest.
+  const greyA = grey ? ([...grey, 165] as const) : null;
+  const rings = lakeGeoJSON(LAKE_OUTLINE).geometry.coordinates;
+  const draw = (value: (c: SurfaceCell) => number | null, color: (v: number | null) => readonly number[] | null) => {
+    const px = fieldImage(grid, b, w, h, value, color);
+    const raw = document.createElement("canvas"); raw.width = w; raw.height = h;
+    raw.getContext("2d")!.putImageData(new ImageData(px, w, h), 0, 0);
+    const out = document.createElement("canvas"); out.width = w; out.height = h;
+    const ctx = out.getContext("2d")!;
+    ctx.beginPath();
+    for (const ring of rings) ring.forEach(([lon, lat], i) => {
+      const x = ((lon - b.west) / (b.east - b.west)) * w, y = ((yN - mercY(lat)) / (yN - yS)) * h;
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    });
+    ctx.clip("evenodd");
+    ctx.drawImage(raw, 0, 0);
+    return out.toDataURL("image/png");
+  };
+  return {
+    temp: draw((c) => c[2], (v) => (v === null ? null : temps[bandColor(tempBand(v, s.temp_scale), s.temp_scale.bands) - 1] ?? null)),
+    break: draw((c) => c[3], (v) => { const band = breakBand(v === null ? null : Math.round(v), s.break_scale); return band ? breaks[band - 1] ?? null : greyA; }),
+    coordinates: [[b.west, b.north], [b.east, b.north], [b.east, b.south], [b.west, b.south]],
+  };
+}
 
 /** Latitude lines at whole degrees across the lake, as GeoJSON. */
 const LAT_LINES = { type: "FeatureCollection" as const, features: [42, 43, 44, 45].map((lat) => ({ type: "Feature" as const, properties: { label: `${lat}°N` }, geometry: { type: "LineString" as const, coordinates: [[-89, lat], [-84, lat]] } })) };
@@ -49,6 +102,19 @@ export function LakeGlMap({ ports, selected, home, updated, onPick, surface = nu
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [size, setSize] = useState({ w: 366, h: 470 });
+  // The newest grid, read by the map's own handlers; whether its pictures are drawn; and the tapped reading.
+  const surfaceRef = useRef(surface);
+  surfaceRef.current = surface;
+  const [drawn, setDrawn] = useState(false);
+  const [reading, setReading] = useState<{ text: string; lng: number; lat: number } | null>(null);
+  /** Draws the grid's pictures again (a new grid, or a new theme) and puts them on the map. */
+  const repaint = (m: GlMap, g: LakeSurface | null) => {
+    const pics = pictures(g);
+    for (const [id, url] of [["temp-field", pics?.temp], ["break-field", pics?.break]] as const) {
+      (m.getSource(id) as { updateImage?: (o: { url: string; coordinates: typeof NOWHERE }) => void } | undefined)?.updateImage?.({ url: url ?? BLANK, coordinates: pics?.coordinates ?? NOWHERE });
+    }
+    setDrawn(Boolean(pics));
+  };
 
   useEffect(() => {
     let gone = false;
@@ -57,19 +123,25 @@ export function LakeGlMap({ ports, selected, home, updated, onPick, surface = nu
       try {
         const maplibregl = (await import("maplibre-gl")).default;
         if (gone || !box.current) return;
+        const pics = pictures(surfaceRef.current);
+        if (pics) setDrawn(true);
         const m = new maplibregl.Map({
           container: box.current,
           style: {
             version: 8,
-            sources: { lake: { type: "geojson", data: lakeGeoJSON(LAKE_OUTLINE) }, lat: { type: "geojson", data: LAT_LINES }, surface: { type: "geojson", data: surfaceData(surface) } },
+            sources: {
+              lake: { type: "geojson", data: lakeGeoJSON(LAKE_OUTLINE) }, lat: { type: "geojson", data: LAT_LINES },
+              "temp-field": { type: "image", url: pics?.temp ?? BLANK, coordinates: pics?.coordinates ?? NOWHERE },
+              "break-field": { type: "image", url: pics?.break ?? BLANK, coordinates: pics?.coordinates ?? NOWHERE },
+            },
             layers: [
               { id: "land", type: "background", paint: { "background-color": token("bg"), "background-opacity": 0 } },
               { id: "lat", type: "line", source: "lat", paint: { "line-color": token("ink-3"), "line-opacity": 0.25, "line-width": 1 } },
               { id: "water", type: "fill", source: "lake", paint: { "fill-color": token("sonar"), "fill-opacity": 0.12 } },
-              // The modeled surface temperature, on the viz ramp's five steps, under the shoreline.
-              { id: "surface", type: "fill", source: "surface", layout: { visibility: layer === "temp" ? "visible" : "none" }, paint: { "fill-color": rampPaint(), "fill-opacity": 0.85, "fill-antialias": false } },
-              // The break's depth, shallow to deep on the same ramp; mixed water in a quiet grey.
-              { id: "break", type: "fill", source: "surface", layout: { visibility: layer === "break" ? "visible" : "none" }, paint: { "fill-color": breakPaint(), "fill-opacity": 0.85, "fill-antialias": false } },
+              // The modeled surface temperature, smooth, in the temperature ramp's bands, under the shoreline.
+              { id: "surface", type: "raster", source: "temp-field", layout: { visibility: layer === "temp" ? "visible" : "none" }, paint: { "raster-opacity": 0.85, "raster-resampling": "linear", "raster-fade-duration": 0 } },
+              // The break's depth to break_max_ft, shallow to deep on the viz ramp; mixed, or deeper, in a quiet grey.
+              { id: "break", type: "raster", source: "break-field", layout: { visibility: layer === "break" ? "visible" : "none" }, paint: { "raster-opacity": 0.85, "raster-resampling": "linear", "raster-fade-duration": 0 } },
               { id: "shore", type: "line", source: "lake", paint: { "line-color": token("sonar"), "line-opacity": 0.6, "line-width": 1.4 } },
             ],
           },
@@ -87,6 +159,12 @@ export function LakeGlMap({ ports, selected, home, updated, onPick, surface = nu
         m.on("move", redraw);
         m.on("resize", redraw);
         m.on("load", () => { if (!gone) { setReady(true); redraw(); } });
+        // A tap on the water reads the square under it; a tap off the grid clears the reading.
+        m.on("click", (e) => {
+          const g = surfaceRef.current;
+          const cell = g ? nearestCell(g.cells, g.cell_deg, e.lngLat.lat, e.lngLat.lng) : null;
+          setReading(cell && g ? { text: readout(cell, g.break_scale, g.has_breaks), lng: e.lngLat.lng, lat: e.lngLat.lat } : null);
+        });
         m.on("error", () => { if (!gone && !m.loaded()) setFailed(true); });
         // The theme can change while the map is open: its colours follow.
         observer = new MutationObserver(() => {
@@ -94,8 +172,7 @@ export function LakeGlMap({ ports, selected, home, updated, onPick, surface = nu
           m.setPaintProperty("water", "fill-color", token("sonar"));
           m.setPaintProperty("shore", "line-color", token("sonar"));
           m.setPaintProperty("lat", "line-color", token("ink-3"));
-          m.setPaintProperty("surface", "fill-color", rampPaint());
-          m.setPaintProperty("break", "fill-color", breakPaint());
+          repaint(m, surfaceRef.current);
         });
         observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
       } catch {
@@ -117,7 +194,9 @@ export function LakeGlMap({ ports, selected, home, updated, onPick, surface = nu
   useEffect(() => {
     const m = map.current;
     if (!m || !ready) return;
-    (m.getSource("surface") as { setData?: (d: unknown) => void } | undefined)?.setData?.(surfaceData(surface));
+    repaint(m, surface);
+    setReading(null);
+    // repaint only reads the map and the grid it is handed, so it is not a dependency.
   }, [surface, ready]);
 
   // The selected port is kept in view: the map pans to it when it is off the screen.
@@ -141,14 +220,22 @@ export function LakeGlMap({ ports, selected, home, updated, onPick, surface = nu
     return [42, 43, 44, 45].map((l) => ({ label: `${l}°N`, y: m.project([-86.5, l]).y })).filter((l) => l.y > 8 && l.y < size.h - 8);
   }, [ready, size, tick]);
 
+  const readAt = useMemo(() => {
+    const m = map.current;
+    if (!m || !ready || !reading) return null;
+    return m.project([reading.lng, reading.lat]);
+    // tick is how the mark hears that the map moved.
+  }, [reading, ready, tick]);
+
   if (failed) return null;
   return (
-    <div className="wl-panel wl-glass-panel lake-map lake-gl" data-lake-map data-engine="maplibre" data-surface-cells={surface?.cells.length ?? 0} data-layer={layer}>
+    <div className="wl-panel wl-glass-panel lake-map lake-gl" data-lake-map data-engine="maplibre" data-surface-cells={surface?.cells.length ?? 0} data-layer={layer} data-field={drawn ? "smooth" : undefined}>
       <div ref={box} className="lake-gl-canvas" role="img" aria-label={mapLabel(ports.length, selected, surface, layer)} />
       <svg className="lake-gl-overlay" width={size.w} height={size.h} viewBox={`0 0 ${size.w} ${size.h}`}>
         {/* Latitude labels at the left edge, over Wisconsin, so they never meet a port's label in the right column. */}
         {lat.map((l) => <text key={l.label} x={8} y={l.y - 3} className="lake-lat-label" aria-hidden="true">{l.label}</text>)}
         <text x={8} y={22} className="lake-state" aria-hidden="true">WISCONSIN</text>
+        {readAt ? <g className="lake-reading-mark" aria-hidden="true"><circle cx={readAt.x} cy={readAt.y} r={7} /><circle cx={readAt.x} cy={readAt.y} r={2.5} /></g> : null}
         {placed.map((p) => {
           const on = p.name === selected;
           return (
@@ -167,6 +254,7 @@ export function LakeGlMap({ ports, selected, home, updated, onPick, surface = nu
           );
         })}
       </svg>
+      {surface ? <span className="wl-chip wl-glass-control lake-reading" role="status" data-reading={reading ? "" : undefined}>{reading ? reading.text : "Tap the water for a reading"}</span> : null}
       {updated ? <span className="wl-chip wl-glass-control lake-chip"><Clock size={14} strokeWidth={2.5} aria-hidden="true" />Surface temps · {updated}</span> : null}
     </div>
   );

@@ -18,7 +18,8 @@ describe.skipIf(!url)("lake surface grid", () => {
     await storeModel(db, upload("2026-08-10T06:00:00Z", [[43.225, -86.725, 10]]), now);
     await storeModel(db, upload("2026-08-10T12:00:00Z", [[43.225, -86.725, 15], [43.275, -86.725, 20]]), now);
     const s = await lakeSurface(db, now);
-    expect(s).toEqual({ valid_at: "2026-08-10T12:00:00.000Z", cell_deg: 0.05, cells: [[43.225, -86.725, 59, null], [43.275, -86.725, 68, null]], min_f: 59, max_f: 68, break_ft: null, has_breaks: false });
+    expect(s).toEqual({ valid_at: "2026-08-10T12:00:00.000Z", cell_deg: 0.05, cells: [[43.225, -86.725, 59, null], [43.275, -86.725, 68, null]], min_f: 59, max_f: 68, break_ft: null, has_breaks: false,
+      temp_scale: { lo: 59, hi: 69, step: 2, bands: 5, below: false, above: false }, break_scale: { cap_ft: 150, step_ft: 30 } });
   });
 
   it("an upload with no grid stores none, and a grid older than a day is not shown", async () => {
