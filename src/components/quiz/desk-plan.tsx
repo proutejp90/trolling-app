@@ -69,7 +69,7 @@ export function RunCard({ rec, column, waterFt, mixed, date, isToday, onLure, on
   const chips = [`${result.setups.length} ${result.setups.length === 1 ? "line" : "lines"}`, brk ? `Break ${rangeText(brk)} ft` : null, waterFt !== null ? `${waterFt} ft of water` : null].filter((x): x is string => Boolean(x));
   return (
     <DeskCard span={8} title={title} right={right} id="desk-run"
-      foot={<><span className="text-small text-ink-2" data-answer-rules>{rec.season ? rulesLine(rec.season) : ""}</span><button type="button" className="home-link -mr-2" onClick={onWhy}>Why this setup</button></>}>
+      foot={<><span className="text-small text-ink-2" data-answer-rules>{rec.season ? rulesLine(rec.season, rec.engine.target) : ""}</span><button type="button" className="home-link -mr-2" onClick={onWhy}>Why this setup</button></>}>
       <div className="desk-run-top">
         <div className="flex min-w-0 flex-col gap-3">
           <span className="wl-label">Speed and depth</span>

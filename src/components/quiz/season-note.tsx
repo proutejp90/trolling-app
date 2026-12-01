@@ -8,6 +8,7 @@
 import { ChevronDown, ExternalLink, Fish, Snowflake } from "lucide-react";
 import { useState } from "react";
 import { Chip } from "@/components/ui/chip";
+import { rulesLine } from "@/lib/home-top";
 import { REGULATIONS_LINK_TEXT, REGULATIONS_NOTE, REGULATIONS_URL, targetsLine } from "@/lib/year-round";
 import type { Recommendation } from "@/server/recommend";
 
@@ -17,13 +18,12 @@ export function SeasonNote({ rec }: { rec: Recommendation }) {
   const season = rec.season, notices = rec.notices;
   // A result kept on the phone from before this was built has neither.
   if (!season || !notices) return null;
-  const temp = season.temp_f === null ? null : Math.round(season.temp_f);
-  // The surface temperature that decided, when a station or the model gave one.
-  const decided = temp !== null && (season.basis === "measured" || season.basis === "modeled" || (season.basis === "summer_guard" && season.line)) ? ` · surface ${temp} °F` : "";
+  // With a trout target, that fish's rules apply in any water, so the cold-water notes about where to fish are not shown.
+  const trout = (rec.engine.target ?? "chinook") !== "chinook";
   const more = Boolean(season.cold || season.line || notices.ice || notices.regulations);
-  const RulesIcon = season.cold ? Snowflake : Fish;
+  const RulesIcon = season.cold && !trout ? Snowflake : Fish;
   return (
-    <section aria-label="Season" className="flex flex-col gap-1" data-season={season.cold ? "cold" : "chinook"}>
+    <section aria-label="Season" className="flex flex-col gap-1" data-season={trout ? rec.engine.target : season.cold ? "cold" : "chinook"}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="wl-label">Targets</span>
         {/* Read as one sentence; the chips are the same words, drawn. */}
@@ -38,11 +38,11 @@ export function SeasonNote({ rec }: { rec: Recommendation }) {
         <details className="group" data-season-more open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
           <summary className="flex min-h-touch cursor-pointer list-none items-center gap-2 text-small text-ink-2 [&::-webkit-details-marker]:hidden">
             <RulesIcon aria-hidden="true" size={16} strokeWidth={2.5} className="shrink-0" />
-            <span>{season.cold ? "Cold-water rules" : "Chinook rules"}{decided}</span>
+            <span>{rulesLine(season, rec.engine.target)}</span>
             <ChevronDown aria-hidden="true" size={16} strokeWidth={2.5} className="shrink-0 transition-transform group-open:rotate-180" />
           </summary>
           {open ? <div className="flex flex-col gap-2 pb-2 text-small text-ink-2">
-            {season.cold ? <p>{season.where}</p> : null}
+            {season.cold && !trout ? <p>{season.where}</p> : null}
             {season.line ? <p data-season-line>{season.line}</p> : null}
             {notices.ice ? <p data-ice>{notices.ice}</p> : null}
             {notices.regulations ? (

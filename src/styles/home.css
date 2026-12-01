@@ -38,3 +38,8 @@
 .home-now-num { margin: 0; font-size: 28px; line-height: 32px; color: var(--ink); white-space: nowrap; }
 .home-now-num .wl-unit { font-size: 11px; }
 .home-tile-spark { display: block; }
+
+/* Fishing for: three chips in one row, each a full touch target. */
+.target-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.target-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+:root .target-chip { min-height: var(--touch); padding: 0 var(--space-4); cursor: pointer; gap: var(--space-1); }

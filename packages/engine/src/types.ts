@@ -10,6 +10,9 @@ export type Mode = "offshore" | "staging" | "nearshore";
 export interface Range { min: number; max: number }
 
 /** Everything the engine reads. All lengths in feet, speeds in mph, temperatures in °F. */
+/** The fish the setup is for. Chinook is the default and keeps the Chinook and cold-water rules; a trout target uses that species' rules. */
+export type Target = "chinook" | "brown_trout" | "lake_trout";
+
 export interface EngineContext {
   /** Trip date, YYYY-MM-DD. */
   date: string;
@@ -58,6 +61,8 @@ export interface EngineContext {
    * rules score the same, and do nothing else.
    */
   app_stats?: AppStat[];
+  /** The fish the angler is after. Left out, Chinook. */
+  target?: Target;
 }
 
 /** One combined hit rate: a pattern on a lure type, from at least the minimum number of anglers. No angler is named. */
@@ -163,4 +168,6 @@ export interface EngineResult {
   personal: PersonalOutcome | null;
   /** Finishes on a line because app anglers' figures broke a tie the rules left, with the figures. */
   app_anglers: { lure_type: SetupLureType; finish_id: string; name: string; hits: number; passes: number; anglers: number }[];
+  /** The fish this setup is for. */
+  target: Target;
 }

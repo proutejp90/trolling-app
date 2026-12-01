@@ -27,6 +27,8 @@ export const COLD_SPECIES = "cold_water";
 /** Stages whose Chinook rules stand down in the cold season. Color and speed rules run all year. */
 const SUMMER_ONLY_STAGES = ["location", "depth", "presentation", "tip"];
 const SUMMER_MODES: Mode[] = ["staging", "offshore"];
+/** The trout targets, with the species their rules are filed under and the name the angler reads. */
+const TROUT_TARGETS: Record<string, string> = { brown_trout: "Brown trout", lake_trout: "Lake trout" };
 const MONTH_NAME = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const fmt = (r: Range) => `${r.min.toFixed(1)} to ${r.max.toFixed(1)} mph`;
@@ -181,9 +183,14 @@ function pickAcrossTiers<T extends { score: number }>(ranked: T[], count: number
 export function evaluate(context: EngineContext, rules: Rule[], thresholds: Threshold[], catalog: Catalog): EngineResult {
   const t = thresholdMap(thresholds);
   const month = Number(context.date.slice(5, 7));
-  const season = seasonFor(context.date, context.season_temp, t);
+  const target = context.target ?? "chinook";
+  const troutTarget = target !== "chinook";
+  const seasonFound = seasonFor(context.date, context.season_temp, t);
+  // A trout target names its fish; the season's own list stays for Chinook.
+  const season = troutTarget ? { ...seasonFound, targets: [TROUT_TARGETS[target]!] } : seasonFound;
   // Warm water outside April to October has no Chinook rules of its own, so the nearest month's are used and the result says so.
-  const ruleMonth = season.cold ? month : month > 10 ? 10 : month < 4 ? 4 : month;
+  // The trout rules are written for every month.
+  const ruleMonth = season.cold || troutTarget ? month : month > 10 ? 10 : month < 4 ? 4 : month;
   const fired: FiredRule[] = [];
   const skipped: SkippedRule[] = [];
   const notes: string[] = [];
@@ -207,12 +214,23 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
     water_depth_ft: null, upwelling_likely: upwelling, spread_speed_mph: null,
     lines: context.lines_available ?? readThreshold(t, "default_lines") ?? 4,
     setups: [], finish_ranking: {}, excluded_finishes: [], dropped_types: [], dropped_lures: [],
-    attractor_size_in: null, color_band_factor: 1, tips: [], notes, fired, skipped, personal: null, app_anglers: [],
+    attractor_size_in: null, color_band_factor: 1, tips: [], notes, fired, skipped, personal: null, app_anglers: [], target,
   };
 
   if (ruleMonth !== month) notes.push(`${MONTH_NAME[month]} has no Chinook rules of its own. ${MONTH_NAME[ruleMonth]}'s are used, because the water is not yet cold.`);
   const live = rules.filter((r) => {
     if (!r.enabled) { skipped.push({ code: r.code, reason: "disabled" }); return false; }
+    // A trout target runs that species' rules. Of the rest, only the color rules that rest on science still apply:
+    // how deep a color shows does not depend on the fish. With no trout target, the trout rules stand down.
+    if (TROUT_TARGETS[r.species]) {
+      if (r.species !== target) { skipped.push({ code: r.code, reason: `only when the target is ${TROUT_TARGETS[r.species]!.toLowerCase()}` }); return false; }
+      return true;
+    }
+    if (troutTarget) {
+      if (r.stage === "color" && r.tags[0] === "science") return true;
+      skipped.push({ code: r.code, reason: `not for ${TROUT_TARGETS[target]!.toLowerCase()}` });
+      return false;
+    }
     // The cold-water rules run only in the cold season. In it, the summer rules that place Chinook and build
     // their spread stand down; the color, light and speed rules keep working all year.
     if (r.species === COLD_SPECIES && !season.cold) { skipped.push({ code: r.code, reason: "only in the cold season" }); return false; }
@@ -244,7 +262,7 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   }
   fire(location);
   // The angler's choice of water is a summer question. In the cold season the location rule sets it.
-  const mode: Mode = (season.cold ? undefined : context.mode) ?? (location.recommend.mode as Mode);
+  const mode: Mode = (season.cold || troutTarget ? undefined : context.mode) ?? (location.recommend.mode as Mode);
   fields.mode = mode;
   result.mode = mode;
   result.alternative_mode = (location.recommend.alternative_mode as Mode | undefined) ?? null;
@@ -253,7 +271,7 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   // --- Depth -----------------------------------------------------------------
   let depth: Range | null = null;
   const depthRules = stage("depth");
-  const declaresDepth = (r: Rule) => Boolean(r.recommend.depth_ft || r.recommend.depth_max_threshold || r.recommend.depth_fraction_of_water);
+  const declaresDepth = (r: Rule) => Boolean(r.recommend.depth_ft || r.recommend.depth_max_threshold || r.recommend.depth_fraction_of_water || r.recommend.depth_off_bottom_thresholds);
   /** A depth a rule states outright: a range, the top of the water down to a threshold, or a share of the water fished. */
   const fixedDepth = (r: Rule): Range | null => {
     const stated = asRange(r.recommend.depth_ft);
@@ -264,6 +282,13 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
     }
     const share = asRange(r.recommend.depth_fraction_of_water);
     if (share && context.water_depth_ft !== undefined) return { min: Math.round(context.water_depth_ft * share.min), max: Math.round(context.water_depth_ft * share.max) };
+    // A set height off bottom: in the water fished when it is known, else over the rule's own range of water.
+    if (typeof r.recommend.depth_off_bottom_thresholds === "string") {
+      const off = readRange(t, r.recommend.depth_off_bottom_thresholds);
+      const water = context.water_depth_ft !== undefined ? { min: context.water_depth_ft, max: context.water_depth_ft } : waterDepth(r);
+      if (!off || !water) return null;
+      return { min: Math.max(0, Math.round(water.min - off.max)), max: Math.max(0, Math.round(water.max - off.min)) };
+    }
     return null;
   };
   const waterDepth = (r: Rule): Range | null => {
@@ -280,7 +305,7 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
     const firedDepth = firing(depthRules);
     const base = firedDepth.find((r) => r.recommend.depth_from || fixedDepth(r));
     if (base?.recommend.depth_from) {
-      const band = readRange(t, "temp_band_f");
+      const band = readRange(t, typeof base.recommend.band_threshold === "string" ? base.recommend.band_threshold : "temp_band_f");
       const start = (band ? bandEntry(context, band.max) : null) ?? breakDepth;
       const below = Number(base.recommend.extend_below_ft ?? 20);
       if (start !== null) {
@@ -292,7 +317,8 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
     } else if (base) {
       depth = fixedDepth(base)!;
       result.depth_source = base.code;
-      result.water_depth_ft = waterDepth(base);
+      // A water depth the angler or the model gave is the one fished; the rule's range is said only without one.
+      result.water_depth_ft = base.recommend.depth_off_bottom_thresholds && context.water_depth_ft !== undefined ? null : waterDepth(base);
       fire(base);
     }
     for (const r of firedDepth) {
@@ -303,6 +329,7 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
     if (!depth && fixedDepth(location)) {
       depth = fixedDepth(location)!;
       result.depth_source = location.code;
+      if (!result.water_depth_ft && location.recommend.depth_off_bottom_thresholds) result.water_depth_ft = context.water_depth_ft !== undefined ? null : waterDepth(location);
     }
     // Shifts apply to defaults. A measured break already reflects the upwelling.
     for (const r of firedDepth.filter((x) => x.recommend.shift_shallower_by_threshold)) {
@@ -407,8 +434,9 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   const speedRules = stage("speed");
   const typeSpeedRule = new Map<SetupLureType, string[]>();
   const typeBand = (type: SetupLureType): Range | null => {
-    const rule = firing(speedRules, { lure_type: type }, false).find((r) => asRange(r.recommend.speed_mph));
-    if (rule) { fire(rule); typeSpeedRule.set(type, [rule.code]); return asRange(rule.recommend.speed_mph); }
+    const ruleSpeed = (r: Rule) => asRange(r.recommend.speed_mph) ?? (typeof r.recommend.speed_threshold === "string" ? readRange(t, r.recommend.speed_threshold) : null);
+    const rule = firing(speedRules, { lure_type: type }, false).find((r) => ruleSpeed(r));
+    if (rule) { fire(rule); typeSpeedRule.set(type, [rule.code]); return ruleSpeed(rule); }
     if (mode === "nearshore") {
       // No cold-water speed is set. Until one is, a type whose speed rules are written for summer water takes the whole of their ranges.
       const summer = SUMMER_MODES.flatMap((m) => firing(speedRules, { lure_type: type, mode: m }, false).filter((r) => asRange(r.recommend.speed_mph)));
@@ -430,8 +458,11 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   const wantsBodyBaits = plugStyles.length > 0 && plugStyles.every((x) => BODY_BAIT_STYLES.includes(x));
   const label = (type: SetupLureType) => (type === "plug" && wantsBodyBaits ? "Body baits" : TYPE_LABEL[type]);
   const attractors = () => {
-    // A dodger runs ahead of a trout rig, not a salmon fly or meat rig: the flasher is chosen from the rest.
-    const all = activeLures("attractor").filter((l) => l.body_style !== "dodger");
+    // A dodger runs ahead of a trout rig, not a salmon fly or meat rig: the flasher is chosen from the rest, unless a
+    // rule asks for a dodger (lake trout). With no dodger in the catalog, a flasher stands in.
+    const wanted = pres.map((r) => r.recommend.attractor_body_style).find((x): x is string => typeof x === "string") ?? null;
+    const asked = wanted ? activeLures("attractor").filter((l) => l.body_style === wanted) : [];
+    const all = asked.length ? asked : activeLures("attractor").filter((l) => l.body_style !== "dodger");
     const size = result.attractor_size_in;
     const sized = size ? all.filter((l) => l.size_in !== null && l.size_in >= size.min && l.size_in <= size.max) : all;
     return sized.length ? sized : all;
@@ -580,6 +611,7 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   };
 
   const leaderFor = (attractor: CatalogLure): number | null => {
+    if (attractor.body_style === "dodger") return readThreshold(t, "leader_dodger_in");
     const options = [{ size: 8, name: "leader_8in_flasher_in" }, { size: 11, name: "leader_11in_flasher_in" }];
     const size = attractor.size_in ?? 8;
     const nearest = options.sort((a, b) => Math.abs(a.size - size) - Math.abs(b.size - size))[0]!;

@@ -33,6 +33,9 @@ async function start(page: Page, date: string, port = "Muskegon") {
   await pickDate(page, date);
 }
 
+/** Picks the fish the setup is for. The app pre-picks one by month: brown trout November to April, lake trout in May. */
+const fishFor = (page: Page, label: "Chinook" | "Brown trout" | "Lake trout") => page.getByRole("radiogroup", { name: "Fishing for" }).getByRole("radio", { name: label }).click();
+
 const group = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 const choose = (page: Page, name: string, option: string) => group(page, name).getByText(option, { exact: true }).click();
 
@@ -109,6 +112,8 @@ test.describe("recommendation flow", () => {
   for (const month of [4, 5, 6, 7, 8, 9, 10]) {
     test(`returns setups for month ${month}`, async ({ page }) => {
       await start(page, `2027-${String(month).padStart(2, "0")}-15`);
+      // These are the Chinook rules' months. April and May open on a trout target, so Chinook is picked.
+      await fishFor(page, "Chinook");
       await answer(page, { where: month === 8 ? "Offshore" : undefined });
       // June, September and October have no depth default: the app must ask before it answers.
       if ([6, 9, 10].includes(month)) {
@@ -218,6 +223,8 @@ test.describe("recommendation flow", () => {
 
   test("a winter date gets a cold-water setup: targets as chips, the rules line that opens, body baits, and no cold-water notice", async ({ page }) => {
     await start(page, "2027-01-15");
+    // January opens on brown trout; the cold-water rules are the Chinook choice's in cold water.
+    await fishFor(page, "Chinook");
     await answer(page);
     await shown(page);
     await expect(page.getByRole("heading", { name: "Out of season" })).toHaveCount(0);
@@ -275,7 +282,46 @@ test.describe("recommendation flow", () => {
     await expect(page.getByText(/^Answer the questions? above to see the setup\.$/).or(page.locator("[data-answer-speed]"))).toBeVisible();
     for (const [legend, option] of [["Time on the water", "Midday"], ["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"]] as const) if (await group(page, legend).count()) await choose(page, legend, option);
     await shown(page);
+    // Late November opens on brown trout, the month's pick.
+    await expect(page.getByRole("radio", { name: "Brown trout" })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("region", { name: "Season" }).locator("[data-season-targets]")).toHaveText("Brown trout");
+    // Chinook brings back the cold-water rules and the period's own list of fish.
+    await fishFor(page, "Chinook");
+    for (const [legend, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"]] as const) if (await group(page, legend).count()) await choose(page, legend, option);
+    await shown(page);
     await expect(page.getByRole("region", { name: "Season" }).locator("[data-season-targets]")).toHaveText("Steelhead, brown trout and lake trout");
+  });
+
+  test("the target picker: pre-picked by month, three 48px chips, and each trout target runs its own rules", async ({ page }) => {
+    // A May date opens on lake trout and a January one on brown trout, until the angler picks.
+    await start(page, "2027-05-15");
+    const picker = page.getByRole("radiogroup", { name: "Fishing for" });
+    await expect(picker.getByRole("radio", { name: "Lake trout" })).toHaveAttribute("aria-checked", "true");
+    await page.getByLabel("Date").fill("2027-01-15");
+    await expect(picker.getByRole("radio")).toHaveText(["Chinook", "Brown trout", "Lake trout"]);
+    for (const box of await picker.getByRole("radio").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(48);
+    // Chosen reads by shape as well as colour: the chosen chip carries a check.
+    await expect(picker.getByRole("radio", { name: "Brown trout" })).toHaveAttribute("aria-checked", "true");
+    await expect(picker.getByRole("radio", { name: "Brown trout" }).locator("svg")).toHaveCount(1);
+    await expect(picker.getByRole("radio", { name: "Chinook" }).locator("svg")).toHaveCount(0);
+    await answer(page);
+    await shown(page);
+    const season = page.getByRole("region", { name: "Season" });
+    await expect(season.locator("[data-season-targets]")).toHaveText("Brown trout");
+    await expect(season.locator("[data-season-more] summary")).toHaveText(/^Brown trout rules$/);
+    await expect(page.getByText("Depth comes from the brown trout rules, which rest on fishing reports and articles and not on a measurement.").first()).toBeVisible();
+    // Body baits lead. Spoons follow only where a spoon in the catalog holds its action at the slow brown trout speed.
+    const cards = page.locator("section[id^='setup-'] h3, section[id^='setup-'] h2");
+    const brownCards = await cards.allTextContents();
+    expect(brownCards[0]).toBe("Body bait");
+    expect(brownCards.every((c) => ["Body bait", "Spoon"].includes(c))).toBe(true);
+    // Lake trout: a fly behind an attractor first, then spoons.
+    await fishFor(page, "Lake trout");
+    await shown(page);
+    await expect(season.locator("[data-season-targets]")).toHaveText("Lake trout");
+    await expect(season.locator("[data-season-more] summary")).toHaveText(/^Lake trout rules$/);
+    expect((await cards.allTextContents())[0]).toBe("Flasher and fly");
+    await screens(page, "target-lake-trout");
   });
 });
 
@@ -432,6 +478,7 @@ test.describe("screens", () => {
   for (const date of ["2027-04-20", "2027-07-15"]) {
     test(`${date}: the summary names no fishing location the angler did not choose, and depth's source is said once`, async ({ page }) => {
       await start(page, date, "Grand Haven");
+      await fishFor(page, "Chinook");
       await answer(page);
       await shown(page);
       await expect(page.getByText(/This setup is for (offshore|staging) fish/)).toHaveCount(0);

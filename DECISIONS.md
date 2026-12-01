@@ -1211,6 +1211,20 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **Approve adds nothing to the catalog.** The catalog still comes only from the owner's approved file; approving marks a lure for it. Merge records which catalog model it is.
 - **The words are untrusted text:** shown as text, never acted on, and kept out of the combined figures and the explainer.
 
+## Brown and lake trout rules (docs/TROUT-RULES.md)
+
+- **Approved as drafted, 2026-12-01.** The owner approved the trout rules draft with no change. The three numbers no source gives went in as the draft's guesses: lake trout 2 to 8 ft off bottom, brown trout in the top 10 ft near shore, and no fixed summer depth for browns (they follow the 50 to 65 °F layer).
+- **The target is the angler's choice, pre-picked by month.** "Fishing for" on Home and the desktop offers Chinook, Brown trout and Lake trout. Until the angler picks, it follows the date shown: brown trout November to April, lake trout in May, Chinook June to October. A pick stays while the angler changes day or port in the same visit; it is not stored.
+- **Chinook keeps everything as it was.** With Chinook, the Chinook rules apply in warm water and C01 to C09 in cold water, as before. In the cold months the app now opens on brown trout, so C01 to C09 show only when the angler picks Chinook.
+- **With a trout target, only that species' rules and the science color rules run.** R09 to R13 and R20 (what still shows at a depth, glow deep or dark, UV only shallow in clear water) hold for any fish, so they stay. Every other Chinook and cold-water rule is skipped and says why ("not for brown trout").
+- **Draft rows were split by stage, with helper codes.** The engine decides one stage at a time, so a row that sets place, depth, lures, colour and speed became several rules. B10 to B18 and L10 to L11 carry the parts the draft gave no code of their own; the mapping is in docs/TROUT-RULES.md.
+- **L04 is a tip, not a depth rule.** As a depth rule it would start at the first 40 to 55 °F water, mid-water in summer, against the draft's "near bottom".
+- **B02's "in or beside a harbor" is not known to the app,** so B02 is a March and April color rule for every brown trout setup.
+- **A known water depth wins over the rule's range for lake trout.** The angler's or the cold-season model's water depth sets "off bottom" exactly; otherwise the rule's range of water (40 to 60 ft, or 100 to 150 ft) is used and said. The lake model's mid or offshore point is not used in summer: its 200 ft and more is deeper than the draft's water.
+- **The dodger.** Lake trout ask for a dodger ahead of the fly, with a 21 in leader (the middle of the draft's 18 to 24 in). With no dodger in the catalog a flasher stands in. The Jensen Dodger in the catalog is now offered for lake trout; for every other line a dodger is still never the flasher.
+- **Spoons for brown trout depend on the catalog.** Body baits lead and small spoons follow, but only spoons that hold their action at the brown trout speed are used. With the starter placeholder spoons none do at 1.5 to 2.0 mph, so a brown trout spread there is all body baits and says why.
+- **The explanation follows the target.** The season row says "Brown trout rules" or "Lake trout rules", the targets chip names the one fish, and the depth source line says the depth comes from that fish's rules. The AI is told a trout target's rules built the spread (prompt 2026-12-01.1). Reports for a trout target are that fish's lines and unnamed trout, from shore as well for browns.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

@@ -68,7 +68,7 @@ describe.skipIf(!url)("database", () => {
 
   it("lets anyone read the catalog, ports and rules but not change them", async () => {
     await as("anon", null, async () => {
-      expect((await db.query("select count(*)::int as n from public.rules")).rows[0].n).toBe(41);
+      expect((await db.query("select count(*)::int as n from public.rules")).rows[0].n).toBe(68);
       expect((await db.query("select count(*)::int as n from public.model_sizes")).rows[0].n).toBeGreaterThan(0);
       expect((await db.query("update public.rules set enabled = false")).rowCount).toBe(0);
     });

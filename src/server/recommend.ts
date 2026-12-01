@@ -43,6 +43,8 @@ export const recommendInput = z.object({
   remembered: z.array(z.enum(["clarity", "lines"])).max(2).optional(),
   /** When the remembered clarity answer was given. Past the age limit the server ignores it and asks again. */
   clarity_answered_at: z.string().datetime().optional(),
+  /** The fish the angler is after. Left out, Chinook; the phone pre-picks one by month (docs/TROUT-RULES.md). */
+  target: z.enum(["chinook", "brown_trout", "lake_trout"]).optional(),
   answers: z.object({
     clarity: z.enum(["clear", "stained", "murky", "unknown"]).optional(),
     sky: z.enum(["bright", "overcast", "low_light"]).optional(),
@@ -140,7 +142,7 @@ async function pinnedNotes(q: Queryable, userId: string, port: { id: string; nam
 export function cacheKey(input: RecommendInput, now: Date, userId?: string | null): string {
   const a = input.answers ?? {};
   const answers = Object.fromEntries(Object.entries(a).sort(([x], [y]) => x.localeCompare(y)));
-  return createHash("sha256").update(JSON.stringify([input.port.toLowerCase(), input.date, input.time_window ?? input.time_of_day ?? null, answers, now.toISOString().slice(0, 13), ...(userId ? [userId] : [])])).digest("hex").slice(0, 32);
+  return createHash("sha256").update(JSON.stringify([input.port.toLowerCase(), input.date, input.time_window ?? input.time_of_day ?? null, answers, input.target ?? "chinook", now.toISOString().slice(0, 13), ...(userId ? [userId] : [])])).digest("hex").slice(0, 32);
 }
 
 export class UnknownPortError extends Error {}
@@ -152,6 +154,9 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   if (!port) throw new UnknownPortError(`Unknown port: ${input.port}`);
   const a = { ...input.answers };
   const month = Number(input.date.slice(5, 7));
+  // A trout target runs that species' rules (docs/TROUT-RULES.md). Offshore or staging is a Chinook question, so it is not asked.
+  const target = input.target ?? "chinook";
+  const trout = target !== "chinook";
   // A remembered clarity answer is offered again only while it is recent. Water clears and muddies in days.
   if (a.clarity && input.remembered?.includes("clarity")) {
     const maxDays = Number(ruleset.thresholds.find((t) => t.name === "clarity_answer_max_age_days")?.value ?? 3);
@@ -196,14 +201,15 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const reportsApply = conditions.day_kind === "today" || conditions.day_kind === "forecast";
   // Which report lines count follows the period's targets: Chinook and unnamed salmon from boats in the Chinook season;
   // brown trout, steelhead, lake trout and coho from the lake, a pier or the harbor in the cold season.
-  const reportSpecies = speciesFor(season), reportMaxDays = limit("report_max_age_days", 21), reportMiles = limit("report_neighbor_miles", 30);
-  const nearby = deps.db && reportsApply ? await loadReportRows(deps.db, port, deps.now, reportMaxDays, reportMiles, { species: reportSpecies, shore: season.cold }) : [];
+  // With a trout target, that fish's lines count, and unnamed trout; brown trout are found from shore as well.
+  const reportSpecies = trout ? [target, "trout"] : speciesFor(season), reportMaxDays = limit("report_max_age_days", 21), reportMiles = limit("report_neighbor_miles", 30);
+  const nearby = deps.db && reportsApply ? await loadReportRows(deps.db, port, deps.now, reportMaxDays, reportMiles, { species: reportSpecies, shore: season.cold || target === "brown_trout" }) : [];
   // No report recent enough anywhere: the DNR has paused, or the app has not read one. The last one is shown with its date and drives nothing.
   let paused: Recommendation["reports_paused"] = null;
   if (deps.db && reportsApply && port.id) {
     const newest = await newestReportDate(deps.db, deps.now);
     if (newest && (deps.now.getTime() - new Date(`${newest}T12:00:00Z`).getTime()) / 86_400_000 > reportMaxDays) {
-      const last: NearbyRow | undefined = perReport(await loadReportRows(deps.db, port, deps.now, reportMaxDays, reportMiles, { species: reportSpecies, shore: season.cold, on: newest }), reportSpecies)[0];
+      const last: NearbyRow | undefined = perReport(await loadReportRows(deps.db, port, deps.now, reportMaxDays, reportMiles, { species: reportSpecies, shore: season.cold || target === "brown_trout", on: newest }), reportSpecies)[0];
       paused = { last_date: newest, line: pausedLine(newest, season.cold), note: last ? `${last.port}: ${seasonNote(last)}` : null };
     }
   }
@@ -214,7 +220,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const modelPoint = conditions.model?.points.find((p) => p.label === conditions.model!.point) ?? null;
   // In August the water fished settles offshore or staging, when the model gives its depth. Otherwise it is asked.
   const stagingMaxFt = Number(ruleset.thresholds.find((t) => t.name === "staging_water_max_ft")?.value ?? 70);
-  const modeFromWater = month === 8 && !a.mode && modelPoint ? (modelPoint.water_depth_ft <= stagingMaxFt ? "staging" as const : "offshore" as const) : undefined;
+  const modeFromWater = month === 8 && !trout && !a.mode && modelPoint ? (modelPoint.water_depth_ft <= stagingMaxFt ? "staging" as const : "offshore" as const) : undefined;
 
   const context: EngineContext = {
     date: input.date, shore: port.shore, temp_source_level: level as EngineContext["temp_source_level"],
@@ -235,6 +241,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     ...(reading.temp ? { season_temp: reading.temp } : {}),
     // The cold-water depth rule for late fall reads the depth of the water fished.
     ...(season.cold && modelPoint ? { water_depth_ft: modelPoint.water_depth_ft } : {}),
+    ...(trout ? { target } : {}),
   };
   // The signed-in angler's own passes near here around this time of year. With them, the engine's last stage can
   // re-order what the rules allow. They are read for this angler alone and are never stored with the recommendation.
@@ -264,20 +271,22 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   // Asked only when no source supplied them.
   if (!sky) questions.push("sky");
   if (windCalm === undefined) questions.push("wind");
-  if (month === 8 && !a.mode && !modeFromWater) questions.push("mode");
+  if (month === 8 && !trout && !a.mode && !modeFromWater) questions.push("mode");
   if (engine.status === "needs_input") questions.push("depth");
   const status = questions.length ? "needs_input" : "ok";
   // In cold water the depth is the cold-water rules' own, whatever the buoys and the model say about a break.
-  const coldDepth = engine.season.cold && engine.depth_source !== "angler";
+  const coldDepth = engine.season.cold && !trout && engine.depth_source !== "angler";
+  // A trout rule's depth is its own, from reports and articles, unless it reads the temperature (B12).
+  const troutDepth = trout && engine.depth_source !== null && engine.depth_source !== "angler" && engine.depth_source !== "B12";
 
   // Confidence is computed here, in code. The agent only ever writes the reason.
   const ageHours = conditions.age_minutes === null ? null : conditions.age_minutes / 60;
   const threshold = (name: string, fallback: number) => Number(ruleset.thresholds.find((t) => t.name === name)?.value ?? fallback);
   const freshHours = threshold("obs_fresh_hours", 3), staleHours = threshold("obs_stale_hours", 6);
   // A lure depth the angler typed is their answer, level 4 on the ladder, whatever the buoys say.
-  const confidenceLevel = engine.depth_source === "angler" ? 4 : coldDepth ? 5 : (level as 0 | 1 | "1m" | 2 | 3 | 4 | 5);
+  const confidenceLevel = engine.depth_source === "angler" ? 4 : coldDepth || troutDepth ? 5 : (level as 0 | 1 | "1m" | 2 | 3 | 4 | 5);
   // Whether a report agrees or conflicts is worked out in code. The angler's log joins in Phase 5b.
-  const reports = (engine.season.cold ? perReport(nearby, reportSpecies) : onePerReport(nearby)).map((r) => ({ ...r, verdict: judge(r, engine) }));
+  const reports = (engine.season.cold || trout ? perReport(nearby, reportSpecies) : onePerReport(nearby)).map((r) => ({ ...r, verdict: judge(r, engine) }));
   const evidence = evidenceFrom(reports), judged = reports.find((r) => r.verdict !== null);
   const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
   const reportLine = judged ? (judged.verdict === "agrees" ? ` The ${day(judged.report_date)} Michigan DNR report for ${judged.port} agrees.` : ` The ${day(judged.report_date)} Michigan DNR report for ${judged.port} had fish at a different depth.`) : "";
@@ -287,6 +296,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const confidence_reason =
     (engine.depth_source === "angler" ? "Depth is the lure depth you gave, not a measurement."
     : coldDepth ? "Depth comes from the cold-water rules, which rest on captains' articles and not on a measurement."
+    : troutDepth ? `Depth comes from the ${target === "lake_trout" ? "lake" : "brown"} trout rules, which rest on fishing reports and articles and not on a measurement.`
     : level === 0 ? `Depth comes from your own probe reading, taken ${probe!.minutes_ago} minute${probe!.minutes_ago === 1 ? "" : "s"} ago.`
     : level === 4 ? `Depth comes from the break depth you gave. ${conditions.messages[0] ?? ""}`.trim()
     : level === 3 ? `Depth comes from the temperature break in the ${day(fromReport!.report_date)} Michigan DNR report for ${fromReport!.port}, not a measurement taken today.`
@@ -300,7 +310,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const dataWind = conditions.wind_calm === null ? null : conditions.wind_calm ? "calm" : "breezy";
   const remembered = (f: "clarity" | "lines") => (input.remembered?.includes(f) ? "Your last answer" as const : "Your answer" as const);
   const answered = <T,>(answer: T | undefined, data: T | null, dataSource: DataSource | null) => (answer !== undefined && answer !== data ? "Your answer" as const : dataSource);
-  const depthKind = engine.depth_source === "angler" ? "lure" : coldDepth ? "cold" : engine.depth_source === "R05" ? (level === 0 ? "probe" : level === 1 ? "buoy" : level === "1m" ? "model" : level === 3 ? "report" : "break") : engine.depth_source ? "default" : null;
+  const depthKind = engine.depth_source === "angler" ? "lure" : coldDepth || troutDepth ? "cold" : engine.depth_source === "R05" || engine.depth_source === "B12" ? (level === 0 ? "probe" : level === 1 ? "buoy" : level === "1m" ? "model" : level === 3 ? "report" : "break") : engine.depth_source ? "default" : null;
   // The one default the engine itself reads, so the "Default" label and the spread can never disagree.
   const defaultLines = threshold("default_lines", 4);
   const prefilled: Prefilled[] = [
@@ -311,7 +321,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     { field: "sky", value: sky ?? null, source: answered(a.sky, conditions.sky ?? null, conditions.sky_source), data_value: conditions.sky ?? null, data_source: conditions.sky_source },
     { field: "wind", value: windValue, source: answered(a.wind, dataWind, conditions.wind_source), data_value: dataWind, data_source: conditions.wind_source },
     { field: "clarity", value: a.clarity ?? null, source: a.clarity ? remembered("clarity") : null, data_value: null, data_source: null },
-    ...(engine.mode ? [{ field: "mode" as const, value: engine.mode, source: a.mode && month === 8 ? "Your answer" as const : "Default" as const, data_value: month === 8 ? null : engine.mode, data_source: month === 8 ? null : "Default" as const }] : []),
+    ...(engine.mode ? [{ field: "mode" as const, value: engine.mode, source: a.mode && month === 8 && !trout ? "Your answer" as const : "Default" as const, data_value: month === 8 ? null : engine.mode, data_source: month === 8 ? null : "Default" as const }] : []),
     { field: "lines", value: a.lines ?? defaultLines, source: a.lines && a.lines !== defaultLines ? remembered("lines") : "Default", data_value: defaultLines, data_source: "Default" },
     { field: "depth", value: engine.depth_ft ? `${engine.depth_ft.min} to ${engine.depth_ft.max} ft down` : null, source: depthKind === "probe" ? "Your probe" : depthKind === "buoy" ? "Measured" : depthKind === "model" ? "Modeled" : depthKind === "report" ? "Report" : depthKind === "default" || depthKind === "cold" ? "Default" : depthKind ? "Your answer" : null, data_value: null, data_source: null },
     // The water fished: one of the model's three sample points. Shown only when the model has them.
@@ -360,11 +370,13 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   return {
     season: {
       ...engine.season, station: reading.station,
-      line: seasonLine(engine.season, reading.station, { max_f: coldLine, days: reading.window_days, start: md("cold_season_start", 1101), end: md("cold_season_end", 415), guard_start: md("summer_guard_start", 601), guard_end: md("summer_guard_end", 930) }),
+      // A trout target's rules apply because the angler picked that fish, whatever the water's temperature.
+      line: trout ? `${engine.season.targets[0]} rules apply, because the target is ${engine.season.targets[0]!.toLowerCase()}.` : seasonLine(engine.season, reading.station, { max_f: coldLine, days: reading.window_days, start: md("cold_season_start", 1101), end: md("cold_season_end", 415), guard_start: md("summer_guard_start", 601), guard_end: md("summer_guard_end", 930) }),
     },
     notices: {
       ice: engine.season.cold && winterMonth ? ICE_NOTICE : null,
-      regulations: engine.season.cold, alerts_first: engine.season.cold,
+      // Trout have their own seasons and limits, so the regulations link shows with a trout target too.
+      regulations: engine.season.cold || trout, alerts_first: engine.season.cold,
     },
     status, questions, engine, conditions, temp_source_level: level, temp_bands,
     day: { is_today: conditions.is_today, kind: conditions.day_kind, time_window: conditions.time_window, days_to_trip: conditions.days_to_trip, updated_at: updated },

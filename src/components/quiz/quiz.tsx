@@ -1,5 +1,7 @@
 "use client";
 
+import { defaultTarget, type Target } from "@/lib/target";
+import { TargetPicker } from "./target-picker";
 import { useDesk } from "@/lib/use-desk";
 import { Dashboard } from "./dashboard";
 import { ArrowLeft, ChevronDown, CircleCheck, Clock, LocateFixed, Minus, Plus } from "lucide-react";
@@ -82,6 +84,8 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const [sky, setSky] = useState<Sky | null>(null);
   const [wind, setWind] = useState<"calm" | "breezy" | null>(null);
   const [mode, setMode] = useState<"offshore" | "staging" | null>(null);
+  // The fish the setup is for. Until the angler picks one, it follows the month of the date shown.
+  const [pickedTarget, setTarget] = useState<Target | null>(null);
   const [depthKind, setDepthKind] = useState<"none" | "break" | "lure">("none");
   const [depthValue, setDepthValue] = useState("");
   const [lines, setLines] = useState<number | null>(null);
@@ -177,15 +181,16 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
 
   const depthNumber = Number(depthValue);
   const depthGiven = depthKind !== "none" && depthValue !== "" && depthNumber >= 0 && depthNumber <= 400;
+  const target = date ? pickedTarget ?? defaultTarget(date) : "chinook";
   const request = useMemo(() => (portName && date ? {
-    port: portName, date, ...(window_ ? { time_window: window_ } : {}),
+    port: portName, date, target, ...(window_ ? { time_window: window_ } : {}),
     ...(remembered.length ? { remembered } : {}), ...(remembered.includes("clarity") && clarityAt ? { clarity_answered_at: clarityAt } : {}),
     answers: {
       ...(clarity ? { clarity } : {}), ...(sky ? { sky } : {}), ...(wind ? { wind } : {}), ...(mode ? { mode } : {}), ...(lines ? { lines } : {}), ...(waterPoint ? { water_point: waterPoint } : {}),
       ...(depthGiven && depthKind === "break" ? { break_depth_ft: depthNumber } : {}),
       ...(depthGiven && depthKind === "lure" ? { lure_depth_ft: depthNumber } : {}),
     },
-  } : null), [portName, date, isToday, window_, remembered, clarityAt, clarity, sky, wind, mode, lines, waterPoint, depthGiven, depthKind, depthNumber]);
+  } : null), [portName, date, target, isToday, window_, remembered, clarityAt, clarity, sky, wind, mode, lines, waterPoint, depthGiven, depthKind, depthNumber]);
 
   const ask = useCallback(async () => {
     if (!request) return;
@@ -554,9 +559,11 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     </button>
   ) : null;
   // The desktop's day row: the strip, the date field, the notices, and on another day what kind of day it is.
+  const targetPicker = <TargetPicker value={target} onChange={setTarget} />;
   const deskControls = (
     <div className="flex flex-col gap-3">
       {dayControls}
+      {targetPicker}
       {isToday ? <div className="sr-only">{statusText}</div> : statusText}
       {notices}
     </div>
@@ -608,6 +615,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
 
       {/* 2. The day. On another day, the angler's hours and what kind of day it is follow. */}
       <div className="home-strip" data-strip>{dayControls}</div>
+      {targetPicker}
       {!isToday ? (
         <div className="flex flex-col gap-2">
           <button type="button" className="wl-chip wl-glass-control home-pill self-start" data-your-time onClick={() => { setEditing("time_window"); setStep("questions"); }}>
