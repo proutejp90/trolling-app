@@ -20,6 +20,18 @@ export interface PortSnapshot {
   headline: string; brief_source: "agent" | "template"; label_time: string | null;
 }
 
+/** The newest surface grid, in °F, when it is under a day old (docs/PORT-MAP-REPORTS.md, 3.1). Null when there is none. */
+export interface LakeSurface { valid_at: string; cell_deg: number; cells: [number, number, number][]; min_f: number; max_f: number }
+const SURFACE_MAX_AGE_H = 24;
+export async function lakeSurface(q: Queryable | null, now: Date): Promise<LakeSurface | null> {
+  if (!q) return null;
+  const row = (await q.query("select valid_at, cell_deg, cells from public.lake_surface where valid_at > $1 order by valid_at desc limit 1", [new Date(now.getTime() - SURFACE_MAX_AGE_H * 3_600_000)])).rows[0];
+  if (!row) return null;
+  const cells = (row.cells as [number, number, number][]).map(([lat, lon, c]) => [lat, lon, Math.round(c * 9 / 5 + 32)] as [number, number, number]);
+  const temps = cells.map((c) => c[2]);
+  return { valid_at: new Date(row.valid_at).toISOString(), cell_deg: Number(row.cell_deg), cells, min_f: Math.min(...temps), max_f: Math.max(...temps) };
+}
+
 export async function lakeOverview(deps: SummaryDeps & { db: Queryable | null }): Promise<{ ports: PortSnapshot[]; updated_at: string | null }> {
   const ports = deps.db
     ? (await deps.db.query("select name, state, lat, lon, coalesce(time_zone, 'America/Detroit') as tz from public.ports where active order by lat desc")).rows

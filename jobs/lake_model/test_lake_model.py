@@ -150,3 +150,31 @@ def test_a_damaged_file_is_read_again(monkeypatch):
     got = lm.read_temps("https://example.test/x.nc", [0, 1, 2])
     assert got is not None and len(tries) == 2
     assert got[0].shape[1] == 3
+
+
+# ---------- the surface grid (docs/PORT-MAP-REPORTS.md, 3.1: the water filled by surface temperature) ----------
+
+def test_surface_grid_averages_nodes_into_cells_and_keeps_lake_michigan_only():
+    lat = np.array([43.21, 43.24, 43.26, 45.0, 45.5])
+    lon = np.array([-86.71, -86.74, -86.74, -82.5, -84.0])   # the last two are in Lake Huron
+    temps = np.array([10.0, 12.0, 14.0, 5.0, 6.0])
+    cells = lm.surface_grid(lat, lon, temps, cell_deg=0.05)
+    # 43.21 and 43.24 share a cell; 43.26 is the next one up. Huron's nodes are left out.
+    assert cells == [[43.225, -86.725, 11.0], [43.275, -86.725, 14.0]]
+
+
+def test_surface_grid_skips_missing_values():
+    lat = np.array([43.21, 43.22])
+    lon = np.array([-86.71, -86.71])
+    temps = np.array([np.nan, 12.0])
+    assert lm.surface_grid(lat, lon, temps, cell_deg=0.05) == [[43.225, -86.725, 12.0]]
+
+
+def test_surface_grid_on_the_real_sample_nodes():
+    with netCDF4.Dataset(SAMPLE) as d:
+        lat, lon = d["lat"][:].data.astype(float), d["lon"][:].data.astype(float)
+        lon = np.where(lon > 180, lon - 360, lon)
+        surface = d["temp"][0, 0, :].data.astype(float)
+    cells = lm.surface_grid(lat, lon, surface)
+    assert 1 <= len(cells) <= 3
+    assert all(41.5 < c[0] < 46.2 and -88.2 < c[1] < -84.75 and -1 < c[2] < 35 for c in cells)

@@ -11,7 +11,8 @@ import { Clock } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Map as GlMap } from "maplibre-gl";
 import { LAKE_OUTLINE } from "@/lib/lake-outline";
-import { lakeGeoJSON, layoutLabels } from "@/lib/lake-map";
+import { lakeGeoJSON, layoutLabels, mapLabel, surfaceSquares } from "@/lib/lake-map";
+import type { LakeSurface } from "@/server/lake";
 import type { PortSnapshot } from "@/server/lake";
 
 /** Whether this browser can draw WebGL. Without it the SVG map is shown. */
@@ -25,6 +26,11 @@ export function webglAvailable(): boolean {
 const LAKE_BOUNDS: [[number, number], [number, number]] = [[-88.15, 41.6], [-84.7, 46.15]];
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim() || "transparent";
 
+/** The surface grid as GeoJSON squares, or none. */
+const surfaceData = (s: LakeSurface | null) => (s ? surfaceSquares(s.cells, s.cell_deg, s.min_f, s.max_f) : { type: "FeatureCollection" as const, features: [] });
+/** Each square's step (1 to 5) painted in the viz ramp, read from the theme so it follows Night, Day and Red light. */
+const rampPaint = () => ["step", ["get", "s"], token("viz-1"), 2, token("viz-2"), 3, token("viz-3"), 4, token("viz-4"), 5, token("viz-5")] as unknown as string;
+
 /** Latitude lines at whole degrees across the lake, as GeoJSON. */
 const LAT_LINES = { type: "FeatureCollection" as const, features: [42, 43, 44, 45].map((lat) => ({ type: "Feature" as const, properties: { label: `${lat}°N` }, geometry: { type: "LineString" as const, coordinates: [[-89, lat], [-84, lat]] } })) };
 
@@ -33,7 +39,7 @@ function star(cx: number, cy: number) {
   return `M${pts.join(" L")} Z`;
 }
 
-export function LakeGlMap({ ports, selected, home, updated, onPick }: { ports: PortSnapshot[]; selected: string | null; home: string | null; updated: string | null; onPick: (name: string) => void }) {
+export function LakeGlMap({ ports, selected, home, updated, onPick, surface = null }: { ports: PortSnapshot[]; selected: string | null; home: string | null; updated: string | null; onPick: (name: string) => void; surface?: LakeSurface | null }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<GlMap | null>(null);
   // Bumped whenever the map moves, so the overlay is drawn again from the new projection.
@@ -53,11 +59,13 @@ export function LakeGlMap({ ports, selected, home, updated, onPick }: { ports: P
           container: box.current,
           style: {
             version: 8,
-            sources: { lake: { type: "geojson", data: lakeGeoJSON(LAKE_OUTLINE) }, lat: { type: "geojson", data: LAT_LINES } },
+            sources: { lake: { type: "geojson", data: lakeGeoJSON(LAKE_OUTLINE) }, lat: { type: "geojson", data: LAT_LINES }, surface: { type: "geojson", data: surfaceData(surface) } },
             layers: [
               { id: "land", type: "background", paint: { "background-color": token("bg"), "background-opacity": 0 } },
               { id: "lat", type: "line", source: "lat", paint: { "line-color": token("ink-3"), "line-opacity": 0.25, "line-width": 1 } },
               { id: "water", type: "fill", source: "lake", paint: { "fill-color": token("sonar"), "fill-opacity": 0.12 } },
+              // The modeled surface temperature, on the viz ramp's five steps, under the shoreline.
+              { id: "surface", type: "fill", source: "surface", paint: { "fill-color": rampPaint(), "fill-opacity": 0.85, "fill-antialias": false } },
               { id: "shore", type: "line", source: "lake", paint: { "line-color": token("sonar"), "line-opacity": 0.6, "line-width": 1.4 } },
             ],
           },
@@ -82,6 +90,7 @@ export function LakeGlMap({ ports, selected, home, updated, onPick }: { ports: P
           m.setPaintProperty("water", "fill-color", token("sonar"));
           m.setPaintProperty("shore", "line-color", token("sonar"));
           m.setPaintProperty("lat", "line-color", token("ink-3"));
+          m.setPaintProperty("surface", "fill-color", rampPaint());
         });
         observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
       } catch {
@@ -90,6 +99,13 @@ export function LakeGlMap({ ports, selected, home, updated, onPick }: { ports: P
     })();
     return () => { gone = true; observer?.disconnect(); map.current?.remove(); map.current = null; };
   }, []);
+
+  // A newer grid replaces the fill in place.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready) return;
+    (m.getSource("surface") as { setData?: (d: unknown) => void } | undefined)?.setData?.(surfaceData(surface));
+  }, [surface, ready]);
 
   // The selected port is kept in view: the map pans to it when it is off the screen.
   useEffect(() => {
@@ -114,8 +130,8 @@ export function LakeGlMap({ ports, selected, home, updated, onPick }: { ports: P
 
   if (failed) return null;
   return (
-    <div className="wl-panel wl-glass-panel lake-map lake-gl" data-lake-map data-engine="maplibre">
-      <div ref={box} className="lake-gl-canvas" role="img" aria-label={`Map of Lake Michigan with ${ports.length} ports and each one's surface temperature.${selected ? ` ${selected} is selected.` : ""} The list view has every port.`} />
+    <div className="wl-panel wl-glass-panel lake-map lake-gl" data-lake-map data-engine="maplibre" data-surface-cells={surface?.cells.length ?? 0}>
+      <div ref={box} className="lake-gl-canvas" role="img" aria-label={mapLabel(ports.length, selected, surface)} />
       <svg className="lake-gl-overlay" width={size.w} height={size.h} viewBox={`0 0 ${size.w} ${size.h}`}>
         {/* Latitude labels at the left edge, over Wisconsin, so they never meet a port's label in the right column. */}
         {lat.map((l) => <text key={l.label} x={8} y={l.y - 3} className="lake-lat-label" aria-hidden="true">{l.label}</text>)}

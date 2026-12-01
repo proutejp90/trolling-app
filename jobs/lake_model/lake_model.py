@@ -145,6 +145,44 @@ def sample_points(port: dict, lat: np.ndarray, lon: np.ndarray, h: np.ndarray, m
     return points
 
 
+# ---------- the surface grid ----------
+
+# Lake Michigan, Green Bay included. LMHOFS also covers Lake Huron, east of the Straits of Mackinac (about 84.75 W).
+MICHIGAN = {"lat": (41.5, 46.2), "lon": (-88.2, -84.75)}
+CELL_DEG = 0.05  # about 3.5 by 2.5 miles: some 2,000 cells over the lake
+
+
+def surface_grid(lat: np.ndarray, lon: np.ndarray, temps_c: np.ndarray, cell_deg: float = CELL_DEG) -> list[list[float]]:
+    """
+    The surface temperature over Lake Michigan, averaged into square cells of cell_deg. Each cell is
+    [its centre's latitude, its centre's longitude, °C], rounded for a small upload. Lake Huron's nodes and
+    missing values are left out.
+    """
+    lat, lon, temps_c = np.asarray(lat, float), np.asarray(lon, float), np.asarray(temps_c, float)
+    keep = (lat >= MICHIGAN["lat"][0]) & (lat <= MICHIGAN["lat"][1]) & (lon >= MICHIGAN["lon"][0]) & (lon <= MICHIGAN["lon"][1]) & np.isfinite(temps_c)
+    rows = np.floor(lat[keep] / cell_deg + 1e-9).astype(int)
+    cols = np.floor(lon[keep] / cell_deg + 1e-9).astype(int)
+    sums: dict[tuple[int, int], list[float]] = {}
+    for r, c, t in zip(rows, cols, temps_c[keep]):
+        acc = sums.setdefault((int(r), int(c)), [0.0, 0])
+        acc[0] += float(t); acc[1] += 1
+    return [[round((r + 0.5) * cell_deg, 4), round((c + 0.5) * cell_deg, 4), round(total / n, 2)]
+            for (r, c), (total, n) in sorted(sums.items())]
+
+
+def read_surface(url: str) -> np.ndarray | None:
+    """The top sigma layer's temperature at every node: one contiguous slice of the file, read over byte ranges."""
+    import netCDF4
+
+    def read():
+        with netCDF4.Dataset(url + "#mode=bytes") as d:
+            return d["temp"][0, 0, :].data.astype(float)
+    try:
+        return again(read, (RuntimeError,))
+    except OSError:
+        return None
+
+
 # ---------- reading files and posting ----------
 
 # One bad moment should not cost the app its model until the next run: a file NOAA is still writing reads as
@@ -286,6 +324,13 @@ def main() -> int:
     for i in range(0, len(profiles), batch):
         stored += call(site, "POST", {"run_at": run, "points": points if i == 0 else [], "profiles": profiles[i:i + batch]})["profiles"]
     print(f"stored {stored} profiles", file=sys.stderr)
+
+    # The water filled by surface temperature on the lake map: the run's own hour (f000), every node in Lake Michigan.
+    surface = read_surface(file_url(run_at, "f", 0))
+    if surface is not None:
+        cells = surface_grid(lat, lon, surface)
+        call(site, "POST", {"run_at": run, "points": [], "profiles": [], "surface": {"valid_at": run, "cell_deg": CELL_DEG, "cells": cells}})
+        print(f"stored a surface grid of {len(cells)} cells", file=sys.stderr)
     return 0
 
 
