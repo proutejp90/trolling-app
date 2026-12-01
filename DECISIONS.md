@@ -1306,6 +1306,15 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **Smoothing is drawn on the phone** from the same grid; nothing new is stored. The SVG fallback keeps squares.
 - **The grid's °F keeps tenths**; readings and the key say whole degrees.
 
+## Home details (docs/HOME-DETAILS.md, 2026-12-01)
+
+- **Your log tile for a signed-in angler only.** The spec says the tile always shows, even before the first pass ("0 passes here yet"). An existing test, from the accounts spec, says an angler who is not signed in hears nothing about a log. Both hold: the phone shows the tile to anyone signed in on it (from the stored sign-in), and leaves it out when no one is.
+- **The report-gap tile's lead is "No recent DNR report"**, as the mockup has it. Section 6 does not list it; the owner may change it.
+- **The desktop dashboard's Good to know is unchanged** (a list in a muted panel). The spec is about Home; the dashboard's lower rows can take the same panel in a later pass.
+- **Tips' tags come from their rules** (`EngineResult.tips[].tags`). The engine already carried each rule's tags; only the tip type and the push changed.
+- **Matching shared reasons**: same rule codes in any order; with no rule codes, the same text.
+- **Why this setup** opens on the first card as before; the per-card evidence meter is gone, its numbers in the shared counts line and Why the app thinks so.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

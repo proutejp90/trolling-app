@@ -358,7 +358,7 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   // --- Tips ------------------------------------------------------------------
   for (const r of firing(stage("tip"))) {
     fire(r);
-    result.tips.push({ text: String(r.recommend.tip), rule_code: r.code });
+    result.tips.push({ text: String(r.recommend.tip), rule_code: r.code, tags: r.tags });
   }
 
   // --- Presentation ----------------------------------------------------------

@@ -3,12 +3,12 @@
 import { portSlug } from "@/lib/lake-map";
 import Link from "next/link";
 import { REVEAL_MS } from "@/components/ui/reveal";
-import { Check, ChevronRight, CircleAlert, CircleCheck, CircleX, Clock, TriangleAlert } from "lucide-react";
-import { useEffect, useId, useState } from "react";
-import type { EngineResult, Setup, SetupLureType, Tag } from "@recommender/engine";
+import { Check, CircleAlert, CircleCheck, CircleX, Clock, TriangleAlert } from "lucide-react";
+import { useEffect, useState } from "react";
+import type { EngineResult, Setup, SetupLureType } from "@recommender/engine";
 import type { Recommendation } from "@/server/recommend";
-import type { Explanation, Reason } from "@/server/agent/schema";
-import { Chip, ChipRow, CONFIDENCE, EVIDENCE_TAGS, TagButton } from "@/components/ui/chip";
+import type { Explanation } from "@/server/agent/schema";
+import { Chip, ChipRow, CONFIDENCE } from "@/components/ui/chip";
 import { Button } from "@/components/ui/button";
 import { MutedPanel, Panel, PanelBody, PanelHeader, Zone } from "@/components/ui/panel";
 import { DataField, FieldGrid } from "@/components/ui/data-field";
@@ -17,18 +17,20 @@ import { List, ListRow } from "@/components/ui/list-row";
 import { ChartFrame } from "@/components/charts/frame";
 import { RangeBars } from "@/components/charts/range-bars";
 import { WaterColumnChart } from "@/components/charts/water-column";
-import { evidenceShare, profileBreak, speedRows, waterColumn, type ProfileSource } from "@/lib/water-column";
+import { profileBreak, speedRows, waterColumn, type ProfileSource } from "@/lib/water-column";
 import { LureZoom } from "@/components/ui/lure-zoom";
 import { zoomSpread } from "@/lib/lure-zoom";
-import { capBadges, conditionChips, dataAge } from "@/lib/chips";
+import { basisRows, capBadges, conditionChips, dataAge } from "@/lib/chips";
 import { monthName } from "@/lib/format";
-import { caveatsToShow, FOOTER, KNOWN_LIMITS, TAG_EXPLAINER, typeName } from "@/lib/reasons";
+import { caveatsToShow, FOOTER, KNOWN_LIMITS, typeName } from "@/lib/reasons";
+import { BasisTiles, EvidenceStack, GoodToKnow, ReasonGroups, REPORT_GAP, SetupWhy, TipDeck } from "./home-details";
 import { coverageLimit } from "@/lib/year-round";
 import { SeasonNote } from "./season-note";
 import { HomeForecast } from "./forecast-panel";
 import { AnswerBody, AnswerShell, WaterNow } from "./home-answer";
 import { Collapsible } from "@/components/ui/collapsible";
 import { useSections } from "@/lib/use-sections";
+import { storedUser } from "@/lib/supabase";
 import { columnSummary, spreadDepth, whySummary } from "@/lib/home-top";
 import { topReasons } from "@/lib/dashboard";
 import type { ReactNode } from "react";
@@ -37,51 +39,7 @@ const CONFIDENCE_ICON = { high: CircleCheck, medium: CircleAlert, low: CircleX }
 type Range = { min: number; max: number };
 const span = (r: Range, digits = 0) => (r.min === r.max ? r.min.toFixed(digits) : `${r.min.toFixed(digits)} to ${r.max.toFixed(digits)}`);
 
-/**
- * One reason with its evidence tags. A tag is the one chip that is a button: tapping it opens
- * one fixed sentence about that kind of evidence under the reason, and tapping again closes it.
- * The tags sit in a fixed-width column so every reason's text starts at the same edge.
- */
-function ReasonRow({ tags, text }: { tags: Tag[]; text: string }) {
-  const [open, setOpen] = useState<Tag | null>(null);
-  const id = useId();
-  return (
-    <li>
-      <div className="flex items-start gap-3">
-        <span className="flex w-24 shrink-0 flex-col items-start">
-          {tags.map((t) => (
-            <TagButton key={t} tone={EVIDENCE_TAGS[t].tone} aria-expanded={open === t} aria-controls={id} onClick={() => setOpen(open === t ? null : t)}>
-              {EVIDENCE_TAGS[t].label}
-            </TagButton>
-          ))}
-        </span>
-        <span className="flex min-h-touch items-center text-ink-2">{text}</span>
-      </div>
-      <p id={id} className="ml-[108px] text-small text-ink-3">{open ? <span key={open} className="wl-enter block">{TAG_EXPLAINER[open]}</span> : null}</p>
-    </li>
-  );
-}
-
-/** How much of a setup's reasoning rests on each kind of evidence: one row per tag, all one colour, each with its words. */
-function EvidenceMeter({ reasons }: { reasons: Reason[] }) {
-  const share = evidenceShare(reasons);
-  if (!share.total) return null;
-  return (
-    <div className="mb-3 border-t border-border pt-3">
-      <p className="wl-label">What these reasons rest on</p>
-      <ul className="mt-2 flex list-none flex-col gap-2 p-0">
-        {share.rows.map((r) => (
-          <li key={r.tag} className="grid grid-cols-[minmax(0,1fr)_96px] items-center gap-3">
-            <span className="text-small text-ink-2"><span className="font-semibold text-ink">{r.label}</span> · {r.count ? `${r.count} of ${share.total} ${share.total === 1 ? "reason" : "reasons"}` : "0"}</span>
-            {r.count ? <span className="viz-track" aria-hidden="true"><span className="block h-full rounded-full bg-viz-3" style={{ width: `${(r.count / share.total) * 100}%` }} /></span> : <span />}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function SetupCard({ type, setups, reasons, traits, open, onToggle }: { type: SetupLureType; setups: Setup[]; reasons: Reason[]; traits: Recommendation["traits"]; open: boolean; onToggle: (open: boolean) => void }) {
+function SetupCard({ type, setups, spread, traits, open, onToggle }: { type: SetupLureType; setups: Setup[]; spread: Parameters<typeof SetupWhy>[0]["spread"]; traits: Recommendation["traits"]; open: boolean; onToggle: (open: boolean) => void }) {
   const first = setups[0]!;
   return (
     <Panel id={`setup-${type}`}>
@@ -127,16 +85,8 @@ function SetupCard({ type, setups, reasons, traits, open, onToggle }: { type: Se
           })}
         </List>
       </div>
-      <details className="border-t border-border px-4" open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>
-        <summary className="flex min-h-touch cursor-pointer list-none items-center gap-2 rounded-md text-ink [&::-webkit-details-marker]:hidden">
-          <ChevronRight size={20} strokeWidth={2.5} aria-hidden="true" className={`shrink-0 text-ink-3 transition-transform duration-150 ${open ? "rotate-90" : ""}`} />
-          Why this setup
-        </summary>
-        <ul className="flex flex-col pb-2">
-          {reasons.map((r) => <ReasonRow key={r.text} tags={r.tags} text={r.text} />)}
-        </ul>
-        <EvidenceMeter reasons={reasons} />
-      </details>
+      {/* Why this setup, against the spread (docs/HOME-DETAILS.md, 3): what this lure type has of its own, and what it shares. */}
+      <SetupWhy type={type} spread={spread} open={open} onToggle={onToggle} />
     </Panel>
   );
 }
@@ -340,7 +290,7 @@ function DeskRest({ rec, explanation, writing, modeAnswered, onConditions, onEdi
       <Zone label="Good to know">
         <MutedPanel className="text-small text-ink-2">
           <ul className="flex list-disc flex-col gap-1 pl-5">
-            {[...caveatsToShow(explanation.caveats, rec.sources.depth), ...(rec.reports_apply && rec.reports.length === 0 && !rec.reports_paused ? ["No Michigan DNR fishing report for this port or its neighbors in the last 21 days."] : []), coverageLimit(result.season ?? { cold: false }), ...KNOWN_LIMITS].map((line) => <li key={line}>{line}</li>)}
+            {[...caveatsToShow(explanation.caveats, rec.sources.depth), ...(rec.reports_apply && rec.reports.length === 0 && !rec.reports_paused ? [REPORT_GAP] : []), coverageLimit(result.season ?? { cold: false }), ...KNOWN_LIMITS].map((line) => <li key={line}>{line}</li>)}
           </ul>
           <p className="mt-3 border-t border-border pt-3">{FOOTER}</p>
         </MutedPanel>
@@ -368,6 +318,9 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
   const result: EngineResult = rec.engine;
   const c = rec.conditions;
   const [openType, setOpenType] = useState<Record<string, boolean>>({});
+  // Whether an angler is signed in on this phone: the Your log tile shows for them even before their first pass.
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => setSignedIn(Boolean(storedUser())), []);
   // Each panel is remembered on its own, like the Forecast toggle.
   const column = useSections<"open">("home-column-open", { open: false });
   const why = useSections<"open">("home-why-open", { open: false });
@@ -391,11 +344,19 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
   useEffect(() => { const open = () => toWhy(); window.addEventListener("fathom:open-why", open); return () => window.removeEventListener("fathom:open-why", open); });
   const depth = spreadDepth(result.setups);
   const reasons = topReasons(explanation.groups, 99);
-  const confidenceChips = conditionChips({
-    water: { temp_f: c.water_temp_surface_f, has_station: c.surface_source === "Measured", modeled: c.surface_source === "Modeled" }, inputs: rec.inputs, sources: rec.sources, upwelling: Boolean(result.upwelling_likely),
-  });
   const own = result.personal ?? null;
   const age = dataAge(c.age_minutes, c.limits.fresh_hours, c.temp_source_level === "1m" ? { forecast: Boolean(c.model?.is_forecast) } : null);
+  // The inputs as tiles: the same words as the chips (basisRows), and the angler's own log as the last tile.
+  const basis = basisRows({
+    water: { temp_f: c.water_temp_surface_f, has_station: c.surface_source === "Measured", modeled: c.surface_source === "Modeled" }, inputs: rec.inputs, sources: rec.sources, upwelling: Boolean(result.upwelling_likely),
+  });
+  const ownSentence = own && own.status !== "too_few"
+    ? (own.status === "applied"
+      ? `Your own results moved ${own.best!.level === "finish" ? own.best!.name : own.best!.name.toLowerCase()} to the top. The counts are under Why this setup.`
+      : `${own.passes} passes at this depth, near here, around this time of year. The rules' order stands.`) + (own.speed ? ` Speed narrowed to ${own.speed.band.min.toFixed(1)} to ${own.speed.band.max.toFixed(1)} mph, inside the rules' ${own.speed.from.min.toFixed(1)} to ${own.speed.from.max.toFixed(1)}.` : "")
+    : null;
+  // Every lure type in the spread with its reasons, for Why this setup's comparison.
+  const spread = groups.map((g) => ({ type: g.type, name: typeName(g.type, g.setups[0]!.body_style), reasons: explanation.groups.find((x) => x.lure_type === g.type)?.reasons ?? [] }));
 
   return (
     <div className="home-top" data-phone-result>
@@ -420,45 +381,30 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
       <div id="home-why">
         <Collapsible title="Why the app thinks so" summary={whySummary(reasons.all)} open={why.open.open} onToggle={() => why.toggle("open")}>
           <div className="flex flex-col gap-3 p-4" data-panel="why">
-            {modeAnswered || result.water_depth_ft ? (
-              <p className="text-ink-2">
-                {modeAnswered ? (result.mode === "staging" ? "This setup is for staging fish. " : "This setup is for offshore fish. ") : ""}
-                {result.water_depth_ft ? `Fish over ${result.water_depth_ft.min} to ${result.water_depth_ft.max} ft of water.` : ""}
-              </p>
-            ) : null}
             {/* How old the data is: the plan's chip, moved here with the reason that explains it. Confidence is on the answer card. */}
             <ChipRow>
               <Chip tone={age.tone} icon={Clock}>{age.text}</Chip>
             </ChipRow>
-            {/* The one place that says where depth came from and why confidence is what it is. */}
-            <p className="text-ink-2">{explanation.confidence_reason}</p>
-            {own && (own.status !== "too_few" || own.passes > 0) ? (
-              <div data-your-log className="flex flex-col items-start gap-1 rounded-md bg-surface-1 p-3">
-                <Chip tone="ember">Your log</Chip>
-                <p className="text-small text-ink-2">
-                  {own.status === "too_few"
-                    ? `${own.passes} of ${own.passes + own.needed} passes at this depth, near here, around this time of year. ${own.needed} more before your own results are used.`
-                    : own.status === "applied"
-                      ? `Your own results moved ${own.best!.level === "finish" ? own.best!.name : own.best!.name.toLowerCase()} to the top. The counts are under Why this setup.`
-                      : `${own.passes} passes at this depth, near here, around this time of year. The rules' order stands.`}
-                  {own.speed ? ` Speed narrowed to ${own.speed.band.min.toFixed(1)} to ${own.speed.band.max.toFixed(1)} mph, inside the rules' ${own.speed.from.min.toFixed(1)} to ${own.speed.from.max.toFixed(1)}.` : ""}
-                </p>
-              </div>
+            {modeAnswered || result.water_depth_ft ? (
+              <p className="text-ink">
+                {modeAnswered ? (result.mode === "staging" ? "This setup is for staging fish. " : "This setup is for offshore fish. ") : ""}
+                {result.water_depth_ft ? `Fish over ${result.water_depth_ft.min} to ${result.water_depth_ft.max} ft of water.` : ""}
+              </p>
             ) : null}
+            {/* The one place that says where depth came from and why confidence is what it is. */}
+            <p className="hd-lead-reason">{explanation.confidence_reason}</p>
+            <EvidenceStack reasons={reasons.all} />
+            <BasisTiles rows={basis} log={own || signedIn ? { passes: own?.passes ?? 0, sentence: ownSentence } : null} />
             {writing ? (
               <p role="status" aria-live="polite" className="flex items-center gap-2 text-small text-ink-3">
                 <span aria-hidden="true" className="pulse h-2 w-2 rounded-full bg-lume" />Writing reasons…
               </p>
             ) : <p role="status" aria-live="polite" className="sr-only" />}
-            <ul className="wl-chiprow" aria-label="What the setup is based on">
-              {confidenceChips.map((chip) => <li key={chip.text} className="flex"><Chip kind="source" tone={chip.tone}>{chip.text}</Chip></li>)}
-            </ul>
-            <ul className="flex flex-col">{reasons.all.map((r) => <ReasonRow key={r.text} tags={r.tags as Tag[]} text={r.text} />)}</ul>
-            <EvidenceMeter reasons={reasons.all.map((r) => ({ text: r.text, tags: r.tags as Tag[], rule_codes: [] }))} />
-            <div className="-mx-4 -mb-2 flex flex-wrap items-center">
-              <Button variant="quiet" onClick={onEdit}>Change conditions</Button>
+            <ReasonGroups reasons={reasons.all} />
+            <div className="hd-actions">
+              <button type="button" className="wl-btn wl-btn-secondary" onClick={onEdit}>Change conditions</button>
               {/* Every report behind the setup, on the reports screen (docs/REPORTS-SCREEN.md). */}
-              <Link href={`/port/${portSlug(c.port.name)}/reports`} className="home-link inline-flex items-center px-4">Fishing reports</Link>
+              <Link href={`/port/${portSlug(c.port.name)}/reports`} className="wl-btn wl-btn-secondary">Fishing reports</Link>
             </div>
           </div>
         </Collapsible>
@@ -482,7 +428,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
             </Panel>
           ) : null}
           {groups.map((g, i) => (
-            <SetupCard key={g.type} type={g.type} setups={g.setups} traits={rec.traits} open={isOpen(g.type, i)} onToggle={(o) => setOpenType((now) => ({ ...now, [g.type]: o }))} reasons={explanation.groups.find((x) => x.lure_type === g.type)?.reasons ?? []} />
+            <SetupCard key={g.type} type={g.type} setups={g.setups} traits={rec.traits} open={isOpen(g.type, i)} onToggle={(o) => setOpenType((now) => ({ ...now, [g.type]: o }))} spread={spread} />
           ))}
           {rec.notes?.length ? (
             <Panel>
@@ -512,14 +458,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
               </Panel>
             </section>
           ) : null}
-          {result.tips.length ? (
-            <section className="flex flex-col gap-3">
-              <h3 className="wl-label">{result.season?.cold ? "How to run it" : "If nothing bites"}</h3>
-              <Panel className="px-4 py-2">
-                <ul className="flex flex-col">{result.tips.map((tip) => <ReasonRow key={tip.rule_code} tags={["lore"]} text={tip.text} />)}</ul>
-              </Panel>
-            </section>
-          ) : null}
+          {result.tips.length ? <TipDeck title={result.season?.cold ? "How to run it" : "If nothing bites"} tips={result.tips} /> : null}
           {rec.reports_paused ? (
             <section className="flex flex-col gap-3">
               <h3 className="wl-label">Last report</h3>
@@ -530,15 +469,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
               </Panel>
             </section>
           ) : null}
-          <section className="flex flex-col gap-3">
-            <h3 className="wl-label">Good to know</h3>
-            <MutedPanel className="text-small text-ink-2">
-              <ul className="flex list-disc flex-col gap-1 pl-5">
-                {[...caveatsToShow(explanation.caveats, rec.sources.depth), ...(rec.reports_apply && rec.reports.length === 0 && !rec.reports_paused ? ["No Michigan DNR fishing report for this port or its neighbors in the last 21 days."] : []), coverageLimit(result.season ?? { cold: false }), ...KNOWN_LIMITS].map((line) => <li key={line}>{line}</li>)}
-              </ul>
-              <p className="mt-3 border-t border-border pt-3">{FOOTER}</p>
-            </MutedPanel>
-          </section>
+          <GoodToKnow caveats={caveatsToShow(explanation.caveats, rec.sources.depth)} reportGap={Boolean(rec.reports_apply && rec.reports.length === 0 && !rec.reports_paused)} cold={Boolean(result.season?.cold)} />
         </div>
       </Collapsible>
     </div>

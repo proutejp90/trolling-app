@@ -375,7 +375,7 @@ test.describe("a trip on the water", () => {
       // The chips that say what the setup is based on sit in Why the app thinks so, closed on the phone Home.
       const why = page.getByRole("button", { name: /^Why the app thinks so/ });
       if ((await why.getAttribute("aria-expanded", { timeout: 1000 })) === "false") await why.click();
-      await expect(page.getByText("Depth · your probe")).toBeVisible({ timeout: 1000 });
+      await expect(page.locator('[data-basis-text="Depth · your probe"]')).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 15_000 });
     await expect(page.getByRole("group", { name: "What you know", exact: true })).toHaveCount(0);
     await expect(page.getByText(/Depth comes from your own probe reading, taken \d+ minutes? ago\./)).toBeVisible();
@@ -886,12 +886,15 @@ test.describe("personal results on the result screen", () => {
     await expect(topRow(page)).toContainText("Top pick");
     await expect(page.locator("[data-your-log]")).toContainText(`Your own results moved ${second.finish_name} to the top.`);
     const card = page.locator("section[id^='setup-']").first();
-    const reason = card.locator("details > ul > li").filter({ hasText: "Your log:" });
-    await expect(reason).toContainText(`Your log: 6 hits in 14 passes on ${second.finish_name} at this depth, here, around this time of year. The rules' first choice, ${first.finish_name}, has 1 hit in 6 passes.`);
+    // In Why the app thinks so the reason sits in its own group, under the Your log tag (docs/HOME-DETAILS.md, 2).
+    const group = page.locator("[data-panel=why] [data-group=your_log]");
+    const sentence = `Your log: 6 hits in 14 passes on ${second.finish_name} at this depth, here, around this time of year. The rules' first choice, ${first.finish_name}, has 1 hit in 6 passes.`;
+    await expect(group.locator("[data-reason]")).toHaveAttribute("data-reason", sentence);
     // The tag is a word, and it opens the same kind of sentence the other tags do.
-    await reason.getByRole("button", { name: "Your log" }).click();
-    await expect(reason).toContainText("Based on your own logged trips.");
-    await expect(card.getByText(/^Your log · 1 of \d+ reasons$/)).toBeVisible();
+    await group.getByRole("button", { name: "Your log" }).click();
+    await expect(group).toContainText("Based on your own logged trips.");
+    // On the card, it is this lure type's own reason, or one of its reasons when the spread has one lure type.
+    await expect(card.locator("[data-setup-why]").getByText(sentence).first()).toBeVisible();
     if (process.env.SHOT_DIR) {
       await page.setViewportSize({ width: 390, height: 844 });
       for (const theme of ["night", "day", "red"]) {
@@ -903,6 +906,18 @@ test.describe("personal results on the result screen", () => {
     }
     // The water column marks the same top pick the cards do.
     await expect(page.getByRole("group", { name: /^Lure depths against water temperature/ }).getByText("▲ TOP PICK")).toHaveCount(1);
+  });
+
+  test("a signed-in angler with no passes here sees Your log at 0, dashed, in Why the app thinks so", async ({ page }) => {
+    const fresh = { id: randomUUID(), email: "no-passes@example.com" };
+    await db.query("delete from auth.users where email = $1", [fresh.email]);
+    await db.query("insert into auth.users (id, email) values ($1, $2)", [fresh.id, fresh.email]);
+    await signIn(page, fresh);
+    await toResult(page);
+    const tile = page.locator("[data-panel=why] [data-basis='Your log']");
+    await expect(tile).toHaveText("Your log: 0 passes here yet");
+    await expect(tile).toHaveAttribute("data-under", "");
+    await db.query("delete from auth.users where email = $1", [fresh.email]);
   });
 
   test("an angler who is not signed in gets the rules' own order, and no word about anyone's log", async ({ page }) => {

@@ -33,17 +33,27 @@ const DEPTH: Record<string, Chip> = {
   lure: { text: "Depth · your lure depth", tone: "neutral" }, default: { text: "Depth · month default", tone: "warn" }, cold: { text: "Depth · cold-water rules", tone: "warn" },
 };
 
+/** One row per input the engine used: what it is, its value, and where it came from. The tone is the source's dot. */
+export interface BasisRow { label: string; value: string; source: string; tone: ChipTone }
+
+export function basisRows(r: ChipInput): BasisRow[] {
+  const rows: BasisRow[] = [];
+  if (r.water.modeled && r.water.temp_f !== null) rows.push({ label: "Water", value: `${r.water.temp_f} °F`, source: "modeled", tone: "lume" });
+  else if (r.water.has_station && r.water.temp_f !== null) rows.push({ label: "Water", value: `${r.water.temp_f} °F`, source: "buoy", tone: "sonar" });
+  if (r.inputs.sky && r.sources.sky) rows.push({ label: "Sky", value: r.inputs.sky.replace("_", " "), source: WHO[r.sources.sky]!.word, tone: WHO[r.sources.sky]!.tone });
+  if (r.inputs.wind_calm !== null && r.sources.wind) rows.push({ label: "Wind", value: r.inputs.wind_calm ? "calm" : "breezy", source: WHO[r.sources.wind]!.word, tone: WHO[r.sources.wind]!.tone });
+  if (r.inputs.clarity && r.inputs.clarity !== "unknown") rows.push({ label: "Clarity", value: r.inputs.clarity, source: "you", tone: "neutral" });
+  if (r.sources.depth_kind) { const d = DEPTH[r.sources.depth_kind]!; rows.push({ label: "Depth", value: "", source: d.text.replace("Depth · ", ""), tone: d.tone }); }
+  if (r.upwelling) rows.push({ label: "Upwelling", value: "likely", source: "wind history", tone: "sonar" });
+  return rows;
+}
+
+/** The same inputs as chip words: "Water 60.3 °F · buoy", "Depth · your break". */
+export const basisText = (b: BasisRow) => `${b.label}${b.value ? ` ${b.value}` : ""} · ${b.source}`;
+
 /** One chip per input the engine used, each saying the value and where it came from. The tone is the dot. */
 export function conditionChips(r: ChipInput): Chip[] {
-  const chips: Chip[] = [];
-  if (r.water.modeled && r.water.temp_f !== null) chips.push({ text: `Water ${r.water.temp_f} °F · modeled`, tone: "lume" });
-  else if (r.water.has_station && r.water.temp_f !== null) chips.push({ text: `Water ${r.water.temp_f} °F · buoy`, tone: "sonar" });
-  if (r.inputs.sky && r.sources.sky) chips.push({ text: `Sky ${r.inputs.sky.replace("_", " ")} · ${WHO[r.sources.sky]!.word}`, tone: WHO[r.sources.sky]!.tone });
-  if (r.inputs.wind_calm !== null && r.sources.wind) chips.push({ text: `Wind ${r.inputs.wind_calm ? "calm" : "breezy"} · ${WHO[r.sources.wind]!.word}`, tone: WHO[r.sources.wind]!.tone });
-  if (r.inputs.clarity && r.inputs.clarity !== "unknown") chips.push({ text: `Clarity ${r.inputs.clarity} · you`, tone: "neutral" });
-  if (r.sources.depth_kind) chips.push(DEPTH[r.sources.depth_kind]!);
-  if (r.upwelling) chips.push({ text: "Upwelling likely · wind history", tone: "sonar" });
-  return chips;
+  return basisRows(r).map((b) => ({ text: basisText(b), tone: b.tone }));
 }
 
 /** Meridian: never more than three badges in a row. The rest collapse into "+2". */
