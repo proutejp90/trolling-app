@@ -85,7 +85,7 @@ export function AnswerBody({ rec, breakFt, waterFt, onLure, onWhy }: { rec: Reco
         })}
       </ul>
       <footer className="home-answer-foot">
-        <span className="text-small text-ink-2" data-answer-rules>{rec.season ? rulesLine(rec.season) : ""}</span>
+        <span className="text-small text-ink-2" data-answer-rules>{rec.season ? rulesLine(rec.season, rec.engine.target) : ""}</span>
         <button type="button" className="home-link" onClick={onWhy}>Why this setup</button>
       </footer>
     </>

@@ -8,9 +8,9 @@ import { rulesLine } from "@/lib/home-top";
 import type { Conditions } from "../conditions";
 import type { ReportRow } from "./schema";
 import { allowedNumbers } from "./checks";
-import { codesFor, groupsOf, tagsOf } from "./template";
+import { codesFor, coldRules, groupsOf, tagsOf } from "./template";
 
-export const PROMPT_VERSION = "2026-11-30.2";
+export const PROMPT_VERSION = "2026-12-01.1";
 
 export const SYSTEM_PROMPT = `You write the explanation for a Lake Michigan trout and salmon trolling recommendation. A rules engine has already decided the spread: which lures, which finishes, how deep, how fast. Your job is to explain that decision to the angler in words they can read in ten seconds on a boat.
 
@@ -39,6 +39,7 @@ The reader is a troller with wet hands, glancing at a phone in the sun. Use plai
 - From spring to fall, when the water is not cold, the Chinook rules apply and "season.targets" is Chinook.
 - In cold water (late fall through early spring) the cold-water rules apply, and "season.targets" lists the trout and salmon of that time of year, such as brown trout, steelhead, coho and lake trout. The fishing is near shore: harbors, river mouths, pier heads and the beach. "season.where" says where.
 - Name only the fish in "season.targets", or salmon and trout in general. Never mention Chinook or kings in cold water, and never mention a trout, steelhead or coho in the Chinook season, unless a rule you cite names it in its "says" text.
+- When the angler picked brown trout or lake trout as the target, that fish's own rules built the spread, in any month, and "season.targets" is that one fish. Name only it, and say where it is in the words of the fired location rule.
 - A "Body bait" is a stickbait or crankbait. In cold water body baits lead and small spoons follow; call them body baits, not plugs.
 - conditions_summary says where the period's fish are, in the words of "season.where" and the fired location rule.
 
@@ -91,7 +92,7 @@ export function buildFacts(input: { port: string; date: string; engine: EngineRe
   return {
     port: input.port, date: input.date, mode: engine.mode,
     // Which rules built the spread and the fish they are for. Name only these fish.
-    season: engine.season ? { cold: engine.season.cold, period: engine.season.period, targets: engine.season.targets, where: engine.season.where, rules: rulesLine({ ...engine.season, line: null }) } : null,
+    season: engine.season ? { cold: engine.season.cold, period: engine.season.period, targets: engine.season.targets, where: engine.season.where, rules: rulesLine({ ...engine.season, line: null }, engine.target) } : null,
     depth_ft: engine.depth_ft, depth_comes_from: input.depthSource, fish_over_water_ft: engine.water_depth_ft,
     spread_speed_mph: engine.spread_speed_mph, lines: engine.setups.length,
     upwelling_likely: engine.upwelling_likely,
@@ -99,7 +100,7 @@ export function buildFacts(input: { port: string; date: string; engine: EngineRe
       lure_type: type, name: typeName(type, engine.setups.find((s) => s.lure_type === type)?.body_style),
       setups: engine.setups.filter((s) => s.lure_type === type).map((s) => ({ lure: s.lure_name, finish: s.finish_name, attractor: s.attractor_name, attractor_finish: s.attractor_finish_name, leader_in: s.leader_in, position: s.position })),
       // In cold water the summer plug-speed rules only lend their ranges; their sentences are about Chinook, so they are not offered.
-      rules: codesFor(engine, type).filter((c) => REASONS[c] && !(engine.season?.cold && engine.fired.find((f) => f.code === c)?.stage === "speed")).map((c) => ({ code: c, tag: tagsOf(engine, c).join("+"), says: REASONS[c], note: engine.fired.find((f) => f.code === c)?.note })),
+      rules: codesFor(engine, type).filter((c) => REASONS[c] && !(coldRules(engine) && engine.fired.find((f) => f.code === c)?.stage === "speed")).map((c) => ({ code: c, tag: tagsOf(engine, c).join("+"), says: REASONS[c], note: engine.fired.find((f) => f.code === c)?.note })),
     })),
     left_out: engine.dropped_types.map((d) => ({ lure_type: d.lure_type, why: d.reason })),
     water: {

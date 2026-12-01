@@ -1,13 +1,18 @@
 /** Each rule firing and not firing at its boundaries, plus properties that must hold for any context. */
 import { describe, expect, it } from "vitest";
 import { evaluate, type EngineContext, type Threshold } from "../src";
-import { catalog, codes, ctx, rules, thresholds, windFrom } from "./helpers";
+import { catalog, codes, ctx, profileWithBreakAt, rules, thresholds, windFrom } from "./helpers";
 
 type C = Partial<EngineContext> & { date: string };
 const fires = (code: string, c: C, th: Threshold[] = thresholds) => codes(evaluate(ctx(c), rules, th, catalog)).includes(code);
 const day = { clarity: "clear" as const, sky: "bright" as const };
 const at = (ft: number, extra: Partial<EngineContext> = {}): C => ({ date: "2026-07-15", ...day, lure_depth_ft: ft, ...extra });
 
+const br = (date: string, extra: Partial<EngineContext> = {}): C => ({ date, ...day, target: "brown_trout", ...extra });
+const lt = (date: string, extra: Partial<EngineContext> = {}): C => ({ date, ...day, target: "lake_trout", ...extra });
+
+// A summer brown trout result asks for water temperature before it says anything else.
+const warmProfile: Partial<EngineContext> = { temp_source_level: 1, temp_profile: profileWithBreakAt(50) };
 const warm = { temp_f: 60, source: "measured" as const }, chilly = { temp_f: 44, source: "measured" as const };
 
 const cases: [string, C[], C[]][] = [
@@ -54,6 +59,34 @@ const cases: [string, C[], C[]][] = [
   ["C07", [{ date: "2026-01-10", clarity: "clear" }], [{ date: "2026-01-10" }, { date: "2026-01-10", clarity: "murky" }, at(30)]],
   ["C08", [{ date: "2026-01-10" }], [{ date: "2026-07-10" }]],
   ["C09", [{ date: "2026-03-01" }, { date: "2026-03-31" }], [{ date: "2026-02-28" }, { date: "2026-04-01" }, { date: "2026-03-10", season_temp: warm, temp_source_level: 4, break_depth_ft: 40 }]],
+  // Brown and lake trout: each fires only with that target, and on its own months and conditions.
+  ["B10", [br("2026-04-10"), br("2026-01-10")], [{ date: "2026-04-10" }, lt("2026-04-10")]],
+  ["B07", [br("2026-05-01"), br("2026-08-31")], [br("2026-04-30"), br("2026-09-01"), { date: "2026-07-10" }]],
+  ["B01", [br("2026-03-01"), br("2026-04-30")], [br("2026-02-28"), br("2026-05-01"), { date: "2026-04-10" }]],
+  ["B12", [br("2026-05-01", warmProfile), br("2026-08-31", warmProfile)], [br("2026-09-01"), { date: "2026-07-10", temp_source_level: 1, temp_profile: profileWithBreakAt(50) }]],
+  ["B08", [br("2026-09-01"), br("2026-10-31")], [br("2026-08-31"), br("2026-11-01")]],
+  ["B11", [br("2026-04-10")], [{ date: "2026-04-10" }]],
+  ["B02", [br("2026-03-01"), br("2026-04-30")], [br("2026-05-01"), br("2026-02-28")]],
+  ["B03", [br("2026-04-10", { clarity: "stained" }), br("2026-04-10", { clarity: "murky" })], [br("2026-04-10", { clarity: "clear" })]],
+  ["B04", [br("2026-04-10", { clarity: "clear", sky: "bright" })], [br("2026-04-10", { clarity: "clear", sky: "overcast" }), br("2026-04-10", { clarity: "stained", sky: "bright" })]],
+  ["B05", [br("2026-04-10", { sky: "overcast" }), br("2026-04-10", { sky: "low_light" })], [br("2026-04-10", { sky: "bright" })]],
+  ["B14", [br("2026-04-10", { clarity: "stained" })], [br("2026-04-10", { clarity: "clear", sky: "bright" }), { date: "2026-04-10", clarity: "stained" }]],
+  ["B15", [br("2026-04-10", { clarity: "clear", sky: "bright" })], [br("2026-04-10", { clarity: "stained" })]],
+  ["B16", [br("2026-05-01", warmProfile), br("2026-08-31", warmProfile)], [br("2026-04-30"), br("2026-09-01")]],
+  ["B17", [br("2026-09-01"), br("2026-10-31")], [br("2026-08-31"), br("2026-11-01")]],
+  ["B06", [br("2026-10-01"), br("2026-06-30", warmProfile)], [br("2026-07-01"), br("2026-09-30")]],
+  ["B09", [br("2026-11-01"), br("2026-04-30")], [br("2026-05-01"), br("2026-10-31")]],
+  ["B18", [br("2026-07-10", warmProfile), br("2026-01-10")], [{ date: "2026-07-10" }]],
+  ["L10", [lt("2026-05-12"), lt("2026-01-10")], [{ date: "2026-05-12" }, br("2026-05-12")]],
+  ["L01", [lt("2026-04-01"), lt("2026-05-31")], [lt("2026-03-31"), lt("2026-06-01"), { date: "2026-05-12" }]],
+  ["L03", [lt("2026-06-01"), lt("2026-09-30")], [lt("2026-05-31"), lt("2026-10-01")]],
+  ["L02", [lt("2026-05-12")], [{ date: "2026-05-12" }]],
+  ["L05", [lt("2026-05-12", { sky: "overcast" }), lt("2026-07-20", { sky: "bright" })], [lt("2026-05-12", { sky: "bright" })]],
+  ["L06", [lt("2026-05-12", { sky: "bright" })], [lt("2026-05-12", { sky: "overcast" }), br("2026-05-12", { sky: "bright" })]],
+  ["L11", [lt("2026-05-12")], [{ date: "2026-05-12" }]],
+  ["L04", [lt("2026-05-12"), lt("2026-01-10")], [{ date: "2026-05-12" }]],
+  ["L07", [lt("2026-01-10"), lt("2026-04-15")], [lt("2026-07-10"), lt("2026-04-16")]],
+  ["L08", [lt("2026-10-01"), lt("2026-11-30")], [lt("2026-09-30"), lt("2026-12-01")]],
 ];
 
 describe("each rule at its boundaries", () => {

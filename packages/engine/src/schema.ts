@@ -52,7 +52,7 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
 
 export const ruleSchema = z
   .object({
-    code: z.string().regex(/^[RPC]\d{2}$/),
+    code: z.string().regex(/^[RPCBL]\d{2}$/),
     stage: z.enum(STAGES),
     /** Higher wins within a stage. Ties go to the stronger tag: science, reports, lore. */
     priority: z.number().int(),

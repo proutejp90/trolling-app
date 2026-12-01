@@ -57,6 +57,22 @@ export const thresholds: Threshold[] = [
   t("probe_max_miles", 5, "mi", "How far from the boat a probe reading stays level 0.", true),
   t("min_personal_passes", 20, "passes", "Passes needed before the personal results stage runs.", true),
   t("min_option_passes", 5, "passes", "Passes an option needs before its hits per hour count.", true),
+  // Brown and lake trout (docs/TROUT-RULES.md)
+  t("brown_lure_depth_max_ft", 10, "ft", "Brown trout lure depth in cold water and in fall: the top of the water down to this. No source gives a number.", true),
+  t("brown_spring_water_min_ft", 7, "ft", "Shallowest water browns are fished in, spring.", true),
+  t("brown_spring_water_max_ft", 20, "ft", "Deepest water browns are fished in, spring.", true),
+  t("brown_temp_band_f", { min: 50, max: 65 }, "F", "The water brown trout prefer (Michigan DNR). In summer the lures go where the water enters it."),
+  t("brown_spring_speed_mph", { min: 1.0, max: 1.5 }, "mph", "Brown trout speed in cold water (Capt. Jim Hirt)."),
+  t("brown_clear_speed_mph", { min: 1.5, max: 2.0 }, "mph", "Brown trout speed in clear water under a bright sky.", true),
+  t("lake_trout_bottom_offset_ft", { min: 2, max: 8 }, "ft", "How far off bottom lake trout lures run. No source gives a number.", true),
+  t("lake_trout_spring_water_min_ft", 40, "ft", "Shallowest water lake trout are fished in, spring (Michigan DNR reports)."),
+  t("lake_trout_spring_water_max_ft", 60, "ft", "Deepest water lake trout are fished in, spring (Michigan DNR reports)."),
+  t("lake_trout_summer_water_min_ft", 100, "ft", "Shallowest water lake trout are fished in, June to September (Michigan DNR reports)."),
+  t("lake_trout_summer_water_max_ft", 150, "ft", "Deepest water lake trout are fished in, June to September (Michigan DNR reports)."),
+  t("lake_trout_speed_mph", { min: 1.5, max: 2.0 }, "mph", "Lake trout speed (Lakeland Boating; MidWest Outdoors)."),
+  t("lake_trout_deep_ft", 100, "ft", "Lure depth past which glow and UV lead for lake trout (L05).", true),
+  t("leader_dodger_in", 21, "in", "Fly or Spin-N-Glo leader behind a dodger: the middle of the 18 to 24 in one source gives.", true),
+
   // Combined figures from anglers who said yes (docs/ACCOUNTS-PRIVACY.md)
   t("min_anglers_stat", 5, "anglers", "Anglers a combined figure needs before it is stored or used.", true),
   t("max_angler_share", 0.4, "share", "The most of a combined figure's passes one angler may supply. More, and the figure is not stored.", true),

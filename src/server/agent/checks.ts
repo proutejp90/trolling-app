@@ -11,7 +11,7 @@ import type { EngineResult, SetupLureType } from "@recommender/engine";
 import { REASONS, SPEED_CAVEAT, TYPE_NAME, typeName } from "@/lib/reasons";
 import type { Conditions } from "../conditions";
 import type { AgentOutput, Explanation, ReportRow } from "./schema";
-import { codesFor, groupsOf, speedReason, tagsOf } from "./template";
+import { codesFor, coldRules, groupsOf, speedReason, tagsOf } from "./template";
 
 const BANNED = [
   /guarantee/i, /\bwill catch\b/i, /\byou(?:'| wi)ll catch\b/i, /can(?:'|no)t miss/i, /\bsure(?:-| )fire\b/i, /\bsure thing\b/i,
@@ -145,7 +145,7 @@ export function assemble(out: AgentOutput, engine: EngineResult, meta: { prompt_
     conditions_summary: out.conditions_summary,
     groups: groupsOf(engine).map((type) => {
       const g = out.groups.find((x) => x.lure_type === type)!;
-      const speed = speedReason(type, Boolean(engine.season?.cold));
+      const speed = speedReason(type, coldRules(engine), (engine.target ?? "chinook") !== "chinook");
       return {
         lure_type: type,
         reasons: [...g.reasons.map((r) => ({ text: r.text, rule_codes: r.rule_codes, tags: tagsOf(engine, r.rule_codes[0]!) })), ...(speed ? [speed] : [])],
