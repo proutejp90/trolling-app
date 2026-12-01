@@ -5,6 +5,7 @@
 @import "./home.css";
 @import "./summaries.css";
 @import "./lake.css";
+@import "./catches.css";
 @import "./brand.css";
 
 @tailwind base;

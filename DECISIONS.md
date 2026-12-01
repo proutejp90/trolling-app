@@ -1138,7 +1138,7 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **The draft's "We do not keep your GPS position" was not true** and is not published. Passes and probe readings store where they were logged; the log's "Where the hits were" map uses it. The page says so under What we keep, and What we do not keep names what is true: the position sent with a setup request is used for that answer and stripped before the recommendation is saved. The owner should confirm the wording, or ask for positions to stop being stored.
 - **The words live in `src/lib/privacy.ts`**, with `PRIVACY_VERSION` (2026-11-30.1) and the date. The version is stored with the answer, in `angler_choices.privacy_version_seen`; My data shows the version seen and the current one when they differ. The contact line reads `NEXT_PUBLIC_CONTACT_EMAIL`; until it is set the page says a contact email will be added.
 - **The question, as written: plain Yes or No**, two ordinary buttons, neither the primary one, so nothing is suggested. The log does not open until it is answered. With no signal the log opens anyway and the question waits for the next visit, so a trip on the water is never held up; once answered, the phone remembers it.
-- **Shared catch reports are not built**, so `shared_reports` stays null and is not asked.
+- **Shared catch reports** are asked on the catch reports screen and in My data, never at sign-in (docs/PORT-MAP-REPORTS.md, 5.3). Off by default.
 - **Delete my log** removes trips with their passes, probe readings, notes, the recommendations given and the rule conflicts they raised. The account and its answers stay.
 - **Delete my account** removes all of that, the angler's unapproved color submissions and photos, their answers and the sign-in (`auth.users`), whose foreign keys take anything else. Approved submissions stay in the catalog with no name on them. Rod setup, favorites and shared catches are not built yet; the test checks every column in the database that points at a user, so a new table cannot be missed. Each deletion is one SQL statement, so it happens whole or not at all, and the personal results view is refreshed after. The live database role can delete from `auth.users` (checked).
 - **The email check is done twice:** on the phone, and on the server against the sign-in record. A wrong email deletes nothing.
@@ -1232,7 +1232,7 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **The model writes words only.** Every species, depth, lure type, count, date and source in the digest is worked out in code; the rule chips' evidence tags come from the engine.
 - **Depths may be rounded to the nearest 5 or 10 ft in a summary**, so "near 40 ft" for a 39 to 42 ft break passes; temperatures may not be rounded that way.
 - **Caching:** a stored brief is reused within the hour, and after it while its facts are the same. A brief from an angler's probe reading or clarity answer is theirs alone: by their account, or for a signed-out angler by a random id their phone keeps. A failed model call's template is retried after 10 minutes. Templates are stored with their rejections, for tracing, and take no vote.
-- **Shared catch reports** use anglers whose `shared_reports` choice is yes, grouped, with a floor of three anglers. No screen asks for that choice yet, so none reach a digest until one does.
+- **Shared catch reports** in the digest are read from `shared_catches` (shown 24 hours after the catch, coarse bands, hidden rows left out), grouped, behind the same floor as the catch reports screen: `min_reporters` (5) anglers in `report_window_days` (7). The owner moved it from three on 2026-12-01.
 - **The Show AI summaries switch is in the theme menu,** kept on the phone, because the app has no settings screen.
 - **One summary, not two.** The agent's `conditions_summary` was removed (agent prompt 2026-12-01.2); the brief says where the fish are. Evals were not rerun (they need the key and cost money).
 - **The owner's four open questions** were built as the design shows: the fallback is badged "From the readings"; the map label waits for the map; Home shows the "before a setup" layout only while questions are open.
@@ -1255,6 +1255,17 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **The shared-catch question waits** for section 5.3's design (a switch, and deleting past shares). Until then no angler's catch is counted, here or in the digest.
 - **The home port** lives on the phone and, signed in, on the account (`angler_choices.home_port`). Home opens on it.
 - **Lake currents were not built.** No feed the app reads gives current speed or direction.
+
+## Catch reports (docs/PORT-MAP-REPORTS.md, 5)
+
+- **No client reads shared rows at all.** `shared_catches` has row-level security with no policy and no client grant; the server totals it behind the floors. No `port_report_daily` view: a daily view can't count distinct anglers across the week the floor needs.
+- **A row names no one:** it carries a hash of a random key held only in the angler's own `angler_choices` row. The key counts anglers and finds an angler's own shares to delete.
+- **Only fish caught after sharing was turned on are shared**; the log already kept never is. Off stops new shares; past ones stay until the angler deletes them. Delete my log and Delete my account remove them too.
+- **A share follows its pass**: edited to no hit or deleted, the share goes. A fish is a hit or a fish landed.
+- **Turn on sharing opens the explainer** first; nobody shares without seeing the table.
+- **With nearby** adds neighbors within 30 miles that meet the 5-angler floor on their own.
+- **Zones:** near up to 60 ft of water, mid to 150, offshore deeper. **Time windows:** before 8 AM, 8–11, 11–3, 3–7, after 7, at the port's clock.
+- **Left for later:** the owner's hide screen (the `hidden` column is respected everywhere), the Conditions screen card, and the engine tie-breaker from shared reports.
 
 ## Still open for later phases
 

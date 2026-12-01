@@ -10,10 +10,11 @@ describe.skipIf(!url)("AI summaries", () => {
   const now = new Date("2026-08-20T14:00:00Z");
   const answers = { sky: "bright" as const, wind: "breezy" as const, mode: "offshore" as const };
   const ask = { port: "Muskegon", date: "2026-08-20", answers };
-  const users = ["7a1f0c4e-0000-4000-8000-000000000001", "7a1f0c4e-0000-4000-8000-000000000002", "7a1f0c4e-0000-4000-8000-000000000003"];
+  const users = [1, 2, 3, 4, 5].map((n) => `7a1f0c4e-0000-4000-8000-00000000000${n}`);
   const clear = async () => {
     await db.query("truncate public.reports, public.observations, public.forecasts, public.recommendations, public.model_points, public.ai_summaries cascade");
     await db.query("delete from auth.users where email like 'summary-test-%'");
+    await db.query("delete from public.shared_catches where port_id = (select id from public.ports where name = 'Muskegon')");
   };
 
   /** A model that answers with the given objects in turn, counting its calls. */
@@ -34,9 +35,11 @@ describe.skipIf(!url)("AI summaries", () => {
   }
   async function sharedCatch(user: string, i: number) {
     await db.query("insert into auth.users (id, email) values ($1, $2) on conflict do nothing", [user, `summary-test-${i}@example.com`]);
-    await db.query("insert into public.angler_choices (user_id, shared_reports) values ($1, 'yes') on conflict (user_id) do update set shared_reports = 'yes'", [user]);
-    const trip = (await db.query("insert into public.trips (user_id, port_id, started_at) select $1, id, $2 from public.ports where name = 'Muskegon' returning id", [user, new Date(now.getTime() - 2 * 86_400_000)])).rows[0].id;
-    await db.query("insert into public.passes (trip_id, started_at, ended_at, lure_type, lure_depth_ft, outcome, species) values ($1, $2, $2, 'spoon', 75, 'landed', 'chinook')", [trip, new Date(now.getTime() - 2 * 86_400_000)]);
+    // A shared catch as the log writes one (src/server/catches.ts): coarse terms and a hash, never the angler's id.
+    const caught = new Date(now.getTime() - 2 * 86_400_000);
+    await db.query(`insert into public.shared_catches (port_id, catch_date, time_window, species, depth_band, lure_type, reporter_hash, source_key, visible_at)
+      select id, ($1::timestamptz at time zone 'America/Detroit')::date, 'morning', 'chinook', 60, 'spoon', md5($2), md5($2 || ':1'), $1::timestamptz + interval '24 hours'
+      from public.ports where name = 'Muskegon'`, [caught, user]);
   }
 
   beforeAll(async () => { db = new pg.Client({ connectionString: url }); await db.connect(); });
@@ -83,17 +86,17 @@ describe.skipIf(!url)("AI summaries", () => {
     expect(m.calls).toEqual(["brief"]);
   });
 
-  it("shared catches from two anglers are left out; from three they join as one grouped row", async () => {
+  it("shared catches from four anglers are left out; from five they join as one grouped row", async () => {
     await report("2026-08-18", "chinook", [60, 110]);
     const m = model({ digest: "Reports put Chinook 60 to 110 ft down, on spoons." });
-    await sharedCatch(users[0]!, 0); await sharedCatch(users[1]!, 1);
+    for (let i = 0; i < 4; i++) await sharedCatch(users[i]!, i);
     const two = await summariesFor({ ...ask, want: ["digest"] }, { db, now, call: m.call, model: "test-model" });
     expect(two.digest).toMatchObject({ source: "agent", sources: ["Michigan DNR"], report_count: 1 });
-    await sharedCatch(users[2]!, 2);
+    await sharedCatch(users[4]!, 4);
     const three = await summariesFor({ ...ask, want: ["digest"] }, { db, now, call: m.call, model: "test-model" });
     expect(three.digest).toMatchObject({ sources: ["Michigan DNR", "Anglers on this app"], report_count: 2 });
     const facts = (await db.query("select facts from public.ai_summaries where kind = 'reports' order by created_at desc limit 1")).rows[0].facts;
-    expect(facts.app).toMatchObject({ anglers: 3, catches: 3, species: ["chinook"] });
+    expect(facts.app).toMatchObject({ anglers: 5, catches: 5, species: ["chinook"] });
     expect(JSON.stringify(facts)).not.toMatch(/summary-test|7a1f0c4e/);
   });
 

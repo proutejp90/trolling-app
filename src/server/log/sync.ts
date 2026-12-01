@@ -6,6 +6,7 @@
  * The angler's id comes from the checked sign-in token, never from the entry. Every statement
  * here names that id, because the server's database connection is not held back by row-level security.
  */
+import { shareFromPass, unsharePass } from "../catches";
 import { z } from "zod";
 import type { Queryable } from "../db";
 import { probeBreakFt, recordProbeCheck } from "./probe";
@@ -121,12 +122,15 @@ export async function applyOps(q: Queryable, userId: string, ops: unknown[], now
       const op = passOp.safeParse(raw);
       if (!op.success || tooLate(op.data.started_at, op.data.ended_at, op.data.hit_at)) { refuse("invalid"); continue; }
       const outcome = await savePass(q, userId, op.data, now, opts);
+      // A fish caught while sharing is on becomes a shared catch; an edit to no fish takes it away.
+      if (outcome === "saved" || outcome === "references_dropped") await shareFromPass(q, userId, op.data.id);
       if (outcome === "saved" || outcome === "references_dropped") results.push({ ...base, status: "saved", ...(outcome === "references_dropped" ? { note: outcome } : {}) });
       else refuse(outcome);
     } else if (base.type === "pass_delete") {
       const op = passDelete.safeParse(raw);
       if (!op.success) { refuse("invalid"); continue; }
       // Removing a pass that is already gone, or was never this angler's, changes nothing and says so quietly.
+      await unsharePass(q, userId, op.data.id);
       await q.query("delete from public.passes p using public.trips t where p.id = $1 and t.id = p.trip_id and t.user_id = $2", [op.data.id, userId]);
       results.push({ ...base, status: "saved" });
     } else if (base.type === "probe") {

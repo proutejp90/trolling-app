@@ -26,6 +26,7 @@ import { SPECIES } from "@/lib/trip-view";
 import { Select } from "./trip-screens";
 import Link from "next/link";
 import { ChoicesPanel, DeletePanel } from "./account";
+import { SharingCard, useSharing } from "../catches/sharing";
 
 type Apply = (step: (s: LogState) => LogState) => void;
 export type Loaded = LogData & { min_personal_passes: number; min_option_passes: number; personal: PersonalRow[]; progress: { port: string; passes: number }[] };
@@ -523,10 +524,20 @@ export function DataView({ data, apply, patch, onBack, onTrip, account }: { data
       </Panel>
 
       <ChoicesPanel userId={account.userId} />
+      <MyDataSharing />
       <DeletePanel
         email={account.email} userId={account.userId} exportCsv={() => void exportCsv()} exporting={exporting === "busy"}
         onLogDeleted={account.onLogDeleted} onAccountDeleted={account.onAccountDeleted}
       />
     </>
   );
+}
+
+/** The Sharing settings card in My data (docs/PORT-MAP-REPORTS.md, 5.3), with "What is shared" above the switch. */
+function MyDataSharing() {
+  const { read, setOn, deleteShared } = useSharing();
+  if (read.state === "loading") return <p role="status" className="text-ink-2">Loading your sharing choice…</p>;
+  if (read.state === "failed") return <p className="text-ink-2">Your sharing choice loads when you have a signal.</p>;
+  if (read.state !== "ready") return null;
+  return <SharingCard sharing={read.sharing} setOn={setOn} deleteShared={deleteShared} explain />;
 }

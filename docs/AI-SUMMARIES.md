@@ -80,7 +80,7 @@ The port page, the lake map and the reports screen don't exist in the app yet. T
 ```
 
 - The digest follows the season species filter that already applies to reports.
-- Shared catch reports enter only as grouped counts, and only when three or more anglers reported for the port in the window. No angler is named and no single trip is described.
+- Shared catch reports enter only as grouped counts, and only when the port meets the catch reports floor: 5 different anglers shared there in the last 7 days (`min_reporters`, `report_window_days`; three until 2026-12-01). No angler is named and no single trip is described.
 - With no reports in the window, the app shows "No reports for this port in the last 21 days" and makes no AI call.
 
 ### 1.5 What the summaries may and may not do
