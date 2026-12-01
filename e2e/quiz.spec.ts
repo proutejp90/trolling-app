@@ -1481,7 +1481,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       const dialog = page.getByRole("dialog", { name });
       await expect(dialog).toBeVisible();
       await expect(dialog.getByRole("heading", { name })).toBeVisible();
-      await expect(dialog).toContainText(/(No photo yet|Photo)/);
+      await expect(dialog).toContainText(/(no photo yet|Photo)/i);
       await expect(dialog.locator("svg[role=img], img")).toHaveCount(1);
       if (process.env.SHOT_DIR) for (const theme of ["night", "day", "red"]) { await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme); await page.screenshot({ path: `${process.env.SHOT_DIR}/lure-zoom-${theme}.png` }); }
       await page.evaluate(() => document.documentElement.setAttribute("data-theme", "night"));
@@ -1492,6 +1492,18 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await open.click();
       await dialog.getByRole("button", { name: "Close" }).click();
       await expect(dialog).toBeHidden();
+      // With two or more lures, the arrow keys step through the spread.
+      if ((await d.locator("[data-lure-lines] [data-lure-zoom]").count()) > 1) {
+        await open.click();
+        const card = page.getByRole("dialog");
+        await expect(card.getByText(/^1 of \d+ in your spread$/)).toBeVisible();
+        await page.keyboard.press("ArrowRight");
+        await expect(card.getByText(/^2 of \d+ in your spread$/)).toBeVisible();
+        await page.keyboard.press("ArrowLeft");
+        await expect(card.getByText(/^1 of \d+ in your spread$/)).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(card).toBeHidden();
+      }
       // On the phone, the lure cards inside Lure details open the same way.
       await page.setViewportSize({ width: 390, height: 844 });
       await shown(page);
@@ -1500,9 +1512,44 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await expect(details).toHaveAttribute("aria-expanded", "true");
       const phoneOpen = page.locator("section[id^='setup-'] [data-lure-zoom]").first();
       await phoneOpen.click();
-      await expect(page.getByRole("dialog")).toBeVisible();
+      const sheet = page.getByRole("dialog");
+      await expect(sheet).toBeVisible();
+      // On a phone it is a bottom sheet: full width, its bottom on the window's bottom edge, with the colours as chips.
+      await expect.poll(async () => { const b = (await sheet.boundingBox())!; return [Math.round(b.x), Math.round(b.width), Math.round(b.y + b.height)]; }).toEqual([0, 390, 844]);
+      await expect(sheet.getByRole("list", { name: "Colours" }).or(sheet.getByText("Colour not confirmed yet."))).toBeVisible();
       await page.keyboard.press("Escape");
-      await expect(page.getByRole("dialog")).toBeHidden();
+      await expect(sheet).toBeHidden();
+      // Pulling it down far enough closes it; a short pull lets it settle back.
+      await phoneOpen.click();
+      await expect(sheet).toBeVisible();
+      // Measured once it has finished rising.
+      await expect.poll(async () => Math.round((await sheet.boundingBox())!.y + (await sheet.boundingBox())!.height)).toBe(844);
+      const handle = sheet.locator("[data-lure-zoom-handle]");
+      const hb = (await handle.boundingBox())!;
+      await page.mouse.move(hb.x + hb.width / 2, hb.y + 10);
+      await page.mouse.down(); await page.mouse.move(hb.x + hb.width / 2, hb.y + 40, { steps: 4 }); await page.mouse.up();
+      await expect(sheet).toBeVisible();
+      await page.mouse.move(hb.x + hb.width / 2, hb.y + 10);
+      await page.mouse.down(); await page.mouse.move(hb.x + hb.width / 2, hb.y + 220, { steps: 8 }); await page.mouse.up();
+      await expect(sheet).toBeHidden();
+      // With two or more lures, the sheet steps through the spread: Next, then a sideways swipe back.
+      const all = await page.locator("section[id^='setup-'] [data-lure-zoom]").count();
+      if (all > 1) {
+        await phoneOpen.click();
+        await expect.poll(async () => Math.round((await sheet.boundingBox())!.y + (await sheet.boundingBox())!.height)).toBe(844);
+        await expect(sheet.getByText(/^1 of \d+ in your spread$/)).toBeVisible();
+        const first = await sheet.getByRole("heading", { level: 2 }).textContent();
+        await expect(sheet.getByRole("button", { name: "Previous lure" })).toBeDisabled();
+        await sheet.getByRole("button", { name: "Next lure" }).click();
+        await expect(sheet.getByText(/^2 of \d+ in your spread$/)).toBeVisible();
+        await expect(sheet.getByRole("heading", { level: 2 })).not.toHaveText(first!);
+        const pic = (await sheet.locator("[data-lure-zoom-pic]").boundingBox())!;
+        await page.mouse.move(pic.x + 60, pic.y + pic.height / 2);
+        await page.mouse.down(); await page.mouse.move(pic.x + pic.width - 40, pic.y + pic.height / 2, { steps: 6 }); await page.mouse.up();
+        await expect(sheet.getByText(/^1 of \d+ in your spread$/)).toBeVisible();
+        await expect(sheet.getByRole("heading", { level: 2 })).toHaveText(first!);
+        await page.keyboard.press("Escape");
+      }
     });
 
     test("every number on the dashboard is the one the phone result and conditions show", async ({ page }) => {

@@ -19,6 +19,7 @@ import { RangeBars } from "@/components/charts/range-bars";
 import { WaterColumnChart } from "@/components/charts/water-column";
 import { evidenceShare, profileBreak, speedRows, waterColumn, type ProfileSource } from "@/lib/water-column";
 import { LureZoom } from "@/components/ui/lure-zoom";
+import { zoomSpread } from "@/lib/lure-zoom";
 import { capBadges, conditionChips, dataAge } from "@/lib/chips";
 import { monthName } from "@/lib/format";
 import { caveatsToShow, FOOTER, KNOWN_LIMITS, TAG_EXPLAINER, typeName } from "@/lib/reasons";
@@ -99,7 +100,7 @@ function SetupCard({ type, setups, reasons, traits, open, onToggle }: { type: Se
       </FieldGrid>
       <div className="border-t border-border">
         <List>
-          {setups.map((s, i) => {
+          {setups.map((s, i, all) => {
             const t = traits[s.finish_id];
             const badges = capBadges([
               ...(i === 0 ? [<Chip key="top" tone="lume">Top pick</Chip>] : []),
@@ -110,7 +111,7 @@ function SetupCard({ type, setups, reasons, traits, open, onToggle }: { type: Se
             return (
               <ListRow
                 key={s.rank} rank={s.rank}
-                lead={t ? <LureZoom picture={t} size={44} name={s.finish_name} lure={`${s.lure_name} · ${typeName(s.lure_type, s.body_style)}`} marks={[t.glow ? "Glow" : null, t.uv ? "UV" : null, t.house_brand ? "House brand" : null].filter((m): m is string => Boolean(m))} /> : undefined}
+                lead={t ? <LureZoom spread={zoomSpread(all, traits)} at={all.filter((x) => traits[x.finish_id]).indexOf(s)} picture={t} size={44} name={s.finish_name} kicker={`${typeName(s.lure_type, s.body_style)}${i === 0 ? " · top pick" : ""}`} lure={`${s.lure_name} · ${typeName(s.lure_type, s.body_style)}`} marks={[t.glow ? "Glow" : null, t.uv ? "UV" : null, t.house_brand ? "House brand" : null].filter((m): m is string => Boolean(m))} /> : undefined}
                 title={<span>{s.finish_name}</span>}
                 chips={<>{badges.shown}{badges.more ? <Chip>+{badges.more}</Chip> : null}</>}
                 sub={
