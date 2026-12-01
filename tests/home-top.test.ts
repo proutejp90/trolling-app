@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advisoryLine, columnSummary, depthColumn, depthLine, speedDial, freshness, rangeText, rulesLine, spreadDepth, spreadRows, waterNow, whySummary, windChange } from "../src/lib/home-top";
+import { advisoryLine, columnSummary, depthLine, depthScale, scaleBand, SPEED_SCALE, freshness, rangeText, rulesLine, spreadDepth, spreadRows, waterNow, whySummary, windChange } from "../src/lib/home-top";
 
 const tz = "America/Detroit";
 const setup = (rank: number, lure_type: string, depth: [number, number], extra: object = {}) => ({ rank, lure_type, depth_ft: { min: depth[0], max: depth[1] }, speed_mph: { min: 2.4, max: 3 }, finish_id: `f${rank}`, finish_name: `Finish ${rank}`, lure_name: `Lure ${rank}`, body_style: null, ...extra });
@@ -95,18 +95,20 @@ describe("on the water now", () => {
 });
 
 describe("Run this today's dial and column (docs/HOME-REFINE.md, 4.7)", () => {
-  it("the speed dial is a 1 to 4 mph half circle, the range a band on it", () => {
-    const d = speedDial({ min: 2.4, max: 3.0 })!;
-    expect(d.track).toBe("M10.0 44.0 A34 34 0 0 1 78.0 44.0");
-    expect(d.band).toBe("M40.4 10.2 A34 34 0 0 1 61.0 14.6");
+  it("the speed bar runs 1 to 4 mph, with the range's band where the numbers put it", () => {
+    expect(SPEED_SCALE).toEqual({ min: 1, max: 4 });
+    expect(scaleBand({ min: 2.4, max: 3.0 }, 1, 4)).toEqual({ left: 46.7, width: 20 });
     // Off the scale, the band stops at its ends.
-    expect(speedDial({ min: 0.5, max: 5 })!.band).toBe("M10.0 44.0 A34 34 0 0 1 78.0 44.0");
-    expect(speedDial(null)).toBeNull();
+    expect(scaleBand({ min: 0.5, max: 5 }, 1, 4)).toEqual({ left: 0, width: 100 });
+    // A single speed still shows: a sliver, never nothing.
+    expect(scaleBand({ min: 2.5, max: 2.5 }, 1, 4)).toEqual({ left: 50, width: 2 });
   });
-  it("the column runs to the water depth, with the lure band and the break where the numbers put them", () => {
-    expect(depthColumn({ min: 25, max: 37 }, { min: 39, max: 42 }, 62)).toEqual({ band: { y: 17.7, h: 8.5 }, breakY: 27.7 });
-    // With no water depth, the column runs a quarter past the deepest number.
-    expect(depthColumn({ min: 60, max: 80 }, null, null)).toEqual({ band: { y: 26.4, h: 8.8 }, breakY: null });
+  it("the depth bar runs from the surface to the water depth, or a quarter past the deepest number on the card", () => {
+    expect(depthScale({ min: 25, max: 37 }, { min: 39, max: 42 }, 62)).toBe(62);
+    expect(scaleBand({ min: 25, max: 37 }, 0, 62)).toEqual({ left: 40.3, width: 19.4 });
+    expect(depthScale({ min: 60, max: 80 }, null, null)).toBe(100);
+    expect(depthScale({ min: 30, max: 50 }, { min: 70, max: 72 }, null)).toBe(90);
+    expect(scaleBand({ min: 60, max: 80 }, 0, 100)).toEqual({ left: 60, width: 20 });
   });
   it("the line under the depth restates the break or the water, and says nothing when there is neither", () => {
     expect(depthLine({ min: 25, max: 37 }, { min: 39, max: 42 }, 62)).toBe("Above the 39 ft break");

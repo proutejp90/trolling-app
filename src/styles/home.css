@@ -21,13 +21,24 @@
 .home-advisory { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch); padding: var(--space-3) var(--space-4); border: var(--stroke-hairline) solid var(--border-strong); border-radius: var(--radius-lg); background: var(--alert-soft); text-decoration: none; }
 .home-answer .wl-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .home-big { display: grid; grid-template-columns: 1fr 1fr; }
-.home-big > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; row-gap: var(--space-1); padding: var(--space-3) var(--space-4); min-width: 0; }
-.home-big > div > .wl-label { align-self: start; font-size: 11px; }
-.home-big > div > :is(.home-big-num, .home-big-sub) { grid-column: 1 / -1; }
-.home-big-sub { font-size: 12px; line-height: 16px; color: var(--ink-2); }
+/* The two halves (docs/HOME-REFINE.md, 4.7, 2026-12-01): a tint over the whole half, the range and its band in the
+   half's colour, everything else ink. No inner tiles and no coloured borders. */
+.home-half { --half: var(--on-glass-lume-text, var(--lume-text)); --half-tint: var(--lume); --tint-top: 20%; --tint-end: 5%; display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-3) var(--space-4);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--half-tint) var(--tint-top), transparent), color-mix(in srgb, var(--half-tint) var(--tint-end), transparent)); }
+.home-half-depth { --half: var(--on-glass-sonar, var(--sonar)); --half-tint: var(--sonar); }
+/* In Day, sonar is a dark blue, so its tint darkens the ground under the dark sonar number: at 20% the pair is 4.0:1,
+   under AA. 10% keeps it at 4.6:1 (scripts/contrast.mjs measures it). */
+[data-theme="day"] .home-half-depth { --tint-top: 10%; --tint-end: 3%; }
 .home-big > div + div { border-left: var(--stroke-hairline) solid var(--glass-hair); }
+.home-big .wl-label { font-size: 11px; color: var(--ink); }
 .home-big-num { margin: 0; font-size: 32px; line-height: 36px; color: var(--ink); white-space: nowrap; }
+.home-top .home-big .home-big-num, .home-top .home-big .home-big-num .wl-unit { color: var(--half); }
 .home-big-num .wl-unit { font-size: 13px; }
+.home-big-sub { font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.home-scale { display: flex; flex-direction: column; gap: 2px; margin-top: var(--space-1); }
+.home-scale-track { position: relative; display: block; height: 6px; border-radius: 3px; background: var(--glass-track); }
+.home-scale-band { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--half); }
+.home-scale-ends { display: flex; justify-content: space-between; font-size: 11px; line-height: 14px; color: var(--ink-2); }
 .home-meta { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: var(--space-3) var(--space-4); list-style: none; border-top: var(--stroke-hairline) solid var(--glass-hair); }
 .home-meta .wl-chip { min-height: 28px; color: var(--ink-2); }
 .home-spread-head { padding: var(--space-3) var(--space-4) var(--space-2); border-top: var(--stroke-hairline) solid var(--glass-hair); }

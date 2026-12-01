@@ -76,12 +76,14 @@ test("only three corner sizes on Home: 16, 12 and 8, and full round only on a st
     const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || parseFloat(getComputedStyle(el).borderBottomLeftRadius);
     if (!r) return [];
     const dot = b.width <= 12 && b.height <= 12 && r >= Math.min(b.width, b.height) / 2;
-    return [16, 12, 8, 2].includes(r) || dot ? [] : [`${el.tagName.toLowerCase()}.${el.className.toString().split(" ").slice(0, 3).join(".")}: ${r}px`];
+    // The speed and depth scale bars are 6px tall with 3px corners, as section 4.7 draws them.
+    const bar = r === 3 && b.height <= 6 && el.closest(".home-scale");
+    return [16, 12, 8, 2].includes(r) || dot || bar ? [] : [`${el.tagName.toLowerCase()}.${el.className.toString().split(" ").slice(0, 3).join(".")}: ${r}px`];
   }));
   expect([...new Set(odd)]).toEqual([]);
 });
 
-test("colour carries meaning only: neutral tiles and chips, ink numbers", async ({ page }) => {
+test("colour carries meaning only: neutral tiles and chips, ink numbers; the speed half is lume and the depth half sonar", async ({ page }) => {
   await home(page, "night", 390);
   // No status tone on a chip but the confidence chip and a stale freshness chip.
   const toned = await page.locator(".home-top :is(.wl-chip-lume, .wl-chip-sonar, .wl-chip-ember, .wl-chip-warn, .wl-chip-alert)").evaluateAll((all) => all.filter((el) => el.getClientRects().length > 0).map((el) => el.closest("[data-answer]") ? "confidence" : el.closest("[data-fresh]") || el.matches("[data-fresh]") ? "fresh" : el.textContent));
@@ -89,7 +91,7 @@ test("colour carries meaning only: neutral tiles and chips, ink numbers", async 
   // Tiles have no tint and no coloured edge; numbers are ink.
   const ink = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--ink").trim());
   const probe = await page.evaluate((c) => { const d = document.createElement("div"); d.style.color = c; document.body.append(d); const v = getComputedStyle(d).color; d.remove(); return v; }, ink);
-  const numbers = await page.locator(".home-top .wl-num:not(.wl-day .wl-num)").evaluateAll((all) => all.map((el) => getComputedStyle(el).color));
+  const numbers = await page.locator(".home-top .wl-num:not(.wl-day .wl-num):not(.home-big .wl-num)").evaluateAll((all) => all.map((el) => getComputedStyle(el).color));
   expect(numbers.length).toBeGreaterThan(4);
   expect([...new Set(numbers)]).toEqual([probe]);
   const edges = await page.locator(".home-now-tile, .home-top .wl-chip:not([class*='wl-chip-'])").evaluateAll((all) => all.map((el) => getComputedStyle(el).borderTopColor));
@@ -101,10 +103,25 @@ test("colour carries meaning only: neutral tiles and chips, ink numbers", async 
   expect(await chosen.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgb(198, 255, 61)");
   // One lume fill on the screen: the selected day.
   const fills = await page.locator(".home-top *").evaluateAll((all) => all.filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).backgroundColor === "rgb(198, 255, 61)").map((el) => el.className.toString()));
-  expect(fills.filter((c) => !/wl-day/.test(c))).toEqual([]);
+  expect(fills.filter((c) => !/wl-day|home-scale-band/.test(c))).toEqual([]);
+  // The one exception (4.7): speed carries a lume tint, number and band; depth the same in sonar.
+  const colourOf = (name: string) => page.evaluate((n) => { const d = document.createElement("div"); d.style.color = `var(${n})`; document.querySelector(".home-top")!.append(d); const v = getComputedStyle(d).color; d.remove(); return v; }, name);
+  for (const [half, text, tint] of [["[data-answer-speed]", "--on-glass-lume-text", "lume"], ["[data-answer-depth]", "--on-glass-sonar", "sonar"]] as const) {
+    const want = await colourOf(text);
+    expect(await page.locator(`${half} .home-big-num`).evaluate((el) => getComputedStyle(el).color), `${half} number`).toBe(want);
+    expect(await page.locator(`${half} .home-scale-band`).evaluate((el) => getComputedStyle(el).backgroundColor), `${half} band`).toBe(want);
+    const bg = await page.locator(half).evaluate((el) => getComputedStyle(el).backgroundImage);
+    expect(bg, `${half} tint`).toMatch(/linear-gradient/);
+    // The browser reports the tint as color(srgb r g b / a), 0 to 1: compare it with the token's rgb.
+    const want255 = (await colourOf(`--${tint}`)).match(/\d+/g)!.slice(0, 3).map(Number);
+    const stop = bg.match(/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/);
+    expect(stop, `${half} tint stop`).not.toBeNull();
+    stop!.slice(1, 4).map((v) => Number(v) * 255).forEach((v, i) => expect(Math.abs(v - want255[i]!), `${half} tint is ${tint}`).toBeLessThanOrEqual(1));
+    expect(await page.locator(half).evaluate((el) => getComputedStyle(el).borderTopColor + getComputedStyle(el).borderTopWidth)).not.toMatch(/198, 255, 61|58, 214, 255/);
+  }
 });
 
-test("the Targets line sits under Fishing for, a square and a name a species; the dial and column are hidden from screen readers", async ({ page }) => {
+test("the Targets line sits under Fishing for, a square and a name a species; the scale bars are hidden from screen readers and sit where the numbers put them", async ({ page }) => {
   await home(page, "night", 390);
   const picker = (await page.locator("[data-target-picker]").boundingBox())!, line = (await page.locator("[data-home-targets]").boundingBox())!;
   expect(line.y).toBeGreaterThan(picker.y + picker.height - 1);
@@ -112,8 +129,22 @@ test("the Targets line sits under Fishing for, a square and a name a species; th
   await expect(page.locator("[data-home-targets] li .fish-square")).toHaveCount(1);
   // The sentence for screen readers is still in the season row.
   await expect(page.getByRole("region", { name: "Season" }).locator("[data-season-targets]")).toHaveText("Chinook");
-  await expect(page.locator(".home-dial")).toHaveAttribute("aria-hidden", "true");
-  await expect(page.locator(".home-column")).toHaveAttribute("aria-hidden", "true");
+  // The scale bars are hidden from screen readers; the range and the line say it all.
+  await expect(page.locator(".home-scale")).toHaveCount(2);
+  for (const bar of await page.locator(".home-scale").all()) await expect(bar).toHaveAttribute("aria-hidden", "true");
+  await expect(page.locator("[data-answer-speed] .home-big-sub")).toHaveText("At the lure");
+  await expect(page.locator("[data-answer-speed] .home-scale-ends")).toHaveText("1 mph4 mph");
+  await expect(page.locator("[data-answer-depth] .home-scale-ends")).toHaveText(/^Surface\d+ ft$/);
+  // Each band starts and ends where its range sits on its scale, within 1px.
+  for (const [half, lo] of [["[data-answer-speed]", 1], ["[data-answer-depth]", 0]] as const) {
+    const nums = (await page.locator(`${half} .home-big-num`).textContent())!.match(/\d+(\.\d+)?/g)!.map(Number);
+    const [min, max] = [nums[0]!, nums[1] ?? nums[0]!];
+    const hi = half === "[data-answer-speed]" ? 4 : Number((await page.locator(`${half} .home-scale-ends span`).last().textContent())!.replace(/\D/g, ""));
+    const track = (await page.locator(`${half} .home-scale-track`).boundingBox())!, band = (await page.locator(`${half} .home-scale-band`).boundingBox())!;
+    const at = (v: number) => track.x + (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) * track.width;
+    expect(Math.abs(band.x - at(min)), `${half} band start`).toBeLessThanOrEqual(1);
+    if (max > min) expect(Math.abs(band.x + band.width - at(max)), `${half} band end`).toBeLessThanOrEqual(1);
+  }
   // The line under the depth restates the break or the water; with neither, it is left out.
   for (const sub of await page.locator("[data-answer-depth] .home-big-sub").all()) await expect(sub).toHaveText(/^(Above|Below|Across) the \d+ ft break$|^\d+ ft of water$/);
   await expect(page.locator("[data-answer-meta] li").first()).toHaveText(/^\d+ lines?$/);

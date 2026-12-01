@@ -93,6 +93,17 @@ for (const theme of THEMES) {
       console.log(`${theme.padEnd(5)} glass ${fg.padEnd(19)} on ${ground.padEnd(7)} ${hex} ${r.toFixed(2)} ${r < 4.5 ? "UNDER 4.5" : ""}`);
     }
   }
+  // Run this today's two halves (docs/HOME-REFINE.md, 4.7): the speed range in lume text and the depth range in sonar,
+  // each over its own tint on the panel. The tint's strongest stop (top left) is the worst case for these light-on-dark
+  // and dark-on-light pairs alike, so it is the one measured.
+  // In Day the depth half's tint is 10% (src/styles/home.css): sonar is dark there, and 20% would darken the ground too far.
+  for (const [fg, tint] of [["on-glass-lume-text", "lume"], ["on-glass-sonar", "sonar"]]) {
+    const strength = theme === "day" && tint === "sonar" ? 0.1 : 0.2;
+    const ground = over([...rgbOf(t[tint]), strength], glass.panel);
+    const r = ratio(t[fg], ground);
+    if (r < 4.5) failed++;
+    console.log(`${theme.padEnd(5)} half  ${fg.padEnd(19)} on ${tint}-tint ${ground} ${r.toFixed(2)} ${r < 4.5 ? "UNDER 4.5" : ""}`);
+  }
   for (const [fg, bg, bar] of marks) {
     const r = ratio(t[fg], t[bg]);
     if (r < bar) failed++;

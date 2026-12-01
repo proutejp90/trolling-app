@@ -9,7 +9,7 @@ import type { Recommendation } from "@/server/recommend";
 import type { StoredAlert } from "@/server/forecast-panel";
 import { Chip, CONFIDENCE } from "@/components/ui/chip";
 import { LurePicture } from "@/components/ui/lure-picture";
-import { advisoryLine, depthColumn, depthLine, rangeText, rulesLine, speedDial, spreadDepth, spreadRows, waterNow, type Tile } from "@/lib/home-top";
+import { advisoryLine, depthLine, depthScale, rangeText, rulesLine, scaleBand, SPEED_SCALE, spreadDepth, spreadRows, waterNow, type Tile } from "@/lib/home-top";
 import { windSpark } from "@/lib/home-view";
 import { shortDate } from "@/lib/home-view";
 
@@ -44,27 +44,17 @@ export function AnswerShell({ rec, date, isToday, children, foot }: { rec: Recom
   );
 }
 
-/** The speed dial, 64 × 44: a 1 to 4 mph half circle in a quiet track, the range as a lume band. Decorative: the number says it. */
-function SpeedDial({ range }: { range: { min: number; max: number } | null }) {
-  const d = speedDial(range);
-  if (!d) return null;
+/**
+ * A half's scale bar: a 6px track, the range as a band in the half's colour, and the scale's ends named under it.
+ * Hidden from screen readers: the range and the line above it say everything the bar shows.
+ */
+function ScaleBar({ range, min, max, from, to }: { range: { min: number; max: number } | null; min: number; max: number; from: string; to: string }) {
+  const band = range ? scaleBand(range, min, max) : null;
   return (
-    <svg width={64} height={44} viewBox="0 -6 88 56" aria-hidden="true" focusable="false" className="home-dial">
-      <path d={d.track} fill="none" stroke="var(--glass-track)" strokeWidth={8} strokeLinecap="round" />
-      <path d={d.band} fill="none" stroke="var(--lume)" strokeWidth={8} strokeLinecap="round" />
-    </svg>
-  );
-}
-
-/** The water column, 24 × 44: surface to the water depth, the lure depth as a sonar band, the break as a dashed line. Decorative. */
-function DepthColumn({ depth, breakFt, waterFt }: { depth: { min: number; max: number }; breakFt: { min: number; max: number } | null; waterFt: number | null }) {
-  const c = depthColumn(depth, breakFt, waterFt);
-  return (
-    <svg width={24} height={44} viewBox="0 0 24 44" aria-hidden="true" focusable="false" className="home-column">
-      <rect x={5} y={0} width={14} height={44} rx={4} fill="var(--glass-track)" />
-      <rect x={1} y={c.band.y} width={22} height={c.band.h} rx={3} fill="var(--sonar)" />
-      {c.breakY !== null ? <line x1={1} x2={23} y1={c.breakY} y2={c.breakY} stroke="var(--ink)" strokeDasharray="3 2" /> : null}
-    </svg>
+    <div className="home-scale" aria-hidden="true" data-scale={`${min}-${max}`}>
+      <span className="home-scale-track">{band ? <span className="home-scale-band" style={{ left: `${band.left}%`, width: `${band.width}%` }} /> : null}</span>
+      <span className="home-scale-ends"><span>{from}</span><span>{to}</span></span>
+    </div>
   );
 }
 
@@ -75,21 +65,21 @@ export function AnswerBody({ rec, breakFt, waterFt, onLure, onWhy }: { rec: Reco
     return <p className="p-4 text-ink-2" data-no-setup>Nothing in the catalog passes the rules for these conditions.</p>;
   }
   const depth = spreadDepth(result.setups)!, rows = spreadRows(result.setups);
-  const line = depthLine(depth, breakFt, waterFt);
+  const line = depthLine(depth, breakFt, waterFt), scale = depthScale(depth, breakFt, waterFt);
   const meta = [`${result.setups.length} ${result.setups.length === 1 ? "line" : "lines"}`, breakFt ? `Break ${rangeText(breakFt)} ft` : null, waterFt !== null ? `${waterFt} ft water` : null].filter((x): x is string => Boolean(x));
   return (
     <>
       <div className="home-big">
-        <div data-answer-speed>
+        <div data-answer-speed className="home-half home-half-speed">
           <span className="wl-label">Speed</span>
-          <SpeedDial range={result.spread_speed_mph} />
           <p className="home-big-num wl-num">{result.spread_speed_mph ? rangeText(result.spread_speed_mph, 1) : "—"}<span className="wl-unit"> mph</span></p>
-          <span className="home-big-sub">At the lure · 1–4 scale</span>
+          <ScaleBar range={result.spread_speed_mph} min={SPEED_SCALE.min} max={SPEED_SCALE.max} from={`${SPEED_SCALE.min} mph`} to={`${SPEED_SCALE.max} mph`} />
+          <span className="home-big-sub">At the lure</span>
         </div>
-        <div data-answer-depth>
+        <div data-answer-depth className="home-half home-half-depth">
           <span className="wl-label">Depth</span>
-          <DepthColumn depth={depth} breakFt={breakFt} waterFt={waterFt} />
           <p className="home-big-num wl-num">{rangeText(depth)}<span className="wl-unit"> ft</span></p>
+          <ScaleBar range={depth} min={0} max={scale} from="Surface" to={`${scale} ft`} />
           {line ? <span className="home-big-sub">{line}</span> : null}
         </div>
       </div>
