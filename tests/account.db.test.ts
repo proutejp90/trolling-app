@@ -65,9 +65,9 @@ describe.skipIf(!url)("accounts", () => {
   }
 
   it("a new angler has no answer; answering records it with the privacy version and the time", async () => {
-    expect(await readChoices(db, A)).toEqual({ improve_app: null, shared_reports: null, privacy_version_seen: null, answered_at: null, home_port: null });
+    expect(await readChoices(db, A)).toEqual({ improve_app: null, shared_reports: null, privacy_version_seen: null, answered_at: null, home_port: null, recaps: null });
     await saveImproveApp(db, A, "no", now);
-    expect(await readChoices(db, A)).toEqual({ improve_app: "no", shared_reports: null, privacy_version_seen: PRIVACY_VERSION, answered_at: now.toISOString(), home_port: null });
+    expect(await readChoices(db, A)).toEqual({ improve_app: "no", shared_reports: null, privacy_version_seen: PRIVACY_VERSION, answered_at: now.toISOString(), home_port: null, recaps: null });
     await saveImproveApp(db, A, "yes", new Date("2026-09-01T12:00:00Z"));
     expect((await readChoices(db, A)).improve_app).toBe("yes");
     expect(await readChoices(db, B)).toMatchObject({ improve_app: null });

@@ -27,6 +27,7 @@ import { Select } from "./trip-screens";
 import Link from "next/link";
 import { ChoicesPanel, DeletePanel } from "./account";
 import { SharingCard, useSharing } from "../catches/sharing";
+import { RecapCard, RecapSetting } from "./recap";
 
 type Apply = (step: (s: LogState) => LogState) => void;
 export type Loaded = LogData & { min_personal_passes: number; min_option_passes: number; personal: PersonalRow[]; progress: { port: string; passes: number }[] };
@@ -192,6 +193,7 @@ export function TripView({ data, tripId, apply, patch, onBack }: { data: Loaded;
           <DataField label="Landed" value={landed} />
         </FieldGrid>
       </Panel>
+      {trip.ended_at ? <RecapCard tripId={trip.id} ready /> : null}
       {passes.length ? (() => {
         const timeline = tripTimeline(trip, passes, data.probes.filter((r) => r.trip_id === tripId));
         return (
@@ -531,6 +533,7 @@ export function DataView({ data, apply, patch, onBack, onTrip, account }: { data
 
       <ChoicesPanel userId={account.userId} />
       <MyDataSharing />
+      <RecapSetting />
       <DeletePanel
         email={account.email} userId={account.userId} exportCsv={() => void exportCsv()} exporting={exporting === "busy"}
         onLogDeleted={account.onLogDeleted} onAccountDeleted={account.onAccountDeleted}
