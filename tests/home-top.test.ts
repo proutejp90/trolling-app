@@ -28,8 +28,8 @@ describe("the summaries of the closed panels", () => {
   });
   it("why the app thinks so counts each kind of evidence, largest first, leaving out none it has", () => {
     const r = (tags: string[]) => ({ text: tags.join() + Math.random(), tags });
-    expect(whySummary([r(["lore"]), r(["lore"]), r(["science", "lore"]), r(["reports"])])).toBe("4 reasons: Lore 3, Science 1, Reports 1");
-    expect(whySummary([r(["lore"])])).toBe("1 reason: Lore 1");
+    expect(whySummary([r(["lore"]), r(["lore"]), r(["science", "lore"]), r(["reports"])])).toBe("4 reasons: Experience 3, Science 1, Reports 1");
+    expect(whySummary([r(["lore"])])).toBe("1 reason: Experience 1");
   });
 });
 

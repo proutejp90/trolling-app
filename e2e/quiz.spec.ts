@@ -209,7 +209,7 @@ test.describe("recommendation flow", () => {
     const first = page.locator("#setup-flasher_fly");
     const reasons = await first.locator("details > ul > li").count();
     const rows = first.getByRole("list").filter({ hasText: "Science" }).last().getByRole("listitem");
-    await expect(rows).toHaveText([/^Science · (0|\d+ of \d+ reasons?)$/, /^Reports · (0|\d+ of \d+ reasons?)$/, /^Lore · (0|\d+ of \d+ reasons?)$/, /^Your log · (0|\d+ of \d+ reasons?)$/]);
+    await expect(rows).toHaveText([/^Science · (0|\d+ of \d+ reasons?)$/, /^Reports · (0|\d+ of \d+ reasons?)$/, /^Experience · (0|\d+ of \d+ reasons?)$/, /^Your log · (0|\d+ of \d+ reasons?)$/]);
     for (const t of await rows.allTextContents()) { const m = / of (\d+) reason/.exec(t); if (m) expect(Number(m[1])).toBe(reasons); }
     // Each chart keeps a table, closed until asked for.
     for (const chart of [column, speed]) expect(await chart.locator("xpath=ancestor::figure").locator("details").evaluate((d) => (d as HTMLDetailsElement).open)).toBe(false);
@@ -218,7 +218,7 @@ test.describe("recommendation flow", () => {
     await expect(page.getByText(/One spread cannot serve both\./)).toHaveCount(0);
     await expect(page.getByText(/month defaults/)).toHaveCount(2); // beside the confidence badge, and in the source line under the water column
     await expect(page.getByText("Reports", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText("Lore", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Experience", { exact: true }).first()).toBeVisible();
   });
 
   test("a winter date gets a cold-water setup: targets as chips, the rules line that opens, body baits, and no cold-water notice", async ({ page }) => {
@@ -534,7 +534,7 @@ test.describe("screens", () => {
     await start(page, "2027-08-15");
     await answer(page, { where: "Offshore" });
     await shown(page);
-    const sentences = { Science: "Based on fisheries research.", Reports: "Based on recent Michigan DNR fishing reports.", Lore: "Captain and angler experience. No research backs it." };
+    const sentences = { Science: "Based on fisheries research.", Reports: "Based on recent Michigan DNR fishing reports.", Experience: "Captain and angler experience. No research backs it." };
     for (const [tag, sentence] of Object.entries(sentences)) {
       const button = page.getByRole("button", { name: tag, exact: true }).first();
       await expect(button).toHaveAttribute("aria-expanded", "false");

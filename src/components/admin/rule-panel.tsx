@@ -7,7 +7,7 @@ import { REASONS } from "@/lib/reasons";
 import { call, day } from "./call";
 
 const STAGE: Record<string, string> = { location: "Location", depth: "Depth", presentation: "Presentation", color: "Color", speed: "Speed", tip: "Tip" };
-const TAG: Record<string, string> = { science: "Science", reports: "Reports", lore: "Lore" };
+const TAG: Record<string, string> = { science: "Science", reports: "Reports", lore: "Experience" };
 const CHANGE: Record<string, string> = { edited: "Edited", enabled: "Turned on", disabled: "Turned off", restored: "Restored", before: "As it was before" };
 const TYPE: Record<string, string> = { spoon: "Spoon", flasher_fly: "Flasher and fly", meat_rig: "Meat rig", plug: "Plug" };
 const TABS = ["Details", "Edit", "History", "Test"] as const;

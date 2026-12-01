@@ -95,7 +95,7 @@
 .dash-rest > section > [id^="setup-"] { grid-column: span 4; }
 .dash-rest p, .dash-rest li { max-width: 80ch; }
 
-/* An evidence tag is a button around a small chip. A short word such as "Lore" left it under 48px wide; every target is 48px both ways. */
+/* An evidence tag is a button around a small chip. A short word such as "Reports" left it under 48px wide; every target is 48px both ways. */
 .wl-chip-btn { min-width: var(--touch); }
 
 /* On a narrow plan card the words beside the gauge drop under it whole, and are never squeezed until a chip is cut off. */

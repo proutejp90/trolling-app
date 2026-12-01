@@ -71,7 +71,7 @@ export function windowCard(hours: readonly ForecastHour[], waves: readonly WaveH
   };
 }
 
-const KIND: Record<string, string> = { science: "Science", reports: "Reports", lore: "Lore", your_log: "Your log" };
+const KIND: Record<string, string> = { science: "Science", reports: "Reports", lore: "Experience", your_log: "Your log" };
 /** Every reason behind the spread, once each, in the order given: the first four for the card, all of them for its list. */
 /** Each lure type in the spread with its own reasons, in the spread's order: the dashboard's "All reasons" lists them so. */
 export function reasonsByType(groups: readonly { lure_type: string; reasons: readonly { text: string; tags: readonly string[] }[] }[], setups: readonly { lure_type: SetupLureType; body_style: string | null }[]) {

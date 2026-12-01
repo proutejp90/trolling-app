@@ -20,7 +20,7 @@ const VIEWS: { id: View; label: string; icon: typeof ListChecks; key: string }[]
 const MONTH = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const TYPE_WORD: Record<string, string> = { spoon: "Spoons", flasher_fly: "Flasher and fly", meat_rig: "Meat rigs", plug: "Plugs" };
 const STAGE: Record<string, string> = { location: "Location", depth: "Depth", presentation: "Presentation", color: "Color", speed: "Speed", tip: "Tip" };
-const TAG: Record<string, string> = { science: "Science", reports: "Reports", lore: "Lore" };
+const TAG: Record<string, string> = { science: "Science", reports: "Reports", lore: "Experience" };
 const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
 /** A rule in the words the angler reads when it fires. A rule with none (a tip, say) is named by where it came from. */
 const says = (r: AdminRule) => REASONS[r.code] ?? r.source_note;

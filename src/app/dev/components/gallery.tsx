@@ -172,7 +172,7 @@ export function ComponentGallery() {
           <div>
             <ChipRow>
               <TagButton tone="sonar" aria-expanded={tag} onClick={() => setTag(!tag)}>Science</TagButton>
-              <TagButton aria-expanded={false}>Lore</TagButton>
+              <TagButton aria-expanded={false}>Experience</TagButton>
               <TagButton tone="warn" aria-expanded={false}>Reports</TagButton>
               <TagButton tone="lume" aria-expanded={false}>Your log</TagButton>
               <span className="self-center"><Chip tone="warn" icon={WifiOff}>Offline</Chip></span>

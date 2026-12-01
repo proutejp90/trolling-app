@@ -1246,3 +1246,6 @@ The owner asked for the species part of the result to be more visual and less in
 - Logo: the depth bar wordmark with lume under the O, and an F mark for icons (docs/BRAND.md). Chosen by the owner on the logo canvas.
 - Added a web manifest and home-screen icons, so "Add to Home Screen" shows Fathom with its icon.
 
+
+## "Lore" becomes "Experience" (Nov 2026)
+- The owner doesn't like the word "lore". The evidence tag for captain and angler experience now shows as **Experience** everywhere an angler or the owner reads it: reason chips, the reason counts, the water column's evidence rows, the dashboard and admin. The stored key stays `lore`, so the rules, the engine and the agent prompt are unchanged and no migration is needed.
