@@ -20,9 +20,20 @@ export function HourStrip({ rows, focus, focusLabel, focusIsNow = false, window 
   const yours = (iso: string) => { const t = Date.parse(iso); return window !== null && t >= window.from && t < window.to; };
   const strip = useRef<HTMLUListElement>(null);
   useEffect(() => {
-    const el = strip.current, card = el?.querySelector<HTMLElement>("[data-focus]");
-    // Moved sideways only, so the page itself never jumps.
-    if (el && card && el.clientWidth) el.scrollLeft = Math.max(0, card.offsetLeft - el.offsetLeft - 16);
+    const el = strip.current;
+    if (!el) return;
+    // Moved sideways only, so the page itself never jumps. A strip inside a closed panel has no width yet,
+    // so it is placed as soon as the panel opens and the strip is laid out.
+    const place = () => {
+      const card = el.querySelector<HTMLElement>("[data-focus]");
+      if (!card || !el.clientWidth) return false;
+      el.scrollLeft = Math.max(0, card.offsetLeft - el.offsetLeft - 16);
+      return true;
+    };
+    if (place() || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(() => { if (place()) watch.disconnect(); });
+    watch.observe(el);
+    return () => watch.disconnect();
   }, [focus, rows.length]);
   return (
     <ul ref={strip} className="wl-days wl-hours" aria-label={label}>

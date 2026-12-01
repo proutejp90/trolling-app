@@ -761,6 +761,8 @@ test.describe("history, stats and My data", () => {
     await notes.getByLabel("Your note").fill("<b>North wind</b>, then fish.");
     expect(await page.locator(".wl-btn-primary:visible").allTextContents()).toEqual(["Save changes"]);
     await notes.getByRole("button", { name: "Save changes" }).click();
+    // The editor closes with a short slide; the note's row then shows the words as plain text.
+    await expect(notes.getByLabel("Your note")).toHaveCount(0);
     await expect(notes.getByText("<b>North wind</b>, then fish.")).toBeVisible();
     await expect.poll(async () => (await db.query("select body, pinned from public.notes where id = $1", [note.id])).rows[0]).toEqual({ body: "<b>North wind</b>, then fish.", pinned: true });
 

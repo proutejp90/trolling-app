@@ -231,7 +231,8 @@ test.describe("recommendation flow", () => {
     const season = page.getByRole("region", { name: "Season" });
     await expect(season.locator("[data-season-targets]")).toHaveText("Brown trout, steelhead and coho");
     // The species as chips, each with a fish icon and its word.
-    await expect(season.locator("ol li")).toHaveText(["Brown trout", "Steelhead", "Coho"]);
+    // On the phone the species are the quiet Targets line under Fishing for, a square and a name each (docs/HOME-REFINE.md).
+    await expect(page.locator("[data-home-targets] li")).toHaveText(["Brown trout", "Steelhead", "Coho"]);
     // The owner removed the cold-water safety notice.
     await expect(season.getByRole("note")).toHaveCount(0);
     await expect(page.getByText(/dangerous within minutes/)).toHaveCount(0);
@@ -326,12 +327,13 @@ test.describe("recommendation flow", () => {
 });
 
 test.describe("day selection", () => {
-  test("the day strip lists today, tomorrow and the next five days, and Today returns in one tap", async ({ page }) => {
+  test("the day strip lists today, tomorrow and the next three days, and Today returns in one tap", async ({ page }) => {
     await open(page);
     const strip = page.getByRole("group", { name: "Day" }).getByRole("button");
     // Each toggle prints weekday over date; its name for a screen reader is the fuller one.
-    expect(await strip.evaluateAll((all) => all.map((b) => b.getAttribute("aria-label")))).toEqual(["Today", "Tomorrow", "Fri 16", "Sat 17", "Sun 18", "Mon 19", "Tue 20", "Another day"]);
-    await expect(strip).toHaveText(["Today14", "Thu15", "Fri16", "Sat17", "Sun18", "Mon19", "Tue20", "Other…"]);
+    // On the phone: Today and the next four days, then Other (docs/HOME-REFINE.md, 4.3).
+    expect(await strip.evaluateAll((all) => all.map((b) => b.getAttribute("aria-label")))).toEqual(["Today", "Tomorrow", "Fri 16", "Sat 17", "Sun 18", "Another day"]);
+    await expect(strip).toHaveText(["Today14", "Thu15", "Fri16", "Sat17", "Sun18", "Other…"]);
     await page.getByRole("button", { name: "Fri 16" }).click();
     await expect(page.locator("[data-port-button]")).toHaveText("Muskegon");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run this on Fri Oct 16");
