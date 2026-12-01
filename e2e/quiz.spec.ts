@@ -1510,6 +1510,8 @@ test.describe("prefilled conditions and the forecast panel", () => {
       // Pulling it down far enough closes it; a short pull lets it settle back.
       await phoneOpen.click();
       await expect(sheet).toBeVisible();
+      // Measured once it has finished rising.
+      await expect.poll(async () => Math.round((await sheet.boundingBox())!.y + (await sheet.boundingBox())!.height)).toBe(844);
       const handle = sheet.locator("[data-lure-zoom-handle]");
       const hb = (await handle.boundingBox())!;
       await page.mouse.move(hb.x + hb.width / 2, hb.y + 10);

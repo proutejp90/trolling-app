@@ -25,6 +25,7 @@ export function LureZoom({ picture, name, lure, marks = [], kicker, size = 44 }:
   const [open, setOpen] = useState(false);
   const [drag, setDrag] = useState(0);
   const start = useRef<number | null>(null);
+  const pulled = useRef(0);
   const photo = picture.photo;
   const colours = lookChips(picture.look);
   const show = () => { setOpen(true); setDrag(0); requestAnimationFrame(() => dialog.current?.showModal()); };
@@ -35,8 +36,8 @@ export function LureZoom({ picture, name, lure, marks = [], kicker, size = 44 }:
     if ((e.target as Element).closest("button") || window.matchMedia(DESK_QUERY).matches) return;
     start.current = e.clientY; (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
   };
-  const move = (e: PointerEvent) => { if (start.current !== null) setDrag(Math.max(0, e.clientY - start.current)); };
-  const up = () => { if (start.current === null) return; start.current = null; if (drag > SWIPE_CLOSE_PX) close(); setDrag(0); };
+  const move = (e: PointerEvent) => { if (start.current === null) return; pulled.current = Math.max(0, e.clientY - start.current); setDrag(pulled.current); };
+  const up = () => { if (start.current === null) return; start.current = null; const far = pulled.current > SWIPE_CLOSE_PX; pulled.current = 0; setDrag(0); if (far) close(); };
   return (
     <>
       <button type="button" className="lure-zoom-open" aria-label={`See the pattern: ${name}`} aria-haspopup="dialog" onClick={show} data-lure-zoom>
