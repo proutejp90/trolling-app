@@ -144,3 +144,38 @@ export function waterNow(c: ConditionsLike): { wind: Tile; waves: Tile; water: T
   const water: Tile = c.water_temp_surface_f === null ? NONE : { value: String(c.water_temp_surface_f), unit: "°F", sub: [air, rain].filter(Boolean).join(", ") || "No reading" };
   return { wind, waves, water, window };
 }
+
+// ---- Run this today's two small graphics (docs/HOME-REFINE.md, 4.7) -------------------------------------
+// Both take their numbers from the same values as the text beside them, and add none.
+
+const DIAL = { cx: 44, cy: 44, r: 34, min: 1, max: 4 };
+const dialPoint = (mph: number) => {
+  const v = Math.min(DIAL.max, Math.max(DIAL.min, mph));
+  const a = Math.PI - ((v - DIAL.min) / (DIAL.max - DIAL.min)) * Math.PI;
+  return `${(DIAL.cx + DIAL.r * Math.cos(a)).toFixed(1)} ${(DIAL.cy - DIAL.r * Math.sin(a)).toFixed(1)}`;
+};
+/** The speed dial: a 1 to 4 mph half circle (viewBox 0 -6 88 56), and the speed range as a band on it. */
+export function speedDial(range: { min: number; max: number } | null): { track: string; band: string } | null {
+  if (!range) return null;
+  const arc = (from: number, to: number) => `M${dialPoint(from)} A${DIAL.r} ${DIAL.r} 0 0 1 ${dialPoint(to)}`;
+  return { track: arc(DIAL.min, DIAL.max), band: arc(range.min, range.max) };
+}
+
+const COLUMN_H = 44;
+/** The water column (24 × 44): surface at the top, the water depth at the bottom; the lure band and the break placed on it. */
+export function depthColumn(depth: { min: number; max: number }, brk: { min: number; max: number } | null, waterFt: number | null): { band: { y: number; h: number }; breakY: number | null } {
+  const scale = waterFt ?? Math.max(depth.max, brk?.max ?? 0) * 1.25;
+  const y = (ft: number) => Math.round((Math.min(ft, scale) / scale) * COLUMN_H * 10) / 10;
+  const h = Math.round(((Math.min(depth.max, scale) - Math.min(depth.min, scale)) / scale) * COLUMN_H * 10) / 10;
+  return { band: { y: y(depth.min), h: Math.max(3, h) }, breakY: brk ? y(brk.min) : null };
+}
+
+/** The line under the depth: where the lures run against the break, or the water fished, or nothing. */
+export function depthLine(depth: { min: number; max: number }, brk: { min: number; max: number } | null, waterFt: number | null): string | null {
+  if (brk) {
+    if (depth.max <= brk.min) return `Above the ${brk.min} ft break`;
+    if (depth.min >= brk.min) return `Below the ${brk.min} ft break`;
+    return `Across the ${brk.min} ft break`;
+  }
+  return waterFt !== null ? `${waterFt} ft of water` : null;
+}

@@ -9,7 +9,7 @@ import type { Recommendation } from "@/server/recommend";
 import type { StoredAlert } from "@/server/forecast-panel";
 import { Chip, CONFIDENCE } from "@/components/ui/chip";
 import { LurePicture } from "@/components/ui/lure-picture";
-import { advisoryLine, rangeText, rulesLine, spreadDepth, spreadRows, waterNow, type Tile } from "@/lib/home-top";
+import { advisoryLine, depthColumn, depthLine, rangeText, rulesLine, speedDial, spreadDepth, spreadRows, waterNow, type Tile } from "@/lib/home-top";
 import { windSpark } from "@/lib/home-view";
 import { shortDate } from "@/lib/home-view";
 
@@ -44,41 +44,75 @@ export function AnswerShell({ rec, date, isToday, children, foot }: { rec: Recom
   );
 }
 
-/** The answer: speed and depth in two big numbers, what the numbers rest on, and one row a lure type. */
+/** The speed dial, 64 × 44: a 1 to 4 mph half circle in a quiet track, the range as a lume band. Decorative: the number says it. */
+function SpeedDial({ range }: { range: { min: number; max: number } | null }) {
+  const d = speedDial(range);
+  if (!d) return null;
+  return (
+    <svg width={64} height={44} viewBox="0 -6 88 56" aria-hidden="true" focusable="false" className="home-dial">
+      <path d={d.track} fill="none" stroke="var(--glass-track)" strokeWidth={8} strokeLinecap="round" />
+      <path d={d.band} fill="none" stroke="var(--lume)" strokeWidth={8} strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** The water column, 24 × 44: surface to the water depth, the lure depth as a sonar band, the break as a dashed line. Decorative. */
+function DepthColumn({ depth, breakFt, waterFt }: { depth: { min: number; max: number }; breakFt: { min: number; max: number } | null; waterFt: number | null }) {
+  const c = depthColumn(depth, breakFt, waterFt);
+  return (
+    <svg width={24} height={44} viewBox="0 0 24 44" aria-hidden="true" focusable="false" className="home-column">
+      <rect x={5} y={0} width={14} height={44} rx={4} fill="var(--glass-track)" />
+      <rect x={1} y={c.band.y} width={22} height={c.band.h} rx={3} fill="var(--sonar)" />
+      {c.breakY !== null ? <line x1={1} x2={23} y1={c.breakY} y2={c.breakY} stroke="var(--ink)" strokeDasharray="3 2" /> : null}
+    </svg>
+  );
+}
+
+/** The answer: speed and depth in two halves, what the numbers rest on as chips, and one row a lure type (docs/HOME-REFINE.md, 4.7). */
 export function AnswerBody({ rec, breakFt, waterFt, onLure, onWhy }: { rec: Recommendation; breakFt: { min: number; max: number } | null; waterFt: number | null; onLure: (type: string) => void; onWhy: () => void }) {
   const result = rec.engine;
   if (!result.setups.length) {
     return <p className="p-4 text-ink-2" data-no-setup>Nothing in the catalog passes the rules for these conditions.</p>;
   }
   const depth = spreadDepth(result.setups)!, rows = spreadRows(result.setups);
-  const meta = [`${result.setups.length} ${result.setups.length === 1 ? "line" : "lines"}`, breakFt ? `Break ${rangeText(breakFt)} ft` : null, waterFt !== null ? `${waterFt} ft of water` : null].filter(Boolean).join(" · ");
+  const line = depthLine(depth, breakFt, waterFt);
+  const meta = [`${result.setups.length} ${result.setups.length === 1 ? "line" : "lines"}`, breakFt ? `Break ${rangeText(breakFt)} ft` : null, waterFt !== null ? `${waterFt} ft water` : null].filter((x): x is string => Boolean(x));
   return (
     <>
       <div className="home-big">
         <div data-answer-speed>
-          <span className="wl-label">Speed at the lure</span>
+          <span className="wl-label">Speed</span>
+          <SpeedDial range={result.spread_speed_mph} />
           <p className="home-big-num wl-num">{result.spread_speed_mph ? rangeText(result.spread_speed_mph, 1) : "—"}<span className="wl-unit"> mph</span></p>
+          <span className="home-big-sub">At the lure · 1–4 scale</span>
         </div>
         <div data-answer-depth>
-          <span className="wl-label">Lure depth</span>
+          <span className="wl-label">Depth</span>
+          <DepthColumn depth={depth} breakFt={breakFt} waterFt={waterFt} />
           <p className="home-big-num wl-num">{rangeText(depth)}<span className="wl-unit"> ft</span></p>
+          {line ? <span className="home-big-sub">{line}</span> : null}
         </div>
       </div>
-      <p className="home-meta text-small text-ink-2" data-answer-meta>{meta}</p>
+      <ul className="home-meta" data-answer-meta aria-label="What the numbers rest on">
+        {meta.map((m) => <li key={m} className="wl-chip wl-glass-control">{m}</li>)}
+      </ul>
+      <div className="home-spread-head"><span className="wl-label">Your spread</span></div>
       <ul className="home-spread" data-answer-spread>
         {rows.map((r) => {
           const pic = rec.traits[r.first.finish_id];
           return (
             <li key={r.type}>
               <button type="button" className="home-spread-row" data-spread-row={r.type} onClick={() => onLure(r.type)}>
-                <span className="font-data text-data-md text-ink-2 home-spread-count">{r.count}×</span>
-                {pic ? <span className="home-spread-pic"><LurePicture picture={pic} size={40} /></span> : null}
+                {pic ? <span className="home-spread-pic"><LurePicture picture={pic} size={44} /></span> : <span className="home-spread-pic" />}
                 <span className="min-w-0 flex-1">
-                  <span className="block font-semibold text-ink">{r.name}</span>
-                  <span className="block text-ink">{r.first.finish_name}</span>
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-ink">{r.name}</span>
+                    {r.top ? <span className="wl-chip wl-glass-control home-top-pick"><span aria-hidden="true">▲ </span>Top pick</span> : null}
+                  </span>
+                  <span className="block text-small text-ink">{r.first.finish_name}</span>
                   <span className="block text-small text-ink-2">{r.first.lure_name}</span>
                 </span>
-                {r.top ? <span className="shrink-0 self-start font-data text-label-sm uppercase text-lume-text"><span aria-hidden="true">▲ </span>Top pick</span> : null}
+                <span className="home-spread-count"><span className="wl-num">{r.count}</span><span className="wl-label">{r.count === 1 ? "line" : "lines"}</span></span>
               </button>
             </li>
           );

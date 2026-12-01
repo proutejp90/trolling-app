@@ -84,7 +84,7 @@ export function RankedBars({ items, label, step = 4 }: { items: RankedBar[]; lab
               </span>
               <span className="w-20 shrink-0 text-right font-data text-label-sm text-ink-2">{b.figure}</span>
             </span>
-            {open === b.key ? <span role="status" className="text-small text-ink-2">{b.tap}</span> : null}
+            {open === b.key ? <span role="status" className="wl-enter text-small text-ink-2">{b.tap}</span> : null}
           </button>
         </li>
       ))}

@@ -1,0 +1,152 @@
+/**
+ * Home, refined (docs/HOME-REFINE.md): one 6-column grid with 12px margins and gutters, three corner sizes,
+ * colour only where it means something, and motion on what opens and closes. Fixtures and clock as in
+ * quiz.spec.ts: autumn, 2026-10-14 14:00 UTC.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { screens } from "./screens";
+
+const NOW = "2026-10-14T14:00:00Z";
+const THEMES = ["night", "day", "red"] as const;
+
+async function home(page: Page, theme: string, width: number) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+  await page.clock.setFixedTime(new Date(NOW));
+  await page.goto("/");
+  await page.getByLabel("Port").selectOption("Muskegon");
+  await page.getByRole("button", { name: "Get setup" }).click();
+  await expect(page.getByText(/Today, now\./)).toBeAttached();
+  for (const [legend, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]] as const) {
+    const g = page.getByRole("group", { name: legend, exact: true });
+    if (await g.count()) await g.getByText(option, { exact: true }).click();
+  }
+  if (await page.getByLabel("Break depth, in feet").count()) await page.getByLabel("Break depth, in feet").fill("60");
+  await expect(page.locator("[data-answer-speed]")).toBeVisible();
+  // Every answered question folds into You said; wait for the panels to go.
+  await expect(page.locator("[data-you-said]")).toBeVisible();
+}
+
+type Box = { what: string; left: number; right: number; top: number };
+const boxes = (page: Page, sel: string): Promise<Box[]> => page.locator(sel).evaluateAll((all) => all
+  .filter((el) => { const b = el.getBoundingClientRect(); return b.width > 2 && b.height > 2 && getComputedStyle(el).visibility !== "hidden"; })
+  .map((el) => { const b = el.getBoundingClientRect(); return { what: (el.getAttribute("aria-label") ?? el.getAttribute("data-strip") ?? el.className.toString() ?? el.tagName).slice(0, 60) || el.tagName, left: b.left, right: b.right, top: b.top }; }));
+const near = (a: number, b: number) => Math.abs(a - b) <= 1;
+
+for (const width of [390, 360]) {
+  for (const theme of THEMES) {
+    test(`${width}px, ${theme}: every top-level row spans the 6-column grid and splits on its column edges`, async ({ page }) => {
+      await home(page, theme, width);
+      const left = 12, right = width - 12;
+      const col = (right - left - 5 * 12) / 6;
+      const lefts = Array.from({ length: 6 }, (_, i) => left + i * (col + 12)), rights = lefts.map((l) => l + col);
+      // The app bar and every row of Home, the phone result's rows included.
+      const rows = [...await boxes(page, ".wl-topbar"), ...await boxes(page, "main > .home-top > :not([data-phone-result]):not(.sr-only):not([role='status']), [data-phone-result] > :not(.sr-only)")];
+      expect(rows.length).toBeGreaterThan(8);
+      expect(rows.filter((r) => !near(r.left, left) || !near(r.right, right)).map((r) => `${r.what}: ${r.left.toFixed(1)} to ${r.right.toFixed(1)}`)).toEqual([]);
+      // Day strip: six buttons, one a column.
+      const days = await boxes(page, "[data-strip] .wl-day");
+      expect(days).toHaveLength(6);
+      days.forEach((d, i) => { expect(near(d.left, lefts[i]!), `day ${i} left`).toBe(true); expect(near(d.right, rights[i]!), `day ${i} right`).toBe(true); });
+      // Fishing for and the now tiles: three a row, two columns each.
+      for (const sel of ["[data-target-picker] [role='radio']", "[data-water-now] [data-now-tile]"]) {
+        const three = await boxes(page, sel);
+        expect(three, sel).toHaveLength(3);
+        three.forEach((b, i) => { expect(near(b.left, lefts[i * 2]!), `${sel} ${i} left`).toBe(true); expect(near(b.right, rights[i * 2 + 1]!), `${sel} ${i} right`).toBe(true); });
+      }
+      // Speed and depth split on the card's centre line.
+      const card = (await page.locator("[data-answer]").boundingBox())!, depth = (await page.locator("[data-answer-depth]").boundingBox())!;
+      expect(near(depth.x, card.x + card.width / 2)).toBe(true);
+      // Inside a card, text starts 16px in; a label outside starts at the margin.
+      const label = (await page.locator("[data-answer-speed] .wl-label").boundingBox())!;
+      expect(near(label.x, card.x + 16)).toBe(true);
+      const outside = (await page.locator("[data-water-now] > div > .wl-label").boundingBox())!;
+      expect(near(outside.x, left)).toBe(true);
+      if (width === 390) await screens(page, `home-refine-${theme}`, [390]);
+    });
+  }
+}
+
+test("only three corner sizes on Home: 16, 12 and 8, and full round only on a status dot", async ({ page }) => {
+  await home(page, "night", 390);
+  const odd = await page.locator(".wl-topbar, .wl-topbar *, .home-top, .home-top *").evaluateAll((all) => all.flatMap((el) => {
+    const b = el.getBoundingClientRect();
+    if (b.width < 1 || b.height < 1) return [];
+    const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || parseFloat(getComputedStyle(el).borderBottomLeftRadius);
+    if (!r) return [];
+    const dot = b.width <= 12 && b.height <= 12 && r >= Math.min(b.width, b.height) / 2;
+    return [16, 12, 8, 2].includes(r) || dot ? [] : [`${el.tagName.toLowerCase()}.${el.className.toString().split(" ").slice(0, 3).join(".")}: ${r}px`];
+  }));
+  expect([...new Set(odd)]).toEqual([]);
+});
+
+test("colour carries meaning only: neutral tiles and chips, ink numbers", async ({ page }) => {
+  await home(page, "night", 390);
+  // No status tone on a chip but the confidence chip and a stale freshness chip.
+  const toned = await page.locator(".home-top :is(.wl-chip-lume, .wl-chip-sonar, .wl-chip-ember, .wl-chip-warn, .wl-chip-alert)").evaluateAll((all) => all.filter((el) => el.getClientRects().length > 0).map((el) => el.closest("[data-answer]") ? "confidence" : el.closest("[data-fresh]") || el.matches("[data-fresh]") ? "fresh" : el.textContent));
+  expect(toned.filter((t) => t !== "confidence" && t !== "fresh")).toEqual([]);
+  // Tiles have no tint and no coloured edge; numbers are ink.
+  const ink = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--ink").trim());
+  const probe = await page.evaluate((c) => { const d = document.createElement("div"); d.style.color = c; document.body.append(d); const v = getComputedStyle(d).color; d.remove(); return v; }, ink);
+  const numbers = await page.locator(".home-top .wl-num:not(.wl-day .wl-num)").evaluateAll((all) => all.map((el) => getComputedStyle(el).color));
+  expect(numbers.length).toBeGreaterThan(4);
+  expect([...new Set(numbers)]).toEqual([probe]);
+  const edges = await page.locator(".home-now-tile, .home-top .wl-chip:not([class*='wl-chip-'])").evaluateAll((all) => all.map((el) => getComputedStyle(el).borderTopColor));
+  for (const e of edges) expect(e, "a tile or chip edge").not.toMatch(/rgb\(198, 255, 61\)|rgb\(58, 214, 255\)|rgb\(255, 106, 26\)/);
+  // Fishing for: the chosen option has a lume edge and a check, ink text, no lume fill.
+  const chosen = page.locator("[data-target-picker] [aria-checked='true']");
+  await expect(chosen.locator("svg")).toHaveCount(1);
+  await expect(chosen.locator(".fish-square")).toHaveCount(1);
+  expect(await chosen.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgb(198, 255, 61)");
+  // One lume fill on the screen: the selected day.
+  const fills = await page.locator(".home-top *").evaluateAll((all) => all.filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).backgroundColor === "rgb(198, 255, 61)").map((el) => el.className.toString()));
+  expect(fills.filter((c) => !/wl-day/.test(c))).toEqual([]);
+});
+
+test("the Targets line sits under Fishing for, a square and a name a species; the dial and column are hidden from screen readers", async ({ page }) => {
+  await home(page, "night", 390);
+  const picker = (await page.locator("[data-target-picker]").boundingBox())!, line = (await page.locator("[data-home-targets]").boundingBox())!;
+  expect(line.y).toBeGreaterThan(picker.y + picker.height - 1);
+  await expect(page.locator("[data-home-targets] li")).toHaveText(["Chinook"]);
+  await expect(page.locator("[data-home-targets] li .fish-square")).toHaveCount(1);
+  // The sentence for screen readers is still in the season row.
+  await expect(page.getByRole("region", { name: "Season" }).locator("[data-season-targets]")).toHaveText("Chinook");
+  await expect(page.locator(".home-dial")).toHaveAttribute("aria-hidden", "true");
+  await expect(page.locator(".home-column")).toHaveAttribute("aria-hidden", "true");
+  // The line under the depth restates the break or the water; with neither, it is left out.
+  for (const sub of await page.locator("[data-answer-depth] .home-big-sub").all()) await expect(sub).toHaveText(/^(Above|Below|Across) the \d+ ft break$|^\d+ ft of water$/);
+  await expect(page.locator("[data-answer-meta] li").first()).toHaveText(/^\d+ lines?$/);
+  // Each spread row is still a button, 64px or more, with its line count.
+  for (const r of await page.locator("[data-spread-row]").all()) expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(64);
+  await expect(page.locator("[data-spread-row]").first().locator(".home-spread-count")).toHaveText(/^\d+lines?$/);
+});
+
+test("what opens and closes moves: a panel grows in and shrinks out, and is gone when closed", async ({ page }) => {
+  await home(page, "night", 390);
+  const head = page.getByRole("button", { name: /^Water column/ });
+  const body = page.locator(`#${await head.getAttribute("aria-controls")}`);
+  await expect(body).toBeHidden();
+  await head.click();
+  await expect(body).toHaveAttribute("data-open", "");
+  await expect(body).toBeVisible();
+  expect(await body.evaluate((el) => getComputedStyle(el).transitionProperty)).toMatch(/grid-template-rows/);
+  // Open, the panel's contents keep to its width: no strip or chart is laid out wider than the card.
+  expect(await body.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await head.click();
+  await expect(body).toBeHidden();
+  // The port picker slides open and away.
+  await page.locator("[data-port-button]").click();
+  await expect(page.getByLabel("Port")).toBeVisible();
+  await page.locator("[data-port-button]").click();
+  await expect(page.getByLabel("Port")).toHaveCount(0);
+});
+
+test("with reduced motion nothing moves", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await home(page, "night", 390);
+  const head = page.getByRole("button", { name: /^Water column/ });
+  await head.click();
+  const body = page.locator(`#${await head.getAttribute("aria-controls")}`);
+  expect(await body.evaluate((el) => getComputedStyle(el).transitionDuration)).toMatch(/^0s/);
+});

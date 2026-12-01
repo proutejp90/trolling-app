@@ -12,7 +12,8 @@ import { rulesLine } from "@/lib/home-top";
 import { REGULATIONS_LINK_TEXT, REGULATIONS_NOTE, REGULATIONS_URL, targetsLine } from "@/lib/year-round";
 import type { Recommendation } from "@/server/recommend";
 
-export function SeasonNote({ rec }: { rec: Recommendation }) {
+/** `chips` false on the phone Home, where the visible Targets line sits under Fishing for; the sentence for screen readers stays here. */
+export function SeasonNote({ rec, chips = true }: { rec: Recommendation; chips?: boolean }) {
   // The details are drawn only while open, so closed text never sits hidden on the page.
   const [open, setOpen] = useState(false);
   const season = rec.season, notices = rec.notices;
@@ -25,14 +26,14 @@ export function SeasonNote({ rec }: { rec: Recommendation }) {
   return (
     <section aria-label="Season" className="flex flex-col gap-1" data-season={trout ? rec.engine.target : season.cold ? "cold" : "chinook"}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="wl-label">Targets</span>
+        {chips ? <span className="wl-label">Targets</span> : null}
         {/* Read as one sentence; the chips are the same words, drawn. */}
         <span className="sr-only" data-season-targets>{targetsLine(season.targets)}</span>
-        <ol aria-hidden="true" className="m-0 flex list-none flex-wrap gap-2 p-0">
+        {chips ? <ol aria-hidden="true" className="m-0 flex list-none flex-wrap gap-2 p-0">
           {season.targets.map((t, i) => (
             <li key={t}><Chip tone={i === 0 ? "sonar" : "neutral"} icon={Fish}>{t}</Chip></li>
           ))}
-        </ol>
+        </ol> : null}
       </div>
       {more ? (
         <details className="group" data-season-more open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>

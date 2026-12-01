@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advisoryLine, columnSummary, freshness, rangeText, rulesLine, spreadDepth, spreadRows, waterNow, whySummary, windChange } from "../src/lib/home-top";
+import { advisoryLine, columnSummary, depthColumn, depthLine, speedDial, freshness, rangeText, rulesLine, spreadDepth, spreadRows, waterNow, whySummary, windChange } from "../src/lib/home-top";
 
 const tz = "America/Detroit";
 const setup = (rank: number, lure_type: string, depth: [number, number], extra: object = {}) => ({ rank, lure_type, depth_ft: { min: depth[0], max: depth[1] }, speed_mph: { min: 2.4, max: 3 }, finish_id: `f${rank}`, finish_name: `Finish ${rank}`, lure_name: `Lure ${rank}`, body_style: null, ...extra });
@@ -91,5 +91,28 @@ describe("on the water now", () => {
     const w = waterNow(conditions({ time_window: "midday", sunrise: "2026-11-30T12:40:00Z", sunset: "2026-11-30T22:00:00Z", forecast_panel: { ...conditions().forecast_panel, is_today: false, observed_waves: null } }) as never);
     expect(w.wind.source).toBe("forecast");
     expect(w.waves.sub).not.toMatch(/Buoy/);
+  });
+});
+
+describe("Run this today's dial and column (docs/HOME-REFINE.md, 4.7)", () => {
+  it("the speed dial is a 1 to 4 mph half circle, the range a band on it", () => {
+    const d = speedDial({ min: 2.4, max: 3.0 })!;
+    expect(d.track).toBe("M10.0 44.0 A34 34 0 0 1 78.0 44.0");
+    expect(d.band).toBe("M40.4 10.2 A34 34 0 0 1 61.0 14.6");
+    // Off the scale, the band stops at its ends.
+    expect(speedDial({ min: 0.5, max: 5 })!.band).toBe("M10.0 44.0 A34 34 0 0 1 78.0 44.0");
+    expect(speedDial(null)).toBeNull();
+  });
+  it("the column runs to the water depth, with the lure band and the break where the numbers put them", () => {
+    expect(depthColumn({ min: 25, max: 37 }, { min: 39, max: 42 }, 62)).toEqual({ band: { y: 17.7, h: 8.5 }, breakY: 27.7 });
+    // With no water depth, the column runs a quarter past the deepest number.
+    expect(depthColumn({ min: 60, max: 80 }, null, null)).toEqual({ band: { y: 26.4, h: 8.8 }, breakY: null });
+  });
+  it("the line under the depth restates the break or the water, and says nothing when there is neither", () => {
+    expect(depthLine({ min: 25, max: 37 }, { min: 39, max: 42 }, 62)).toBe("Above the 39 ft break");
+    expect(depthLine({ min: 60, max: 80 }, { min: 60, max: 60 }, null)).toBe("Below the 60 ft break");
+    expect(depthLine({ min: 30, max: 50 }, { min: 40, max: 40 }, null)).toBe("Across the 40 ft break");
+    expect(depthLine({ min: 52, max: 58 }, null, 62)).toBe("62 ft of water");
+    expect(depthLine({ min: 52, max: 58 }, null, null)).toBeNull();
   });
 });

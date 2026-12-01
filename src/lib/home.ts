@@ -29,8 +29,9 @@ export function addDays(date: string, days: number): string {
  * The day strip: today, tomorrow and the next five days at the port. `label` is the day's full
  * name, for screen readers; `weekday` and `day` are what the toggle prints, weekday over date.
  */
-export function dayStrip(today: string): { date: string; label: string; weekday: string; day: string }[] {
-  return Array.from({ length: 7 }, (_, i) => {
+/** Today and the days after it for the strip: seven on the desktop, five on the phone (docs/HOME-REFINE.md, 4.3), then Other. */
+export function dayStrip(today: string, count = 7): { date: string; label: string; weekday: string; day: string }[] {
+  return Array.from({ length: count }, (_, i) => {
     const date = addDays(today, i);
     const weekday = new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
     const day = String(Number(date.slice(8)));

@@ -115,14 +115,14 @@ describe("glass", () => {
       expect(at, guard).toBeGreaterThan(additions.indexOf(`${SELECTOR.red} {`)); // after the themes, so it wins
       expect(vars(additions.slice(at), ALL), guard).toEqual(FLAT);
     }
-    // Everything a theme sets for glass, the fallback sets back. (The sky colours are not glass.)
-    const themed = Object.keys(vars(additions, SELECTOR.day)).filter((k) => !k.startsWith("sky-")).sort();
+    // Everything a theme sets for glass, the fallback sets back. (The sky colours and species squares are not glass.)
+    const themed = Object.keys(vars(additions, SELECTOR.day)).filter((k) => !k.startsWith("sky-") && !k.startsWith("fish-")).sort();
     expect(Object.keys(FLAT).filter((k) => k !== "topbar-hairline").sort()).toEqual(themed);
   });
 });
 
 describe("where raw colours may live", () => {
-  it("only the three scenes, the sun and moon, and Day's four on-glass text colours are hexes in the additions file", () => {
+  it("only the three scenes, the sun and moon, Day's four on-glass text colours and the species squares are hexes in the additions file", () => {
     const hexes = [...new Set([...additions.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map((m) => m[0].toLowerCase()))].sort();
     expect(hexes).toEqual([...new Set([
       "#1c2227", "#16201f", "#1a1e24", "#171c20", "#161d1e", "#050607", // the Night scene
@@ -130,6 +130,7 @@ describe("where raw colours may live", () => {
       "#220606", "#1c0505", "#1e0606", "#1a0404", "#000000", // the Red light scene
       "#ffd23f", "#b8c4ff", "#9a6700", "#4552b0", "#ffb3aa", "#e05a4c", // sun and moon
       "#47505b", "#3f5c00", "#00566f", "#963200", // text on Day glass
+      "#9fb4ff", "#c9a6ff", "#ff9eb5", "#e0b070", "#a8c4b8", // species squares (docs/HOME-REFINE.md)
     ])].sort());
   });
   it("the additions load after the tokens they point at", () => {
@@ -161,5 +162,18 @@ describe("glass classes", () => {
     expect(additions).toMatch(/:root :is\(\.wl-glass-panel, \.wl-glass-inner\) :is\(\.wl-label, \.wl-unit, \.wl-rank, \.text-ink-3\) \{ color: var\(--ink-2\); \}/);
     for (const [cls, v] of [[".text-sonar", "on-glass-sonar"], [".text-ember-text", "on-glass-ember-text"]] as const) expect(additions).toContain(`${cls} { color: var(--${v}); }`);
     expect(additions).toMatch(/:is\(\.text-lume-text, \.wl-btn-ghost\):not\(\.text-ink\) \{ color: var\(--on-glass-lume-text\); \}/);
+  });
+});
+
+describe("Home, refined (docs/HOME-REFINE.md)", () => {
+  it("the species squares have the owner's colours at Night and in Day, and Red light's ink in Red light", () => {
+    const fish = { "fish-chinook": "#9fb4ff", "fish-coho": "#c9a6ff", "fish-steelhead": "#ff9eb5", "fish-brown-trout": "#e0b070", "fish-lake-trout": "#a8c4b8" };
+    expect(vars(additions, SELECTOR.night)).toMatchObject(fish);
+    expect(vars(additions, SELECTOR.day)).toMatchObject(fish);
+    expect(vars(additions, SELECTOR.red)).toMatchObject(Object.fromEntries(Object.keys(fish).map((k) => [k, "var(--ink)"])));
+  });
+  it("Home has three corner sizes of its own; Waterline's stay as they are elsewhere", () => {
+    expect(vars(additions, ".home-top")).toEqual({ "radius-card": "16px", "radius-tile": "12px", "radius-control": "8px" });
+    expect(vars(tokens, ":root")).toMatchObject({ "radius-md": "12px", "radius-lg": "20px" });
   });
 });

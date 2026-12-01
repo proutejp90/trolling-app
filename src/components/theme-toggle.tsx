@@ -3,6 +3,7 @@
 import { Check, Moon, Sun, Sunrise } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useShowSummaries } from "@/components/quiz/summaries";
+import { useReveal } from "@/components/ui/reveal";
 
 const THEMES = [
   { id: "night", name: "Night", icon: Moon },
@@ -20,6 +21,7 @@ export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme | null>(null);
   const [open, setOpen] = useState(false);
   const [showAi, setShowAi] = useShowSummaries();
+  const pop = useReveal(open, 160);
   const menu = useId();
   const root = useRef<HTMLDivElement>(null);
 
@@ -56,8 +58,8 @@ export function ThemeToggle() {
       >
         <Icon size={20} strokeWidth={2.5} aria-hidden="true" />
       </button>
-      {open ? (
-        <div id={menu} role="menu" aria-label="Theme" className="absolute right-0 top-full mt-1 w-72 overflow-hidden rounded-md border border-border-strong bg-surface-2" style={{ zIndex: "var(--z-menu)" }}>
+      {pop.mounted ? (
+        <div id={menu} role="menu" data-open={pop.shown ? "" : undefined} aria-label="Theme" className="wl-pop absolute right-0 top-full mt-1 w-72 overflow-hidden rounded-md border border-border-strong bg-surface-2" style={{ zIndex: "var(--z-menu)" }}>
           {THEMES.map((t) => (
             <button
               key={t.id} type="button" role="menuitemradio" aria-checked={t.id === current.id} onClick={() => choose(t.id)}
