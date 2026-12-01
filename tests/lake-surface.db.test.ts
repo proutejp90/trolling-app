@@ -42,6 +42,10 @@ describe.skipIf(!url)("lake surface grid", () => {
     expect(s.break_ft).toEqual({ min_ft: 39, max_ft: 60 });
   });
 
+  it("takes a cell whose centre sits just past the box's edge, as the 2026-12-01 12Z run sent", () => {
+    expect(modelUpload.safeParse({ run_at: "2026-12-01T12:00:00Z", points: [], profiles: [], surface: { valid_at: "2026-12-01T12:00:00Z", cell_deg: 0.05, cells: [[43.225, -84.725, 5]] } }).success).toBe(true);
+  });
+
   it("refuses a cell outside Lake Michigan or a temperature the lake can't have", () => {
     expect(modelUpload.safeParse({ run_at: "2026-08-10T12:00:00Z", points: [], profiles: [], surface: { valid_at: "2026-08-10T12:00:00Z", cell_deg: 0.05, cells: [[45, -82.5, 10]] } }).success).toBe(false);
     expect(modelUpload.safeParse({ run_at: "2026-08-10T12:00:00Z", points: [], profiles: [], surface: { valid_at: "2026-08-10T12:00:00Z", cell_deg: 0.05, cells: [[43.2, -86.7, 60]] } }).success).toBe(false);

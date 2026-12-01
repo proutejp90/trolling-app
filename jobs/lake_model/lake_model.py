@@ -178,7 +178,8 @@ def surface_grid(lat: np.ndarray, lon: np.ndarray, temps_c: np.ndarray, cell_deg
     Lake Huron's nodes and missing values are left out.
     """
     lat, lon, temps_c = np.asarray(lat, float), np.asarray(lon, float), np.asarray(temps_c, float)
-    keep = (lat >= MICHIGAN["lat"][0]) & (lat <= MICHIGAN["lat"][1]) & (lon >= MICHIGAN["lon"][0]) & (lon <= MICHIGAN["lon"][1]) & np.isfinite(temps_c)
+    # The box's north and east edges are left out, so a node on them can't make a cell whose centre is outside it.
+    keep = (lat >= MICHIGAN["lat"][0]) & (lat < MICHIGAN["lat"][1]) & (lon >= MICHIGAN["lon"][0]) & (lon < MICHIGAN["lon"][1]) & np.isfinite(temps_c)
     idx = np.nonzero(keep)[0]
     rows = np.floor(lat[idx] / cell_deg + 1e-9).astype(int)
     cols = np.floor(lon[idx] / cell_deg + 1e-9).astype(int)

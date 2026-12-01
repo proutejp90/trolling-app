@@ -202,3 +202,13 @@ def test_the_grid_carries_each_cells_break_and_cooling():
                             breaks_m=np.array([10.0, 14.0, np.nan]), cooling_c=np.array([6.0, 8.0, 0.5]))
     # [lat, lon, °C, break in metres (or None), cooling in °C]
     assert cells == [[43.225, -86.725, 11.0, 12.0, 7.0], [43.275, -86.725, 14.0, None, 0.5]]
+
+
+def test_a_node_on_the_edge_of_lake_michigans_box_never_makes_a_cell_outside_it():
+    # The 2026-12-01 12Z run had a node at exactly 84.75 W: its cell's centre fell east of the box and the app refused
+    # the whole grid. Nodes on the eastern and northern edges are now left out, so every centre stays inside.
+    lat = np.array([43.2, 46.2, 41.5, 44.0])
+    lon = np.array([-84.75, -86.0, -86.0, -88.2])
+    cells = lm.surface_grid(lat, lon, np.full(4, 10.0))
+    assert all(41.5 <= c[0] <= 46.2 and -88.2 <= c[1] <= -84.75 for c in cells)
+    assert len(cells) == 2

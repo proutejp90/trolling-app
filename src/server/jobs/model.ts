@@ -26,7 +26,8 @@ const profile = z.object({
 }).strict();
 
 /** The surface temperature over Lake Michigan in small cells: [lat, lon, °C] each (docs/PORT-MAP-REPORTS.md, 3.1). */
-const cellLat = z.number().min(41.5).max(46.2), cellLon = z.number().min(-88.2).max(-84.75), cellTemp = z.number().min(-1).max(35);
+// Lake Michigan's box, with a little room past its edges for the centre of a cell that straddles one.
+const cellLat = z.number().min(41.45).max(46.25), cellLon = z.number().min(-88.25).max(-84.7), cellTemp = z.number().min(-1).max(35);
 /** [lat, lon, °C], or with the break: [lat, lon, °C, break in metres or null, top-to-bottom cooling in °C or null]. */
 const cell = z.union([z.tuple([cellLat, cellLon, cellTemp]), z.tuple([cellLat, cellLon, cellTemp, z.number().min(0).max(300).nullable(), z.number().min(0).max(35).nullable()])]);
 const surface = z.object({ valid_at: z.string().datetime(), cell_deg: z.number().positive().max(0.5), cells: z.array(cell).min(1).max(20000) }).strict();
