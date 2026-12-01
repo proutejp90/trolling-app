@@ -1246,14 +1246,15 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **Rule chips on the brief keep their lume code, and a pressed thumb its lume edge,** as the AI summaries spec drew them, though section 3 lists lume for other things only. Owner to confirm.
 - **Motion on everything that opens or closes** (owner, 2026-12-01): panels, the port picker, the date field, the theme menu, log edit rows, `<details>` and dialogs grow and fade in 220 ms and reverse on close. Closed content is still off the page, out of the tab order and out of what a screen reader reads. Reduced motion turns it off. Building it found that a closed panel's content was only zero-height, not hidden; it is now hidden.
 
-## Reports screen and shared catch reports (docs/REPORTS-SCREEN.md)
+## Lake map, port page and reports screen (docs/PORT-MAP-REPORTS.md)
 
-- **Built at the owner's "Build",** to the board "Reports · digest above the list". The port page and lake map are in another session; their Reports tab should link to `/reports`.
-- **Each report is one line in the app's own words,** from its stored fields: species, depth, water, lures, and where it was fished. A report's notes are never shown, as everywhere else.
-- **The list is exactly what the digest was written from,** so the two never disagree: the season's species or the trout target, validated, last 21 days, this port and its neighbors.
-- **Shared catch reports are asked only in My data,** with neither answer chosen, never at sign-in. The question and the privacy page's new lines are drafts for the owner (privacy version 2026-12-01.1).
-- **A catch is a pass that ended in a hit or a landed fish,** counted at the trip's port. The grouped row shows anglers, fish, depth range and lure types, never a name, time, trip or place.
-- **Lake currents were not built.** No feed the app reads gives current speed or direction; one has to be chosen first.
+- **Built at the owner's "build the lake screens",** from the other session's spec and the owner's boards, before its open questions were answered. Catch reports wait for their own phase, as the spec proposes.
+- **SVG, not MapLibre:** no basemap or glyph host is approved, and endpoints are never guessed. The board's Natural Earth outline is drawn in its own frame, ports at their real positions.
+- **No temperature fill:** the lake model is stored at each port's three sample points only. Each label carries the port's surface temperature instead.
+- **Report text is shown as the DNR wrote it,** as plain text, and never reaches a model. Building this found that the digest's facts carried whole report rows, notes included; they now carry only the fields the digest uses.
+- **The shared-catch question waits** for section 5.3's design (a switch, and deleting past shares). Until then no angler's catch is counted, here or in the digest.
+- **The home port** lives on the phone and, signed in, on the account (`angler_choices.home_port`). Home opens on it.
+- **Lake currents were not built.** No feed the app reads gives current speed or direction.
 
 ## Still open for later phases
 

@@ -194,3 +194,33 @@ The thresholds (`min_reporters` 5, `report_window_days` 7, `share_delay_hours` 2
 1. Approve the four differences in section 7.
 2. **Phases.** Lake map, port page and reports screen can ship together. Catch reports wait for Phase 6b, once there are anglers, as the build spec says. Confirm the order.
 3. **Layer picker and time slider.** Do you want a board for them before the map phase, or should they be built in this style and reviewed in the pull request?
+
+---
+
+## 9. How this phase built it
+
+Built 2026-12-01 at the owner's "I want you to build the lake screens and stuff", before the open questions above were answered. This phase is the lake map and list, the port page and the reports screen, as Open question 2 proposes. **Catch reports (section 5) wait for their own phase.**
+
+| Piece | Where |
+| --- | --- |
+| Lake outline (Natural Earth, public domain, as drawn on the board) | `src/lib/lake-outline.ts` |
+| Map frame, label column, scale bar, slugs | `src/lib/lake-map.ts`, tested in `tests/lake-map.test.ts` |
+| One snapshot a port, with its brief's headline | `src/server/lake.ts`, `GET /api/lake` |
+| Lake map, port sheet, list | `src/app/map/page.tsx`, `src/components/lake/lake-view.tsx` |
+| Port page, its header and tabs, Stations | `src/app/port/[slug]/page.tsx`, `src/components/port/port-view.tsx`, `src/server/ports.ts` |
+| Reports screen | `src/app/port/[slug]/reports/page.tsx`, `src/components/reports/reports-view.tsx`, `src/server/reports/screen-data.ts`, `GET /api/reports` |
+| Home port | `src/lib/home-port.ts`; `angler_choices.home_port` (`supabase/migrations/20261210000000_home_port.sql`), `PUT /api/account/choices` with `{ home_port }` |
+| Styles | `src/styles/lake.css` |
+| End to end | `e2e/lake-screens.spec.ts` |
+
+**Where the build differs from sections 2 to 4, and why:**
+
+- **The map is drawn in SVG, not MapLibre GL JS.** MapLibre needs a basemap tile host and a glyph host for its labels; neither is approved, and the build spec forbids guessing at endpoints. The SVG draws the board's Natural Earth outline in the board's own frame, with every port at its real latitude and longitude. MapLibre can replace it once a tile source is chosen.
+- **No surface-temperature fill and no legend.** The lake model is stored only at each port's three sample points; there is no lake-wide grid to fill the water from. Each port's label carries its own surface temperature (measured, or modeled), and the "Surface temps · {time}" chip stays. Filling the lake needs the model's full grid stored.
+- **Ten ports, not nine:** every active port, Leland included. Leland sits east of the board's label column, so the column moves right of the easternmost dot (19.5 px, the board's own gap) and every leader reaches it.
+- **Tap targets on the map** are invisible rectangles from each dot to the end of its label, as tall as the label spacing allows (about 21 px), not 48 px. The list view is the map's accessible and thumb-sized version, and each port is a keyboard button.
+- **On the water now** on the port page is Home's tile row (wind, waves, water) rather than surface, wind, waves; the numbers are the same ones Home shows.
+- **Reports:** each report shows the DNR's own paragraph as stored, as plain text; when none was stored, a line the app writes from the report's fields. The paragraph is never given to a model, and the digest's facts now carry only the fields the digest may use (a report's notes no longer reach it either).
+- **Anglers on this app** on the reports screen are one grouped row for the 21 days, under the digest's floor of three anglers, until catch reports bring the weekly rows and their own rules (5 anglers in 7 days, shown 24 hours later). No screen asks the sharing question yet; that is section 5.3's, in the catch reports phase.
+- **The app bar's list link** is named "Lake list" for screen readers, so it can't be mistaken for the port picker.
+- **The home port** is kept on the phone and saved on the account when signed in. Home opens on it, before the last port used.
