@@ -82,29 +82,40 @@ export function rampStep(t: number, min: number, max: number): number {
   return Math.min(5, Math.max(1, Math.floor(((t - min) / (max - min)) * 5 - 1e-9) + 1));
 }
 
-type Cell = [number, number, number];
-/** The grid as GeoJSON squares for MapLibre, each with its temperature (t) and ramp step (s). */
-export function surfaceSquares(cells: Cell[], cellDeg: number, min: number, max: number) {
+/** [lat, lon, °F] or [lat, lon, °F, break ft or null]. */
+type Cell = [number, number, number] | [number, number, number, number | null];
+type BreakRange = { min_ft: number; max_ft: number } | null | undefined;
+/** A cell's break on its own five steps, shallow (1) to deep (5); 0 when the column is mixed or there is no break. */
+const breakStep = (c: Cell, range: BreakRange) => (range && c[3] !== undefined && c[3] !== null ? rampStep(c[3], range.min_ft, range.max_ft) : 0);
+
+/** The grid as GeoJSON squares for MapLibre, each with its temperature (t), its temperature step (s) and its break step (b). */
+export function surfaceSquares(cells: Cell[], cellDeg: number, min: number, max: number, breaks?: BreakRange) {
   const half = cellDeg / 2, r = (n: number) => Math.round(n * 1e4) / 1e4;
   return {
     type: "FeatureCollection" as const,
-    features: cells.map(([lat, lon, t]) => {
+    features: cells.map((cell) => {
+      const [lat, lon, t] = cell;
       const w = r(lon - half), e = r(lon + half), sth = r(lat - half), nth = r(lat + half);
-      return { type: "Feature" as const, properties: { t, s: rampStep(t, min, max) }, geometry: { type: "Polygon" as const, coordinates: [[[w, sth], [e, sth], [e, nth], [w, nth], [w, sth]]] } };
+      return { type: "Feature" as const, properties: { t, s: rampStep(t, min, max), b: breakStep(cell, breaks) }, geometry: { type: "Polygon" as const, coordinates: [[[w, sth], [e, sth], [e, nth], [w, nth], [w, sth]]] } };
     }),
   };
 }
 
 /** The same squares in the board's frame, for the SVG map. */
-export function surfaceRects(cells: Cell[], cellDeg: number, min: number, max: number) {
+export function surfaceRects(cells: Cell[], cellDeg: number, min: number, max: number, breaks?: BreakRange) {
   const half = cellDeg / 2, r2 = (n: number) => Math.round(n * 100) / 100;
-  return cells.map(([lat, lon, t]) => {
+  return cells.map((cell) => {
+    const [lat, lon, t] = cell;
     const nw = project(lat + half, lon - half), se = project(lat - half, lon + half);
-    return { x: nw.x, y: nw.y, w: r2(se.x - nw.x), h: r2(se.y - nw.y), s: rampStep(t, min, max), t };
+    return { x: nw.x, y: nw.y, w: r2(se.x - nw.x), h: r2(se.y - nw.y), s: rampStep(t, min, max), t, b: breakStep(cell, breaks) };
   });
 }
 
 /** The map's name for a screen reader, saying what the water's colour shows when the fill is on. */
-export function mapLabel(ports: number, selected: string | null, surface: { min_f: number; max_f: number } | null): string {
-  return `Map of Lake Michigan with ${ports} ports and each one's surface temperature.${surface ? ` The water is shaded by modeled surface temperature, ${surface.min_f} to ${surface.max_f} °F.` : ""}${selected ? ` ${selected} is selected.` : ""} The list view has every port.`;
+export type LakeLayer = "temp" | "break";
+export function mapLabel(ports: number, selected: string | null, surface: { min_f: number; max_f: number; break_ft?: { min_ft: number; max_ft: number } | null } | null, layer: LakeLayer = "temp"): string {
+  const shade = !surface ? ""
+    : layer === "break" ? ` The water is shaded by the modeled depth of the break${surface.break_ft ? `, ${surface.break_ft.min_ft} to ${surface.break_ft.max_ft} ft` : ""}; mixed water, with no break, is grey.`
+      : ` The water is shaded by modeled surface temperature, ${surface.min_f} to ${surface.max_f} °F.`;
+  return `Map of Lake Michigan with ${ports} ports and each one's surface temperature.${shade}${selected ? ` ${selected} is selected.` : ""} The list view has every port.`;
 }

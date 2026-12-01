@@ -33,7 +33,9 @@ function grid(): number[][] {
       if (!inLake(lat, lon, rings)) continue;
       // 55 °F at the south end down to 46 °F at the north, a little warmer near the east shore.
       const f = 55 - (lat - 41.6) * 2 + (lon + 87) * 0.6;
-      cells.push([lat, lon, Math.round(((f - 32) * 5) / 9 * 100) / 100]);
+      // The break: about 20 ft in the south, deeper to the north; mixed (barely cooling) north of 45.3°N.
+      const breakM = Math.round((6 + (lat - 41.6) * 3) * 10) / 10, cooling = lat > 45.3 ? 0.5 : 6;
+      cells.push([lat, lon, Math.round(((f - 32) * 5) / 9 * 100) / 100, breakM, cooling]);
     }
   }
   return cells;
@@ -83,6 +85,25 @@ test.describe("lake map: surface temperature fill", () => {
     await screens(page, "lake-surface", [390]);
   });
 
+  test("the switch shows how deep the break is instead, with mixed water marked as such, and back", async ({ page }) => {
+    await open(page);
+    const legend = page.locator("[data-surface-legend]");
+    const layers = legend.getByRole("group", { name: "What the water shows" });
+    await expect(layers.getByRole("button", { name: "Surface temp" })).toHaveAttribute("aria-pressed", "true");
+    for (const b of await layers.getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await layers.getByRole("button", { name: "Break depth" }).click();
+    await expect(page.locator("[data-lake-map]")).toHaveAttribute("data-layer", "break");
+    await expect(legend).toContainText("Break depth, ft");
+    const ft = cells.filter((c) => c[4]! * 9 / 5 >= 2).map((c) => Math.round(c[3]! * 3.28084));
+    await expect(legend.locator(".lake-legend-ends")).toHaveText(`${Math.min(...ft)} ft · shallowdeep · ${Math.max(...ft)} ft`);
+    await expect(legend).toContainText("Mixed: no break");
+    await expect(page.locator("[data-lake-map] .lake-gl-canvas")).toHaveAttribute("aria-label", /shaded by the modeled depth of the break/);
+    await page.waitForTimeout(500);
+    await screens(page, "lake-break", [390]);
+    await layers.getByRole("button", { name: "Surface temp" }).click();
+    await expect(legend).toContainText("Surface temperature, °F");
+  });
+
   test("the SVG map draws the same cells, clipped to the shoreline, where the phone has no WebGL", async ({ page }) => {
     await page.addInitScript(() => {
       const real = HTMLCanvasElement.prototype.getContext;
@@ -96,6 +117,10 @@ test.describe("lake map: surface temperature fill", () => {
     await expect(map.locator(".lake-surface rect")).toHaveCount(cells.length);
     await expect(page.locator("[data-surface-legend]")).toBeVisible();
     await screens(page, "lake-surface-svg", [390]);
+    // The break layer in SVG: mixed cells in grey.
+    await page.locator("[data-surface-legend]").getByRole("button", { name: "Break depth" }).click();
+    await expect(map).toHaveAttribute("data-layer", "break");
+    expect(await map.locator(".lake-surface rect[fill='var(--ink-3)']").count()).toBe(cells.filter((c) => c[4]! * 9 / 5 < 2).length);
   });
 
   test("with no grid in the last day, the water is plain and there is no key", async ({ page }) => {

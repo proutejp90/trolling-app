@@ -20,16 +20,38 @@ export interface PortSnapshot {
   headline: string; brief_source: "agent" | "template"; label_time: string | null;
 }
 
-/** The newest surface grid, in °F, when it is under a day old (docs/PORT-MAP-REPORTS.md, 3.1). Null when there is none. */
-export interface LakeSurface { valid_at: string; cell_deg: number; cells: [number, number, number][]; min_f: number; max_f: number }
+/**
+ * The newest lake grid, when it is under a day old (docs/PORT-MAP-REPORTS.md, 3.1): each cell's surface temperature
+ * in °F and its break in feet. A cell whose column cools less than break_min_drop_f top to bottom is mixed, with no
+ * break, by the same rule as a port's own profile. Null when there is no grid.
+ */
+export interface LakeSurface {
+  valid_at: string; cell_deg: number;
+  /** [lat, lon, °F, break ft or null] */
+  cells: [number, number, number, number | null][];
+  min_f: number; max_f: number;
+  /** The breaks' range, or null when the grid has none (an older upload, or the whole lake mixed). */
+  break_ft: { min_ft: number; max_ft: number } | null;
+  /** Whether the grid carries breaks at all: an upload from before the break layer does not. */
+  has_breaks: boolean;
+}
 const SURFACE_MAX_AGE_H = 24;
 export async function lakeSurface(q: Queryable | null, now: Date): Promise<LakeSurface | null> {
   if (!q) return null;
   const row = (await q.query("select valid_at, cell_deg, cells from public.lake_surface where valid_at > $1 order by valid_at desc limit 1", [new Date(now.getTime() - SURFACE_MAX_AGE_H * 3_600_000)])).rows[0];
   if (!row) return null;
-  const cells = (row.cells as [number, number, number][]).map(([lat, lon, c]) => [lat, lon, Math.round(c * 9 / 5 + 32)] as [number, number, number]);
+  const minDropF = Number((await q.query("select value from public.thresholds where name = 'break_min_drop_f'")).rows[0]?.value ?? 2);
+  const cells = (row.cells as number[][]).map(([lat, lon, c, brk, cool]): [number, number, number, number | null] => {
+    const mixed = cool === null || cool === undefined || cool * 9 / 5 < minDropF - 1e-9;
+    return [lat!, lon!, Math.round(c! * 9 / 5 + 32), brk === null || brk === undefined || mixed ? null : Math.round(brk * 3.28084)];
+  });
   const temps = cells.map((c) => c[2]);
-  return { valid_at: new Date(row.valid_at).toISOString(), cell_deg: Number(row.cell_deg), cells, min_f: Math.min(...temps), max_f: Math.max(...temps) };
+  const breaks = cells.map((c) => c[3]).filter((b): b is number => b !== null);
+  return {
+    valid_at: new Date(row.valid_at).toISOString(), cell_deg: Number(row.cell_deg), cells, min_f: Math.min(...temps), max_f: Math.max(...temps),
+    break_ft: breaks.length ? { min_ft: Math.min(...breaks), max_ft: Math.max(...breaks) } : null,
+    has_breaks: (row.cells as number[][]).some((c) => c.length >= 5),
+  };
 }
 
 export async function lakeOverview(deps: SummaryDeps & { db: Queryable | null }): Promise<{ ports: PortSnapshot[]; updated_at: string | null }> {
