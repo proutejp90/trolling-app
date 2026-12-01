@@ -20,7 +20,7 @@ export interface ZoomItem { picture: Picture; name: string; lure: string; marks?
  * On a phone it is a bottom sheet: a grabber, the name, the photo (or the drawn swatch), the lure, its colours
  * as swatch chips, its finishes and the photo's credit. Pull it down, press Escape, tap Close or tap outside to
  * close it, and focus goes back to the picture. With the spread passed in, it steps through every lure: swipe the picture
- * sideways, or use Previous and Next. From 1024px wide the same contents sit in a centred card.
+ * sideways, or use Previous and Next (or the arrow keys). From 1024px wide the same contents sit in a centred card.
  */
 export function LureZoom({ picture, name, lure, marks = [], kicker, size = 44, spread, at = 0 }: {
   picture: Picture; name: string; lure: string; marks?: string[];
@@ -64,6 +64,8 @@ export function LureZoom({ picture, name, lure, marks = [], kicker, size = 44, s
         style={drag ? { transform: `translateY(${drag}px)`, transition: "none" } : undefined}
         // A tap on the dimmed page around the sheet lands on the dialog itself, and closes it.
         onClick={(e) => { if (e.target === e.currentTarget) close(); }}
+        // The left and right arrow keys step through the spread.
+        onKeyDown={(e) => { if (!many) return; if (e.key === "ArrowRight") { e.preventDefault(); step(1); } else if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); } }}
       >
         {open ? <>
           <div className="lure-zoom-top" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} data-lure-zoom-handle>

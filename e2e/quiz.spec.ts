@@ -1492,6 +1492,18 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await open.click();
       await dialog.getByRole("button", { name: "Close" }).click();
       await expect(dialog).toBeHidden();
+      // With two or more lures, the arrow keys step through the spread.
+      if ((await d.locator("[data-lure-lines] [data-lure-zoom]").count()) > 1) {
+        await open.click();
+        const card = page.getByRole("dialog");
+        await expect(card.getByText(/^1 of \d+ in your spread$/)).toBeVisible();
+        await page.keyboard.press("ArrowRight");
+        await expect(card.getByText(/^2 of \d+ in your spread$/)).toBeVisible();
+        await page.keyboard.press("ArrowLeft");
+        await expect(card.getByText(/^1 of \d+ in your spread$/)).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(card).toBeHidden();
+      }
       // On the phone, the lure cards inside Lure details open the same way.
       await page.setViewportSize({ width: 390, height: 844 });
       await shown(page);
