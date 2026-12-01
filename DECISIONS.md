@@ -1246,6 +1246,8 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **Rule chips on the brief keep their lume code, and a pressed thumb its lume edge,** as the AI summaries spec drew them, though section 3 lists lume for other things only. Owner to confirm.
 - **Motion on everything that opens or closes** (owner, 2026-12-01): panels, the port picker, the date field, the theme menu, log edit rows, `<details>` and dialogs grow and fade in 220 ms and reverse on close. Closed content is still off the page, out of the tab order and out of what a screen reader reads. Reduced motion turns it off. Building it found that a closed panel's content was only zero-height, not hidden; it is now hidden.
 
+- **Speed and depth as coloured halves (2026-12-01):** the dial and the water column are gone; each half has a tint, its range in its colour and a 6px scale bar. In Day the depth tint is 10% (fading to 3%) instead of 20%, because Day's dark sonar on a 20% sonar tint is 4.0:1, under AA; 10% gives 4.6:1. Owner to confirm, or approve a darker Day on-glass sonar to keep 20%.
+
 ## Lake map, port page and reports screen (docs/PORT-MAP-REPORTS.md)
 
 - **Built at the owner's "build the lake screens",** from the other session's spec and the owner's boards, before its open questions were answered. Catch reports wait for their own phase, as the spec proposes.

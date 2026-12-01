@@ -145,29 +145,23 @@ export function waterNow(c: ConditionsLike): { wind: Tile; waves: Tile; water: T
   return { wind, waves, water, window };
 }
 
-// ---- Run this today's two small graphics (docs/HOME-REFINE.md, 4.7) -------------------------------------
-// Both take their numbers from the same values as the text beside them, and add none.
+// ---- Run this today's scale bars (docs/HOME-REFINE.md, 4.7) ------------------------------------------------
+// Both take their numbers from the same values as the text above them, and add none.
 
-const DIAL = { cx: 44, cy: 44, r: 34, min: 1, max: 4 };
-const dialPoint = (mph: number) => {
-  const v = Math.min(DIAL.max, Math.max(DIAL.min, mph));
-  const a = Math.PI - ((v - DIAL.min) / (DIAL.max - DIAL.min)) * Math.PI;
-  return `${(DIAL.cx + DIAL.r * Math.cos(a)).toFixed(1)} ${(DIAL.cy - DIAL.r * Math.sin(a)).toFixed(1)}`;
-};
-/** The speed dial: a 1 to 4 mph half circle (viewBox 0 -6 88 56), and the speed range as a band on it. */
-export function speedDial(range: { min: number; max: number } | null): { track: string; band: string } | null {
-  if (!range) return null;
-  const arc = (from: number, to: number) => `M${dialPoint(from)} A${DIAL.r} ${DIAL.r} 0 0 1 ${dialPoint(to)}`;
-  return { track: arc(DIAL.min, DIAL.max), band: arc(range.min, range.max) };
+export { SPEED_SCALE } from "./gauge";
+
+/** Where a range sits on a scale, as percentages of the bar: its left edge and its width. Clamped to the bar; never less than a sliver. */
+export function scaleBand(range: { min: number; max: number }, scaleMin: number, scaleMax: number): { left: number; width: number } {
+  const span = scaleMax - scaleMin;
+  const at = (v: number) => Math.min(100, Math.max(0, ((v - scaleMin) / span) * 100));
+  const r = (n: number) => Math.round(n * 10) / 10;
+  const left = r(at(range.min)), right = r(at(range.max));
+  return { left: Math.min(left, 98), width: Math.max(2, r(right - left)) };
 }
 
-const COLUMN_H = 44;
-/** The water column (24 × 44): surface at the top, the water depth at the bottom; the lure band and the break placed on it. */
-export function depthColumn(depth: { min: number; max: number }, brk: { min: number; max: number } | null, waterFt: number | null): { band: { y: number; h: number }; breakY: number | null } {
-  const scale = waterFt ?? Math.max(depth.max, brk?.max ?? 0) * 1.25;
-  const y = (ft: number) => Math.round((Math.min(ft, scale) / scale) * COLUMN_H * 10) / 10;
-  const h = Math.round(((Math.min(depth.max, scale) - Math.min(depth.min, scale)) / scale) * COLUMN_H * 10) / 10;
-  return { band: { y: y(depth.min), h: Math.max(3, h) }, breakY: brk ? y(brk.min) : null };
+/** The depth bar's scale: the water depth, or with none a quarter past the deepest number on the card (the lures or the break). */
+export function depthScale(depth: { min: number; max: number }, brk: { min: number; max: number } | null, waterFt: number | null): number {
+  return waterFt ?? Math.round(Math.max(depth.max, brk?.max ?? 0) * 1.25);
 }
 
 /** The line under the depth: where the lures run against the break, or the water fished, or nothing. */
