@@ -1225,6 +1225,18 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **Spoons for brown trout depend on the catalog.** Body baits lead and small spoons follow, but only spoons that hold their action at the brown trout speed are used. With the starter placeholder spoons none do at 1.5 to 2.0 mph, so a brown trout spread there is all body baits and says why.
 - **The explanation follows the target.** The season row says "Brown trout rules" or "Lake trout rules", the targets chip names the one fish, and the depth source line says the depth comes from that fish's rules. The AI is told a trout target's rules built the spread (prompt 2026-12-01.1). Reports for a trout target are that fish's lines and unnamed trout, from shore as well for browns.
 
+## Conditions brief and reports digest (docs/AI-SUMMARIES.md)
+
+- **Built in this phase:** the brief on Home and at the top of the setup, the brief and the digest on the desktop Plan, with storage, the hourly cache, checks, templates, thumbs and the Show AI summaries switch. The port page, lake map and reports screen are later phases, as the spec says.
+- **No `port_daily` and no current.** The spec lists both as sources; neither exists. The 24-hour and 7-day surface change comes from the nearest station's readings (the cache keeps 7 days). The brief has no current fact until a source for one is added. Reported to the owner.
+- **The model writes words only.** Every species, depth, lure type, count, date and source in the digest is worked out in code; the rule chips' evidence tags come from the engine.
+- **Depths may be rounded to the nearest 5 or 10 ft in a summary**, so "near 40 ft" for a 39 to 42 ft break passes; temperatures may not be rounded that way.
+- **Caching:** a stored brief is reused within the hour, and after it while its facts are the same. A brief from an angler's probe reading or clarity answer is theirs alone: by their account, or for a signed-out angler by a random id their phone keeps. A failed model call's template is retried after 10 minutes. Templates are stored with their rejections, for tracing, and take no vote.
+- **Shared catch reports** use anglers whose `shared_reports` choice is yes, grouped, with a floor of three anglers. No screen asks for that choice yet, so none reach a digest until one does.
+- **The Show AI summaries switch is in the theme menu,** kept on the phone, because the app has no settings screen.
+- **One summary, not two.** The agent's `conditions_summary` was removed (agent prompt 2026-12-01.2); the brief says where the fish are. Evals were not rerun (they need the key and cost money).
+- **The owner's four open questions** were built as the design shows: the fallback is badged "From the readings"; the map label waits for the map; Home shows the "before a setup" layout only while questions are open.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

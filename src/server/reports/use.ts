@@ -11,7 +11,7 @@ export type Verdict = "agrees" | "conflicts" | null;
 /** A usable row, with how far its port is from the one asked about (0 for the port itself). */
 export interface NearbyRow extends ReportRow { distance_mi: number }
 
-const LURE_WORDS: Record<SetupLureType, RegExp> = { spoon: /spoon/i, plug: /plug|j-?plug/i, flasher_fly: /flasher|fly|flies|dodger/i, meat_rig: /meat|herring|cut bait/i };
+export const LURE_WORDS: Record<SetupLureType, RegExp> = { spoon: /spoon/i, plug: /plug|j-?plug/i, flasher_fly: /flasher|fly|flies|dodger/i, meat_rig: /meat|herring|cut bait/i };
 
 /**
  * A report conflicts when it says how deep the lures ran and that range does not touch the
@@ -28,7 +28,7 @@ export function judge(row: ReportRow, engine: EngineResult): Verdict {
 }
 
 const SPECIES_KEY: Record<string, string> = { "Chinook": "chinook", "Brown trout": "brown_trout", "Steelhead": "steelhead", "Lake trout": "lake_trout", "Coho": "coho" };
-const SPECIES_NAME: Record<string, string> = { chinook: "Chinook", brown_trout: "brown trout", steelhead: "steelhead", lake_trout: "lake trout", coho: "coho", trout: "trout", salmon: "salmon", atlantic_salmon: "Atlantic salmon", pink_salmon: "pink salmon" };
+export const SPECIES_NAME: Record<string, string> = { chinook: "Chinook", brown_trout: "brown trout", steelhead: "steelhead", lake_trout: "lake trout", coho: "coho", trout: "trout", salmon: "salmon", atlantic_salmon: "Atlantic salmon", pink_salmon: "pink salmon" };
 
 /**
  * Which species' report lines count, from the period's targets (docs/YEAR-ROUND.md). In the Chinook season:
