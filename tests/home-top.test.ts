@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advisoryLine, columnSummary, freshness, rangeText, rulesLine, spreadDepth, spreadRows, waterNow, whySummary, windChange } from "../src/lib/home-top";
+import { advisoryLine, columnSummary, depthLine, depthScale, scaleBand, SPEED_SCALE, freshness, rangeText, rulesLine, spreadDepth, spreadRows, waterNow, whySummary, windChange } from "../src/lib/home-top";
 
 const tz = "America/Detroit";
 const setup = (rank: number, lure_type: string, depth: [number, number], extra: object = {}) => ({ rank, lure_type, depth_ft: { min: depth[0], max: depth[1] }, speed_mph: { min: 2.4, max: 3 }, finish_id: `f${rank}`, finish_name: `Finish ${rank}`, lure_name: `Lure ${rank}`, body_style: null, ...extra });
@@ -91,5 +91,30 @@ describe("on the water now", () => {
     const w = waterNow(conditions({ time_window: "midday", sunrise: "2026-11-30T12:40:00Z", sunset: "2026-11-30T22:00:00Z", forecast_panel: { ...conditions().forecast_panel, is_today: false, observed_waves: null } }) as never);
     expect(w.wind.source).toBe("forecast");
     expect(w.waves.sub).not.toMatch(/Buoy/);
+  });
+});
+
+describe("Run this today's dial and column (docs/HOME-REFINE.md, 4.7)", () => {
+  it("the speed bar runs 1 to 4 mph, with the range's band where the numbers put it", () => {
+    expect(SPEED_SCALE).toEqual({ min: 1, max: 4 });
+    expect(scaleBand({ min: 2.4, max: 3.0 }, 1, 4)).toEqual({ left: 46.7, width: 20 });
+    // Off the scale, the band stops at its ends.
+    expect(scaleBand({ min: 0.5, max: 5 }, 1, 4)).toEqual({ left: 0, width: 100 });
+    // A single speed still shows: a sliver, never nothing.
+    expect(scaleBand({ min: 2.5, max: 2.5 }, 1, 4)).toEqual({ left: 50, width: 2 });
+  });
+  it("the depth bar runs from the surface to the water depth, or a quarter past the deepest number on the card", () => {
+    expect(depthScale({ min: 25, max: 37 }, { min: 39, max: 42 }, 62)).toBe(62);
+    expect(scaleBand({ min: 25, max: 37 }, 0, 62)).toEqual({ left: 40.3, width: 19.4 });
+    expect(depthScale({ min: 60, max: 80 }, null, null)).toBe(100);
+    expect(depthScale({ min: 30, max: 50 }, { min: 70, max: 72 }, null)).toBe(90);
+    expect(scaleBand({ min: 60, max: 80 }, 0, 100)).toEqual({ left: 60, width: 20 });
+  });
+  it("the line under the depth restates the break or the water, and says nothing when there is neither", () => {
+    expect(depthLine({ min: 25, max: 37 }, { min: 39, max: 42 }, 62)).toBe("Above the 39 ft break");
+    expect(depthLine({ min: 60, max: 80 }, { min: 60, max: 60 }, null)).toBe("Below the 60 ft break");
+    expect(depthLine({ min: 30, max: 50 }, { min: 40, max: 40 }, null)).toBe("Across the 40 ft break");
+    expect(depthLine({ min: 52, max: 58 }, null, 62)).toBe("62 ft of water");
+    expect(depthLine({ min: 52, max: 58 }, null, null)).toBeNull();
   });
 });

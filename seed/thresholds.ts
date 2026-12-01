@@ -76,6 +76,15 @@ export const thresholds: Threshold[] = [
   // Combined figures from anglers who said yes (docs/ACCOUNTS-PRIVACY.md)
   t("min_anglers_stat", 5, "anglers", "Anglers a combined figure needs before it is stored or used.", true),
   t("max_angler_share", 0.4, "share", "The most of a combined figure's passes one angler may supply. More, and the figure is not stored.", true),
+  // Shared catch reports (docs/BUILD-SPEC.md, "Shared catch reports")
+  t("min_reporters", 5, "anglers", "A port shows anglers' catches only once this many different anglers shared there in report_window_days."),
+  t("report_window_days", 7, "days", "The days of shared catches a port's report covers."),
+  t("share_delay_hours", 24, "h", "A shared catch shows this long after it was caught, so nobody gives away a live bite."),
+  t("max_shares_per_day", 30, "catches", "The most catches one angler can share in a day."),
+  // Voice logging (docs/VOICE-AND-RECAP.md)
+  t("voice_model_calls_per_trip", 60, "calls", "The most sentences a trip may send to the model to be understood. Past it, a sentence the phone cannot place is kept as a note.", true),
+  // Trip recap (docs/VOICE-AND-RECAP.md, part 2)
+  t("recap_min_minutes", 45, "min", "A setup must run this long with no hit before the trip recap calls it a miss.", true),
 
   // Data freshness
   t("show_unverified_photos", 1, "yes/no", "Whether photos with no permission on file are shown. 1 shows them, by the owner's choice; 0 falls back to the model photo, then a swatch."),
@@ -101,6 +110,7 @@ export const thresholds: Threshold[] = [
 
   // The lake model
   t("break_min_drop_f", 2, "F", "A break is shown only when the water cools at least this much from the surface to the bottom. Less, and the column is mixed: its steepest step is noise, not a break. Applies to the lake model and a buoy's string.", true),
+  t("break_max_ft", 150, "ft", "The lake map shows a break only down to this depth, in five equal steps. A deeper break is shown as no break, with mixed water.", true),
   t("model_max_age_h", 24, "h", "The lake model is skipped when its latest run is older than this. A day, because the job that reads it can run late or miss a turn, and an older run still holds a forecast for the hour."),
   t("model_upwelling_drop_f", 2, "°F", "How much colder the near-shore surface must be than a day earlier, with the cold layer a model layer shallower, to read an upwelling from the lake model.", true),
   t("model_check_max_miles", 5, "mi", "A buoy profile is compared with the lake model at a sample point within this distance.", true),

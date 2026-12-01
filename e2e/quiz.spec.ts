@@ -231,7 +231,8 @@ test.describe("recommendation flow", () => {
     const season = page.getByRole("region", { name: "Season" });
     await expect(season.locator("[data-season-targets]")).toHaveText("Brown trout, steelhead and coho");
     // The species as chips, each with a fish icon and its word.
-    await expect(season.locator("ol li")).toHaveText(["Brown trout", "Steelhead", "Coho"]);
+    // On the phone the species are the quiet Targets line under Fishing for, a square and a name each (docs/HOME-REFINE.md).
+    await expect(page.locator("[data-home-targets] li")).toHaveText(["Brown trout", "Steelhead", "Coho"]);
     // The owner removed the cold-water safety notice.
     await expect(season.getByRole("note")).toHaveCount(0);
     await expect(page.getByText(/dangerous within minutes/)).toHaveCount(0);
@@ -326,12 +327,13 @@ test.describe("recommendation flow", () => {
 });
 
 test.describe("day selection", () => {
-  test("the day strip lists today, tomorrow and the next five days, and Today returns in one tap", async ({ page }) => {
+  test("the day strip lists today, tomorrow and the next three days, and Today returns in one tap", async ({ page }) => {
     await open(page);
     const strip = page.getByRole("group", { name: "Day" }).getByRole("button");
     // Each toggle prints weekday over date; its name for a screen reader is the fuller one.
-    expect(await strip.evaluateAll((all) => all.map((b) => b.getAttribute("aria-label")))).toEqual(["Today", "Tomorrow", "Fri 16", "Sat 17", "Sun 18", "Mon 19", "Tue 20", "Another day"]);
-    await expect(strip).toHaveText(["Today14", "Thu15", "Fri16", "Sat17", "Sun18", "Mon19", "Tue20", "Other…"]);
+    // On the phone: Today and the next four days, then Other (docs/HOME-REFINE.md, 4.3).
+    expect(await strip.evaluateAll((all) => all.map((b) => b.getAttribute("aria-label")))).toEqual(["Today", "Tomorrow", "Fri 16", "Sat 17", "Sun 18", "Another day"]);
+    await expect(strip).toHaveText(["Today14", "Thu15", "Fri16", "Sat17", "Sun18", "Other…"]);
     await page.getByRole("button", { name: "Fri 16" }).click();
     await expect(page.locator("[data-port-button]")).toHaveText("Muskegon");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run this on Fri Oct 16");
@@ -439,7 +441,7 @@ test.describe("screens", () => {
     await atTop("Conditions in use");
     await page.getByRole("button", { name: "Done" }).click();
     await atTop("Run this today");
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^Forecast/, /^Water column/, /^Why the app thinks so/, /^Lure details/]);
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^(Surface|Break|Wind|No readings)/, /^Forecast/, /^Water column/, /^Why the app thinks so/, /^Lure details/]); // the brief's headline first (docs/AI-SUMMARIES.md)
       await expect(page.locator("[data-answer-meta]")).toContainText("4 lines");
   });
 
@@ -495,7 +497,7 @@ test.describe("screens", () => {
       await expect(page.getByRole("group", { name: /^Speed at the lure by lure type/ })).toHaveCount(types >= 2 ? 1 : 0);
       await shots(page, `grand-haven-${date}`);
       // The result is zoned, each input has a chip with its source, and status badges carry an icon.
-      await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^Forecast/, /^Water column/, /^Why the app thinks so/, /^Lure details/]);
+      await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^(Surface|Break|Wind|No readings)/, /^Forecast/, /^Water column/, /^Why the app thinks so/, /^Lure details/]); // the brief's headline first (docs/AI-SUMMARIES.md)
       await expect(page.locator("[data-answer-meta]")).toContainText("4 lines");
       await expect(page.getByRole("list", { name: "What the setup is based on" }).getByRole("listitem")).toHaveText(["Sky bright · you", "Wind breezy · you", "Clarity clear · you", "Depth · month default"]);
       for (const text of ["Low confidence", "No live water data"]) await expect(page.getByText(text, { exact: true }).locator("svg")).toHaveCount(1);
@@ -586,10 +588,10 @@ test.describe("screens", () => {
     await page.goto("/");
     // A floating pill, 12px in from each side of the window, in every theme.
     expect((await page.getByRole("banner").boundingBox())!.width).toBe(1440 - 24);
-    const name = (await page.getByRole("banner").getByRole("img", { name: "Fathom" }).boundingBox())!;
+    const name = (await page.getByRole("banner").getByRole("img", { name: "Tern" }).boundingBox())!;
     expect(name.x).toBe((await page.getByRole("heading", { level: 1 }).boundingBox())!.x);
     // On a wide screen the one button follows the card instead of sitting at the bottom of the window.
-    const card = (await page.locator("form > section").boundingBox())!;
+    const card = (await page.locator("form > section").last().boundingBox())!;
     expect((await page.getByRole("button", { name: "Get setup" }).boundingBox())!.y - (card.y + card.height)).toBeLessThan(40);
     await expect(page.getByText("Offline", { exact: true })).toHaveCount(0);
     await context.setOffline(true);
@@ -1029,12 +1031,14 @@ test.describe("prefilled conditions and the forecast panel", () => {
 
     test("the top bar, the day strip, the advisory, the whole answer card and the tiles are on the first two screens, in that order", async ({ page }) => {
       await toAnswer(page);
-      const blocks = [page.locator("[data-port-button]"), page.getByRole("group", { name: "Day" }), page.locator("[data-advisory]"), answer(page), page.locator("[data-water-now]"),
+      const blocks = [page.locator("[data-port-button]"), page.getByRole("group", { name: "Day" }), page.locator("[data-advisory]"), page.getByRole("region", { name: "Conditions brief" }), answer(page), page.locator("[data-water-now]"),
         page.locator("[data-home-forecast]"), page.getByRole("region", { name: "Season" }), page.locator("[data-you-said]"), panelHead(page, "Water column"), panelHead(page, "Why the app thinks so"), panelHead(page, "Lure details")];
       const tops: number[] = [];
       for (const b of blocks) { await expect(b.first()).toBeVisible(); tops.push(await top(b)); }
       expect(tops).toEqual([...tops].sort((x, y) => x - y));
-      expect(await bottom(page.locator("[data-water-now]"))).toBeLessThan(1100);
+      // The brief sits between the advisory and the answer (docs/AI-SUMMARIES.md); everything else is where it was.
+      const briefBox = (await page.getByRole("region", { name: "Conditions brief" }).boundingBox())!;
+      expect(await bottom(page.locator("[data-water-now]")) - briefBox.height - 12).toBeLessThan(1100);
       // One h1, the answer's. The port is a button with a chevron; the freshness chip sits on the right.
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run this today");
@@ -1060,13 +1064,14 @@ test.describe("prefilled conditions and the forecast panel", () => {
       const r1 = (r: { min: number; max: number }) => `${r.min.toFixed(1)}–${r.max.toFixed(1)}`;
       const r0 = (r: { min: number; max: number }) => (r.min === r.max ? `${r.min}` : `${r.min}–${r.max}`);
       const depth = { min: Math.min(...setups.map((s) => s.depth_ft.min)), max: Math.max(...setups.map((s) => s.depth_ft.max)) };
-      await expect(page.locator("[data-answer-speed]")).toHaveText(`Speed at the lure${r1(rec.engine.spread_speed_mph)} mph`);
-      await expect(page.locator("[data-answer-depth]")).toHaveText(`Lure depth${r0(depth)} ft`);
+      // The refined card (docs/HOME-REFINE.md, 4.7): the label, the number, the scale bar's ends and a line restating where it applies.
+      await expect(page.locator("[data-answer-speed]")).toHaveText(`Speed${r1(rec.engine.spread_speed_mph)} mph1 mph4 mphAt the lure`);
+      await expect(page.locator("[data-answer-depth] .home-big-num")).toHaveText(`${r0(depth)} ft`);
       await expect(page.locator("[data-answer-meta]")).toContainText(`${setups.length} lines`);
       // One row a lure type, with its line count; the first is the top pick.
       const types = [...new Set(setups.map((s) => s.lure_type))];
       await expect(page.locator("[data-spread-row]")).toHaveCount(types.length);
-      for (const t of types) await expect(page.locator(`[data-spread-row="${t}"]`)).toContainText(`${setups.filter((s) => s.lure_type === t).length}×`);
+      for (const t of types) await expect(page.locator(`[data-spread-row="${t}"]`)).toContainText(new RegExp(`${setups.filter((s) => s.lure_type === t).length}lines?$`));
       await expect(page.locator(`[data-spread-row="${types[0]}"]`)).toContainText("Top pick");
       // Wind from the station the result read; water from the surface temperature it used.
       const station = rec.conditions.readings.find((x: { used_for: string[]; wind_speed_mph: number | null }) => x.used_for.includes("wind") && x.wind_speed_mph !== null);
@@ -1179,7 +1184,8 @@ test.describe("prefilled conditions and the forecast panel", () => {
       expect(await page.evaluate(() => { const out: string[] = []; for (let el = document.querySelector("section.wl-panel")!.parentElement; el && el !== document.body; el = el.parentElement) { const c = getComputedStyle(el).backgroundColor; if (c !== "rgba(0, 0, 0, 0)") out.push(`${el.tagName}.${el.className}: ${c}`); } return out; })).toEqual([]);
       const panels = await page.locator("section.wl-panel").evaluateAll((all) => all.map((el) => { const s = getComputedStyle(el); return { blur: s.backdropFilter, radius: s.borderTopLeftRadius, edge: s.borderTopColor }; }));
       expect(panels.length).toBeGreaterThan(1);
-      for (const p of panels) expect(p).toEqual({ blur: "blur(28px) saturate(1.7)", radius: "28px", edge: "rgba(255, 255, 255, 0.14)" });
+      // Home, refined (docs/HOME-REFINE.md): glass panels on the phone Home have 16px corners.
+      for (const p of panels) expect(p).toEqual({ blur: "blur(28px) saturate(1.7)", radius: "16px", edge: "rgba(255, 255, 255, 0.14)" });
       // The gauge left the phone Home (docs/HOME-TOP.md); its glass track is checked on the desktop dashboard, which keeps it.
       // Header strips and hairlines inside the glass.
       expect(await style(page, "section.wl-panel .wl-panel-head", ["background-color", "border-bottom-color"])).toEqual({ "background-color": "rgba(255, 255, 255, 0.035)", "border-bottom-color": "rgba(255, 255, 255, 0.1)" });
@@ -1191,7 +1197,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       // Secondary buttons, neutral chips and the port select are glass controls; a status chip keeps its own fill.
       // The port select sits behind Change port now.
       if (!(await page.locator("select.wl-glass-control").count())) await page.locator("[data-port-button]").click();
-      for (const sel of [".wl-btn.wl-glass-control", ".wl-chip.wl-glass-control", "select.wl-glass-control"]) expect((await style(page, sel, ["backdrop-filter", "border-top-left-radius"])), sel).toEqual({ "backdrop-filter": "blur(28px) saturate(1.7)", "border-top-left-radius": "9999px" });
+      for (const sel of [".wl-btn.wl-glass-control", ".wl-chip.wl-glass-control", "select.wl-glass-control"]) expect((await style(page, sel, ["backdrop-filter", "border-top-left-radius"])), sel).toEqual({ "backdrop-filter": "blur(28px) saturate(1.7)", "border-top-left-radius": "8px" }); // 8px controls on Home (docs/HOME-REFINE.md)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     });
 
@@ -1475,7 +1481,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       const dialog = page.getByRole("dialog", { name });
       await expect(dialog).toBeVisible();
       await expect(dialog.getByRole("heading", { name })).toBeVisible();
-      await expect(dialog).toContainText(/(No photo yet|Photo)/);
+      await expect(dialog).toContainText(/(no photo yet|Photo)/i);
       await expect(dialog.locator("svg[role=img], img")).toHaveCount(1);
       if (process.env.SHOT_DIR) for (const theme of ["night", "day", "red"]) { await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme); await page.screenshot({ path: `${process.env.SHOT_DIR}/lure-zoom-${theme}.png` }); }
       await page.evaluate(() => document.documentElement.setAttribute("data-theme", "night"));
@@ -1486,6 +1492,18 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await open.click();
       await dialog.getByRole("button", { name: "Close" }).click();
       await expect(dialog).toBeHidden();
+      // With two or more lures, the arrow keys step through the spread.
+      if ((await d.locator("[data-lure-lines] [data-lure-zoom]").count()) > 1) {
+        await open.click();
+        const card = page.getByRole("dialog");
+        await expect(card.getByText(/^1 of \d+ in your spread$/)).toBeVisible();
+        await page.keyboard.press("ArrowRight");
+        await expect(card.getByText(/^2 of \d+ in your spread$/)).toBeVisible();
+        await page.keyboard.press("ArrowLeft");
+        await expect(card.getByText(/^1 of \d+ in your spread$/)).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(card).toBeHidden();
+      }
       // On the phone, the lure cards inside Lure details open the same way.
       await page.setViewportSize({ width: 390, height: 844 });
       await shown(page);
@@ -1494,9 +1512,44 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await expect(details).toHaveAttribute("aria-expanded", "true");
       const phoneOpen = page.locator("section[id^='setup-'] [data-lure-zoom]").first();
       await phoneOpen.click();
-      await expect(page.getByRole("dialog")).toBeVisible();
+      const sheet = page.getByRole("dialog");
+      await expect(sheet).toBeVisible();
+      // On a phone it is a bottom sheet: full width, its bottom on the window's bottom edge, with the colours as chips.
+      await expect.poll(async () => { const b = (await sheet.boundingBox())!; return [Math.round(b.x), Math.round(b.width), Math.round(b.y + b.height)]; }).toEqual([0, 390, 844]);
+      await expect(sheet.getByRole("list", { name: "Colours" }).or(sheet.getByText("Colour not confirmed yet."))).toBeVisible();
       await page.keyboard.press("Escape");
-      await expect(page.getByRole("dialog")).toBeHidden();
+      await expect(sheet).toBeHidden();
+      // Pulling it down far enough closes it; a short pull lets it settle back.
+      await phoneOpen.click();
+      await expect(sheet).toBeVisible();
+      // Measured once it has finished rising.
+      await expect.poll(async () => Math.round((await sheet.boundingBox())!.y + (await sheet.boundingBox())!.height)).toBe(844);
+      const handle = sheet.locator("[data-lure-zoom-handle]");
+      const hb = (await handle.boundingBox())!;
+      await page.mouse.move(hb.x + hb.width / 2, hb.y + 10);
+      await page.mouse.down(); await page.mouse.move(hb.x + hb.width / 2, hb.y + 40, { steps: 4 }); await page.mouse.up();
+      await expect(sheet).toBeVisible();
+      await page.mouse.move(hb.x + hb.width / 2, hb.y + 10);
+      await page.mouse.down(); await page.mouse.move(hb.x + hb.width / 2, hb.y + 220, { steps: 8 }); await page.mouse.up();
+      await expect(sheet).toBeHidden();
+      // With two or more lures, the sheet steps through the spread: Next, then a sideways swipe back.
+      const all = await page.locator("section[id^='setup-'] [data-lure-zoom]").count();
+      if (all > 1) {
+        await phoneOpen.click();
+        await expect.poll(async () => Math.round((await sheet.boundingBox())!.y + (await sheet.boundingBox())!.height)).toBe(844);
+        await expect(sheet.getByText(/^1 of \d+ in your spread$/)).toBeVisible();
+        const first = await sheet.getByRole("heading", { level: 2 }).textContent();
+        await expect(sheet.getByRole("button", { name: "Previous lure" })).toBeDisabled();
+        await sheet.getByRole("button", { name: "Next lure" }).click();
+        await expect(sheet.getByText(/^2 of \d+ in your spread$/)).toBeVisible();
+        await expect(sheet.getByRole("heading", { level: 2 })).not.toHaveText(first!);
+        const pic = (await sheet.locator("[data-lure-zoom-pic]").boundingBox())!;
+        await page.mouse.move(pic.x + 60, pic.y + pic.height / 2);
+        await page.mouse.down(); await page.mouse.move(pic.x + pic.width - 40, pic.y + pic.height / 2, { steps: 6 }); await page.mouse.up();
+        await expect(sheet.getByText(/^1 of \d+ in your spread$/)).toBeVisible();
+        await expect(sheet.getByRole("heading", { level: 2 })).toHaveText(first!);
+        await page.keyboard.press("Escape");
+      }
     });
 
     test("every number on the dashboard is the one the phone result and conditions show", async ({ page }) => {
@@ -1555,6 +1608,8 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().click();
       const forecast = zone(page, "Forecast");
       await forecast.locator("summary.wl-table-toggle").click();
+      // The table slides open; read it once it is there.
+      await expect(forecast.getByRole("table", { name: "Forecast by hour" })).toBeVisible();
       const phone = await forecast.getByRole("table", { name: "Forecast by hour" }).locator("tbody tr").evaluateAll((all) => Object.fromEntries(all.map((tr) => [tr.getAttribute("data-hour"), { wind: tr.querySelector("[data-field='wind']")?.textContent ?? "", waves: tr.querySelector("[data-field='waves']")?.textContent ?? "", rain: (tr.querySelector("[data-field='rain']")?.textContent ?? "").replace("%", "") }])));
       expect(phone).toEqual(table);
       expect((await forecast.locator("[data-peak]").textContent())!.trim()).toBe(wide.peak);
@@ -1566,7 +1621,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await themedResult(page, "night");
       const d = dash(page), rail = page.getByRole("navigation", { name: "Screens" });
-      await expect(rail.getByRole("img", { name: "Fathom" })).toBeVisible();
+      await expect(rail.getByRole("img", { name: "Tern" })).toBeVisible();
       await expect(rail.locator(".dash-nav-item")).toHaveText(["Plan", "Conditions", "Your log"]);
       await expect(rail.getByRole("button", { name: "Plan" })).toHaveAttribute("aria-current", "page");
       await expect(rail.getByRole("link", { name: "Your log" })).toHaveAttribute("href", "/log");
@@ -1590,7 +1645,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await page.getByRole("button", { name: "Back" }).click();
       await expect(d).toBeVisible();
       // The port select: the same ports as Home, changed with the keyboard.
-      const port = d.getByLabel("Port");
+      const port = d.locator(".dash-port select");
       await page.getByRole("heading", { level: 1 }).focus();
       // Under the port's name sits the rules line, which opens; the port select is the next stop after it.
       await page.keyboard.press("Tab");

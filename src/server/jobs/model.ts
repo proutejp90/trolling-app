@@ -25,10 +25,18 @@ const profile = z.object({
   band_depth_m: z.number().min(0).max(300).nullable(),
 }).strict();
 
+/** The surface temperature over Lake Michigan in small cells: [lat, lon, °C] each (docs/PORT-MAP-REPORTS.md, 3.1). */
+// Lake Michigan's box, with a little room past its edges for the centre of a cell that straddles one.
+const cellLat = z.number().min(41.45).max(46.25), cellLon = z.number().min(-88.25).max(-84.7), cellTemp = z.number().min(-1).max(35);
+/** [lat, lon, °C], or with the break: [lat, lon, °C, break in metres or null, top-to-bottom cooling in °C or null]. */
+const cell = z.union([z.tuple([cellLat, cellLon, cellTemp]), z.tuple([cellLat, cellLon, cellTemp, z.number().min(0).max(300).nullable(), z.number().min(0).max(35).nullable()])]);
+const surface = z.object({ valid_at: z.string().datetime(), cell_deg: z.number().positive().max(0.5), cells: z.array(cell).min(1).max(20000) }).strict();
+
 export const modelUpload = z.object({
   run_at: z.string().datetime(),
   points: z.array(point).max(200),
   profiles: z.array(profile).max(5000),
+  surface: surface.optional(),
 }).strict();
 export type ModelUpload = z.infer<typeof modelUpload>;
 
@@ -113,5 +121,13 @@ export async function storeModel(q: Queryable, upload: ModelUpload, now: Date): 
     stored = res.rowCount ?? 0;
   }
   await q.query("delete from public.model_profiles where valid_at < $1", [new Date(now.getTime() - KEEP_PAST_HOURS * 3_600_000)]);
+  if (upload.surface) {
+    await q.query(
+      `insert into public.lake_surface (run_at, valid_at, cell_deg, cells) values ($1, $2, $3, $4::jsonb)
+       on conflict (valid_at) do update set run_at = excluded.run_at, cell_deg = excluded.cell_deg, cells = excluded.cells where public.lake_surface.run_at <= excluded.run_at`,
+      [upload.run_at, upload.surface.valid_at, upload.surface.cell_deg, JSON.stringify(upload.surface.cells)]);
+    // The map reads only the newest; a few are kept in case a run arrives late.
+    await q.query("delete from public.lake_surface where id not in (select id from public.lake_surface order by valid_at desc limit 4)");
+  }
   return { points: upload.points.length, profiles: stored };
 }

@@ -2,6 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import { useId, type ReactNode } from "react";
+import { Reveal } from "./reveal";
 
 /**
  * An addition to Waterline: a Panel whose header strip is a button. Closed, the header still
@@ -26,7 +27,7 @@ export function Collapsible({ title, summary, aside, open, onToggle, children, l
           <span className="wl-chev-wrap wl-glass-control shrink-0"><ChevronRight size={20} strokeWidth={2.5} aria-hidden="true" className="chev text-ink-3" /></span>
         </button>
       </Heading>
-      <div id={body} hidden={!open} className="min-w-0 border-t border-border">{children}</div>
+      <Reveal open={open} keep id={body}><div className="min-w-0 border-t border-border">{children}</div></Reveal>
     </section>
   );
 }

@@ -9,7 +9,7 @@ import type { Recommendation } from "@/server/recommend";
 import type { StoredAlert } from "@/server/forecast-panel";
 import { Chip, CONFIDENCE } from "@/components/ui/chip";
 import { LurePicture } from "@/components/ui/lure-picture";
-import { advisoryLine, rangeText, rulesLine, spreadDepth, spreadRows, waterNow, type Tile } from "@/lib/home-top";
+import { advisoryLine, depthLine, depthScale, rangeText, rulesLine, scaleBand, SPEED_SCALE, spreadDepth, spreadRows, waterNow, type Tile } from "@/lib/home-top";
 import { windSpark } from "@/lib/home-view";
 import { shortDate } from "@/lib/home-view";
 
@@ -44,41 +44,65 @@ export function AnswerShell({ rec, date, isToday, children, foot }: { rec: Recom
   );
 }
 
-/** The answer: speed and depth in two big numbers, what the numbers rest on, and one row a lure type. */
+/**
+ * A half's scale bar: a 6px track, the range as a band in the half's colour, and the scale's ends named under it.
+ * Hidden from screen readers: the range and the line above it say everything the bar shows.
+ */
+function ScaleBar({ range, min, max, from, to }: { range: { min: number; max: number } | null; min: number; max: number; from: string; to: string }) {
+  const band = range ? scaleBand(range, min, max) : null;
+  return (
+    <div className="home-scale" aria-hidden="true" data-scale={`${min}-${max}`}>
+      <span className="home-scale-track">{band ? <span className="home-scale-band" style={{ left: `${band.left}%`, width: `${band.width}%` }} /> : null}</span>
+      <span className="home-scale-ends"><span>{from}</span><span>{to}</span></span>
+    </div>
+  );
+}
+
+/** The answer: speed and depth in two halves, what the numbers rest on as chips, and one row a lure type (docs/HOME-REFINE.md, 4.7). */
 export function AnswerBody({ rec, breakFt, waterFt, onLure, onWhy }: { rec: Recommendation; breakFt: { min: number; max: number } | null; waterFt: number | null; onLure: (type: string) => void; onWhy: () => void }) {
   const result = rec.engine;
   if (!result.setups.length) {
     return <p className="p-4 text-ink-2" data-no-setup>Nothing in the catalog passes the rules for these conditions.</p>;
   }
   const depth = spreadDepth(result.setups)!, rows = spreadRows(result.setups);
-  const meta = [`${result.setups.length} ${result.setups.length === 1 ? "line" : "lines"}`, breakFt ? `Break ${rangeText(breakFt)} ft` : null, waterFt !== null ? `${waterFt} ft of water` : null].filter(Boolean).join(" · ");
+  const line = depthLine(depth, breakFt, waterFt), scale = depthScale(depth, breakFt, waterFt);
+  const meta = [`${result.setups.length} ${result.setups.length === 1 ? "line" : "lines"}`, breakFt ? `Break ${rangeText(breakFt)} ft` : null, waterFt !== null ? `${waterFt} ft water` : null].filter((x): x is string => Boolean(x));
   return (
     <>
       <div className="home-big">
-        <div data-answer-speed>
-          <span className="wl-label">Speed at the lure</span>
+        <div data-answer-speed className="home-half home-half-speed">
+          <span className="wl-label">Speed</span>
           <p className="home-big-num wl-num">{result.spread_speed_mph ? rangeText(result.spread_speed_mph, 1) : "—"}<span className="wl-unit"> mph</span></p>
+          <ScaleBar range={result.spread_speed_mph} min={SPEED_SCALE.min} max={SPEED_SCALE.max} from={`${SPEED_SCALE.min} mph`} to={`${SPEED_SCALE.max} mph`} />
+          <span className="home-big-sub">At the lure</span>
         </div>
-        <div data-answer-depth>
-          <span className="wl-label">Lure depth</span>
+        <div data-answer-depth className="home-half home-half-depth">
+          <span className="wl-label">Depth</span>
           <p className="home-big-num wl-num">{rangeText(depth)}<span className="wl-unit"> ft</span></p>
+          <ScaleBar range={depth} min={0} max={scale} from="Surface" to={`${scale} ft`} />
+          {line ? <span className="home-big-sub">{line}</span> : null}
         </div>
       </div>
-      <p className="home-meta text-small text-ink-2" data-answer-meta>{meta}</p>
+      <ul className="home-meta" data-answer-meta aria-label="What the numbers rest on">
+        {meta.map((m) => <li key={m} className="wl-chip wl-glass-control">{m}</li>)}
+      </ul>
+      <div className="home-spread-head"><span className="wl-label">Your spread</span></div>
       <ul className="home-spread" data-answer-spread>
         {rows.map((r) => {
           const pic = rec.traits[r.first.finish_id];
           return (
             <li key={r.type}>
               <button type="button" className="home-spread-row" data-spread-row={r.type} onClick={() => onLure(r.type)}>
-                <span className="font-data text-data-md text-ink-2 home-spread-count">{r.count}×</span>
-                {pic ? <span className="home-spread-pic"><LurePicture picture={pic} size={40} /></span> : null}
+                {pic ? <span className="home-spread-pic"><LurePicture picture={pic} size={44} /></span> : <span className="home-spread-pic" />}
                 <span className="min-w-0 flex-1">
-                  <span className="block font-semibold text-ink">{r.name}</span>
-                  <span className="block text-ink">{r.first.finish_name}</span>
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-ink">{r.name}</span>
+                    {r.top ? <span className="wl-chip wl-glass-control home-top-pick"><span aria-hidden="true">▲ </span>Top pick</span> : null}
+                  </span>
+                  <span className="block text-small text-ink">{r.first.finish_name}</span>
                   <span className="block text-small text-ink-2">{r.first.lure_name}</span>
                 </span>
-                {r.top ? <span className="shrink-0 self-start font-data text-label-sm uppercase text-lume-text"><span aria-hidden="true">▲ </span>Top pick</span> : null}
+                <span className="home-spread-count"><span className="wl-num">{r.count}</span><span className="wl-label">{r.count === 1 ? "line" : "lines"}</span></span>
               </button>
             </li>
           );

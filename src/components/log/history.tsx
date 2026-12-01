@@ -1,5 +1,6 @@
 "use client";
 
+import { Reveal } from "@/components/ui/reveal";
 import { ArrowLeft, Check, Download, Pin } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { RankedBars } from "@/components/charts/bars";
@@ -25,6 +26,8 @@ import { SPECIES } from "@/lib/trip-view";
 import { Select } from "./trip-screens";
 import Link from "next/link";
 import { ChoicesPanel, DeletePanel } from "./account";
+import { SharingCard, useSharing } from "../catches/sharing";
+import { RecapCard, RecapSetting } from "./recap";
 
 type Apply = (step: (s: LogState) => LogState) => void;
 export type Loaded = LogData & { min_personal_passes: number; min_option_passes: number; personal: PersonalRow[]; progress: { port: string; passes: number }[] };
@@ -39,21 +42,27 @@ const OUTCOME_WORD: Record<string, string> = { landed: "Landed", lost: "Lost", h
 export function useLogData(reloadKey: number) {
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Every load and every edit takes the next number. A load's answer is used only if nothing came after it, so a
+  // reply that left the server before an edit was saved can never put the old value back on the screen.
+  const latest = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++latest.current;
     setError(null);
     try {
       const token = await accessToken();
       const res = await fetch("/api/log/data", { headers: { authorization: `Bearer ${token ?? ""}` } });
+      if (mine !== latest.current) return;
       if (res.status === 401) { setError("Your sign-in ran out. Sign out and sign in again."); return; }
       if (!res.ok) throw new Error(String(res.status));
-      setData((await res.json()) as Loaded);
+      const body = (await res.json()) as Loaded;
+      if (mine === latest.current) setData(body);
     } catch {
-      setError(navigator.onLine ? "Couldn't load your log. Try again." : "You're offline. Your history will load when you have a signal.");
+      if (mine === latest.current) setError(navigator.onLine ? "Couldn't load your log. Try again." : "You're offline. Your history will load when you have a signal.");
     }
   }, []);
   useEffect(() => { void load(); }, [load, reloadKey]);
-  /** Shows a change at once; the server's copy replaces it when the queue has been sent. */
-  const patch = useCallback((change: (d: Loaded) => Loaded) => setData((d) => (d ? change(d) : d)), []);
+  /** Shows a change at once; the server's copy replaces it when the queue has been sent, by the reload that follows. */
+  const patch = useCallback((change: (d: Loaded) => Loaded) => { latest.current++; setData((d) => (d ? change(d) : d)); }, []);
   return { data, error, load, patch };
 }
 
@@ -184,6 +193,7 @@ export function TripView({ data, tripId, apply, patch, onBack }: { data: Loaded;
           <DataField label="Landed" value={landed} />
         </FieldGrid>
       </Panel>
+      {trip.ended_at ? <RecapCard tripId={trip.id} ready /> : null}
       {passes.length ? (() => {
         const timeline = tripTimeline(trip, passes, data.probes.filter((r) => r.trip_id === tripId));
         return (
@@ -222,12 +232,12 @@ export function TripView({ data, tripId, apply, patch, onBack }: { data: Loaded;
                   </span>
                   <span className="wl-row-trail text-small text-lume-text">{editing === p.id ? "Close" : "Edit"}</span>
                 </button>
-                {editing === p.id ? (
+                <Reveal open={editing === p.id}>
                   <PassEditor
                     pass={p} onCancel={() => setEditing(null)} onSave={(change) => save(p, change)}
                     onDelete={() => { setEditing(null); undo.remove({ type: "pass_delete", id: p.id }, "Pass", (d) => ({ ...d, passes: d.passes.filter((x) => x.id !== p.id) })); }}
                   />
-                ) : null}
+                </Reveal>
               </li>
             ))}
           </ul>
@@ -352,7 +362,7 @@ function EditRow({ open, onToggle, title, chips, sub, children }: { open: boolea
         </span>
         <span className="wl-row-trail text-small text-lume-text">{open ? "Close" : "Edit"}</span>
       </button>
-      {open ? children : null}
+      <Reveal open={open}>{children}</Reveal>
     </li>
   );
 }
@@ -522,10 +532,21 @@ export function DataView({ data, apply, patch, onBack, onTrip, account }: { data
       </Panel>
 
       <ChoicesPanel userId={account.userId} />
+      <MyDataSharing />
+      <RecapSetting />
       <DeletePanel
         email={account.email} userId={account.userId} exportCsv={() => void exportCsv()} exporting={exporting === "busy"}
         onLogDeleted={account.onLogDeleted} onAccountDeleted={account.onAccountDeleted}
       />
     </>
   );
+}
+
+/** The Sharing settings card in My data (docs/PORT-MAP-REPORTS.md, 5.3), with "What is shared" above the switch. */
+function MyDataSharing() {
+  const { read, setOn, deleteShared } = useSharing();
+  if (read.state === "loading") return <p role="status" className="text-ink-2">Loading your sharing choice…</p>;
+  if (read.state === "failed") return <p className="text-ink-2">Your sharing choice loads when you have a signal.</p>;
+  if (read.state !== "ready") return null;
+  return <SharingCard sharing={read.sharing} setOn={setOn} deleteShared={deleteShared} explain />;
 }

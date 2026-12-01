@@ -7,17 +7,37 @@
  * and the four darker text colours used on Day glass. Remove each entry from here once
  * design-system/waterline has it.
  *
+ * Home, refined (docs/HOME-REFINE.md, approved by the owner 2026-11-30): three corner sizes on Home only,
+ * and the species squares, the one place a fish has a colour. Each square always sits beside its name.
+ *
+ * The lake map's temperature ramp (docs/PORT-MAP-REPORTS.md, 3.3, approved by the owner 2026-12-01): --temp-1 to --temp-7.
+ *
  * Glass is used in all three themes. Each theme has its own glass values and its own scene.
  * Glass turns off, to that theme's flat surfaces, at the foot of the variables below.
  */
 
 :root, [data-theme="night"] {
+  /* Species squares (docs/HOME-REFINE.md, section 6). */
+  --fish-chinook: #9fb4ff;
+  --fish-coho: #c9a6ff;
+  --fish-steelhead: #ff9eb5;
+  --fish-brown-trout: #e0b070;
+  --fish-lake-trout: #a8c4b8;
   /* Sky: what the forecast's weather icons are drawn with. Describes the sky, never rates it. */
   --sky-sun: #ffd23f;
   --sky-moon: #b8c4ff;
   --sky-cloud: var(--ink-2);
   --sky-cloud-fill: var(--surface-3);
   --sky-rain: var(--sonar);
+  /* Lake map temperature (docs/PORT-MAP-REPORTS.md, 3.3): seven steps, coolest to warmest, from the water column's
+     cold zone blue through to its warm zone magenta. Used only to fill the lake map's water by surface temperature. */
+  --temp-1: #3a63d6;
+  --temp-2: #3a9cf0;
+  --temp-3: #3ad6ff;
+  --temp-4: #9a9cf5;
+  --temp-5: #c070e0;
+  --temp-6: #d63aa8;
+  --temp-7: #ff5c8a;
 
   /* The Night scene: what sits behind the glass, so there is something to blur. Graphite and
      slate with a trace of teal; never bluer, brighter or warmer. Sized by the page's height. */
@@ -73,11 +93,26 @@
 }
 
 [data-theme="day"] {
+  /* Species squares (docs/HOME-REFINE.md, section 6). */
+  --fish-chinook: #9fb4ff;
+  --fish-coho: #c9a6ff;
+  --fish-steelhead: #ff9eb5;
+  --fish-brown-trout: #e0b070;
+  --fish-lake-trout: #a8c4b8;
   --sky-sun: #9a6700;
   --sky-moon: #4552b0;
   --sky-cloud: var(--ink-2);
   --sky-cloud-fill: var(--surface-3);
   --sky-rain: var(--sonar);
+  /* Lake map temperature (docs/PORT-MAP-REPORTS.md, 3.3): seven steps, coolest to warmest, from the water column's
+     cold zone blue through to its warm zone magenta. Used only to fill the lake map's water by surface temperature. */
+  --temp-1: #1b3a9a;
+  --temp-2: #1f62c4;
+  --temp-3: #0a7fa3;
+  --temp-4: #5e5ccc;
+  --temp-5: #8c45b5;
+  --temp-6: #b0287c;
+  --temp-7: #8c1060;
 
   /* The Day scene is more tinted than the others on purpose: white glass on an even light page
      reads as plain white cards. Soft blue-grey, sage and lavender-grey; muted, and never warm. */
@@ -131,11 +166,26 @@
 }
 
 [data-theme="red"] {
+  /* In Red light every square is the same red; the names carry the meaning. */
+  --fish-chinook: var(--ink);
+  --fish-coho: var(--ink);
+  --fish-steelhead: var(--ink);
+  --fish-brown-trout: var(--ink);
+  --fish-lake-trout: var(--ink);
   --sky-sun: #ffb3aa;
   --sky-moon: #e05a4c;
   --sky-cloud: var(--ink-2);
   --sky-cloud-fill: var(--surface-3);
   --sky-rain: var(--sonar);
+  /* Lake map temperature (docs/PORT-MAP-REPORTS.md, 3.3): seven steps, coolest to warmest, from the water column's
+     cold zone blue through to its warm zone magenta. Used only to fill the lake map's water by surface temperature. */
+  --temp-1: #4a120e;
+  --temp-2: #6e1f18;
+  --temp-3: #8f2a22;
+  --temp-4: #b23a2f;
+  --temp-5: #d65243;
+  --temp-6: #f57565;
+  --temp-7: #ffb3aa;
 
   /* The Red light scene: black and red only, to keep night vision. */
   --scene:
@@ -475,3 +525,11 @@ body.wl { background: var(--scene); }
  * Inside glass the stronger rule above already makes it ink-2 in every theme.
  */
 body.wl :is(.wl-label, .wl-unit, .wl-rank, .text-ink-3) { color: var(--on-scene-ink-3); }
+
+/*
+ * Home, refined (docs/HOME-REFINE.md, section 2): three corner sizes on Home, and none fully round but a
+ * status dot. Waterline's own --radius-md and --radius-lg stay as they are for every other screen.
+ */
+.home-top { --radius-card: 16px; --radius-tile: 12px; --radius-control: 8px; }
+/* The app bar over Home: 12px corners in place of the pill. With glass off it stays the flat full-width bar. */
+:root:has(.home-top) { --topbar-radius: min(var(--topbar-radius-on, 12px), calc(var(--topbar-gap-x) * 999)); }

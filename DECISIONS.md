@@ -1138,7 +1138,7 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **The draft's "We do not keep your GPS position" was not true** and is not published. Passes and probe readings store where they were logged; the log's "Where the hits were" map uses it. The page says so under What we keep, and What we do not keep names what is true: the position sent with a setup request is used for that answer and stripped before the recommendation is saved. The owner should confirm the wording, or ask for positions to stop being stored.
 - **The words live in `src/lib/privacy.ts`**, with `PRIVACY_VERSION` (2026-11-30.1) and the date. The version is stored with the answer, in `angler_choices.privacy_version_seen`; My data shows the version seen and the current one when they differ. The contact line reads `NEXT_PUBLIC_CONTACT_EMAIL`; until it is set the page says a contact email will be added.
 - **The question, as written: plain Yes or No**, two ordinary buttons, neither the primary one, so nothing is suggested. The log does not open until it is answered. With no signal the log opens anyway and the question waits for the next visit, so a trip on the water is never held up; once answered, the phone remembers it.
-- **Shared catch reports are not built**, so `shared_reports` stays null and is not asked.
+- **Shared catch reports** are asked on the catch reports screen and in My data, never at sign-in (docs/PORT-MAP-REPORTS.md, 5.3). Off by default.
 - **Delete my log** removes trips with their passes, probe readings, notes, the recommendations given and the rule conflicts they raised. The account and its answers stay.
 - **Delete my account** removes all of that, the angler's unapproved color submissions and photos, their answers and the sign-in (`auth.users`), whose foreign keys take anything else. Approved submissions stay in the catalog with no name on them. Rod setup, favorites and shared catches are not built yet; the test checks every column in the database that points at a user, so a new table cannot be missed. Each deletion is one SQL statement, so it happens whole or not at all, and the personal results view is refreshed after. The live database role can delete from `auth.users` (checked).
 - **The email check is done twice:** on the phone, and on the server against the sign-in record. A wrong email deletes nothing.
@@ -1225,6 +1225,87 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **Spoons for brown trout depend on the catalog.** Body baits lead and small spoons follow, but only spoons that hold their action at the brown trout speed are used. With the starter placeholder spoons none do at 1.5 to 2.0 mph, so a brown trout spread there is all body baits and says why.
 - **The explanation follows the target.** The season row says "Brown trout rules" or "Lake trout rules", the targets chip names the one fish, and the depth source line says the depth comes from that fish's rules. The AI is told a trout target's rules built the spread (prompt 2026-12-01.1). Reports for a trout target are that fish's lines and unnamed trout, from shore as well for browns.
 
+## Conditions brief and reports digest (docs/AI-SUMMARIES.md)
+
+- **Built in this phase:** the brief on Home and at the top of the setup, the brief and the digest on the desktop Plan, with storage, the hourly cache, checks, templates, thumbs and the Show AI summaries switch. The port page, lake map and reports screen are later phases, as the spec says.
+- **No `port_daily` and no current.** The spec lists both as sources; neither exists. The 24-hour and 7-day surface change comes from the nearest station's readings (the cache keeps 7 days). The brief has no current fact until a source for one is added. Reported to the owner.
+- **The model writes words only.** Every species, depth, lure type, count, date and source in the digest is worked out in code; the rule chips' evidence tags come from the engine.
+- **Depths may be rounded to the nearest 5 or 10 ft in a summary**, so "near 40 ft" for a 39 to 42 ft break passes; temperatures may not be rounded that way.
+- **Caching:** a stored brief is reused within the hour, and after it while its facts are the same. A brief from an angler's probe reading or clarity answer is theirs alone: by their account, or for a signed-out angler by a random id their phone keeps. A failed model call's template is retried after 10 minutes. Templates are stored with their rejections, for tracing, and take no vote.
+- **Shared catch reports** in the digest are read from `shared_catches` (shown 24 hours after the catch, coarse bands, hidden rows left out), grouped, behind the same floor as the catch reports screen: `min_reporters` (5) anglers in `report_window_days` (7). The owner moved it from three on 2026-12-01.
+- **The Show AI summaries switch is in the theme menu,** kept on the phone, because the app has no settings screen.
+- **One summary, not two.** The agent's `conditions_summary` was removed (agent prompt 2026-12-01.2); the brief says where the fish are. Evals were not rerun (they need the key and cost money).
+- **The owner's four open questions** were built as the design shows: the fallback is badged "From the readings"; the map label waits for the map; Home shows the "before a setup" layout only while questions are open.
+
+## Home, refined (docs/HOME-REFINE.md)
+
+- **Built as the board draws it,** on a 6-column grid with 12px margins and gutters, three corner sizes (16, 12, 8) and colour only where it means something. Checked at 390 and 360px in all three themes.
+- **The owner's three open questions were built as proposed:** Fishing for first, redrawn quietly, with the season's Targets line under it; the five species colours; and Today plus four days, then Other, on the phone (the desktop keeps seven).
+- **The app bar has 12px corners on Home wherever it floats as glass**, in every theme, because today it floats in every theme; with glass off it stays the flat full-width bar.
+- **The depth line reads "Above", "Below" or "Across the {break} ft break",** from the same numbers, because the spread is often below the break in summer. The break is the one the water column draws; a typed break is not, so with only that the line falls back to the water depth or is left out.
+- **Rule chips on the brief keep their lume code, and a pressed thumb its lume edge,** as the AI summaries spec drew them, though section 3 lists lume for other things only. Owner to confirm.
+- **Motion on everything that opens or closes** (owner, 2026-12-01): panels, the port picker, the date field, the theme menu, log edit rows, `<details>` and dialogs grow and fade in 220 ms and reverse on close. Closed content is still off the page, out of the tab order and out of what a screen reader reads. Reduced motion turns it off. Building it found that a closed panel's content was only zero-height, not hidden; it is now hidden.
+
+- **Speed and depth as coloured halves (2026-12-01):** the dial and the water column are gone; each half has a tint, its range in its colour and a 6px scale bar. In Day the depth tint is 10% (fading to 3%) instead of 20%, because Day's dark sonar on a 20% sonar tint is 4.0:1, under AA; 10% gives 4.6:1. Owner to confirm, or approve a darker Day on-glass sonar to keep 20%.
+
+## Lake map, port page and reports screen (docs/PORT-MAP-REPORTS.md)
+
+- **Built at the owner's "build the lake screens",** from the other session's spec and the owner's boards, before its open questions were answered. Catch reports wait for their own phase, as the spec proposes.
+- **MapLibre with a local style, SVG when there's no WebGL:** the owner asked for MapLibre. No basemap or glyph host is approved and endpoints are never guessed, so the style is built in the app from the Natural Earth outline as GeoJSON and fetches nothing. Port labels are an SVG layer over the map, since MapLibre's own text needs a glyph host. Phones without WebGL get the SVG map. A basemap with land and place names waits for an approved tile host.
+- **No temperature fill:** the lake model is stored at each port's three sample points only. Each label carries the port's surface temperature instead.
+- **Report text is shown as the DNR wrote it,** as plain text, and never reaches a model. Building this found that the digest's facts carried whole report rows, notes included; they now carry only the fields the digest uses.
+- **The shared-catch question waits** for section 5.3's design (a switch, and deleting past shares). Until then no angler's catch is counted, here or in the digest.
+- **The home port** lives on the phone and, signed in, on the account (`angler_choices.home_port`). Home opens on it.
+- **Lake currents were not built.** No feed the app reads gives current speed or direction.
+
+## Catch reports (docs/PORT-MAP-REPORTS.md, 5)
+
+- **No client reads shared rows at all.** `shared_catches` has row-level security with no policy and no client grant; the server totals it behind the floors. No `port_report_daily` view: a daily view can't count distinct anglers across the week the floor needs.
+- **A row names no one:** it carries a hash of a random key held only in the angler's own `angler_choices` row. The key counts anglers and finds an angler's own shares to delete.
+- **Only fish caught after sharing was turned on are shared**; the log already kept never is. Off stops new shares; past ones stay until the angler deletes them. Delete my log and Delete my account remove them too.
+- **A share follows its pass**: edited to no hit or deleted, the share goes. A fish is a hit or a fish landed.
+- **Turn on sharing opens the explainer** first; nobody shares without seeing the table.
+- **With nearby** adds neighbors within 30 miles that meet the 5-angler floor on their own.
+- **Zones:** near up to 60 ft of water, mid to 150, offshore deeper. **Time windows:** before 8 AM, 8–11, 11–3, 3–7, after 7, at the port's clock.
+- **Left for later:** the owner's hide screen (the `hidden` column is respected everywhere), the Conditions screen card, and the engine tie-breaker from shared reports.
+
+## Voice logging (docs/VOICE-AND-RECAP.md, part 1)
+
+- **Hands-free only where speech is recognised on the phone** (Chrome 139+ with its speech pack). Elsewhere a browser streams everything the microphone hears to Google or Apple, which would break "words without the wake phrase are not kept". Owner to confirm.
+- **Talk is one 56 px bar at the top of the trip**, above Probe, serving every line.
+- **The phone parses the short commands; setting a line goes to the model.** With no signal, a sentence waits and is read later at the time it was said.
+- **Passes gain `rig_setting` and `weight_lb`; a speed at the ball alone is a probe reading.** A rig setting is not a depth.
+- **Lure words** match the trip's lures first, then the catalog, only on every word of a finish's name; never a guess between two. Unmatched words are kept as a typed lure and the entry is marked to fix.
+- **Undo and correction** act on the last thing said only while nothing else has changed the trip. Undo keeps the text with status `undone`.
+- **The model** is `ANTHROPIC_MODEL` at low effort; its lines, lure ids and species are checked; past `voice_model_calls_per_trip` (60), or with no key, the words become a note.
+- **No audio**: speech recognition returns text; the app never uses MediaRecorder or getUserMedia.
+- **The wake phrase is "Hey Tern"** since the rename (owner, 2026-12-01); "Hey turn" wakes it too, as speech engines often spell it so. "Hey Fathom" no longer does. Phones keep their saved voice settings (the stored keys keep their old names).
+
+## Trip recap (docs/VOICE-AND-RECAP.md, part 2)
+
+- **Facts in code, words from the model, one call a trip and no retry.** A recap failing a check is stored for tracing and not shown; the plain totals stand.
+- **No season calendar figure** (the app has none); **no wind or sky** in the facts, and weather, safety and navigation words are refused.
+- **"Next time" names only rules the trip's recommendation fired**; with no recommendation, "next time" and "against the plan" stay empty.
+- **Notes are shown as written under "Your notes"**, never as a source of numbers.
+- **Delete keeps an empty row** so the recap is not written again.
+- **Share image**: headline, totals, port and day; lure names and times only when switched on; no Fathom name or link until the owner decides.
+- **Recaps off** is an account choice in My data.
+
+## Lake map surface fill (docs/PORT-MAP-REPORTS.md, 3.1)
+
+- **The job reads the model's top layer at every Lake Michigan node** for the run's own hour, averaged into 0.05° cells (Lake Huron left out), posted with the profiles. The app keeps four grids and shows the newest under a day old.
+- **Five steps of the viz ramp across each grid's own range**, so the day's spread is always visible; the key states the range. Owner may prefer a fixed scale (say 32 to 75 °F) so colours mean the same temperature every day.
+- **Squares may overrun the shore by half a cell in MapLibre** (no land layer to clip with); the SVG map clips them.
+- **Break depth layer**: each node's break by the port-profile rule (steepest cooling step), averaged per cell; a cell cooling under `break_min_drop_f` (2 °F) top to bottom is mixed and grey. Its colours run across that grid's own shallowest to deepest break. The lake's own depth (bathymetry) is not drawn: contours are out of v1.
+
+## A readable lake map (docs/PORT-MAP-REPORTS.md, 3.3, 2026-12-01)
+
+- **Scale per grid, not fixed**, but fitted to the 5th–95th percentile in whole-degree steps with numbers at every boundary, so a colour can be read as a temperature. A fixed season-long scale would paint a December lake one colour.
+- **A seven-step cool-to-warm temperature ramp**, added in `waterline-additions.css` because the viz ramp's five blues were too close to tell apart. Built from the water column's cold-zone blue and warm-zone magenta, so it means what Waterline already means by cold and warm, and it avoids ember. The owner asked for the map to "look better" and said "please do" to this proposal; the ramp is in their hands to change.
+- **The break layer stops at `break_max_ft`, 150 ft (owner's estimate)**, in fixed 30 ft steps. On 2026-12-01 half the lake's breaks were deeper than 145 ft and the deepest 510 ft: the bottom of a mixed column, not a break anyone fishes.
+- **Smoothing is drawn on the phone** from the same grid; nothing new is stored. The SVG fallback keeps squares.
+- **The grid's °F keeps tenths**; readings and the key say whole degrees.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
@@ -1246,6 +1327,11 @@ The owner asked for the species part of the result to be more visual and less in
 - Logo: the depth bar wordmark with lume under the O, and an F mark for icons (docs/BRAND.md). Chosen by the owner on the logo canvas.
 - Added a web manifest and home-screen icons, so "Add to Home Screen" shows Fathom with its icon.
 
+
+## Renamed to Tern, new logo (Dec 2026)
+- The app is now **Tern**, replacing Fathom in the page title, the top bar, the desktop rail, the admin screens, the web manifest and the icons.
+- Logo: the stacked lockup, a lume star over TERN over a water line with a lume end. The icon mark is the star over the water line (docs/BRAND.md). Chosen by the owner on the logo canvas after rounds of bird, abstract, star and compass marks.
+- Storage keys and window events keep their `fathom.` and `fathom:` names, so nobody loses a saved home port or setting. They are never shown.
 
 ## "Lore" becomes "Experience" (Nov 2026)
 - The owner doesn't like the word "lore". The evidence tag for captain and angler experience now shows as **Experience** everywhere an angler or the owner reads it: reason chips, the reason counts, the water column's evidence rows, the dashboard and admin. The stored key stays `lore`, so the rules, the engine and the agent prompt are unchanged and no migration is needed.

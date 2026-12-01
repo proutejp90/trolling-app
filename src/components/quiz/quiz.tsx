@@ -1,7 +1,13 @@
 "use client";
 
+import Link from "next/link";
+import { readHomePort } from "@/lib/home-port";
+import { portSlug } from "@/lib/lake-map";
+import { useRouter } from "next/navigation";
 import { defaultTarget, type Target } from "@/lib/target";
-import { TargetPicker } from "./target-picker";
+import { TargetPicker, TargetsLine } from "./target-picker";
+import { Reveal } from "@/components/ui/reveal";
+import { BriefCard, DigestCard, ReadingTiles, useShowSummaries, useSummaries } from "./summaries";
 import { useDesk } from "@/lib/use-desk";
 import { Dashboard } from "./dashboard";
 import { ArrowLeft, ChevronDown, CircleCheck, Clock, LocateFixed, Minus, Plus } from "lucide-react";
@@ -62,6 +68,7 @@ const PORT_ORDER_KEY = "port-order";
 
 export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const desk = useDesk();
+  const router = useRouter();
   const [step, setStep] = useState<Step>("home");
   // The port choice on the phone Home: closed until Change port is tapped, and closed again once a port is picked.
   const [portOpen, setPortOpen] = useState(false);
@@ -139,7 +146,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     setRemembered(keep);
   }, [listed]);
 
-  // On open: the last port used; failing that the nearest, but only when location is already allowed. Nothing prompts.
+  // On open: the port asked for, the home port or the last port used; failing that the nearest, but only when location is already allowed. Nothing prompts.
   useEffect(() => {
     try {
       const order: unknown = JSON.parse(sessionStorage.getItem(PORT_ORDER_KEY) ?? "null");
@@ -148,8 +155,15 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         if (sorted.length === listed.length) { setPorts(sorted); setPicked(sorted[0]!.name); }
       }
     } catch { /* no session storage: the list keeps its order */ }
-    const last = read(LAST_PORT);
-    if (last && listed.some((p) => p.name === last)) { openPort(last); setReady(true); return; }
+    // A port named in the address (from a port page's "Get a setup"), then the home port, then the last port used.
+    const asked = new URLSearchParams(window.location.search).get("port");
+    const first = [asked, readHomePort(), read(LAST_PORT)].find((name) => name && listed.some((p) => p.name === name));
+    if (first) {
+      openPort(first);
+      if (asked === first && new URLSearchParams(window.location.search).get("step") === "conditions") setStep("conditions");
+      setReady(true);
+      return;
+    }
     const finish = () => setReady(true);
     if (!navigator.permissions || !navigator.geolocation) return finish();
     navigator.permissions.query({ name: "geolocation" }).then((status) => {
@@ -191,6 +205,11 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       ...(depthGiven && depthKind === "lure" ? { lure_depth_ft: depthNumber } : {}),
     },
   } : null), [portName, date, target, isToday, window_, remembered, clarityAt, clarity, sky, wind, mode, lines, waterPoint, depthGiven, depthKind, depthNumber]);
+
+  // The conditions brief, and on the desktop the reports digest (docs/AI-SUMMARIES.md). Before a setup there are no rules to cite.
+  const [showAi] = useShowSummaries();
+  const aiPlace = rec?.status === "ok" ? "setup" as const : "home" as const;
+  const { data: ai, loading: aiLoading } = useSummaries(rec ? request : null, aiPlace, desk ? ["brief", "digest"] : ["brief"], showAi);
 
   const ask = useCallback(async () => {
     if (!request) return;
@@ -377,7 +396,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       <div className="flex items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="wl-label">Port</span>
-          <select value={value} onChange={(e) => onChange(e.target.value)} className={`${inputClass} wl-glass-control`}>
+          <select data-port-select value={value} onChange={(e) => onChange(e.target.value)} className={`${inputClass} wl-glass-control`}>
             {ports.map((p) => <option key={p.name} value={p.name}>{p.name}, {p.state}</option>)}
           </select>
         </label>
@@ -386,6 +405,8 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         </Button>
       </div>
       {locationNote ? <p role="status" className="text-small text-ink-3">{locationNote}</p> : null}
+      {/* The open port's page: its brief, reports and stations (docs/PORT-MAP-REPORTS.md). */}
+      {portName && value === portName ? <Link href={`/port/${portSlug(portName)}`} className="home-link self-start -ml-2 inline-flex items-center">Port page for {portName}</Link> : null}
     </div>
   );
 
@@ -460,6 +481,16 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           <h1 className="text-title-1" tabIndex={-1} data-screen-heading>Get a starting setup</h1>
           <p className="mt-2 text-ink-2">Pick a port to see which lures to run today, how deep and how fast, and why.</p>
         </div>
+        {/* With no port yet there is nothing to sum up: the brief's card asks for one. */}
+        {showAi ? (
+          <section className="wl-panel wl-glass-panel ai-card" aria-label="Conditions brief" data-brief="no-port">
+            <div className="dash-head"><span className="wl-label">Today on the lake</span></div>
+            <div className="ai-body">
+              <p>Pick your home port to see what the lake is doing there today.</p>
+              <button type="button" className="wl-btn wl-glass-control self-start" onClick={() => document.querySelector<HTMLSelectElement>("[data-port-select]")?.focus()}>Choose a port</button>
+            </div>
+          </section>
+        ) : null}
         <Panel><PanelBody>{portField(picked, setPicked)}</PanelBody></Panel>
         <div className="mt-auto flex flex-col gap-2 md:mt-0">
           <Button type="submit" variant="primary">Get setup</Button>
@@ -469,7 +500,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   }
 
   // ---- Home: today's recommendation, loaded with no tap ----
-  const strip = dayStrip(today);
+  const strip = dayStrip(today, desk ? 7 : 5);
   const inStrip = strip.some((d) => d.date === date);
   const agentWords = agentExplanation && agentExplanation.for === recKey ? agentExplanation.explanation : null;
   // "Now" unless the angler picked a window for today from the dock.
@@ -485,7 +516,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           days={strip} value={date} other={!inStrip} otherOpen={otherDate || !inStrip} otherLabel={inStrip ? "Another day" : monthName(date)}
           onChange={(d) => { setOtherDate(false); pickDate(d); }} onOther={() => setOtherDate(!otherDate)}
         />
-        {otherDate || !inStrip ? (
+        <Reveal open={otherDate || !inStrip}>
           <div className="flex flex-col gap-1">
             <label className="flex flex-col gap-1">
               <span className="wl-label">Date</span>
@@ -497,7 +528,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
             </label>
             <div id={dateHelp} className="text-small">{dateError ? <p role="alert" className="text-alert">{dateError}</p> : null}</div>
           </div>
-        ) : null}
+        </Reveal>
     </>
   );
   const notices = (
@@ -560,6 +591,15 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   ) : null;
   // The desktop's day row: the strip, the date field, the notices, and on another day what kind of day it is.
   const targetPicker = <TargetPicker value={target} onChange={setTarget} />;
+  const reduced = () => globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const toReadings = () => document.querySelector("[data-ai-readings], [data-water-now]")?.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
+  const openWhy = () => window.dispatchEvent(new Event("fathom:open-why"));
+  // The reports screen for this port, day and fish (docs/REPORTS-SCREEN.md).
+  const reportsHref = `/port/${portSlug(portName)}/reports`;
+  const briefHeading = `${isToday ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })} at ${portName}`;
+  const briefCard = (onDesk: boolean) => showAi && rec ? (
+    <BriefCard brief={ai?.brief ?? null} loading={aiLoading} heading={briefHeading} timeZone={timeZone} onReadings={toReadings} onRule={rec.status === "ok" ? openWhy : undefined} desk={onDesk} />
+  ) : null;
   const deskControls = (
     <div className="flex flex-col gap-3">
       {dayControls}
@@ -599,6 +639,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         above={errorLine} status={<p role="status" aria-live="polite" className="sr-only">{late.length ? `Added: ${late.map((f) => QUESTION_NAME[f]).join(", ")}` : ""}</p>}
         season={<SeasonNote rec={rec} />} fresh={freshChip}
         controls={deskControls} questions={questionPanels} rest={result(true)}
+        brief={briefCard(true)} digest={showAi ? <DigestCard digest={ai?.digest ?? null} loading={aiLoading} onReports={() => router.push(reportsHref)} /> : null}
       />
     );
   }
@@ -611,11 +652,13 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         </button>
         {freshChip}
       </div>
-      {portOpen ? <Panel><PanelBody>{portField(portName, pickPort)}</PanelBody></Panel> : null}
+      <Reveal open={portOpen}><Panel><PanelBody>{portField(portName, pickPort)}</PanelBody></Panel></Reveal>
 
       {/* 2. The day. On another day, the angler's hours and what kind of day it is follow. */}
       <div className="home-strip" data-strip>{dayControls}</div>
       {targetPicker}
+      {/* The season's fish sit with Fishing for, so all the fish are at the top (docs/HOME-REFINE.md, 4.4). */}
+      {rec?.season ? <TargetsLine targets={rec.season.targets} /> : null}
       {!isToday ? (
         <div className="flex flex-col gap-2">
           <button type="button" className="wl-chip wl-glass-control home-pill self-start" data-your-time onClick={() => { setEditing("time_window"); setStep("questions"); }}>
@@ -632,8 +675,13 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       {/* 3. Each active alert, one row each, above the answer. */}
       {alerts.map((al) => <AdvisoryRow key={al.headline} alert={al} now={rec!.conditions.now} timeZone={rec!.conditions.forecast_panel.time_zone} />)}
 
+      {/* The brief sits between the alerts and the answer, so the answer stays the second card; while questions are open, above them. */}
+      {briefCard(false)}
+
       {/* 4. Questions still open sit above the answer, which waits for them. */}
       {allPanels ? questionPanels : lateOnly ? panelsFor(groups.filter((g) => g.left > 0), false) : null}
+      {/* Before a setup exists, the readings the brief was written from. */}
+      {rec && rec.status !== "ok" ? <ReadingTiles rec={rec} onConditions={() => setStep("conditions")} /> : null}
 
       {/* 5 to 10. The answer, the water now, the forecast, who it is for, what the angler said, then the evidence. */}
       {result(false) ?? (

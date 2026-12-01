@@ -742,6 +742,13 @@ test.describe("history, stats and My data", () => {
   });
 
   test("My data: a pass, a reading and a note can each be changed or removed, with an undo, and everything exports", async ({ page }) => {
+    // Every reload of the log is held back 1.5 s after the server answered, so a reply from before an edit lands
+    // after it. The screen must keep the edit, not put the old value back.
+    await page.route("**/api/log/data", async (route) => {
+      const answer = await route.fetch();
+      await new Promise((done) => setTimeout(done, 1500));
+      await route.fulfill({ response: answer });
+    });
     await page.getByRole("button", { name: "My data" }).click();
     await expect(page.getByRole("heading", { name: "My data" })).toBeFocused();
     // What the log shows, by port and month, and what is still missing.
@@ -761,6 +768,8 @@ test.describe("history, stats and My data", () => {
     await notes.getByLabel("Your note").fill("<b>North wind</b>, then fish.");
     expect(await page.locator(".wl-btn-primary:visible").allTextContents()).toEqual(["Save changes"]);
     await notes.getByRole("button", { name: "Save changes" }).click();
+    // The editor closes with a short slide; the note's row then shows the words as plain text.
+    await expect(notes.getByLabel("Your note")).toHaveCount(0);
     await expect(notes.getByText("<b>North wind</b>, then fish.")).toBeVisible();
     await expect.poll(async () => (await db.query("select body, pinned from public.notes where id = $1", [note.id])).rows[0]).toEqual({ body: "<b>North wind</b>, then fish.", pinned: true });
 
@@ -769,6 +778,9 @@ test.describe("history, stats and My data", () => {
     await readings.getByRole("button", { name: /Break 60 ft/ }).click();
     await readings.getByRole("button", { name: "More break depth" }).click();
     await readings.getByRole("button", { name: "Save changes" }).click();
+    await expect(readings.getByText(/Break 65 ft/)).toBeVisible();
+    // The note's reload, sent before this edit, lands now: the reading still says 65.
+    await page.waitForTimeout(1800);
     await expect(readings.getByText(/Break 65 ft/)).toBeVisible();
     await expect.poll(async () => Number((await db.query("select break_depth_ft from public.probe_readings where id = $1", [probe.id])).rows[0].break_depth_ft)).toBe(65);
 

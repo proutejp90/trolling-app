@@ -1,5 +1,6 @@
 "use client";
 
+import { useHeldVoice } from "./voice";
 import { noteStartIntent, takeStartIntent } from "@/lib/start-intent";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Bars } from "@/components/charts/bars";
@@ -117,6 +118,8 @@ function Log({ userId, email, onAccountDeleted }: { userId: string; email: strin
   const choices = useChoices(userId);
   const [logDeleted, setLogDeleted] = useState(false);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
+  // Sentences said with no signal are read when it comes back, whichever screen is open.
+  useHeldVoice(log.state, log.apply, catalog);
   const [starting, setStarting] = useState(false);
   // Asked for from the dashboard: open at Start trip, once. A trip already under way shows first, as always.
   useEffect(() => { if (takeStartIntent(window.localStorage, Date.now())) setStarting(true); }, []);

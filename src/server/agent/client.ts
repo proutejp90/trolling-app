@@ -2,8 +2,12 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { agentWire } from "./schema";
+import { briefWire, digestWire } from "../summaries/schema";
+import type { SummaryCall } from "../summaries/make";
 import type { ModelCall } from "./explain";
 import { extractedWire, type ExtractCall } from "../reports/extract";
+import { voiceWire, type VoiceModelCall } from "../voice/model";
+import { recapWire, type RecapCall } from "../recap/make";
 
 /** The model name lives in an env var, as the spec asks. Opus 5.5 is the default. */
 export const agentModel = () => process.env.ANTHROPIC_MODEL || "claude-opus-5-5";
@@ -57,6 +61,59 @@ export const callExtract: ExtractCall = async ({ system, user, signal }) => {
       system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: user }],
       output_config: { effort: "medium", format: zodOutputFormat(extractedWire) },
+    },
+    { signal },
+  );
+  if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") return null;
+  return response.parsed_output;
+};
+
+/** The summaries' call: the brief or the digest, each with its own output shape (docs/AI-SUMMARIES.md). */
+export const callSummary: SummaryCall = async ({ kind, system, user, retryNote, previous, signal }) => {
+  client ??= new Anthropic({ maxRetries: 0 });
+  const messages: Anthropic.MessageParam[] = [{ role: "user", content: user }];
+  if (retryNote && previous) messages.push({ role: "assistant", content: previous }, { role: "user", content: retryNote });
+  const response = await client.messages.parse(
+    {
+      model: agentModel(), max_tokens: 1500, ...thinkingFor(agentModel()),
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+      messages,
+      output_config: { effort: "low", format: zodOutputFormat(kind === "brief" ? briefWire : digestWire) },
+    },
+    { signal },
+  );
+  if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") return null;
+  return response.parsed_output;
+};
+
+/**
+ * Voice logging's call (docs/VOICE-AND-RECAP.md): one short spoken sentence into log actions. Small and latency
+ * sensitive (someone may have a fish on), so effort is low; what comes back is checked in src/server/voice/model.ts.
+ */
+export const callVoice: VoiceModelCall = async ({ system, user, signal }) => {
+  client ??= new Anthropic({ maxRetries: 0 });
+  const response = await client.messages.parse(
+    {
+      model: agentModel(), max_tokens: 2000, ...thinkingFor(agentModel()),
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+      messages: [{ role: "user", content: user }],
+      output_config: { effort: "low", format: zodOutputFormat(voiceWire) },
+    },
+    { signal },
+  );
+  if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") return null;
+  return response.parsed_output;
+};
+
+/** The trip recap's call (docs/VOICE-AND-RECAP.md, part 2): one a trip, checked in src/server/recap/make.ts. */
+export const callRecap: RecapCall = async ({ system, user, signal }) => {
+  client ??= new Anthropic({ maxRetries: 0 });
+  const response = await client.messages.parse(
+    {
+      model: agentModel(), max_tokens: 3000, ...thinkingFor(agentModel()),
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+      messages: [{ role: "user", content: user }],
+      output_config: { effort: "low", format: zodOutputFormat(recapWire) },
     },
     { signal },
   );

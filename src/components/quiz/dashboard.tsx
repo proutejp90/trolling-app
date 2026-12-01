@@ -1,6 +1,6 @@
 "use client";
 
-import { FathomMark } from "@/components/fathom-logo";
+import { TernMark } from "@/components/tern-logo";
 import Link from "next/link";
 import { Clock, CloudSun, LayoutDashboard, NotebookPen } from "lucide-react";
 import { useEffect, useId, useState, type ReactNode } from "react";
@@ -8,6 +8,7 @@ import type { Recommendation } from "@/server/recommend";
 import type { Explanation } from "@/server/agent/schema";
 import { StatusLight } from "@/components/status-light";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Reveal } from "@/components/ui/reveal";
 import { WaterColumnChart } from "@/components/charts/water-column";
 import { Chip } from "@/components/ui/chip";
 import { ForecastChart } from "@/components/ui/forecast-chart";
@@ -40,7 +41,7 @@ function Card({ span, title, right, children, foot, tile = false, label, classNa
 /** A table kept behind a capsule in a card's footer. Every chart keeps its table. */
 function useFootTable({ caption, children }: { caption: string; children: ReactNode }) {
   const [open, setOpen] = useState(false), id = useId();
-  return { button: <button type="button" className="wl-table-toggle wl-glass-control flex min-h-touch cursor-pointer items-center" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>Show as a table</button>, table: <div id={id} hidden={!open} className="dash-table" role="region" aria-label={caption}>{open ? children : null}</div> };
+  return { button: <button type="button" className="wl-table-toggle wl-glass-control flex min-h-touch cursor-pointer items-center" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>Show as a table</button>, table: <Reveal open={open} id={id}><div className="dash-table" role="region" aria-label={caption}>{children}</div></Reveal> };
 }
 
 /**
@@ -48,13 +49,14 @@ function useFootTable({ caption, children }: { caption: string; children: ReactN
  * evidence, on one twelve-column grid. Every number on it is one the phone screens already show;
  * whatever the rows do not hold is passed in and laid out under them, so nothing is hidden.
  */
-export function Dashboard({ rec, explanation, writing, portName, date, portControl, onConditions, onEdit, above, status, season, fresh, controls, questions, rest }: {
+export function Dashboard({ rec, explanation, writing, portName, date, portControl, onConditions, onEdit, above, status, season, fresh, controls, questions, rest, brief, digest }: {
   rec: Recommendation; explanation: Explanation; writing: boolean; portName: string; date: string;
   /** The port select, the same ports as Home. */ portControl: ReactNode; onConditions: () => void; onEdit: () => void;
   /** A notice that sits above everything, such as an error. It takes a row only when there is one. */ above?: ReactNode;
   /** The period's targets, which rules applied, and the cold-water notices. */ season?: ReactNode;
   /** The data's freshness, a chip that refreshes when tapped. */ fresh?: ReactNode;
   /** Words for a screen reader only, such as a question that was just added. */ status?: ReactNode;
+  /** The conditions brief (8 columns) and the reports digest (4), above Run this today. Absent when summaries are off. */ brief?: ReactNode; digest?: ReactNode;
   /** The day strip, the date field and the notices. */ controls: ReactNode; /** The question panels. */ questions: ReactNode; /** The rest of the phone result. */ rest: ReactNode;
 }) {
   // The phone's top bar is hidden while the dashboard is up: the rail does its job.
@@ -81,11 +83,13 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
   const [allReasons, setAllReasons] = useState(false), reasonsId = useId();
   // Why this setup on the answer card opens every reason and goes to them.
   const toWhy = () => { setAllReasons(true); scrollTo("desk-why"); };
+  // A rule chip on the brief opens its reason in Why the app thinks so.
+  useEffect(() => { const open = () => toWhy(); globalThis.addEventListener("fathom:open-why", open); return () => globalThis.removeEventListener("fathom:open-why", open); });
   return (
     <div className="dash">
       <nav className="dash-rail wl-panel wl-glass-panel" aria-label="Screens">
         <div className="dash-rail-inner">
-          <span className="dash-mark"><FathomMark size={32} /></span>
+          <span className="dash-mark"><TernMark size={32} /></span>
           <ul className="dash-nav">
             <li><button type="button" className="dash-nav-item" aria-current="page"><LayoutDashboard size={22} strokeWidth={2.5} aria-hidden="true" /><span>Plan</span></button></li>
             <li><button type="button" className="dash-nav-item" onClick={onConditions}><CloudSun size={22} strokeWidth={2.5} aria-hidden="true" /><span>Conditions</span></button></li>
@@ -125,6 +129,9 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
         {/* 3. Each active alert, one row each, above the answer. */}
         {p.alerts.length ? <div data-span={12} className="flex flex-col gap-2">{p.alerts.map((al) => <AdvisoryRow key={al.headline} alert={al} now={c.now} timeZone={tz} />)}</div> : null}
 
+        {/* The brief and the digest, between the alerts and the answer. */}
+        {brief ? <div data-span={digest ? 8 : 12} className="grid">{brief}</div> : null}
+        {digest ? <div data-span={brief ? 4 : 12} className="grid">{digest}</div> : null}
         {/* 4. The answer, and the water it is for. */}
         <RunCard rec={rec} column={column} waterFt={point?.water_depth_ft ?? null} mixed={mixed} date={date} isToday={p.is_today} onLure={toCard} onWhy={toWhy} />
         <WaterNowCard rec={rec} date={date} updated={rec.day.updated_at ? clock(rec.day.updated_at) : null} onConditions={onConditions} />

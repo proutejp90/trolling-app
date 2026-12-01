@@ -12,6 +12,8 @@ import { Stepper } from "@/components/ui/stepper";
 import { setupsForTrip, todaysRecFor } from "@/lib/last-rec";
 import type { Catalog } from "@/lib/log-store";
 import { addNote, addProbe, dismissHit, editTrip, endTrip, finishTrip, fishOn, presetLines, pull, resolveHit, setLine, startTrip, summary, undoHit, UNDO_SECONDS, type Clarity, type LineState, type LogState, type ProbeReading, type Setup, type SpeedSource, type TripState } from "@/lib/trip";
+import { RecapCard } from "./recap";
+import { VoicePanel } from "./voice";
 import { attractors, defaultSetup, downFor, LINE_NAMES, LURE_TYPES, luresFor, setupLine, SPECIES, takesAttractor, trollingSpeed, withType } from "@/lib/trip-view";
 import { useNow, usePosition, useWakeLock } from "@/lib/use-boat";
 import type { SyncState } from "@/lib/use-log";
@@ -335,6 +337,8 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
         <SyncBadge sync={sync} waiting={waiting} />
       </div>
       {sync === "not_stored" ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">This phone would not store the log. Keep this page open until it shows Synced.</p> : null}
+      {/* Voice: hold Talk, or "Hey Tern" when hands-free is on. Tapping still does everything below. */}
+      <VoicePanel trip={trip} catalog={catalog} apply={apply} position={position} />
       {/* Probe is the other 72px control. It is a secondary button: on this screen only Fish on is lume-filled. */}
       <Button size="touch-xl" onClick={() => setProbing(true)}><Thermometer aria-hidden="true" /> Probe</Button>
       {/* The note form opens in place. Every line below stays as it is, Fish on included. */}
@@ -398,6 +402,8 @@ export function TripSummary({ state, apply, sync, waiting }: { state: LogState; 
           </FieldGrid>
         </div>
       </Panel>
+      {/* The recap is asked for once the trip has reached the server; until then the totals stand alone. */}
+      <RecapCard tripId={trip.id} ready={sync === "synced"} />
       {sync !== "synced" ? <p className="text-small text-ink-2">The trip is saved on this phone and will sync when there is a signal. You can close the app.</p> : null}
       <Button variant="primary" onClick={() => apply(finishTrip)}>Done</Button>
     </>

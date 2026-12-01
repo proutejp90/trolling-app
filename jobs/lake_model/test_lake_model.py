@@ -150,3 +150,65 @@ def test_a_damaged_file_is_read_again(monkeypatch):
     got = lm.read_temps("https://example.test/x.nc", [0, 1, 2])
     assert got is not None and len(tries) == 2
     assert got[0].shape[1] == 3
+
+
+# ---------- the surface grid (docs/PORT-MAP-REPORTS.md, 3.1: the water filled by surface temperature) ----------
+
+def test_surface_grid_averages_nodes_into_cells_and_keeps_lake_michigan_only():
+    lat = np.array([43.21, 43.24, 43.26, 45.0, 45.5])
+    lon = np.array([-86.71, -86.74, -86.74, -82.5, -84.0])   # the last two are in Lake Huron
+    temps = np.array([10.0, 12.0, 14.0, 5.0, 6.0])
+    cells = lm.surface_grid(lat, lon, temps, cell_deg=0.05)
+    # 43.21 and 43.24 share a cell; 43.26 is the next one up. Huron's nodes are left out.
+    assert cells == [[43.225, -86.725, 11.0], [43.275, -86.725, 14.0]]
+
+
+def test_surface_grid_skips_missing_values():
+    lat = np.array([43.21, 43.22])
+    lon = np.array([-86.71, -86.71])
+    temps = np.array([np.nan, 12.0])
+    assert lm.surface_grid(lat, lon, temps, cell_deg=0.05) == [[43.225, -86.725, 12.0]]
+
+
+def test_surface_grid_on_the_real_sample_nodes():
+    with netCDF4.Dataset(SAMPLE) as d:
+        lat, lon = d["lat"][:].data.astype(float), d["lon"][:].data.astype(float)
+        lon = np.where(lon > 180, lon - 360, lon)
+        surface = d["temp"][0, 0, :].data.astype(float)
+    cells = lm.surface_grid(lat, lon, surface)
+    assert 1 <= len(cells) <= 3
+    assert all(41.5 < c[0] < 46.2 and -88.2 < c[1] < -84.75 and -1 < c[2] < 35 for c in cells)
+
+
+# ---------- the break over the whole lake (a layer of the lake map) ----------
+
+def test_breaks_for_every_node_at_once_match_the_one_profile_rule():
+    siglay = np.array([[-0.05, -0.05], [-0.35, -0.35], [-0.65, -0.65], [-0.95, -0.95]])
+    h = np.array([40.0, 40.0])                       # metres of water at each node
+    temps = np.array([[20.0, 8.0], [19.5, 8.0], [10.0, 7.9], [9.0, 7.9]])   # node 1 is mixed
+    brk, cooling = lm.node_breaks(siglay, h, np.zeros(2), temps)
+    one = lm.break_depth_m(lm.layer_depths_m(siglay[:, 0], 40.0), temps[:, 0])
+    assert brk[0] == pytest.approx(one)
+    assert cooling.tolist() == pytest.approx([11.0, 0.1])
+    # Node 1 does cool, by a tenth of a degree: the app decides that is mixed. A column that never cools has no break.
+    flat_brk, _ = lm.node_breaks(siglay[:, :1], h[:1], np.zeros(1), np.full((4, 1), 8.0))
+    assert np.isnan(flat_brk[0])
+
+
+def test_the_grid_carries_each_cells_break_and_cooling():
+    lat = np.array([43.21, 43.24, 43.26])
+    lon = np.array([-86.71, -86.74, -86.74])
+    cells = lm.surface_grid(lat, lon, np.array([10.0, 12.0, 14.0]), cell_deg=0.05,
+                            breaks_m=np.array([10.0, 14.0, np.nan]), cooling_c=np.array([6.0, 8.0, 0.5]))
+    # [lat, lon, °C, break in metres (or None), cooling in °C]
+    assert cells == [[43.225, -86.725, 11.0, 12.0, 7.0], [43.275, -86.725, 14.0, None, 0.5]]
+
+
+def test_a_node_on_the_edge_of_lake_michigans_box_never_makes_a_cell_outside_it():
+    # The 2026-12-01 12Z run had a node at exactly 84.75 W: its cell's centre fell east of the box and the app refused
+    # the whole grid. Nodes on the eastern and northern edges are now left out, so every centre stays inside.
+    lat = np.array([43.2, 46.2, 41.5, 44.0])
+    lon = np.array([-84.75, -86.0, -86.0, -88.2])
+    cells = lm.surface_grid(lat, lon, np.full(4, 10.0))
+    assert all(41.5 <= c[0] <= 46.2 and -88.2 <= c[1] <= -84.75 for c in cells)
+    assert len(cells) == 2

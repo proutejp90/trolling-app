@@ -15,7 +15,7 @@ import { IMPROVE_QUESTION, PRIVACY_VERSION } from "@/lib/privacy";
 import { accessToken, supabase } from "@/lib/supabase";
 
 export type YesNo = "yes" | "no";
-export interface Choices { improve_app: YesNo | null; shared_reports: YesNo | null; privacy_version_seen: string | null; answered_at: string | null }
+export interface Choices { improve_app: YesNo | null; shared_reports: YesNo | null; privacy_version_seen: string | null; answered_at: string | null; home_port: string | null; recaps?: "on" | "off" | null }
 
 const inputClass = "h-touch w-full rounded-md border border-border-strong bg-surface-2 px-3 text-body text-ink";
 const authed = async (init: RequestInit = {}) => ({ ...init, headers: { ...(init.headers ?? {}), authorization: `Bearer ${(await accessToken()) ?? ""}`, "content-type": "application/json" } });

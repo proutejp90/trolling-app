@@ -1,7 +1,10 @@
 "use client";
 
+import { portSlug } from "@/lib/lake-map";
+import Link from "next/link";
+import { REVEAL_MS } from "@/components/ui/reveal";
 import { Check, ChevronRight, CircleAlert, CircleCheck, CircleX, Clock, TriangleAlert } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { EngineResult, Setup, SetupLureType, Tag } from "@recommender/engine";
 import type { Recommendation } from "@/server/recommend";
 import type { Explanation, Reason } from "@/server/agent/schema";
@@ -16,6 +19,7 @@ import { RangeBars } from "@/components/charts/range-bars";
 import { WaterColumnChart } from "@/components/charts/water-column";
 import { evidenceShare, profileBreak, speedRows, waterColumn, type ProfileSource } from "@/lib/water-column";
 import { LureZoom } from "@/components/ui/lure-zoom";
+import { zoomSpread } from "@/lib/lure-zoom";
 import { capBadges, conditionChips, dataAge } from "@/lib/chips";
 import { monthName } from "@/lib/format";
 import { caveatsToShow, FOOTER, KNOWN_LIMITS, TAG_EXPLAINER, typeName } from "@/lib/reasons";
@@ -53,7 +57,7 @@ function ReasonRow({ tags, text }: { tags: Tag[]; text: string }) {
         </span>
         <span className="flex min-h-touch items-center text-ink-2">{text}</span>
       </div>
-      <p id={id} className="ml-[108px] text-small text-ink-3">{open ? TAG_EXPLAINER[open] : null}</p>
+      <p id={id} className="ml-[108px] text-small text-ink-3">{open ? <span key={open} className="wl-enter block">{TAG_EXPLAINER[open]}</span> : null}</p>
     </li>
   );
 }
@@ -96,7 +100,7 @@ function SetupCard({ type, setups, reasons, traits, open, onToggle }: { type: Se
       </FieldGrid>
       <div className="border-t border-border">
         <List>
-          {setups.map((s, i) => {
+          {setups.map((s, i, all) => {
             const t = traits[s.finish_id];
             const badges = capBadges([
               ...(i === 0 ? [<Chip key="top" tone="lume">Top pick</Chip>] : []),
@@ -107,7 +111,7 @@ function SetupCard({ type, setups, reasons, traits, open, onToggle }: { type: Se
             return (
               <ListRow
                 key={s.rank} rank={s.rank}
-                lead={t ? <LureZoom picture={t} size={44} name={s.finish_name} lure={`${s.lure_name} · ${typeName(s.lure_type, s.body_style)}`} marks={[t.glow ? "Glow" : null, t.uv ? "UV" : null, t.house_brand ? "House brand" : null].filter((m): m is string => Boolean(m))} /> : undefined}
+                lead={t ? <LureZoom spread={zoomSpread(all, traits)} at={all.filter((x) => traits[x.finish_id]).indexOf(s)} picture={t} size={44} name={s.finish_name} kicker={`${typeName(s.lure_type, s.body_style)}${i === 0 ? " · top pick" : ""}`} lure={`${s.lure_name} · ${typeName(s.lure_type, s.body_style)}`} marks={[t.glow ? "Glow" : null, t.uv ? "UV" : null, t.house_brand ? "House brand" : null].filter((m): m is string => Boolean(m))} /> : undefined}
                 title={<span>{s.finish_name}</span>}
                 chips={<>{badges.shown}{badges.more ? <Chip>+{badges.more}</Chip> : null}</>}
                 sub={
@@ -259,12 +263,13 @@ function DeskRest({ rec, explanation, writing, modeAnswered, onConditions, onEdi
       <div className="flex flex-col gap-3">
         {/* The page's h1, the port and date, is at the top of Home. On the dashboard the season sits under its header. */}
         {desk ? null : <SeasonNote rec={rec} />}
-        <p className="text-ink-2">
-          {explanation.conditions_summary}
-          {/* Said only when the angler chose where to fish. In other months the summary already places the fish. */}
-          {modeAnswered ? (result.mode === "staging" ? " This setup is for staging fish." : " This setup is for offshore fish.") : ""}
-          {result.water_depth_ft ? ` Fish over ${result.water_depth_ft.min} to ${result.water_depth_ft.max} ft of water.` : ""}
-        </p>
+        {/* Said only when the angler chose where to fish. Where the fish are this time of year is the brief's to say. */}
+        {modeAnswered || result.water_depth_ft ? (
+          <p className="text-ink-2">
+            {modeAnswered ? (result.mode === "staging" ? "This setup is for staging fish. " : "This setup is for offshore fish. ") : ""}
+            {result.water_depth_ft ? `Fish over ${result.water_depth_ft.min} to ${result.water_depth_ft.max} ft of water.` : ""}
+          </p>
+        ) : null}
         {/* The angler's pinned notes, in their own words and under their own heading. Plain text: nothing in a note is acted on. */}
         {rec.notes?.length ? (
           <Panel>
@@ -346,7 +351,12 @@ function DeskRest({ rec, explanation, writing, modeAnswered, onConditions, onEdi
 }
 
 type PanelKey = "column" | "why" | "details";
-const scrollTo = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+/** Scrolls to a section; `afterOpen` waits for a panel that is just opening to finish growing, so the scroll lands where the section ends up. */
+const scrollTo = (id: string, afterOpen = false) => {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const go = () => document.getElementById(id)?.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+  if (afterOpen && !reduced) setTimeout(go, REVEAL_MS + 30); else requestAnimationFrame(go);
+};
 
 /**
  * The phone result (docs/HOME-TOP.md): the answer, today's water, the forecast, who the setup is for, what the angler said,
@@ -363,7 +373,8 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
   const why = useSections<"open">("home-why-open", { open: false });
   const details = useSections<"open">("home-details-open", { open: false });
   const panel: Record<PanelKey, ReturnType<typeof useSections<"open">>> = { column, why, details };
-  const show = (k: PanelKey) => { if (!panel[k].open.open) panel[k].setAll(true); };
+  /** Opens a panel; true when it was closed, so a scroll into it waits for it to open. */
+  const show = (k: PanelKey) => { const closed = !panel[k].open.open; if (closed) panel[k].setAll(true); return closed; };
 
   const groups: { type: SetupLureType; setups: Setup[] }[] = [];
   for (const s of result.setups) {
@@ -374,8 +385,10 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
   const { column: col, point } = columnFor(rec);
   const speeds = speedRows(result.setups);
   const isOpen = (type: string, i: number) => openType[type] ?? i === 0;
-  const toLure = (type: string) => { show("details"); scrollTo(`setup-${type}`); };
-  const toWhy = () => { show("why"); scrollTo("home-why"); };
+  const toLure = (type: string) => { const opened = show("details"); scrollTo(`setup-${type}`, opened); };
+  const toWhy = () => { const opened = show("why"); scrollTo("home-why", opened); };
+  // A rule chip on the brief opens its reason in Why the app thinks so.
+  useEffect(() => { const open = () => toWhy(); window.addEventListener("fathom:open-why", open); return () => window.removeEventListener("fathom:open-why", open); });
   const depth = spreadDepth(result.setups);
   const reasons = topReasons(explanation.groups, 99);
   const confidenceChips = conditionChips({
@@ -395,7 +408,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
 
       <WaterNow rec={rec} date={date} onConditions={onConditions} />
       <HomeForecast c={c} />
-      <SeasonNote rec={rec} />
+      <SeasonNote rec={rec} chips={false} />
       {youSaid}
 
       {lines ? (
@@ -407,11 +420,12 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
       <div id="home-why">
         <Collapsible title="Why the app thinks so" summary={whySummary(reasons.all)} open={why.open.open} onToggle={() => why.toggle("open")}>
           <div className="flex flex-col gap-3 p-4" data-panel="why">
-            <p className="text-ink-2">
-              {explanation.conditions_summary}
-              {modeAnswered ? (result.mode === "staging" ? " This setup is for staging fish." : " This setup is for offshore fish.") : ""}
-              {result.water_depth_ft ? ` Fish over ${result.water_depth_ft.min} to ${result.water_depth_ft.max} ft of water.` : ""}
-            </p>
+            {modeAnswered || result.water_depth_ft ? (
+              <p className="text-ink-2">
+                {modeAnswered ? (result.mode === "staging" ? "This setup is for staging fish. " : "This setup is for offshore fish. ") : ""}
+                {result.water_depth_ft ? `Fish over ${result.water_depth_ft.min} to ${result.water_depth_ft.max} ft of water.` : ""}
+              </p>
+            ) : null}
             {/* How old the data is: the plan's chip, moved here with the reason that explains it. Confidence is on the answer card. */}
             <ChipRow>
               <Chip tone={age.tone} icon={Clock}>{age.text}</Chip>
@@ -441,8 +455,10 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
             </ul>
             <ul className="flex flex-col">{reasons.all.map((r) => <ReasonRow key={r.text} tags={r.tags as Tag[]} text={r.text} />)}</ul>
             <EvidenceMeter reasons={reasons.all.map((r) => ({ text: r.text, tags: r.tags as Tag[], rule_codes: [] }))} />
-            <div className="-mx-4 -mb-2 flex flex-wrap">
+            <div className="-mx-4 -mb-2 flex flex-wrap items-center">
               <Button variant="quiet" onClick={onEdit}>Change conditions</Button>
+              {/* Every report behind the setup, on the reports screen (docs/REPORTS-SCREEN.md). */}
+              <Link href={`/port/${portSlug(c.port.name)}/reports`} className="home-link inline-flex items-center px-4">Fishing reports</Link>
             </div>
           </div>
         </Collapsible>

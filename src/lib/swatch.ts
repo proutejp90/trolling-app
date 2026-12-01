@@ -55,3 +55,15 @@ export function lookWords(look: Look): string {
     ...(look.marking && look.marking !== "none" ? [`${cap(look.marking)} marking.`] : []),
   ].join(" ");
 }
+
+/**
+ * A lure's colours as chips for the picture sheet: the base colour, then the second colour, each with the
+ * colour it is drawn in. Glow and UV are not here: they are finishes, and the sheet shows them as their own chips.
+ * Empty when the colour isn't confirmed.
+ */
+export function lookChips(look: Look): { label: string; color: string }[] {
+  const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+  return [look.base_color, look.secondary_color]
+    .filter((c): c is string => Boolean(c))
+    .map((c) => ({ label: cap(c), color: LURE_COLORS[c] ?? UNKNOWN }));
+}
