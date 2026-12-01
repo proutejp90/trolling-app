@@ -1,6 +1,6 @@
 "use client";
 
-import { haptic } from "@/components/ui/motion";
+import { haptic, ScreenTransition } from "@/components/ui/motion";
 import { Check, CloudOff, CloudUpload, Thermometer, TriangleAlert } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { Chip } from "@/components/ui/chip";
@@ -172,8 +172,8 @@ function HitPrompt({ line, index, now, apply }: { line: LineState; index: number
         <Button onClick={() => apply((s) => resolveHit(s, index, "lost", null))}>Lost</Button>
       </div>
       {left > 0 && !line.current
-        ? <Button variant="quiet" onClick={() => apply((s) => undoHit(s, index, stamp()))}>Undo Fish on ({left} s)</Button>
-        : <Button variant="quiet" onClick={() => apply((s) => dismissHit(s, index))}>Skip</Button>}
+        ? <Button key="undo" variant="quiet" onClick={() => apply((s) => undoHit(s, index, stamp()))}>Undo Fish on ({left} s)</Button>
+        : <Button key="skip" variant="quiet" className="m-value" onClick={() => apply((s) => dismissHit(s, index))}>Skip</Button>}
     </div>
   );
 }
@@ -192,8 +192,10 @@ function LineCard({ trip, line, index, now, catalog, apply, position }: { trip: 
   const downLook = down?.finish_id ? catalog?.lures.find((l) => l.id === down.lure_id)?.finishes.find((f) => f.id === down.finish_id)?.look ?? null : null;
   return (
     <Panel>
-      <PanelHeader title={line.name} right={down ? <Chip tone="lume">Down {downFor(down.started_at, now)}</Chip> : <Chip>Up</Chip>} />
-      {line.hit ? <HitPrompt line={line} index={index} now={now} apply={apply} /> : null}
+      <PanelHeader title={line.name} right={<span key={down ? "down" : "up"} className="m-value">{down ? <Chip tone="lume">Down {downFor(down.started_at, now)}</Chip> : <Chip>Up</Chip>}</span>} />
+      {/* Fish on opens its prompt in place (List add); the line's three states crossfade (Value refresh, no tint). */}
+      {line.hit ? <div className="m-row-add"><div><HitPrompt line={line} index={index} now={now} apply={apply} /></div></div> : null}
+      <div key={editing ? "edit" : down ? "down" : "up"} className="m-value">
       {editing ? <SetLineForm line={line} start={start()} catalog={catalog} phoneSpeed={phoneSpeed} onSave={put} onCancel={() => setEditing(false)} />
         : down ? (
           <>
@@ -221,6 +223,7 @@ function LineCard({ trip, line, index, now, catalog, apply, position }: { trip: 
             <Button onClick={() => setEditing(true)}>{line.last ? "Set something else" : "Set line"}</Button>
           </div>
         )}
+      </div>
     </Panel>
   );
 }
@@ -245,7 +248,7 @@ function ProbeForm({ trip, phoneSpeed, onSave, onCancel }: { trip: TripState; ph
         <p className="text-ink-2">Enter what the probe shows. The break depth alone is enough.</p>
         <Stepper label="Break depth" value={breakFt} onChange={setBreakFt} step={5} min={5} max={400} unit="ft" start={50} />
         {rows.map((r, i) => (
-          <fieldset key={i} aria-label={`Temperature ${i + 1}`} className="flex flex-col gap-2 border-t border-border pt-4">
+          <fieldset key={i} aria-label={`Temperature ${i + 1}`} className="m-value flex flex-col gap-2 border-t border-border pt-4">
             <Stepper label={`Depth ${i + 1}`} value={r.depth_ft} onChange={(v) => setRow(i, { depth_ft: v })} step={5} min={0} max={400} unit="ft" />
             <Stepper label={`Temperature ${i + 1}`} value={r.temp_f} onChange={(v) => setRow(i, { temp_f: v })} step={1} min={32} max={85} unit="°F" />
             <Button variant="quiet" onClick={() => setRows((now) => now.filter((_, k) => k !== i))}>Remove temperature {i + 1}</Button>
@@ -320,16 +323,19 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
     ...lureIds.map((lure_id) => ({ key: `lure:${lure_id}`, label: catalog?.lures.find((l) => l.id === lure_id)?.name ?? "A lure in the water", about: { kind: "lure" as const, lure_id }, pinnable: true })),
     { key: "pattern", label: "A pattern, on its own", about: { kind: "pattern" }, pinnable: false },
   ];
+  // The probe form is a screen of its own, deeper than the trip; saving or cancelling slides the trip back in.
   if (probing) {
     return (
+      <ScreenTransition id="probe" dir="forward" className="flex flex-col gap-4">
       <ProbeForm
         trip={trip} phoneSpeed={trollingSpeed(position.current?.speed)} onCancel={() => setProbing(false)}
         onSave={(reading) => { apply((s) => addProbe(s, reading, stamp(), newId, position.current?.where ?? null)); setProbing(false); }}
       />
+      </ScreenTransition>
     );
   }
   return (
-    <>
+    <ScreenTransition id="trip" dir="back" className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="truncate text-title-2">{trip.port}</h2>
@@ -343,43 +349,43 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
       {/* Probe is the other 72px control. It is a secondary button: on this screen only Fish on is lume-filled. */}
       <Button size="touch-xl" onClick={() => setProbing(true)}><Thermometer aria-hidden="true" /> Probe</Button>
       {/* The note form opens in place. Every line below stays as it is, Fish on included. */}
-      {noting ? <NoteForm options={noteOptions} apply={apply} onDone={(saved) => { setNoting(false); setNoteSaved(saved); }} />
-        : <Button onClick={() => { setNoting(true); setNoteSaved(false); }}>Add a note</Button>}
+      {noting ? <div className="m-row-add"><div><NoteForm options={noteOptions} apply={apply} onDone={(saved) => { setNoting(false); setNoteSaved(saved); }} /></div></div>
+        : <Button className="m-value" onClick={() => { setNoting(true); setNoteSaved(false); }}>Add a note</Button>}
       {noteSaved ? <p role="status" className="text-small text-ink-2">Note saved.</p> : null}
       {trip.probe ? (
-        <Panel>
+        <div key={trip.probe.taken_at} className="m-value"><Panel>
           <PanelHeader title="Your probe" right={<Chip kind="source" tone="sonar">{clock(trip.probe.taken_at)}</Chip>} />
           <FieldGrid>
             <DataField label="Break" value={trip.probe.break_depth_ft} unit="ft" sub={trip.probe.break_depth_ft === null ? `${trip.probe.profile?.length ?? 0} temperatures` : undefined} />
             <DataField label="At the ball" value={trip.probe.speed_at_ball_mph === null ? null : trip.probe.speed_at_ball_mph.toFixed(1)} unit="mph" sub={trip.probe.speed_at_ball_mph === null ? "Not entered" : undefined} />
           </FieldGrid>
           <p role="status" className="border-t border-border px-4 py-3 text-small text-ink-2">Your probe: {probeLine(trip.probe)}. New lines carry it, and your next setup uses it.</p>
-        </Panel>
+        </Panel></div>
       ) : null}
       {trip.lines.map((line, i) => <LineCard key={line.name} trip={trip} line={line} index={i} now={now} catalog={catalog} apply={apply} position={position} />)}
       <Panel>
         <PanelHeader title="This trip" />
         {editing ? (
-          <div className="flex flex-col gap-4 p-4">
+          <div className="m-value flex flex-col gap-4 p-4">
             <Choice legend="Water clarity" options={CLARITIES} value={trip.clarity} onChange={(clarity) => apply((s) => editTrip(s, { clarity }))} />
             <Choice legend="Speed comes from" options={SPEED_SOURCES} value={trip.speed_source} onChange={(speed_source) => apply((s) => editTrip(s, { speed_source }))} />
             <Button onClick={() => setEditing(false)}>Done</Button>
           </div>
         ) : (
-          <div className="flex min-h-touch items-center justify-between gap-3 pl-4 pr-1">
+          <div className="m-value flex min-h-touch items-center justify-between gap-3 pl-4 pr-1">
             <span className="text-ink-2">{trip.clarity ? `${CLARITIES.find((c) => c.value === trip.clarity)!.label} water` : "Clarity not set"} · {trip.speed_source === "probe" ? "probe speed" : "GPS speed"}</span>
             <Button variant="quiet" onClick={() => setEditing(true)}>Edit</Button>
           </div>
         )}
       </Panel>
       {ending ? (
-        <MutedPanel className="flex flex-col gap-3">
+        <MutedPanel className="m-value flex flex-col gap-3">
           <p>End the trip?{down ? ` ${down === 1 ? "The line still down closes" : `The ${down} lines still down close`} with no hit.` : ""}</p>
           <Button variant="danger" onClick={() => apply((s) => endTrip(s, stamp()))}>End trip</Button>
           <Button variant="quiet" onClick={() => setEnding(false)}>Keep fishing</Button>
         </MutedPanel>
-      ) : <Button onClick={() => setEnding(true)}>End trip</Button>}
-    </>
+      ) : <Button className="m-value" onClick={() => setEnding(true)}>End trip</Button>}
+    </ScreenTransition>
   );
 }
 
@@ -404,7 +410,7 @@ export function TripSummary({ state, apply, sync, waiting }: { state: LogState; 
         </div>
       </Panel>
       {/* The recap is asked for once the trip has reached the server; until then the totals stand alone. */}
-      <RecapCard tripId={trip.id} ready={sync === "synced"} />
+      <RecapCard tripId={trip.id} ready={sync === "synced"} first />
       {sync !== "synced" ? <p className="text-small text-ink-2">The trip is saved on this phone and will sync when there is a signal. You can close the app.</p> : null}
       <Button variant="primary" onClick={() => apply(finishTrip)}>Done</Button>
     </>

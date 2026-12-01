@@ -179,7 +179,9 @@ export function VoicePanel({ trip, catalog, apply, position }: { trip: TripState
         onPointerDown={(e) => { e.preventDefault(); void startTalk(); }} onPointerUp={stopTalk} onPointerLeave={stopTalk} onPointerCancel={stopTalk}
         onKeyDown={(e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); void startTalk(); } }} onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") stopTalk(); }}
         onContextMenu={(e) => e.preventDefault()}>
-        <Mic size={22} strokeWidth={2.5} aria-hidden="true" />{listening ? "Listening… let go to save" : working ? "Reading that…" : "Hold to talk"}
+        {/* Listening: the button fills and a ring appears around it (Voice, Idle to listening). */}
+        {listening ? <span className="voice-ring m-ring m-value" aria-hidden="true" /> : null}
+        <Mic size={22} strokeWidth={2.5} aria-hidden="true" /><span key={listening ? "on" : working ? "reading" : "idle"} className="m-value">{listening ? "Listening… let go to save" : working ? "Reading that…" : "Hold to talk"}</span>
       </button>
       {listenForWake ? (
         <p className="voice-ears" role="status" data-listening><span className="voice-dot" aria-hidden="true" />Listening for “Hey Tern”
@@ -210,7 +212,7 @@ export function VoicePanel({ trip, catalog, apply, position }: { trip: TripState
         </div>
       ) : null}
       {choose ? (
-        <div className="voice-ask" role="group" aria-labelledby="voice-which" data-voice-choose>
+        <div className="voice-ask m-hint" role="group" aria-labelledby="voice-which" data-voice-choose>
           <p id="voice-which" className="font-semibold text-ink">Which line?</p>
           <div className="voice-buttons">
             {choose.parsed.unsure[0]!.options.map((o) => (
@@ -226,7 +228,7 @@ export function VoicePanel({ trip, catalog, apply, position }: { trip: TripState
         </div>
       ) : null}
       {doubt ? (
-        <div className="voice-ask" role="group" aria-labelledby="voice-doubt" data-voice-doubt>
+        <div className="voice-ask m-hint" role="group" aria-labelledby="voice-doubt" data-voice-doubt>
           <p id="voice-doubt" className="text-ink">{doubt.message}</p>
           <div className="voice-buttons">
             <button type="button" className="wl-btn wl-glass-control" onClick={() => setDoubt(null)}>Cancel</button>
@@ -235,7 +237,8 @@ export function VoicePanel({ trip, catalog, apply, position }: { trip: TripState
         </div>
       ) : null}
       {result ? (
-        <div className="voice-result" data-voice-result>
+        // What was understood: each part fades in, --stagger apart (Parsed result).
+        <div key={result.at} className="voice-result m-stagger" data-voice-result>
           {result.said ? <p role="status" className="font-semibold text-ink" data-voice-said>{result.said}</p> : null}
           {result.problems.map((p) => <p key={p} role="alert" className="text-small text-alert">{p}</p>)}
           {result.undoable && left > 0 ? <button type="button" className="wl-btn wl-glass-control" onClick={() => {

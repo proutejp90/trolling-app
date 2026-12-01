@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLines } from "@/components/ui/motion";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import type { AdminRule, RuleVersion, TestRun } from "@/server/admin";
@@ -94,7 +95,7 @@ export function RulePanel({ rule, onClose, onToggle, onSaved }: { rule: AdminRul
           <label className="mr-field" style={{ width: "auto" }}><span className="mr-label">Recommends (JSON)</span><textarea className="mr-input adm-area adm-mono" rows={8} spellCheck={false} value={draft.recommend} onChange={(e) => set({ recommend: e.target.value })} /></label>
           {error ? <p role="alert" className="adm-error" style={{ margin: 0 }}>{error}</p> : null}
           <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
-            <button type="submit" className="mr-btn mr-btn-primary" disabled={busy || !dirty}>{busy ? "Saving…" : "Save as new version"}</button>
+            <button type="submit" className="mr-btn mr-btn-primary" disabled={busy || !dirty}><span key={busy ? "busy" : "idle"} className="m-value">{busy ? "Saving…" : "Save as new version"}</span></button>
             <button type="button" className="mr-btn mr-btn-secondary" disabled={!dirty} onClick={() => setTab("Test")}>Test this draft</button>
             <button type="button" className="mr-btn mr-btn-ghost" disabled={!dirty} onClick={() => { setDraft(saved); setError(null); }}>Discard</button>
           </div>
@@ -130,7 +131,7 @@ function History({ rule, onRestored }: { rule: AdminRule; onRestored: (rule: Adm
   return (
     <div className="adm-panel-body" role="tabpanel" aria-label="History">
       {error ? <p role="alert" className="adm-error" style={{ margin: 0 }}>{error}</p> : null}
-      {history === null && !error ? <p role="status" className="adm-note">Loading…</p> : null}
+      {history === null && !error ? <LoadingLines label="Loading…" lines={3} /> : null}
       {history && !history.length ? <p className="adm-note">No changes recorded. This rule is at version {rule.version}, as it was first set up. Its history starts with the first change made here.</p> : null}
       {history?.length ? (
         <ol className="adm-list" aria-label={`Versions of ${rule.code}`}>
@@ -197,7 +198,7 @@ function TestPanel({ rule, draft }: { rule: AdminRule; draft: Draft | null }) {
         ))}
         <label className="mr-field" style={{ width: "auto" }}><span className="mr-label">Break depth, ft</span><input className="mr-input" inputMode="decimal" placeholder="Not given" value={sample.break_depth_ft} onChange={(e) => set({ break_depth_ft: e.target.value })} /></label>
         <label className="mr-field" style={{ width: "auto" }}><span className="mr-label">Lines</span><input className="mr-input" inputMode="numeric" placeholder="Default" value={sample.lines} onChange={(e) => set({ lines: e.target.value })} /></label>
-        <button type="submit" className="mr-btn mr-btn-primary" style={{ gridColumn: "1 / -1", justifySelf: "start" }} disabled={busy}>{busy ? "Running…" : "Run sample"}</button>
+        <button type="submit" className="mr-btn mr-btn-primary" style={{ gridColumn: "1 / -1", justifySelf: "start" }} disabled={busy}><span key={busy ? "busy" : "idle"} className="m-value">{busy ? "Running…" : "Run sample"}</span></button>
       </form>
       {error ? <p role="alert" className="adm-error" style={{ margin: 0 }}>{error}</p> : null}
       {result ? (

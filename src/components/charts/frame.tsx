@@ -6,14 +6,15 @@ export interface ChartTable { caption: string; head: string[]; rows: (string | n
  * Every chart's frame: a title, the chart, one line saying where the numbers come from and how
  * old they are, and the same numbers as a table behind "Show as a table", closed until asked for.
  */
-export function ChartFrame({ title, hint, source, table, children, empty }: {
+export function ChartFrame({ title, hint, source, table, children, empty, className = "" }: {
   title: string; /** A word of help on the right of the title, such as "Tap a lure". */ hint?: string;
   /** Where the numbers come from and their age. Modeled, forecast and measured are named in words. */ source: string;
   table?: ChartTable; children: ReactNode;
   /** With nothing to plot, one plain line is shown in place of the chart: no empty axes. */ empty?: string | null;
+  /** A motion class, such as m-value when a filter changes what the chart counts. */ className?: string;
 }) {
   return (
-    <figure className="viz-frame">
+    <figure className={`viz-frame ${className}`.trim()}>
       <figcaption className="flex items-baseline justify-between gap-3">
         <span className="wl-label">{title}</span>
         {hint && !empty ? <span className="font-data text-label-sm text-ink-3">{hint}</span> : null}

@@ -23,5 +23,6 @@ export function StatusLight() {
     window.addEventListener("offline", read);
     return () => { window.removeEventListener("online", read); window.removeEventListener("offline", read); reportStatus("network", null); };
   }, []);
-  return <span role="status">{status ? <Light status={status} /> : null}</span>;
+  // Live, Stale, Sync failed and Offline crossfade into each other (Value refresh, no tint).
+  return <span role="status">{status ? <span key={status} className="m-value inline-flex"><Light status={status} /></span> : null}</span>;
 }

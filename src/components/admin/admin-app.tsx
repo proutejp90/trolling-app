@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingLines } from "@/components/ui/motion";
 import { ArrowLeft, ClipboardList, GitCompareArrows, Inbox, ListChecks, Menu, Moon, Search, SlidersHorizontal, Sun, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -100,7 +101,7 @@ export function AdminApp() {
       <div className="mr" data-mr-theme={theme} style={{ minHeight: "100vh" }}>
         <main className="adm-empty">
           <h1 className="adm-sr">Admin</h1>
-          {gate.state === "loading" ? <p role="status">Checking who you are…</p> : null}
+          {gate.state === "loading" ? <LoadingLines label="Checking who you are…" lines={2} /> : null}
           {gate.state === "signed_out" ? <><h2>Sign in first</h2><p>The admin screens are for the owner. Sign in from the log, then come back here.</p><Link href="/log" className="mr-btn mr-btn-primary">Go to sign-in</Link></> : null}
           {gate.state === "forbidden" ? <><h2>This area is for the owner</h2><p>You are signed in, but this account is not the owner&apos;s. Nothing here is available to it.</p><Link href="/" className="mr-btn mr-btn-secondary">Back to the app</Link></> : null}
           {gate.state === "unavailable" ? <><h2>Not available</h2><p role="alert">{gate.message}</p><button type="button" className="mr-btn mr-btn-secondary" onClick={() => void load()}>Try again</button></> : null}
@@ -245,7 +246,7 @@ export function AdminApp() {
 
       {palette ? <Palette rules={data.rules} onClose={() => setPalette(false)} onGo={go} onRule={(code) => { go("rules"); setSelected(code); }} onTheme={() => { flipTheme(); setPalette(false); }} /> : null}
       <div role="status" aria-live="polite">
-        {toast ? <div className="adm-toast"><span>{toast.text}</span>{toast.undo ? <button type="button" className="mr-btn mr-btn-ghost mr-btn-sm" onClick={() => { toast.undo!(); setToast(null); }}>Undo</button> : null}</div> : null}
+        {toast ? <div className="adm-toast m-toast" role="status"><span>{toast.text}</span>{toast.undo ? <button type="button" className="mr-btn mr-btn-ghost mr-btn-sm" onClick={() => { toast.undo!(); setToast(null); }}>Undo</button> : null}</div> : null}
       </div>
     </div>
   );
@@ -286,7 +287,7 @@ function ThresholdPanel({ t, onClose, onSaved }: { t: AdminThreshold; onClose: (
           <label className="mr-field" style={{ width: "auto" }}><span className="mr-label">Value, {t.unit}</span><input className={`mr-input ${error ? "is-error" : ""}`} inputMode="decimal" value={one} onChange={(e) => { setOne(e.target.value); setError(null); }} /></label>
         )}
         {error ? <p role="alert" className="adm-error" style={{ margin: 0 }}>{error}</p> : null}
-        <button type="submit" className="mr-btn mr-btn-primary" style={{ alignSelf: "flex-start" }} disabled={busy}>{busy ? "Saving…" : "Save value"}</button>
+        <button type="submit" className="mr-btn mr-btn-primary" style={{ alignSelf: "flex-start" }} disabled={busy}><span key={busy ? "busy" : "idle"} className="m-value">{busy ? "Saving…" : "Save value"}</span></button>
         <dl className="adm-props"><dt>Changed</dt><dd>{day(t.updated_at)}</dd></dl>
       </form>
     </aside>

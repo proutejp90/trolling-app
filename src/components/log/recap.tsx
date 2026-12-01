@@ -5,6 +5,7 @@
  * passes the checks, the plain totals stand alone. The angler can edit or delete the words, vote, share an image,
  * and turn recaps off in My data.
  */
+import { LoadingLines, Stagger } from "@/components/ui/motion";
 import { AlignLeft, Share2, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { shareLines } from "@/lib/recap-share";
@@ -50,7 +51,8 @@ async function shareImage(fields: RecapFields, facts: RecapFacts, o: { lures: bo
   return "saved";
 }
 
-export function RecapCard({ tripId, ready }: { tripId: string; ready: boolean }) {
+/** `first`: the recap's first showing, after the trip ends, when its sections enter one after another. Reopened from the log, it shows at once. */
+export function RecapCard({ tripId, ready, first = false }: { tripId: string; ready: boolean; first?: boolean }) {
   const [recap, setRecap] = useState<Recap | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "done">("idle");
   const [editing, setEditing] = useState<RecapFields | null>(null);
@@ -59,6 +61,7 @@ export function RecapCard({ tripId, ready }: { tripId: string; ready: boolean })
   const [sharing, setSharing] = useState(false);
   const [opts, setOpts] = useState({ lures: false, times: false });
   const [note, setNote] = useState<string | null>(null);
+  const [making, setMaking] = useState(false);
   const asked = useRef(false);
 
   useEffect(() => {
@@ -83,14 +86,14 @@ export function RecapCard({ tripId, ready }: { tripId: string; ready: boolean })
   };
 
   if (deleted) return <p role="status" className="text-small text-ink-2">Recap deleted.</p>;
-  if (state === "loading") return <p role="status" className="text-small text-ink-2" data-recap-loading>Writing a recap of the trip…</p>;
+  if (state === "loading") return <div data-recap-loading><LoadingLines label="Writing a recap of the trip…" lines={4} className="wl-panel wl-glass-panel ai-card p-4" /></div>;
   if (!recap) return null;
   const f = recap.fields;
 
   if (editing) {
     const set = (change: Partial<RecapFields>) => setEditing({ ...editing, ...change });
     return (
-      <section className="wl-panel wl-glass-panel ai-card" aria-label="Edit the recap" data-recap-edit>
+      <section className="wl-panel wl-glass-panel ai-card m-value" aria-label="Edit the recap" data-recap-edit>
         <div className="dash-head"><h3 className="wl-panel-title">Edit the recap</h3></div>
         <div className="ai-body recap-edit">
           <label className="recap-field"><span className="wl-label">Headline</span><input value={editing.headline} maxLength={80} onChange={(e) => set({ headline: e.target.value })} /></label>
@@ -113,12 +116,13 @@ export function RecapCard({ tripId, ready }: { tripId: string; ready: boolean })
   }
 
   return (
-    <section className="wl-panel wl-glass-panel ai-card" aria-labelledby="recap-title" data-recap>
+    <section className="wl-panel wl-glass-panel ai-card m-block" aria-labelledby="recap-title" data-recap>
       <div className="dash-head">
         <h3 id="recap-title" className="wl-label">Trip recap</h3>
         <span className="wl-chip wl-glass-control ai-badge"><AlignLeft size={13} strokeWidth={2.5} aria-hidden="true" />{recap.edited ? "Edited by you" : "AI summary"}</span>
       </div>
-      <div className="ai-body">
+      {/* List entrance, once: the sections rise in one after another the first time the recap opens. */}
+      <Stagger as="div" play={first} className="ai-body">
         <p className="text-title-2 ai-headline" data-recap-headline>{f.headline}</p>
         <p className="text-ink">{f.summary}</p>
         {f.worked.length ? <div><h4 className="wl-label">What worked</h4><ul className="recap-list">{f.worked.map((w) => <li key={w.text}>{w.text}</li>)}</ul></div> : null}
@@ -131,20 +135,22 @@ export function RecapCard({ tripId, ready }: { tripId: string; ready: boolean })
         ) : null}
         {/* The angler's own notes, as written. They were never a source of the numbers above. */}
         {recap.notes.length ? <div><h4 className="wl-label">Your notes</h4><ul className="recap-list" data-recap-notes>{recap.notes.map((n, i) => <li key={i}>{n}</li>)}</ul></div> : null}
-      </div>
+      </Stagger>
       {sharing ? (
-        <div className="ai-body recap-share" role="group" aria-label="Share an image" data-recap-share>
+        <div className="ai-body recap-share m-hint" role="group" aria-label="Share an image" data-recap-share>
           <p className="text-small text-ink-2">The image shows the headline, the totals and the port. Never where you fished.</p>
           <label className="recap-check"><input type="checkbox" checked={opts.lures} onChange={(e) => setOpts({ ...opts, lures: e.target.checked })} />Include lure names</label>
           <label className="recap-check"><input type="checkbox" checked={opts.times} onChange={(e) => setOpts({ ...opts, times: e.target.checked })} />Include times</label>
           <div className="recap-buttons">
             <button type="button" className="wl-btn wl-glass-control" onClick={() => setSharing(false)}>Cancel</button>
-            <button type="button" className="wl-btn wl-glass-control" onClick={async () => { const r = await shareImage(f, recap.facts, opts); setNote(r === "failed" ? "Couldn't make the image." : r === "saved" ? "Image saved." : null); setSharing(false); }}>Share image</button>
+            <button type="button" className="wl-btn wl-glass-control" disabled={making} onClick={async () => { setMaking(true); const r = await shareImage(f, recap.facts, opts); setMaking(false); setNote(r === "failed" ? "Couldn't make the image." : r === "saved" ? "Image saved." : null); setSharing(false); }}>Share image</button>
           </div>
+          {/* The image is drawn on the phone: the loading pattern while it is made. */}
+          {making ? <LoadingLines label="Making the image…" lines={1} /> : null}
         </div>
       ) : null}
       {confirm ? (
-        <div className="ai-body" role="group" aria-labelledby="recap-del-q">
+        <div className="ai-body m-hint" role="group" aria-labelledby="recap-del-q">
           <p id="recap-del-q" className="text-ink">Delete this recap? The trip and its numbers stay. A new one won&apos;t be written.</p>
           <div className="recap-buttons">
             <button type="button" className="wl-btn wl-glass-control" onClick={() => setConfirm(false)}>Keep it</button>

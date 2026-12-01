@@ -146,6 +146,9 @@ dialog.m-sheet[data-returning] { transition: transform var(--motion-base) var(--
 .m-row-add { display: grid; grid-template-rows: 0fr; animation: m-rows-open var(--motion-height) var(--ease-standard) both; }
 .m-row-add > * { min-height: 0; overflow: hidden; animation: m-fade var(--motion-base) var(--ease-enter) var(--motion-height) both; }
 @keyframes m-rows-open { to { grid-template-rows: 1fr; } }
+.m-row-remove { display: grid; grid-template-rows: 1fr; animation: m-rows-close var(--motion-height-close) var(--ease-standard) var(--motion-fast) both; pointer-events: none; }
+.m-row-remove > * { min-height: 0; overflow: hidden; animation: m-fade-out var(--motion-fast) var(--ease-exit) both; }
+@keyframes m-rows-close { to { grid-template-rows: 0fr; } }
 
 /* ---- Loading: nothing for 300ms, then a skeleton pulsing between 0.6 and 1 on a 1.2s loop ---------------------- */
 .m-skeleton { border-radius: var(--radius-sm); background: var(--surface-3); animation: m-skeleton var(--motion-loop) var(--ease-standard) infinite; }
