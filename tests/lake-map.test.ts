@@ -66,23 +66,12 @@ describe("the lake map", () => {
 });
 
 describe("the surface temperature fill", () => {
-  it("each cell is a square around its centre, carrying its temperature and its step on the five-step ramp", async () => {
-    const { surfaceSquares, rampStep } = await import("../src/lib/lake-map");
-    expect([50, 52, 55, 58, 60, 47, 63].map((t) => rampStep(t, 50, 60))).toEqual([1, 1, 3, 4, 5, 1, 5]);
-    expect(rampStep(55, 55, 55)).toBe(3); // one temperature everywhere: the middle step
-    const g = surfaceSquares([[43.225, -86.725, 55]], 0.05, 50, 60);
-    expect(g.features).toHaveLength(1);
-    expect(g.features[0]!.properties).toEqual({ t: 55, s: 3, b: 0 });
-    // With breaks: each cell's break on its own ramp, shallow (1) to deep (5); 0 when the column is mixed.
-    const withBreak = surfaceSquares([[43.225, -86.725, 55, 45], [43.275, -86.725, 55, null]], 0.05, 50, 60, { min_ft: 20, max_ft: 70 });
-    expect(withBreak.features.map((f) => f.properties.b)).toEqual([3, 0]);
-    expect(g.features[0]!.geometry.coordinates[0]).toEqual([[-86.75, 43.2], [-86.7, 43.2], [-86.7, 43.25], [-86.75, 43.25], [-86.75, 43.2]]);
-  });
-
-  it("the SVG map's cells are the same squares in the board's frame", async () => {
+  it("the SVG map's cells are squares in the board's frame, each with its temperature colour and break band", async () => {
     const { surfaceRects, project } = await import("../src/lib/lake-map");
-    const [r] = surfaceRects([[43.225, -86.725, 55]], 0.05, 50, 60);
+    const temp = { lo: 50, hi: 60, step: 2, bands: 5, below: false, above: false }, brk = { cap_ft: 150, step_ft: 30 };
+    const [r, mixed, deep] = surfaceRects([[43.225, -86.725, 55, 45], [43.275, -86.725, 59, null], [43.325, -86.725, 50, 300]], 0.05, temp, brk);
     const nw = project(43.25, -86.75), se = project(43.2, -86.7);
-    expect(r).toEqual({ x: nw.x, y: nw.y, w: Math.round((se.x - nw.x) * 100) / 100, h: Math.round((se.y - nw.y) * 100) / 100, s: 3, t: 55, b: 0 });
+    expect(r).toEqual({ x: nw.x, y: nw.y, w: Math.round((se.x - nw.x) * 100) / 100, h: Math.round((se.y - nw.y) * 100) / 100, s: 4, t: 55, b: 2 });
+    expect([mixed!.s, mixed!.b, deep!.s, deep!.b]).toEqual([7, 0, 1, 0]);
   });
 });

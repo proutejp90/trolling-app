@@ -93,6 +93,17 @@ Boards: "Lake map · a port selected", "Lake map · list view". Route: `/map`.
 - The card's footer says "Headlines written by AI from each port's readings · {time}".
 - The list is also the map's accessible version: every port the map shows is in it, in the same order.
 
+### 3.3 A readable fill (owner asked 2026-12-01)
+
+The first fill was hard to read: five shades of one blue across each grid's full range, so a few cold squares by the shore took most of the colours and the open lake was one block, and in a mixed lake the break layer was set by "breaks" hundreds of feet down.
+
+- **Temperature scale fitted to most of the water.** The colours run from the 5th to the 95th percentile of the grid's squares, rounded out to whole degrees. Water past either end takes the end colour, and the key marks that end with ≤ or ≥.
+- **Steps you can read.** 1, 2, 3 or 5 °F a step, the smallest that keeps to seven colours or fewer, with a number at every boundary in the key. The squares keep tenths of a degree so band edges are smooth.
+- **A temperature ramp, coolest to warmest** (`--temp-1` to `--temp-7` in `src/styles/waterline-additions.css`): from the water column's cold-zone blue through to its warm-zone magenta. No ember, which means "yours". In Red light it is seven reds, dark to bright. The bands spread across the seven, so five bands use colours 1, 3, 4, 6 and 7.
+- **The break only to a fishable depth**: `break_max_ft` (150 ft, owner's estimate), in five fixed steps of 30 ft on the viz ramp, labelled 0 to 150. A deeper break is grey, with mixed water: "Grey: mixed, or no break above 150 ft".
+- **Smooth water in MapLibre.** The grid is blended between square centres (from the squares that exist; the nearest within two squares at the shore) and drawn as a picture per layer, its rows spaced in Mercator so it lines up with the shore, clipped to the shoreline. A mixed point is one where most of its weight is mixed. The SVG map keeps its squares.
+- **Tap for a reading.** Tapping the water rings the spot and shows its square in a chip at the map's foot: "49 °F · break at 135 ft", "mixed, no break" or "no break above 150 ft". Before a tap the chip says "Tap the water for a reading". Tapping off the grid clears it.
+
 ## 4. Reports screen
 
 Board: "Reports screen". Route: `/port/[slug]/reports`, also the port page's Reports tab.

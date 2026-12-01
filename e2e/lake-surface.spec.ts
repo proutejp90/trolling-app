@@ -5,7 +5,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
-import { lakeGeoJSON } from "../src/lib/lake-map";
+import { lakeGeoJSON, tempScale, tempStops } from "../src/lib/lake-map";
 import { LAKE_OUTLINE } from "../src/lib/lake-outline";
 import { screens } from "./screens";
 
@@ -60,23 +60,33 @@ test.describe("lake map: surface temperature fill", () => {
     await page.clock.setFixedTime(new Date(NOW));
     await page.goto("/map");
   }
-  const range = () => {
-    const f = cells.map((c) => Math.round((c[2]! * 9) / 5 + 32));
-    return { min: Math.min(...f), max: Math.max(...f) };
-  };
+  /** The scale the server fits to this grid: the middle 90% of the water in whole-degree steps. */
+  const scale = () => tempScale(cells.map((c) => Math.round(((c[2]! * 9) / 5 + 32) * 10) / 10));
 
-  test("MapLibre fills the water from the grid, with a key: the ramp, its ends, and the run it is modeled from", async ({ page }) => {
+  test("MapLibre fills the water smoothly from the grid, with a key: a band for every step, a number at every boundary, and the run", async ({ page }) => {
     expect(cells.length).toBeGreaterThan(500);
     await open(page);
     const map = page.locator("[data-lake-map]");
     await expect(map).toHaveAttribute("data-engine", "maplibre");
     await expect(map).toHaveAttribute("data-surface-cells", String(cells.length));
-    const { min, max } = range();
+    // The squares are blended into a smooth picture clipped to the shore.
+    await expect(map).toHaveAttribute("data-field", "smooth");
+    const s = scale();
+    expect(s.bands).toBeGreaterThan(1);
+    expect(s.bands).toBeLessThanOrEqual(7);
     const legend = page.locator("[data-surface-legend]");
     await expect(legend).toContainText("Surface temperature, °F");
-    await expect(legend.locator(".lake-legend-ends")).toHaveText(`${min}°${max}°`);
+    await expect(legend.locator(".lake-legend-ramp > span")).toHaveCount(s.bands);
+    await expect(legend.locator(".lake-legend-ticks > span")).toHaveText(tempStops(s));
     await expect(legend).toContainText("Modeled · run 8:00 AM");
-    await expect(map.locator(".lake-gl-canvas")).toHaveAttribute("aria-label", new RegExp(`shaded by modeled surface temperature, ${min} to ${max} °F`));
+    await expect(map.locator(".lake-gl-canvas")).toHaveAttribute("aria-label", new RegExp(`shaded by modeled surface temperature in ${s.step} °F steps, from ${s.lo} to ${s.hi} °F`));
+    // The ticks stay inside the key.
+    const ramp = (await legend.locator(".lake-legend-ramp").boundingBox())!;
+    for (const t of await legend.locator(".lake-legend-ticks > span").all()) {
+      const b = (await t.boundingBox())!;
+      expect(b.x).toBeGreaterThanOrEqual(ramp.x - 1);
+      expect(b.x + b.width).toBeLessThanOrEqual(ramp.x + ramp.width + 1);
+    }
     // The legend is on the grid with every other row, 12px in from each side.
     const box = (await legend.boundingBox())!;
     expect(Math.abs(box.x - 12)).toBeLessThanOrEqual(1);
@@ -94,14 +104,30 @@ test.describe("lake map: surface temperature fill", () => {
     await layers.getByRole("button", { name: "Break depth" }).click();
     await expect(page.locator("[data-lake-map]")).toHaveAttribute("data-layer", "break");
     await expect(legend).toContainText("Break depth, ft");
-    const ft = cells.filter((c) => c[4]! * 9 / 5 >= 2).map((c) => Math.round(c[3]! * 3.28084));
-    await expect(legend.locator(".lake-legend-ends")).toHaveText(`${Math.min(...ft)} ft · shallowdeep · ${Math.max(...ft)} ft`);
-    await expect(legend).toContainText("Mixed: no break");
-    await expect(page.locator("[data-lake-map] .lake-gl-canvas")).toHaveAttribute("aria-label", /shaded by the modeled depth of the break/);
+    // Fixed steps of 30 ft down to the 150 ft cap; mixed water, or a break deeper than that, is grey.
+    await expect(legend.locator(".lake-legend-ramp > span")).toHaveCount(5);
+    await expect(legend.locator(".lake-legend-ticks > span")).toHaveText(["0", "30", "60", "90", "120", "150"]);
+    await expect(legend).toContainText("Grey: mixed, or no break above 150 ft");
+    await expect(page.locator("[data-lake-map] .lake-gl-canvas")).toHaveAttribute("aria-label", /shaded by the modeled depth of the break, in 30 ft steps to 150 ft/);
     await page.waitForTimeout(500);
     await screens(page, "lake-break", [390]);
     await layers.getByRole("button", { name: "Surface temp" }).click();
     await expect(legend).toContainText("Surface temperature, °F");
+  });
+
+  test("tapping the water reads the square under the finger", async ({ page }) => {
+    await open(page);
+    const map = page.locator("[data-lake-map]");
+    await expect(map).toHaveAttribute("data-field", "smooth");
+    const chip = map.locator(".lake-reading");
+    await expect(chip).toHaveText("Tap the water for a reading");
+    // The middle of the lake at about 43.5°N, left of the port labels.
+    const box = (await map.locator(".lake-gl-canvas").boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.6);
+    await expect(chip).toHaveAttribute("data-reading", "");
+    await expect(chip).toHaveText(/^\d+ °F · (break at \d+ ft|mixed, no break|no break above 150 ft)$/);
+    await expect(map.locator(".lake-reading-mark")).toHaveCount(1);
+    await screens(page, "lake-reading", [390]);
   });
 
   test("the SVG map draws the same cells, clipped to the shoreline, where the phone has no WebGL", async ({ page }) => {

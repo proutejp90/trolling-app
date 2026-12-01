@@ -116,10 +116,16 @@ describe("glass", () => {
       expect(vars(additions.slice(at), ALL), guard).toEqual(FLAT);
     }
     // Everything a theme sets for glass, the fallback sets back. (The sky colours and species squares are not glass.)
-    const themed = Object.keys(vars(additions, SELECTOR.day)).filter((k) => !k.startsWith("sky-") && !k.startsWith("fish-")).sort();
+    const themed = Object.keys(vars(additions, SELECTOR.day)).filter((k) => !k.startsWith("sky-") && !k.startsWith("fish-") && !k.startsWith("temp-")).sort();
     expect(Object.keys(FLAT).filter((k) => k !== "topbar-hairline").sort()).toEqual(themed);
   });
 });
+
+const TEMP = {
+  night: ["#3a63d6", "#3a9cf0", "#3ad6ff", "#9a9cf5", "#c070e0", "#d63aa8", "#ff5c8a"],
+  day: ["#1b3a9a", "#1f62c4", "#0a7fa3", "#5e5ccc", "#8c45b5", "#b0287c", "#8c1060"],
+  red: ["#4a120e", "#6e1f18", "#8f2a22", "#b23a2f", "#d65243", "#f57565", "#ffb3aa"],
+};
 
 describe("where raw colours may live", () => {
   it("only the three scenes, the sun and moon, Day's four on-glass text colours and the species squares are hexes in the additions file", () => {
@@ -131,7 +137,15 @@ describe("where raw colours may live", () => {
       "#ffd23f", "#b8c4ff", "#9a6700", "#4552b0", "#ffb3aa", "#e05a4c", // sun and moon
       "#47505b", "#3f5c00", "#00566f", "#963200", // text on Day glass
       "#9fb4ff", "#c9a6ff", "#ff9eb5", "#e0b070", "#a8c4b8", // species squares (docs/HOME-REFINE.md)
+      ...TEMP.night, ...TEMP.day, ...TEMP.red, // the lake map's temperature ramp (docs/PORT-MAP-REPORTS.md, 3.3)
     ])].sort());
+  });
+
+  it("the lake map's temperature ramp has seven steps in each theme; in Red light every step is red", () => {
+    for (const theme of ["night", "day", "red"] as const) {
+      expect(vars(additions, SELECTOR[theme]), theme).toMatchObject(Object.fromEntries(TEMP[theme].map((v, i) => [`temp-${i + 1}`, v])));
+    }
+    for (const h of TEMP.red) { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); expect(r! > g! && r! > b!, h).toBe(true); }
   });
   it("the additions load after the tokens they point at", () => {
     expect(globals.indexOf('@import "./waterline-additions.css"')).toBeGreaterThan(globals.indexOf('@import "./tokens.css"'));

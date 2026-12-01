@@ -81,7 +81,11 @@
 .lake-legend .wl-label { grid-column: 1; }
 .lake-legend .lake-legend-run { grid-column: 2; text-align: right; }
 .lake-legend-ramp { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, 1fr); height: 12px; border-radius: 2px; overflow: hidden; }
-.lake-legend-ends { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 13px; color: var(--ink); }
+/* A number at every boundary between bands (3.3); the end numbers sit flush with the ramp's ends. */
+.lake-legend-ticks { grid-column: 1 / -1; position: relative; height: 18px; font-size: 13px; color: var(--ink); }
+.lake-legend-ticks > span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.lake-legend-ticks > span:first-child { transform: none; }
+.lake-legend-ticks > span:last-child { transform: translateX(-100%); }
 .lake-shore { fill: none; stroke: var(--sonar); stroke-opacity: .6; stroke-width: 1.4; }
 .lake-surface rect { opacity: .85; }
 .lake-layers { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-bottom: var(--space-1); }
@@ -89,3 +93,9 @@
 .lake-legend-note { grid-column: 1 / -1; margin: 0; }
 .lake-legend-mixed { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: var(--space-2); }
 .lake-legend-swatch { width: 16px; height: 12px; border-radius: 2px; background: var(--ink-3); opacity: .55; }
+
+/* The reading where the angler tapped the water (3.3): a ring on the map and the numbers in a chip at its foot. */
+.lake-map .lake-reading { position: absolute; left: var(--space-3); bottom: var(--space-3); min-height: 32px; max-width: calc(100% - 180px); font-size: 13px; color: var(--ink); }
+.lake-map .lake-reading:not([data-reading]) { color: var(--ink-2); }
+.lake-reading-mark circle:first-child { fill: none; stroke: var(--ink); stroke-width: 2; }
+.lake-reading-mark circle:last-child { fill: var(--ink); }
