@@ -40,12 +40,12 @@ Add the three tokens to `src/styles/waterline-additions.css` under a Home scope 
 
 Colour carries meaning only. On Home:
 
-- **Lume:** the selected day, the selected Fishing for option's edge and check, "Top pick", the speed dial's band and the links ("Full conditions", "Why this setup"). Nothing else.
-- **Sonar:** the depth column's lure band.
+- **Lume:** the selected day, the selected Fishing for option's edge and check, "Top pick", the speed half of Run this today (4.7) and the links ("Full conditions", "Why this setup"). Nothing else.
+- **Sonar:** the depth half of Run this today (4.7).
 - **Status:** the freshness chip when stale (warn), the advisory (alert), and low confidence. Each keeps its icon and words.
 - **Ember:** the angler's own time, unchanged (a dot only).
 - **Species squares:** one 8px square per species, beside its name. These are the only new colours (section 6).
-- **Tiles and chips are neutral glass.** No tinted tile backgrounds, no coloured borders, no coloured numbers. Numbers are ink, units ink-2.
+- **Tiles and chips are neutral glass.** No tinted tile backgrounds, no coloured borders, no coloured numbers. Numbers are ink, units ink-2. The one exception is the speed and depth halves of Run this today (4.7, updated 2026-12-01).
 
 ## 4. Row by row
 
@@ -90,10 +90,17 @@ The board draws the fish as one quiet line at the top. Today's app has two fish 
 No boxes inside the card. From top to bottom:
 
 1. **Header strip:** "Run this today" and the confidence chip (8px).
-2. **Speed and depth (`.home-big`):** two halves of the card split by a hairline on the card's centre line, with no inner tiles. Each half has 12px top and bottom padding and 16px sides, and contains:
-   - **Speed:** the label "Speed", with the dial top right (64 × 44px). The dial is a 1–4 mph arc in a quiet track, with the speed range as a lume band. Under the label, the range in 32/36 Barlow Condensed with "mph", then "At the lure · 1–4 scale".
-   - **Depth:** the label "Depth", with the water column top right (24 × 44px). The column runs from the surface to the water depth, with the lure depth as a sonar band and the break as a dashed line. Under the label, the range with "ft", then "Above the {break} ft break". With no break it reads "{water} ft of water". With neither, the line is left out.
-   - The dial and the column are `aria-hidden`; the number and the line under it are the text. Both graphics take their numbers from the same values as the text, and add none.
+2. **Speed and depth (`.home-big`), updated 2026-12-01:** Option A's coloured cards, kept as the two halves of the card split by a hairline on its centre line, so they stay on the grid. Board: "Home · Option C refined, with A's coloured speed and depth" (picture: `docs/home-refine/home-refine-speed-depth-390-night.png`). The halves have no inner tiles. Each half has 12px top and bottom padding and 16px sides. From top to bottom:
+   - **A tint** over the whole half. Speed uses lume and depth uses sonar, each as a gradient from about 20% at the top left to about 5% at the bottom right. There are no coloured borders.
+   - **The label** ("Speed", "Depth"), in ink.
+   - **The range,** in 32/36 Barlow Condensed with its unit. Both are in the half's colour: `--lume-text` for speed, `--sonar` for depth. They're on glass, so use the on-glass text colours where Day and Red light have them.
+   - **A scale bar**, 6px tall with 3px corners. Its track is the quiet glass track; its band is the range, in the half's colour.
+     - Speed runs from 1 to 4 mph, with "1 mph" and "4 mph" under its ends.
+     - Depth runs from the surface to the scale the water column used (the water depth; with none, a quarter past the deepest number on the card), with "Surface" and "{n} ft" under its ends.
+   - **The line,** in ink-2: "At the lure" for speed. For depth it's the depth line as built: "Above", "Below" or "Across the {break} ft break", "{water} ft of water", or left out.
+   - The bars are `aria-hidden`. The range and the line are the text. The bars use the same values the text does and add no number.
+
+   The dial and the water column graphics are removed from the card. `speedDial` and `depthColumn` become the bars' arithmetic, or are replaced by one `scaleBand` helper; keep the tests on the numbers they give.
 3. **Meta (`data-answer-meta`):** today's sentence becomes chips: lines, break, water depth. Neutral, 8px, 28px tall, wrapping as needed.
 4. **Your spread (`.home-spread`):** a label row, then one full-width row per lure type, split by hairlines. Each row is the 44px lure picture (8px corners), the type with Top pick, the finish, the lure, and the line count on the right. Each row is still a button that opens that lure.
 5. **Footer:** the rules line and "Why this setup", unchanged.
@@ -135,7 +142,9 @@ They're kept clear of lume, ember, sonar and the status colours. A square never 
   - Fishing for and the now tiles sit on the 2-column edges;
   - the speed and depth hairline sits on the card's centre line.
 - A check reads `border-radius` on every Home element that has one and finds only 16, 12, 8 (or a status dot's full round).
-- No tinted backgrounds or coloured borders on Home tiles and chips: a check reads computed colours against the allowed list in section 3.
+- No tinted backgrounds or coloured borders on Home tiles and chips: a check reads computed colours against the allowed list in section 3. The speed and depth halves are the one exception: the check expects a lume tint, lume number and lume band on speed, and the same in sonar on depth.
+- The speed and depth halves meet on the card's centre line, and each bar's band starts and ends where its range sits on its scale (within 1px).
+- Contrast: the coloured numbers pass AA over their tint in Night, Day and Red light (`node scripts/contrast.mjs`).
 - The design lint passes (no hex outside the additions file), and `node scripts/contrast.mjs` passes in all three themes.
 - Screenshots at 390px in all three themes are attached to the pull request, next to the board.
 - Every existing Home test still passes, updated only where it reads a class or a radius this spec changes.
