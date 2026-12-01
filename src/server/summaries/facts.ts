@@ -190,24 +190,25 @@ export function digestFacts(input: { port: string; reports: readonly DigestRepor
 }
 
 /**
- * Catches shared for this port in the window by anglers who said yes to shared catch reports, grouped.
- * Null below the floor of three anglers: then no shared catch enters the digest at all.
+ * Catches shared for this port in the window (src/server/catches.ts), grouped. Only rows that may be shown count:
+ * share_delay_hours after the catch and not hidden by the owner. Null below the floor of three anglers: then no
+ * shared catch enters the digest at all.
  */
 export async function appCatchGroup(q: Queryable, portId: string, now: Date, days = DIGEST_DAYS): Promise<AppGroup | null> {
   const { rows } = await q.query(
-    `select count(distinct t.user_id)::int as anglers, count(*)::int as catches,
-            coalesce(array_agg(distinct p.species) filter (where p.species is not null), '{}') as species,
-            array_agg(distinct p.lure_type) as lure_types,
-            min(p.lure_depth_ft) as depth_min, max(p.lure_depth_ft) as depth_max,
-            to_char(min(p.ended_at), 'YYYY-MM-DD') as first, to_char(max(p.ended_at), 'YYYY-MM-DD') as last
-     from public.passes p join public.trips t on t.id = p.trip_id
-     join public.angler_choices a on a.user_id = t.user_id and a.shared_reports = 'yes'
-     where t.port_id = $1 and p.outcome in ('hit', 'landed') and p.ended_at > $2 and p.ended_at <= $3`,
-    [portId, new Date(now.getTime() - days * 86_400_000), now]);
+    `select count(distinct s.reporter_hash)::int as anglers, count(*)::int as catches,
+            coalesce(array_agg(distinct s.species) filter (where s.species is not null), '{}') as species,
+            array_agg(distinct s.lure_type) as lure_types,
+            min(s.depth_band) as depth_min, max(s.depth_band) as depth_max,
+            min(s.catch_date)::text as first, max(s.catch_date)::text as last
+     from public.shared_catches s
+     where s.port_id = $1 and not s.hidden and s.visible_at <= $2 and s.catch_date > ($2::timestamptz at time zone 'America/Detroit')::date - $3::int`,
+    [portId, now, days]);
   const r = rows[0];
   if (!r || Number(r.anglers) < APP_ANGLERS_FLOOR) return null;
   return {
     anglers: Number(r.anglers), catches: Number(r.catches), species: r.species, lure_types: r.lure_types,
-    depth_ft: r.depth_min === null ? null : { min: Math.round(Number(r.depth_min)), max: Math.round(Number(r.depth_max)) }, first: r.first, last: r.last,
+    // Depths are shared in 20 ft bands: the range runs from the top of the shallowest band to the foot of the deepest.
+    depth_ft: r.depth_min === null ? null : { min: Number(r.depth_min), max: Number(r.depth_max) + 20 }, first: r.first, last: r.last,
   };
 }

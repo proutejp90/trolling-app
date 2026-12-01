@@ -14,6 +14,7 @@ describe.skipIf(!url)("AI summaries", () => {
   const clear = async () => {
     await db.query("truncate public.reports, public.observations, public.forecasts, public.recommendations, public.model_points, public.ai_summaries cascade");
     await db.query("delete from auth.users where email like 'summary-test-%'");
+    await db.query("delete from public.shared_catches where port_id = (select id from public.ports where name = 'Muskegon')");
   };
 
   /** A model that answers with the given objects in turn, counting its calls. */
@@ -34,9 +35,11 @@ describe.skipIf(!url)("AI summaries", () => {
   }
   async function sharedCatch(user: string, i: number) {
     await db.query("insert into auth.users (id, email) values ($1, $2) on conflict do nothing", [user, `summary-test-${i}@example.com`]);
-    await db.query("insert into public.angler_choices (user_id, shared_reports) values ($1, 'yes') on conflict (user_id) do update set shared_reports = 'yes'", [user]);
-    const trip = (await db.query("insert into public.trips (user_id, port_id, started_at) select $1, id, $2 from public.ports where name = 'Muskegon' returning id", [user, new Date(now.getTime() - 2 * 86_400_000)])).rows[0].id;
-    await db.query("insert into public.passes (trip_id, started_at, ended_at, lure_type, lure_depth_ft, outcome, species) values ($1, $2, $2, 'spoon', 75, 'landed', 'chinook')", [trip, new Date(now.getTime() - 2 * 86_400_000)]);
+    // A shared catch as the log writes one (src/server/catches.ts): coarse terms and a hash, never the angler's id.
+    const caught = new Date(now.getTime() - 2 * 86_400_000);
+    await db.query(`insert into public.shared_catches (port_id, catch_date, time_window, species, depth_band, lure_type, reporter_hash, source_key, visible_at)
+      select id, ($1::timestamptz at time zone 'America/Detroit')::date, 'morning', 'chinook', 60, 'spoon', md5($2), md5($2 || ':1'), $1::timestamptz + interval '24 hours'
+      from public.ports where name = 'Muskegon'`, [caught, user]);
   }
 
   beforeAll(async () => { db = new pg.Client({ connectionString: url }); await db.connect(); });

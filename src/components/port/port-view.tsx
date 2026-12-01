@@ -79,6 +79,7 @@ export function PortView({ port }: { port: PortInfo }) {
           {showAi ? <BriefCard brief={ai?.brief ?? null} loading={loading} heading={`Today at ${port.name}`} timeZone={port.time_zone} onReadings={() => document.querySelector("[data-water-now]")?.scrollIntoView({ block: "start" })} /> : null}
           <WaterNow rec={rec} date={date} onConditions={() => router.push(home("&step=conditions"))} />
           {showAi ? <DigestCard digest={ai?.digest ?? null} loading={loading} short onReports={() => router.push(reportsHref)} reportsLabel={ai?.digest ? `All ${ai.digest.report_count} reports` : undefined} /> : null}
+          <Link href={`/port/${port.slug}/catches`} className="wl-btn wl-glass-control" data-catches-link>Anglers&apos; catches this week</Link>
           <Link href={home()} className="wl-btn wl-btn-primary port-setup">Get a setup for {port.name}</Link>
         </div>
       ) : null}

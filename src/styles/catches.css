@@ -1,0 +1,31 @@
+/* Catch reports and sharing (docs/PORT-MAP-REPORTS.md, 5). Corners follow Home: cards 16, tiles 12, controls 8. */
+.catches-page { display: flex; flex-direction: column; gap: var(--space-3); }
+.catch-card { padding: var(--space-3) var(--space-4); }
+.catch-rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.catch-row { display: grid; grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: 40px; }
+.catch-row-name { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.catch-row-n { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.catch-bar { display: block; height: 12px; }
+.catch-bar > span { display: block; height: 12px; border-radius: 2px; }
+.catch-swatch { flex: none; width: 20px; height: 20px; border-radius: 2px; border: var(--stroke-hairline) solid var(--border); }
+.catch-locked { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px var(--space-3); min-height: var(--touch-lg); padding: var(--space-3) var(--space-4); border-radius: var(--radius-card); border: var(--stroke-hairline) dashed var(--glass-edge); color: var(--ink-2); }
+.catch-locked > :last-child { grid-column: 2; }
+.catch-progress { display: block; height: 12px; border-radius: var(--radius-control); background: var(--glass-track); overflow: hidden; }
+.catch-progress > span { display: block; height: 100%; background: var(--ink-3); border-radius: var(--radius-control); }
+.catch-caveat { padding: 0 var(--space-1); }
+.share-body { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-4); }
+.share-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.share-buttons .wl-btn-primary { min-height: var(--touch); font-size: 15px; }
+.share-table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 18px; }
+.share-table th { padding: var(--space-1) 0; text-align: left; font-weight: 700; color: var(--ink); }
+.share-table td { padding: 6px var(--space-2) 6px 0; vertical-align: top; color: var(--ink); border-top: var(--stroke-hairline) solid var(--glass-hair); }
+.share-table td svg { display: inline; margin-right: 6px; vertical-align: -2px; }
+.share-yes { color: var(--lume-text); }
+.share-no { color: var(--ink-3); }
+.share-rules { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding-left: 1.1rem; font-size: 14px; color: var(--ink-2); }
+.share-switch-row { padding: 0; }
+.home-top .share-switch { border-radius: var(--radius-control); }
+.home-top .share-switch::after { border-radius: 6px; }
+.share-delete { color: var(--alert); }
+.share-delete:disabled { color: var(--ink-3); }
+.share-confirm { display: flex; flex-direction: column; gap: var(--space-3); }
