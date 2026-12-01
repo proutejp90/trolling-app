@@ -1,5 +1,6 @@
 "use client";
 
+import { REVEAL_MS } from "@/components/ui/reveal";
 import { Check, ChevronRight, CircleAlert, CircleCheck, CircleX, Clock, TriangleAlert } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import type { EngineResult, Setup, SetupLureType, Tag } from "@recommender/engine";
@@ -347,7 +348,12 @@ function DeskRest({ rec, explanation, writing, modeAnswered, onConditions, onEdi
 }
 
 type PanelKey = "column" | "why" | "details";
-const scrollTo = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+/** Scrolls to a section; `afterOpen` waits for a panel that is just opening to finish growing, so the scroll lands where the section ends up. */
+const scrollTo = (id: string, afterOpen = false) => {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const go = () => document.getElementById(id)?.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+  if (afterOpen && !reduced) setTimeout(go, REVEAL_MS + 30); else requestAnimationFrame(go);
+};
 
 /**
  * The phone result (docs/HOME-TOP.md): the answer, today's water, the forecast, who the setup is for, what the angler said,
@@ -364,7 +370,8 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
   const why = useSections<"open">("home-why-open", { open: false });
   const details = useSections<"open">("home-details-open", { open: false });
   const panel: Record<PanelKey, ReturnType<typeof useSections<"open">>> = { column, why, details };
-  const show = (k: PanelKey) => { if (!panel[k].open.open) panel[k].setAll(true); };
+  /** Opens a panel; true when it was closed, so a scroll into it waits for it to open. */
+  const show = (k: PanelKey) => { const closed = !panel[k].open.open; if (closed) panel[k].setAll(true); return closed; };
 
   const groups: { type: SetupLureType; setups: Setup[] }[] = [];
   for (const s of result.setups) {
@@ -375,8 +382,8 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
   const { column: col, point } = columnFor(rec);
   const speeds = speedRows(result.setups);
   const isOpen = (type: string, i: number) => openType[type] ?? i === 0;
-  const toLure = (type: string) => { show("details"); scrollTo(`setup-${type}`); };
-  const toWhy = () => { show("why"); scrollTo("home-why"); };
+  const toLure = (type: string) => { const opened = show("details"); scrollTo(`setup-${type}`, opened); };
+  const toWhy = () => { const opened = show("why"); scrollTo("home-why", opened); };
   // A rule chip on the brief opens its reason in Why the app thinks so.
   useEffect(() => { const open = () => toWhy(); window.addEventListener("fathom:open-why", open); return () => window.removeEventListener("fathom:open-why", open); });
   const depth = spreadDepth(result.setups);

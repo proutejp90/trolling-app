@@ -1071,7 +1071,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       // One row a lure type, with its line count; the first is the top pick.
       const types = [...new Set(setups.map((s) => s.lure_type))];
       await expect(page.locator("[data-spread-row]")).toHaveCount(types.length);
-      for (const t of types) await expect(page.locator(`[data-spread-row="${t}"]`)).toContainText(`${setups.filter((s) => s.lure_type === t).length}×`);
+      for (const t of types) await expect(page.locator(`[data-spread-row="${t}"]`)).toContainText(new RegExp(`${setups.filter((s) => s.lure_type === t).length}lines?$`));
       await expect(page.locator(`[data-spread-row="${types[0]}"]`)).toContainText("Top pick");
       // Wind from the station the result read; water from the surface temperature it used.
       const station = rec.conditions.readings.find((x: { used_for: string[]; wind_speed_mph: number | null }) => x.used_for.includes("wind") && x.wind_speed_mph !== null);
@@ -1184,7 +1184,8 @@ test.describe("prefilled conditions and the forecast panel", () => {
       expect(await page.evaluate(() => { const out: string[] = []; for (let el = document.querySelector("section.wl-panel")!.parentElement; el && el !== document.body; el = el.parentElement) { const c = getComputedStyle(el).backgroundColor; if (c !== "rgba(0, 0, 0, 0)") out.push(`${el.tagName}.${el.className}: ${c}`); } return out; })).toEqual([]);
       const panels = await page.locator("section.wl-panel").evaluateAll((all) => all.map((el) => { const s = getComputedStyle(el); return { blur: s.backdropFilter, radius: s.borderTopLeftRadius, edge: s.borderTopColor }; }));
       expect(panels.length).toBeGreaterThan(1);
-      for (const p of panels) expect(p).toEqual({ blur: "blur(28px) saturate(1.7)", radius: "28px", edge: "rgba(255, 255, 255, 0.14)" });
+      // Home, refined (docs/HOME-REFINE.md): glass panels on the phone Home have 16px corners.
+      for (const p of panels) expect(p).toEqual({ blur: "blur(28px) saturate(1.7)", radius: "16px", edge: "rgba(255, 255, 255, 0.14)" });
       // The gauge left the phone Home (docs/HOME-TOP.md); its glass track is checked on the desktop dashboard, which keeps it.
       // Header strips and hairlines inside the glass.
       expect(await style(page, "section.wl-panel .wl-panel-head", ["background-color", "border-bottom-color"])).toEqual({ "background-color": "rgba(255, 255, 255, 0.035)", "border-bottom-color": "rgba(255, 255, 255, 0.1)" });
@@ -1196,7 +1197,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       // Secondary buttons, neutral chips and the port select are glass controls; a status chip keeps its own fill.
       // The port select sits behind Change port now.
       if (!(await page.locator("select.wl-glass-control").count())) await page.locator("[data-port-button]").click();
-      for (const sel of [".wl-btn.wl-glass-control", ".wl-chip.wl-glass-control", "select.wl-glass-control"]) expect((await style(page, sel, ["backdrop-filter", "border-top-left-radius"])), sel).toEqual({ "backdrop-filter": "blur(28px) saturate(1.7)", "border-top-left-radius": "9999px" });
+      for (const sel of [".wl-btn.wl-glass-control", ".wl-chip.wl-glass-control", "select.wl-glass-control"]) expect((await style(page, sel, ["backdrop-filter", "border-top-left-radius"])), sel).toEqual({ "backdrop-filter": "blur(28px) saturate(1.7)", "border-top-left-radius": "8px" }); // 8px controls on Home (docs/HOME-REFINE.md)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     });
 
@@ -1560,6 +1561,8 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().click();
       const forecast = zone(page, "Forecast");
       await forecast.locator("summary.wl-table-toggle").click();
+      // The table slides open; read it once it is there.
+      await expect(forecast.getByRole("table", { name: "Forecast by hour" })).toBeVisible();
       const phone = await forecast.getByRole("table", { name: "Forecast by hour" }).locator("tbody tr").evaluateAll((all) => Object.fromEntries(all.map((tr) => [tr.getAttribute("data-hour"), { wind: tr.querySelector("[data-field='wind']")?.textContent ?? "", waves: tr.querySelector("[data-field='waves']")?.textContent ?? "", rain: (tr.querySelector("[data-field='rain']")?.textContent ?? "").replace("%", "") }])));
       expect(phone).toEqual(table);
       expect((await forecast.locator("[data-peak]").textContent())!.trim()).toBe(wide.peak);
