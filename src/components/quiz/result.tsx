@@ -110,7 +110,7 @@ function SetupCard({ type, setups, reasons, traits, open, onToggle }: { type: Se
             return (
               <ListRow
                 key={s.rank} rank={s.rank}
-                lead={t ? <LureZoom picture={t} size={44} name={s.finish_name} lure={`${s.lure_name} · ${typeName(s.lure_type, s.body_style)}`} marks={[t.glow ? "Glow" : null, t.uv ? "UV" : null, t.house_brand ? "House brand" : null].filter((m): m is string => Boolean(m))} /> : undefined}
+                lead={t ? <LureZoom picture={t} size={44} name={s.finish_name} kicker={`${typeName(s.lure_type, s.body_style)}${i === 0 ? " · top pick" : ""}`} lure={`${s.lure_name} · ${typeName(s.lure_type, s.body_style)}`} marks={[t.glow ? "Glow" : null, t.uv ? "UV" : null, t.house_brand ? "House brand" : null].filter((m): m is string => Boolean(m))} /> : undefined}
                 title={<span>{s.finish_name}</span>}
                 chips={<>{badges.shown}{badges.more ? <Chip>+{badges.more}</Chip> : null}</>}
                 sub={

@@ -1500,9 +1500,24 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await expect(details).toHaveAttribute("aria-expanded", "true");
       const phoneOpen = page.locator("section[id^='setup-'] [data-lure-zoom]").first();
       await phoneOpen.click();
-      await expect(page.getByRole("dialog")).toBeVisible();
+      const sheet = page.getByRole("dialog");
+      await expect(sheet).toBeVisible();
+      // On a phone it is a bottom sheet: full width, its bottom on the window's bottom edge, with the colours as chips.
+      await expect.poll(async () => { const b = (await sheet.boundingBox())!; return [Math.round(b.x), Math.round(b.width), Math.round(b.y + b.height)]; }).toEqual([0, 390, 844]);
+      await expect(sheet.getByRole("list", { name: "Colours" }).or(sheet.getByText("Colour not confirmed yet."))).toBeVisible();
       await page.keyboard.press("Escape");
-      await expect(page.getByRole("dialog")).toBeHidden();
+      await expect(sheet).toBeHidden();
+      // Pulling it down far enough closes it; a short pull lets it settle back.
+      await phoneOpen.click();
+      await expect(sheet).toBeVisible();
+      const handle = sheet.locator("[data-lure-zoom-handle]");
+      const hb = (await handle.boundingBox())!;
+      await page.mouse.move(hb.x + hb.width / 2, hb.y + 10);
+      await page.mouse.down(); await page.mouse.move(hb.x + hb.width / 2, hb.y + 40, { steps: 4 }); await page.mouse.up();
+      await expect(sheet).toBeVisible();
+      await page.mouse.move(hb.x + hb.width / 2, hb.y + 10);
+      await page.mouse.down(); await page.mouse.move(hb.x + hb.width / 2, hb.y + 220, { steps: 8 }); await page.mouse.up();
+      await expect(sheet).toBeHidden();
     });
 
     test("every number on the dashboard is the one the phone result and conditions show", async ({ page }) => {
