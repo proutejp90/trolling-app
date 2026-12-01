@@ -37,7 +37,7 @@ function Trend({ title, unit, trend, value, extra, source, timeZone, digits = 1 
 }
 
 /** A station's card: what it has measured over the last 48 hours, drawn. It gives no rating of any of it. */
-export function StationCard({ r, timeZone, onBack }: { r: StationReading; timeZone: string; onBack: () => void }) {
+export function StationCard({ r, timeZone, onBack, backLabel = "All conditions" }: { r: StationReading; timeZone: string; onBack: () => void; backLabel?: string }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { window.scrollTo(0, 0); heading.current?.focus({ preventScroll: true }); }, []);
   const source = `${r.station}, ${r.sources.join(" and ")} · measured · updated ${ago(r.age_minutes)}`;
@@ -45,7 +45,7 @@ export function StationCard({ r, timeZone, onBack }: { r: StationReading; timeZo
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <button type="button" onClick={onBack} className="-ml-2 inline-flex h-touch items-center gap-2 self-start rounded-md px-2 text-ink-2 hover:bg-surface-3 hover:text-ink">
-        <ArrowLeft size={20} strokeWidth={2.5} aria-hidden="true" /> All conditions
+        <ArrowLeft size={20} strokeWidth={2.5} aria-hidden="true" /> {backLabel}
       </button>
       <div>
         <h1 ref={heading} className="text-title-2" tabIndex={-1}>{r.station}</h1>

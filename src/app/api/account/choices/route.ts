@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { readChoices, saveImproveApp, saveSharedReports } from "@/server/account";
+import { readChoices, saveHomePort, saveImproveApp, saveSharedReports } from "@/server/account";
 import { userFrom } from "@/server/auth";
 import { db, hasDb } from "@/server/db";
 import { currentTime } from "@/server/fetcher";
@@ -20,7 +20,12 @@ export async function GET(request: Request) {
 }
 
 /** One answer at a time: improve the app for everyone, or share my catches by port. */
-const body = z.union([z.object({ improve_app: z.enum(["yes", "no"]) }).strict(), z.object({ shared_reports: z.enum(["yes", "no"]) }).strict()]);
+const body = z.union([
+  z.object({ improve_app: z.enum(["yes", "no"]) }).strict(),
+  z.object({ shared_reports: z.enum(["yes", "no"]) }).strict(),
+  /** The home port, by name; null clears it (docs/PORT-MAP-REPORTS.md, 2.1). */
+  z.object({ home_port: z.string().min(1).max(80).nullable() }).strict(),
+]);
 
 /** Records an answer: improve the app (at first sign-in or in My data), or share my catches by port (My data only). */
 export async function PUT(request: Request) {
@@ -31,7 +36,8 @@ export async function PUT(request: Request) {
   if (!read.success) return NextResponse.json({ error: "Answer Yes or No." }, { status: 400 });
   try {
     if ("improve_app" in read.data) await saveImproveApp(db(), user.id, read.data.improve_app, currentTime());
-    else await saveSharedReports(db(), user.id, read.data.shared_reports, currentTime());
+    else if ("shared_reports" in read.data) await saveSharedReports(db(), user.id, read.data.shared_reports, currentTime());
+    else await saveHomePort(db(), user.id, read.data.home_port);
     return NextResponse.json(await readChoices(db(), user.id), { headers: noStore });
   } catch (err) {
     console.error("choices save failed", err);

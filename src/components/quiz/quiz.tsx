@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { readHomePort } from "@/lib/home-port";
+import { portSlug } from "@/lib/lake-map";
 import { useRouter } from "next/navigation";
 import { defaultTarget, type Target } from "@/lib/target";
 import { TargetPicker, TargetsLine } from "./target-picker";
@@ -143,7 +146,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     setRemembered(keep);
   }, [listed]);
 
-  // On open: the last port used; failing that the nearest, but only when location is already allowed. Nothing prompts.
+  // On open: the port asked for, the home port or the last port used; failing that the nearest, but only when location is already allowed. Nothing prompts.
   useEffect(() => {
     try {
       const order: unknown = JSON.parse(sessionStorage.getItem(PORT_ORDER_KEY) ?? "null");
@@ -152,8 +155,15 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         if (sorted.length === listed.length) { setPorts(sorted); setPicked(sorted[0]!.name); }
       }
     } catch { /* no session storage: the list keeps its order */ }
-    const last = read(LAST_PORT);
-    if (last && listed.some((p) => p.name === last)) { openPort(last); setReady(true); return; }
+    // A port named in the address (from a port page's "Get a setup"), then the home port, then the last port used.
+    const asked = new URLSearchParams(window.location.search).get("port");
+    const first = [asked, readHomePort(), read(LAST_PORT)].find((name) => name && listed.some((p) => p.name === name));
+    if (first) {
+      openPort(first);
+      if (asked === first && new URLSearchParams(window.location.search).get("step") === "conditions") setStep("conditions");
+      setReady(true);
+      return;
+    }
     const finish = () => setReady(true);
     if (!navigator.permissions || !navigator.geolocation) return finish();
     navigator.permissions.query({ name: "geolocation" }).then((status) => {
@@ -395,6 +405,8 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         </Button>
       </div>
       {locationNote ? <p role="status" className="text-small text-ink-3">{locationNote}</p> : null}
+      {/* The open port's page: its brief, reports and stations (docs/PORT-MAP-REPORTS.md). */}
+      {portName && value === portName ? <Link href={`/port/${portSlug(portName)}`} className="home-link self-start -ml-2 inline-flex items-center">Port page for {portName}</Link> : null}
     </div>
   );
 
@@ -583,7 +595,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const toReadings = () => document.querySelector("[data-ai-readings], [data-water-now]")?.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
   const openWhy = () => window.dispatchEvent(new Event("fathom:open-why"));
   // The reports screen for this port, day and fish (docs/REPORTS-SCREEN.md).
-  const reportsHref = `/reports?${new URLSearchParams({ port: portName, date, target })}`;
+  const reportsHref = `/port/${portSlug(portName)}/reports`;
   const briefHeading = `${isToday ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })} at ${portName}`;
   const briefCard = (onDesk: boolean) => showAi && rec ? (
     <BriefCard brief={ai?.brief ?? null} loading={aiLoading} heading={briefHeading} timeZone={timeZone} onReadings={toReadings} onRule={rec.status === "ok" ? openWhy : undefined} desk={onDesk} />

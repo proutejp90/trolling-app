@@ -166,8 +166,12 @@ export const APP_ANGLERS_FLOOR = 3;
 export const DIGEST_DAYS = 21;
 
 export function digestFacts(input: { port: string; reports: readonly DigestReport[]; app: AppGroup | null; species: readonly string[] }): DigestFacts {
-  // The season's species filter, the same one the reports list follows.
-  const reports = input.reports.filter((r) => input.species.includes(r.species));
+  // The season's species filter, and only the fields the digest may use: a report's free text never reaches the model.
+  const reports = input.reports.filter((r) => input.species.includes(r.species)).map((r): DigestReport => ({
+    port: r.port, report_date: r.report_date, species: r.species, ...(r.fished_from ? { fished_from: r.fished_from } : {}),
+    water_depth_min_ft: r.water_depth_min_ft, water_depth_max_ft: r.water_depth_max_ft, lure_depth_min_ft: r.lure_depth_min_ft, lure_depth_max_ft: r.lure_depth_max_ft,
+    lures: r.lures, distance_mi: r.distance_mi,
+  }));
   const app = input.app && input.app.anglers >= APP_ANGLERS_FLOOR ? input.app : null;
   const order = (s: string) => { const i = input.species.indexOf(s); return i < 0 ? 99 : i; };
   const species = [...new Set([...reports.map((r) => r.species), ...(app?.species ?? []).filter((s) => input.species.includes(s))])].sort((a, b) => order(a) - order(b));

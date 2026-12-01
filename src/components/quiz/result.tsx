@@ -1,5 +1,6 @@
 "use client";
 
+import { portSlug } from "@/lib/lake-map";
 import Link from "next/link";
 import { REVEAL_MS } from "@/components/ui/reveal";
 import { Check, ChevronRight, CircleAlert, CircleCheck, CircleX, Clock, TriangleAlert } from "lucide-react";
@@ -456,7 +457,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
             <div className="-mx-4 -mb-2 flex flex-wrap items-center">
               <Button variant="quiet" onClick={onEdit}>Change conditions</Button>
               {/* Every report behind the setup, on the reports screen (docs/REPORTS-SCREEN.md). */}
-              <Link href={`/reports?${new URLSearchParams({ port: c.port.name, date, target: result.target ?? "chinook" })}`} className="home-link inline-flex items-center px-4">Fishing reports</Link>
+              <Link href={`/port/${portSlug(c.port.name)}/reports`} className="home-link inline-flex items-center px-4">Fishing reports</Link>
             </div>
           </div>
         </Collapsible>

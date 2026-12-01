@@ -180,7 +180,7 @@ const LURES: Record<string, string> = { spoon: "Spoon", plug: "Plug", flasher_fl
 const SCALE_FT = 150;
 
 /** The reports digest: the AI's sentences, then species, depth and lures as worked out in code. */
-export function DigestCard({ digest, loading, onReports, reportsLabel }: { digest: Digest | null; loading: boolean; onReports?: () => void; /** "Jump to the list" on the reports screen; elsewhere "See all {n} reports". */ reportsLabel?: string }) {
+export function DigestCard({ digest, loading, onReports, reportsLabel, short = false }: { digest: Digest | null; loading: boolean; onReports?: () => void; /** "Jump to the list" on the reports screen; elsewhere "See all {n} reports". */ reportsLabel?: string; /** The port page's short form: the text, the depth bar and the counts line (docs/PORT-MAP-REPORTS.md, 2.2). */ short?: boolean }) {
   const [saved, setSaved] = useState<boolean | null>(null);
   useEffect(() => setSaved(null), [digest?.id]);
   if (!digest) {
@@ -216,7 +216,7 @@ export function DigestCard({ digest, loading, onReports, reportsLabel }: { diges
         <p>{digest.digest}</p>
         {saved !== null ? <p role="status" className="text-small text-ink-2">{saved ? "Thanks. Your answer was saved with this summary." : "Your answer could not be saved. Try again later."}</p> : <p role="status" className="sr-only" />}
       </div>
-      {digest.species.length ? (
+      {digest.species.length && !short ? (
         <Row label="Species"><span className="flex flex-wrap gap-2">{digest.species.map((s) => <Chip key={s}>{SPECIES[s] ?? s}</Chip>)}</span></Row>
       ) : null}
       {d ? (
@@ -228,7 +228,7 @@ export function DigestCard({ digest, loading, onReports, reportsLabel }: { diges
           <span className="flex justify-between text-small text-ink-2" aria-hidden="true"><span>Surface</span><span>{SCALE_FT} ft</span></span>
         </Row>
       ) : null}
-      {digest.lure_types.length ? (
+      {digest.lure_types.length && !short ? (
         <Row label="Lures named"><span className="flex flex-wrap gap-2">{digest.lure_types.map((t) => <span key={t} className="wl-chip wl-glass-control text-ink-2">{LURES[t] ?? t}</span>)}</span></Row>
       ) : null}
       <div className="ai-row ai-label flex flex-col gap-1">

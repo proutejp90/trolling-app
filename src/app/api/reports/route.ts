@@ -11,7 +11,7 @@ export const maxDuration = 30;
 /** The reports screen for a port and day: the digest, the reports and the grouped app row. */
 export async function GET(request: Request) {
   const q = new URL(request.url).searchParams;
-  const parsed = reportsInput.safeParse({ port: q.get("port") ?? "", date: q.get("date") ?? "", ...(q.get("target") ? { target: q.get("target") } : {}) });
+  const parsed = reportsInput.safeParse({ port: q.get("port") ?? "", date: q.get("date") ?? "", ...(q.get("target") ? { target: q.get("target") } : {}), nearby: q.get("nearby") === "1" });
   if (!parsed.success) return NextResponse.json({ error: "Check the port and date and try again." }, { status: 400 });
   try {
     const user = request.headers.has("authorization") ? await userFrom(request) : null;
