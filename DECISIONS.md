@@ -1269,6 +1269,17 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **Zones:** near up to 60 ft of water, mid to 150, offshore deeper. **Time windows:** before 8 AM, 8–11, 11–3, 3–7, after 7, at the port's clock.
 - **Left for later:** the owner's hide screen (the `hidden` column is respected everywhere), the Conditions screen card, and the engine tie-breaker from shared reports.
 
+## Voice logging (docs/VOICE-AND-RECAP.md, part 1)
+
+- **Hands-free only where speech is recognised on the phone** (Chrome 139+ with its speech pack). Elsewhere a browser streams everything the microphone hears to Google or Apple, which would break "words without the wake phrase are not kept". Owner to confirm.
+- **Talk is one 56 px bar at the top of the trip**, above Probe, serving every line.
+- **The phone parses the short commands; setting a line goes to the model.** With no signal, a sentence waits and is read later at the time it was said.
+- **Passes gain `rig_setting` and `weight_lb`; a speed at the ball alone is a probe reading.** A rig setting is not a depth.
+- **Lure words** match the trip's lures first, then the catalog, only on every word of a finish's name; never a guess between two. Unmatched words are kept as a typed lure and the entry is marked to fix.
+- **Undo and correction** act on the last thing said only while nothing else has changed the trip. Undo keeps the text with status `undone`.
+- **The model** is `ANTHROPIC_MODEL` at low effort; its lines, lure ids and species are checked; past `voice_model_calls_per_trip` (60), or with no key, the words become a note.
+- **No audio**: speech recognition returns text; the app never uses MediaRecorder or getUserMedia.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

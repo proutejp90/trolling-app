@@ -237,3 +237,35 @@ export function correctVoice(s: LogState, toLine: string, c: VoiceCtx, newId: ()
   const r = applyVoice(cleared, { id: v.op.id, text: v.op.text, spoken_at: v.op.spoken_at, parser: v.op.parser }, { actions, unsure: [], rest: null }, { ...c, at: v.at, newId });
   return { ...r, said: r.problems.length ? r.said : `Moved to ${toLine}: ${r.said.replace(`${toLine}: `, "")}` };
 }
+
+// ---- Said with no signal --------------------------------------------------------------------------------------
+
+/**
+ * A sentence said with no signal that the phone could not place. Its text is queued at once as a voice entry
+ * waiting to be read, with the time and place it was said; it is parsed when the signal is back.
+ */
+export function holdForLater(s: LogState, p: { id: string; text: string; spoken_at: string; where: Position | null }): LogState {
+  const t = s.trip;
+  if (!t) return s;
+  const pending = { id: p.id, trip_id: t.id, text: p.text, spoken_at: p.spoken_at, lat: p.where?.lat ?? null, lon: p.where?.lon ?? null };
+  const op: VoiceOp = { type: "voice", id: p.id, trip_id: t.id, spoken_at: p.spoken_at, text: p.text, parsed: null, parser: "model", status: "pending_parse", entry_ids: [] };
+  return { ...s, outbox: [...s.outbox, op], voicePending: [...(s.voicePending ?? []), pending] };
+}
+
+/**
+ * A held sentence, read at last. It is applied at the time it was said, on the trip it was said on; if that trip has
+ * ended or the words still could not be placed, they are kept as a note on that trip, so nothing said is lost.
+ */
+export function applyHeld(s: LogState, id: string, parsed: Parsed, c: Omit<VoiceCtx, "at" | "where">): Applied {
+  const p = (s.voicePending ?? []).find((x) => x.id === id);
+  if (!p) return { state: s, said: "", status: "saved", problems: [] };
+  const rest = { ...s, voicePending: (s.voicePending ?? []).filter((x) => x.id !== id) };
+  const where = p.lat !== null && p.lon !== null ? { lat: p.lat, lon: p.lon } : null;
+  if (rest.trip && rest.trip.id === p.trip_id && !rest.trip.ended_at && parsed.actions.length && !parsed.unsure.length) {
+    return applyVoice(rest, { id: p.id, text: p.text, spoken_at: p.spoken_at, parser: "model" }, parsed, { ...c, at: p.spoken_at, where });
+  }
+  const kept = addNote(rest, { about: { kind: "trip", trip_id: p.trip_id }, body: p.text, pinned: false }, p.spoken_at, c.newId);
+  const note = kept.outbox.at(-1)!;
+  const op: VoiceOp = { type: "voice", id: p.id, trip_id: p.trip_id, spoken_at: p.spoken_at, text: p.text, parsed, parser: "model", status: "kept_as_note", entry_ids: [note.id] };
+  return { state: { ...kept, outbox: [...kept.outbox, op] }, said: "Kept as a note", status: "kept_as_note", problems: [] };
+}

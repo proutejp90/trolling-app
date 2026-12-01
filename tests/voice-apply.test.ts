@@ -138,3 +138,25 @@ describe("matching a lure", () => {
     expect(matchLure("something shiny", { inWater: [], catalog })).toEqual({ lure_type: null, lure_id: null, finish_id: null, text: "something shiny" });
   });
 });
+
+describe("said with no signal", () => {
+  it("a sentence the phone cannot place is held with the time it was said, then applied at that time when the signal is back", async () => {
+    const { holdForLater, applyHeld } = await import("../src/lib/voice/apply");
+    const held = holdForLater(trip(), { id: "v-1", text: "Starboard rigger, wonderbread spoon at 50", spoken_at: T1, where: { lat: 43.9, lon: -86.5 } });
+    expect(held.outbox.at(-1)).toMatchObject({ type: "voice", id: "v-1", status: "pending_parse", spoken_at: T1, text: "Starboard rigger, wonderbread spoon at 50" });
+    expect(held.voicePending).toHaveLength(1);
+    // Later, with signal, the model's reading arrives; the line is set at the time it was said.
+    const r = applyHeld(held, "v-1", { actions: [{ intent: "change_line", line: "Starboard rigger", depth_ft: 50 }], unsure: [], rest: null }, { newId, catalog });
+    expect(r.state.voicePending).toEqual([]);
+    expect(r.state.trip!.lines[1]!.current).toMatchObject({ lure_depth_ft: 50, started_at: T1, lat: 43.9 });
+    expect(r.state.outbox.at(-1)).toMatchObject({ type: "voice", id: "v-1", status: "saved", parser: "model" });
+  });
+
+  it("if the trip ended meanwhile, or the words still can't be placed, they are kept as a note on that trip", async () => {
+    const { holdForLater, applyHeld } = await import("../src/lib/voice/apply");
+    const held = holdForLater(trip(), { id: "v-2", text: "something about the birds", spoken_at: T1, where: null });
+    const r = applyHeld(held, "v-2", { actions: [], unsure: [], rest: "something about the birds" }, { newId, catalog });
+    expect(r.state.outbox.at(-2)).toMatchObject({ type: "note", subject_type: "trip", subject_id: held.trip!.id, body: "something about the birds", written_at: T1 });
+    expect(r.state.outbox.at(-1)).toMatchObject({ type: "voice", id: "v-2", status: "kept_as_note" });
+  });
+});
