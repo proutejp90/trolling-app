@@ -82,8 +82,8 @@ export function useSummaries(request: object | null, place: "home" | "setup", wa
   return { data, loading };
 }
 
-function AiBadge({ ai }: { ai: boolean }) {
-  return <span className="wl-chip wl-glass-control ai-badge"><AlignLeft size={13} strokeWidth={2.5} aria-hidden="true" />{ai ? "AI summary" : "From the readings"}</span>;
+function AiBadge({ ai, from = "readings" }: { ai: boolean; from?: "readings" | "reports" }) {
+  return <span className="wl-chip wl-glass-control ai-badge"><AlignLeft size={13} strokeWidth={2.5} aria-hidden="true" />{ai ? "AI summary" : `From the ${from}`}</span>;
 }
 
 /** Two 48px round buttons. A pressed one gets a lume edge; the status line says the answer was saved. */
@@ -180,7 +180,7 @@ const LURES: Record<string, string> = { spoon: "Spoon", plug: "Plug", flasher_fl
 const SCALE_FT = 150;
 
 /** The reports digest: the AI's sentences, then species, depth and lures as worked out in code. */
-export function DigestCard({ digest, loading, onReports }: { digest: Digest | null; loading: boolean; onReports?: () => void }) {
+export function DigestCard({ digest, loading, onReports, reportsLabel, short = false }: { digest: Digest | null; loading: boolean; onReports?: () => void; /** "Jump to the list" on the reports screen; elsewhere "See all {n} reports". */ reportsLabel?: string; /** The port page's short form: the text, the depth bar and the counts line (docs/PORT-MAP-REPORTS.md, 2.2). */ short?: boolean }) {
   const [saved, setSaved] = useState<boolean | null>(null);
   useEffect(() => setSaved(null), [digest?.id]);
   if (!digest) {
@@ -211,12 +211,12 @@ export function DigestCard({ digest, loading, onReports }: { digest: Digest | nu
   const pct = (ft: number) => `${(Math.min(ft, SCALE_FT) / SCALE_FT) * 100}%`;
   return (
     <section className="wl-panel wl-glass-panel ai-card" aria-label="Reports digest" data-digest={digest.source}>
-      <div className="dash-head"><span className="wl-label">Reports, last 21 days</span><AiBadge ai={ai} /></div>
+      <div className="dash-head"><span className="wl-label">Reports, last 21 days</span><AiBadge ai={ai} from="reports" /></div>
       <div className="ai-body">
         <p>{digest.digest}</p>
         {saved !== null ? <p role="status" className="text-small text-ink-2">{saved ? "Thanks. Your answer was saved with this summary." : "Your answer could not be saved. Try again later."}</p> : <p role="status" className="sr-only" />}
       </div>
-      {digest.species.length ? (
+      {digest.species.length && !short ? (
         <Row label="Species"><span className="flex flex-wrap gap-2">{digest.species.map((s) => <Chip key={s}>{SPECIES[s] ?? s}</Chip>)}</span></Row>
       ) : null}
       {d ? (
@@ -228,7 +228,7 @@ export function DigestCard({ digest, loading, onReports }: { digest: Digest | nu
           <span className="flex justify-between text-small text-ink-2" aria-hidden="true"><span>Surface</span><span>{SCALE_FT} ft</span></span>
         </Row>
       ) : null}
-      {digest.lure_types.length ? (
+      {digest.lure_types.length && !short ? (
         <Row label="Lures named"><span className="flex flex-wrap gap-2">{digest.lure_types.map((t) => <span key={t} className="wl-chip wl-glass-control text-ink-2">{LURES[t] ?? t}</span>)}</span></Row>
       ) : null}
       <div className="ai-row ai-label flex flex-col gap-1">
@@ -236,7 +236,7 @@ export function DigestCard({ digest, loading, onReports }: { digest: Digest | nu
         {ai ? <p className="text-small text-ink-2">Summary written by AI from the reports below</p> : <p className="text-small text-ink-2">The AI summary isn&apos;t available, so this line is filled in straight from the reports.</p>}
       </div>
       <div className="ai-foot">
-        {onReports ? <button type="button" className="home-link -ml-2" onClick={onReports}>See all {digest.report_count} reports</button> : <span />}
+        {onReports ? <button type="button" className="home-link -ml-2" onClick={onReports}>{reportsLabel ?? `See all ${digest.report_count} reports`}</button> : <span />}
         {ai && digest.id ? <Thumbs summaryId={digest.id} onSaved={setSaved} /> : null}
       </div>
     </section>

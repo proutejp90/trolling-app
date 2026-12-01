@@ -39,6 +39,7 @@
     "@recommender/engine": "*",
     "@supabase/supabase-js": "^2.119.2",
     "lucide-react": "^0.469.0",
+    "maplibre-gl": "^4.7.1",
     "next": "^16.0.0",
     "pg": "^8.13.0",
     "react": "^19.0.0",

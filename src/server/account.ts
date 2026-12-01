@@ -6,12 +6,12 @@ import { PRIVACY_VERSION } from "@/lib/privacy";
 import type { Queryable } from "./db";
 
 export type YesNo = "yes" | "no";
-export interface Choices { improve_app: YesNo | null; shared_reports: YesNo | null; privacy_version_seen: string | null; answered_at: string | null }
+export interface Choices { improve_app: YesNo | null; shared_reports: YesNo | null; privacy_version_seen: string | null; answered_at: string | null; home_port: string | null }
 
 export async function readChoices(q: Queryable, userId: string): Promise<Choices> {
-  const row = (await q.query("select improve_app, shared_reports, privacy_version_seen, answered_at from public.angler_choices where user_id = $1", [userId])).rows[0];
+  const row = (await q.query("select improve_app, shared_reports, privacy_version_seen, answered_at, home_port from public.angler_choices where user_id = $1", [userId])).rows[0];
   return {
-    improve_app: row?.improve_app ?? null, shared_reports: row?.shared_reports ?? null,
+    improve_app: row?.improve_app ?? null, shared_reports: row?.shared_reports ?? null, home_port: row?.home_port ?? null,
     privacy_version_seen: row?.privacy_version_seen ?? null, answered_at: row?.answered_at ? new Date(row.answered_at).toISOString() : null,
   };
 }
@@ -21,6 +21,24 @@ export async function saveImproveApp(q: Queryable, userId: string, answer: YesNo
   await q.query(
     `insert into public.angler_choices (user_id, improve_app, privacy_version_seen, answered_at) values ($1, $2, $3, $4)
      on conflict (user_id) do update set improve_app = excluded.improve_app, privacy_version_seen = excluded.privacy_version_seen, answered_at = excluded.answered_at`,
+    [userId, answer, PRIVACY_VERSION, now]);
+}
+
+/** The home port, set from a port page or the lake map; null clears it. */
+export async function saveHomePort(q: Queryable, userId: string, port: string | null): Promise<void> {
+  await q.query(
+    `insert into public.angler_choices (user_id, home_port) values ($1, $2)
+     on conflict (user_id) do update set home_port = excluded.home_port`, [userId, port]);
+}
+
+/**
+ * Records the shared-catch answer (docs/REPORTS-SCREEN.md). Yes puts the angler's catches at a port into that
+ * port's grouped row, counted with at least two other anglers' and never named. Only ever asked in My data.
+ */
+export async function saveSharedReports(q: Queryable, userId: string, answer: YesNo, now: Date): Promise<void> {
+  await q.query(
+    `insert into public.angler_choices (user_id, shared_reports, privacy_version_seen, answered_at) values ($1, $2, $3, $4)
+     on conflict (user_id) do update set shared_reports = excluded.shared_reports, privacy_version_seen = excluded.privacy_version_seen, answered_at = coalesce(public.angler_choices.answered_at, excluded.answered_at)`,
     [userId, answer, PRIVACY_VERSION, now]);
 }
 

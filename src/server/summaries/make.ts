@@ -150,26 +150,41 @@ export const summariesInput = recommendInput.extend({
 export async function summariesFor(raw: z.input<typeof summariesInput>, deps: SummaryDeps): Promise<{ brief: Brief | null; digest: Digest | null }> {
   const { place, want, device_id, ...input } = summariesInput.parse(raw);
   const rec: Recommendation = await recommend(input, { db: deps.db, now: deps.now, store: false, user: deps.user });
-  const portId = rec.conditions.port.id;
-  const maxMiles = rec.conditions.limits?.max_miles ?? 25;
   const [brief, digest] = await Promise.all([
-    want.includes("brief") ? (async () => {
-      const surface = deps.db && portId && rec.conditions.is_today ? await surfaceChange(deps.db, portId, deps.now, maxMiles).catch(() => null) : null;
-      const f = briefFacts(rec, { place, surface, now: deps.now, date: input.date });
-      // The angler's own probe reading or clarity answer makes the brief theirs alone.
-      const own = rec.temp_source_level === 0 || (place === "setup" && Boolean(input.answers?.clarity));
-      const personal = own ? (deps.user ? `user:${deps.user.id}` : device_id ? `device:${device_id}` : `once:${deps.now.getTime()}`) : null;
-      const key = [input.date, rec.conditions.time_window ?? "now", place, rec.engine.target ?? "chinook", f.fired_rules.map((r) => r.code).join(","), personal ?? ""].join("|");
-      return makeBrief(f, { ...deps, portId, personal, key });
-    })() : null,
-    want.includes("digest") ? (async () => {
-      const app = deps.db && portId ? await appCatchGroup(deps.db, portId, deps.now).catch(() => null) : null;
-      const species = (rec.engine.target ?? "chinook") !== "chinook" ? [rec.engine.target as string, "trout"] : speciesFor(rec.season);
-      const f = digestFacts({ port: rec.conditions.port.name, reports: rec.reports_apply ? rec.reports : [], app, species });
-      return makeDigest(f, { ...deps, portId, key: [input.date, species.join(",")].join("|") });
-    })() : null,
+    want.includes("brief") ? briefForRec(rec, { date: input.date, place, clarity: input.answers?.clarity, device_id }, deps).then((b) => b.brief) : null,
+    want.includes("digest") ? digestForRec(rec, input.date, deps).then((d) => d.digest) : null,
   ]);
   return { brief, digest };
+}
+
+/**
+ * The brief for a recommendation already built, with its facts. Shared by the summaries route and the lake
+ * map, so a port's brief is the same stored one wherever it shows.
+ */
+export async function briefForRec(rec: Recommendation, input: { date: string; place: "home" | "setup"; clarity?: string; device_id?: string }, deps: SummaryDeps): Promise<{ brief: Brief; facts: BriefFacts }> {
+  const portId = rec.conditions.port.id;
+  const maxMiles = rec.conditions.limits?.max_miles ?? 25;
+  const surface = deps.db && portId && rec.conditions.is_today ? await surfaceChange(deps.db, portId, deps.now, maxMiles).catch(() => null) : null;
+  const f = briefFacts(rec, { place: input.place, surface, now: deps.now, date: input.date });
+  // The angler's own probe reading or clarity answer makes the brief theirs alone.
+  const own = rec.temp_source_level === 0 || (input.place === "setup" && Boolean(input.clarity));
+  const personal = own ? (deps.user ? `user:${deps.user.id}` : input.device_id ? `device:${input.device_id}` : `once:${deps.now.getTime()}`) : null;
+  const key = [input.date, rec.conditions.time_window ?? "now", input.place, rec.engine.target ?? "chinook", f.fired_rules.map((r) => r.code).join(","), personal ?? ""].join("|");
+  return { brief: await makeBrief(f, { ...deps, portId, personal, key }), facts: f };
+}
+
+/**
+ * The digest for a recommendation already built, with the facts behind it: the reports that count for the
+ * season's species (or the trout target) and the grouped catches of anglers who share theirs. Shared by
+ * the summaries route and the reports screen, so both show the same reports.
+ */
+export async function digestForRec(rec: Recommendation, date: string, deps: SummaryDeps): Promise<{ digest: Digest; facts: DigestFacts; app: ReturnType<typeof digestFacts>["app"] }> {
+  const portId = rec.conditions.port.id;
+  const app = deps.db && portId ? await appCatchGroup(deps.db, portId, deps.now).catch(() => null) : null;
+  const species = (rec.engine.target ?? "chinook") !== "chinook" ? [rec.engine.target as string, "trout"] : speciesFor(rec.season);
+  const facts = digestFacts({ port: rec.conditions.port.name, reports: rec.reports_apply ? rec.reports : [], app, species });
+  const digest = await makeDigest(facts, { ...deps, portId, key: [date, species.join(",")].join("|") });
+  return { digest, facts, app: facts.app };
 }
 
 /** One vote per angler per summary; a second tap changes it. A template, which no AI wrote, takes no vote. */

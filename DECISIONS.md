@@ -1246,6 +1246,16 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **Rule chips on the brief keep their lume code, and a pressed thumb its lume edge,** as the AI summaries spec drew them, though section 3 lists lume for other things only. Owner to confirm.
 - **Motion on everything that opens or closes** (owner, 2026-12-01): panels, the port picker, the date field, the theme menu, log edit rows, `<details>` and dialogs grow and fade in 220 ms and reverse on close. Closed content is still off the page, out of the tab order and out of what a screen reader reads. Reduced motion turns it off. Building it found that a closed panel's content was only zero-height, not hidden; it is now hidden.
 
+## Lake map, port page and reports screen (docs/PORT-MAP-REPORTS.md)
+
+- **Built at the owner's "build the lake screens",** from the other session's spec and the owner's boards, before its open questions were answered. Catch reports wait for their own phase, as the spec proposes.
+- **MapLibre with a local style, SVG when there's no WebGL:** the owner asked for MapLibre. No basemap or glyph host is approved and endpoints are never guessed, so the style is built in the app from the Natural Earth outline as GeoJSON and fetches nothing. Port labels are an SVG layer over the map, since MapLibre's own text needs a glyph host. Phones without WebGL get the SVG map. A basemap with land and place names waits for an approved tile host.
+- **No temperature fill:** the lake model is stored at each port's three sample points only. Each label carries the port's surface temperature instead.
+- **Report text is shown as the DNR wrote it,** as plain text, and never reaches a model. Building this found that the digest's facts carried whole report rows, notes included; they now carry only the fields the digest uses.
+- **The shared-catch question waits** for section 5.3's design (a switch, and deleting past shares). Until then no angler's catch is counted, here or in the digest.
+- **The home port** lives on the phone and, signed in, on the account (`angler_choices.home_port`). Home opens on it.
+- **Lake currents were not built.** No feed the app reads gives current speed or direction.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

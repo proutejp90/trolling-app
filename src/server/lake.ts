@@ -1,0 +1,52 @@
+/**
+ * The lake map and its list (docs/PORT-MAP-REPORTS.md, 3): one snapshot a port, north to south, from the
+ * cache alone. Each port's headline is its shared brief for Home (the same stored summary Home shows), so
+ * the map costs at most one AI call a port an hour.
+ */
+import { compassPoint } from "@/lib/format";
+import { portSlug } from "@/lib/lake-map";
+import type { Queryable } from "./db";
+import { localDate } from "./forecast-panel";
+import { recommend } from "./recommend";
+import { briefForRec, type SummaryDeps } from "./summaries/make";
+
+export interface PortSnapshot {
+  name: string; state: string; slug: string; lat: number; lon: number;
+  /** The surface temperature the port's result uses, and whether a buoy measured it or the lake model gave it. */
+  surface_f: number | null; surface_source: "Measured" | "Modeled" | null;
+  /** Measured at a station when one reports today, else the forecast for now. */
+  wind_mph: number | null; wind_from: string | null; wind_source: "Measured" | "Forecast" | null;
+  break_ft: { min: number; max: number } | null; break_modeled: boolean;
+  headline: string; brief_source: "agent" | "template"; label_time: string | null;
+}
+
+export async function lakeOverview(deps: SummaryDeps & { db: Queryable | null }): Promise<{ ports: PortSnapshot[]; updated_at: string | null }> {
+  const ports = deps.db
+    ? (await deps.db.query("select name, state, lat, lon, coalesce(time_zone, 'America/Detroit') as tz from public.ports where active order by lat desc")).rows
+    : [];
+  const snaps = await Promise.all(ports.map(async (p): Promise<PortSnapshot | null> => {
+    try {
+      const date = localDate(deps.now, p.tz);
+      const rec = await recommend({ port: p.name, date }, { db: deps.db, now: deps.now, store: false, user: null });
+      const { brief, facts } = await briefForRec(rec, { date, place: "home" }, deps);
+      const c = rec.conditions;
+      const station = c.readings.find((r) => r.used_for.includes("wind") && r.wind_speed_mph !== null) ?? null;
+      const fc = c.forecast;
+      const windMph = station?.wind_speed_mph ?? fc?.wind_speed_mph ?? null;
+      const windDir = station ? station.wind_dir_deg : fc?.wind_dir_deg ?? null;
+      return {
+        name: p.name, state: p.state, slug: portSlug(p.name), lat: Number(p.lat), lon: Number(p.lon),
+        surface_f: c.water_temp_surface_f === null ? null : Math.round(c.water_temp_surface_f), surface_source: c.surface_source,
+        wind_mph: windMph === null ? null : Math.round(windMph), wind_from: windDir === null ? null : compassPoint(windDir), wind_source: station ? "Measured" : windMph !== null ? "Forecast" : null,
+        break_ft: facts.break ? { min: facts.break.min_ft, max: facts.break.max_ft } : null, break_modeled: Boolean(facts.break?.modeled),
+        headline: brief.headline, brief_source: brief.source, label_time: brief.label_time,
+      };
+    } catch (err) {
+      console.error(`lake snapshot failed for ${p.name}`, err);
+      return null;
+    }
+  }));
+  const ok = snaps.filter((s): s is PortSnapshot => s !== null);
+  const updated = ok.map((s) => s.label_time).filter((t): t is string => Boolean(t)).sort().at(-1) ?? null;
+  return { ports: ok, updated_at: updated };
+}
