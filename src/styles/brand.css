@@ -1,14 +1,17 @@
-/* Fathom's logo (docs/BRAND.md, src/components/fathom-logo.tsx). */
-.fathom-word {
-  display: inline-flex; align-items: flex-start; padding-bottom: 0.16em;
-  font: 800 1em/1 var(--font-ui); letter-spacing: 0.08em; color: var(--ink); white-space: nowrap;
+/* Tern's logo (docs/BRAND.md, src/components/tern-logo.tsx). */
+.tern-logo {
+  display: inline-flex; flex-direction: column; align-items: center;
+  font: 800 1em/1 var(--font-ui); color: var(--ink); white-space: nowrap;
 }
-/* Each part draws its own stretch of the bar, stopping short of its trailing letter space, which leaves the gaps. */
-.fathom-word > span { position: relative; }
-.fathom-word > span::after {
-  content: ""; position: absolute; left: 0; right: 0.08em; bottom: -0.16em;
-  height: max(2px, 0.055em); border-radius: 1px; background: var(--ink); opacity: 0.85;
-}
-.fathom-word > .fathom-word-o::after { background: var(--on-glass-lume-text); opacity: 1; }
-.fathom-ink { fill: var(--ink); }
-.fathom-lume { fill: var(--on-glass-lume-text); }
+.tern-logo-star { display: block; width: 0.78em; height: 0.78em; fill: var(--on-glass-lume-text); }
+/* line-height .72 is the cap height, so the gaps above and below the word are true gaps. The negative margin drops the
+   trailing letter space, so the star and the line centre on the letters. */
+.tern-logo-word { display: block; margin: 0.3em -0.14em 0 0; line-height: 0.72; letter-spacing: 0.14em; }
+.tern-logo-line { display: flex; gap: 0.2em; align-self: stretch; margin-top: 0.3em; }
+.tern-logo-line > span { height: max(2px, 0.11em); border-radius: 999px; background: var(--ink); }
+.tern-logo-line > span:first-child { flex: 4.6; }
+.tern-logo-line > span:last-child { flex: 1; background: var(--on-glass-lume-text); }
+.tern-lume { fill: var(--on-glass-lume-text); }
+.tern-ink-line, .tern-lume-line { fill: none; stroke-width: 6; stroke-linecap: round; }
+.tern-ink-line { stroke: var(--ink); }
+.tern-lume-line { stroke: var(--on-glass-lume-text); }
