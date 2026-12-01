@@ -1064,8 +1064,9 @@ test.describe("prefilled conditions and the forecast panel", () => {
       const r1 = (r: { min: number; max: number }) => `${r.min.toFixed(1)}–${r.max.toFixed(1)}`;
       const r0 = (r: { min: number; max: number }) => (r.min === r.max ? `${r.min}` : `${r.min}–${r.max}`);
       const depth = { min: Math.min(...setups.map((s) => s.depth_ft.min)), max: Math.max(...setups.map((s) => s.depth_ft.max)) };
-      await expect(page.locator("[data-answer-speed]")).toHaveText(`Speed at the lure${r1(rec.engine.spread_speed_mph)} mph`);
-      await expect(page.locator("[data-answer-depth]")).toHaveText(`Lure depth${r0(depth)} ft`);
+      // The refined card (docs/HOME-REFINE.md, 4.7): the label, the number and a line restating where it applies.
+      await expect(page.locator("[data-answer-speed]")).toHaveText(`Speed${r1(rec.engine.spread_speed_mph)} mphAt the lure · 1–4 scale`);
+      await expect(page.locator("[data-answer-depth] .home-big-num")).toHaveText(`${r0(depth)} ft`);
       await expect(page.locator("[data-answer-meta]")).toContainText(`${setups.length} lines`);
       // One row a lure type, with its line count; the first is the top pick.
       const types = [...new Set(setups.map((s) => s.lure_type))];
