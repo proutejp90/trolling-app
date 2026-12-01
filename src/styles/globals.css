@@ -8,6 +8,7 @@
 @import "./catches.css";
 @import "./voice.css";
 @import "./brand.css";
+@import "./why.css";
 
 @tailwind base;
 @tailwind components;

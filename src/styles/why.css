@@ -1,0 +1,50 @@
+/*
+ * Why the app thinks so (Home), and the reason rows it shares with Why this setup. Everything sits on the panel's own
+ * 6-column grid: 12px padding, 12px gutters, so every label, value, bar and button starts on a column edge.
+ * Section heads are labels with a count on the right; rows are split by hairlines, never boxed.
+ */
+.why { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-3) var(--space-3) var(--space-4); }
+.why-lead { display: flex; flex-direction: column; gap: var(--space-2); }
+.why-text { margin: 0; font-size: 16px; line-height: 24px; color: var(--ink); }
+.why-section { display: flex; flex-direction: column; }
+.why-head { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 var(--space-1); }
+.why-head-n { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+/* Your log: the one boxed note, because it is the angler's own. */
+.why-own { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius-tile); background: var(--glass-track); }
+
+/* Based on: label in two columns, value and source in the other four. */
+.why-basis { margin: 0; padding: 0; list-style: none; }
+.why-basis > li { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--space-3); align-items: baseline; min-height: 40px; padding: 8px 0; border-top: 1px solid var(--glass-hair, var(--border)); box-sizing: border-box; }
+.why-basis-label { grid-column: span 2; font-family: var(--font-data); font-size: 13px; line-height: 16px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.why-basis-value { grid-column: 3 / span 2; font-size: 16px; line-height: 24px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.why-basis-value, .why-basis-word { display: inline-block; }
+.why-basis-value::first-letter, .why-basis-word::first-letter { text-transform: uppercase; }
+.why-basis-source { grid-column: 5 / span 2; display: flex; align-items: center; gap: 6px; font-size: 14px; line-height: 20px; color: var(--ink-2); min-width: 0; }
+/* With no value (Depth), the source takes the value's columns. */
+.why-basis-label + .sr-only + .why-basis-source { grid-column: 3 / span 4; }
+.why-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
+.why-dot-sonar { background: var(--sonar); }
+.why-dot-lume { background: var(--on-glass-lume-text); }
+.why-dot-warn { background: var(--warn); }
+.why-dot-alert { background: var(--alert, var(--warn)); }
+
+/* Reasons: the tags on one line, the sentence under them at full width. */
+.why-reasons { margin: 0; padding: 0; list-style: none; }
+.why-reason { display: flex; flex-direction: column; padding: 0 0 var(--space-3); border-top: 1px solid var(--glass-hair, var(--border)); }
+.why-reason:first-child { border-top: 0; }
+.why-tags { display: flex; flex-wrap: wrap; column-gap: var(--space-2); margin-bottom: -6px; }
+.why-explain { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-3); }
+.why-explain:not(:empty) { margin-top: var(--space-1); }
+
+/* What these reasons rest on: name in two columns, bar in three, count in one. */
+.why-meter { margin: 0; padding: 0; list-style: none; }
+.why-meter > li { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--space-3); align-items: center; min-height: 40px; border-top: 1px solid var(--glass-hair, var(--border)); }
+.why-meter-name { grid-column: span 2; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink); }
+.why-meter-track { grid-column: 3 / span 3; display: block; height: 6px; border-radius: 2px; background: var(--glass-track, var(--surface-3)); overflow: hidden; }
+.why-meter-track > span { display: block; height: 100%; border-radius: 2px; background: var(--viz-3); }
+.why-meter-n { grid-column: 6; justify-self: end; font-family: var(--font-data); font-size: 16px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+/* Two equal buttons, three columns each. */
+.why-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.why-actions > * { width: 100%; justify-content: center; text-decoration: none; }

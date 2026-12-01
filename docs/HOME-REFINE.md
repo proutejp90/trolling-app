@@ -195,3 +195,12 @@ Where the build differs from the text above, and why:
 - **Rule chips on the brief** keep their code in lume, as the AI summaries spec draws them; and a pressed thumb keeps its lume edge. Both mark a choice the angler can act on. Owner to confirm.
 - **The chevron squares** are 36px drawn squares inside a 56px header button; the button is the touch target.
 - **Days 5 and 6** sit behind Other on the phone. The desktop keeps seven days.
+
+## Added 2026-12-01: Why the app thinks so, on a grid
+The open panel was hard to read: reasons were squeezed beside a 96px tag column, a reason with two tags floated out of line with its text, the source chips wrapped unevenly, and the bars and links lined up with nothing. It now sits on the panel's own 6-column grid (12px padding, 12px gutters). Styles are in `src/styles/why.css`.
+- **Lead:** the data age chip, the fish line, and the confidence reason at 16/24.
+- **Based on:** one input per row, split by hairlines. The label takes columns 1–2, the value 3–4, the source 5–6 with its dot. Depth has no value, so its source takes columns 3–6. The words stay the chip words ("Sky bright · you"), from `basisRows` in `src/lib/chips.ts`.
+- **Reasons:** a label with the count. Each reason has its tags on one line and the sentence under them at full width, with a hairline between reasons. Why this setup and Good to know use the same row.
+- **What these reasons rest on:** the name in columns 1–2, a 6px bar with 2px corners in 3–5, the count right-aligned in 6. Screen readers hear "Science · 4 of 8 reasons".
+- **Actions:** Change conditions and Fishing reports as two equal 48px buttons, three columns each.
+- `e2e/home-refine.spec.ts` checks that every kind of cell starts on one edge, the reasons run the full width, and the buttons match, at 390 and 360px.

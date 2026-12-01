@@ -216,3 +216,29 @@ test("with reduced motion nothing moves", async ({ page }) => {
   const body = page.locator(`#${await head.getAttribute("aria-controls")}`);
   expect(await body.evaluate((el) => getComputedStyle(el).transitionDuration)).toMatch(/^0s/);
 });
+
+for (const width of [390, 360]) {
+  test(`${width}px: Why the app thinks so sits on its own 6-column grid, and every reason runs the full width`, async ({ page }) => {
+    await home(page, "night", width);
+    const head = page.locator("#home-why button").first();
+    if ((await head.getAttribute("aria-expanded")) === "false") await head.click();
+    const why = page.locator("[data-panel='why']");
+    await expect(why).toBeVisible();
+    // Columns, rounded to the pixel: each kind of cell starts on the same edge in every row.
+    const lefts = (sel: string) => why.locator(sel).evaluateAll((all) => [...new Set(all.map((e) => Math.round(e.getBoundingClientRect().left)))]);
+    for (const sel of [".why-basis-label", ".why-basis-value", ".why-meter-name", ".why-meter-track", ".why-text"]) expect(await lefts(sel), sel).toHaveLength(1);
+    const rights = await why.locator(".why-meter-n").evaluateAll((all) => [...new Set(all.map((e) => Math.round(e.getBoundingClientRect().right)))]);
+    expect(rights).toHaveLength(1);
+    // The labels, the reason text and the buttons share one left edge; the two buttons are the same width.
+    const edge = (await lefts(".why-basis-label"))[0];
+    expect((await lefts(".why-text"))[0]).toBe(edge);
+    const buttons = await why.locator(".why-actions > *").evaluateAll((all) => all.map((e) => { const b = e.getBoundingClientRect(); return { left: Math.round(b.left), width: Math.round(b.width), height: b.height }; }));
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]!.left).toBe(edge);
+    expect(buttons[0]!.width).toBe(buttons[1]!.width);
+    for (const b of buttons) expect(b.height).toBeGreaterThanOrEqual(48);
+    // A reason's sentence is as wide as the panel's content, never squeezed beside its tags.
+    const panel = await why.evaluate((e) => { const b = e.getBoundingClientRect(); const p = parseFloat(getComputedStyle(e).paddingLeft); return b.width - 2 * p; });
+    for (const w of await why.locator(".why-reason").evaluateAll((all) => all.map((e) => e.getBoundingClientRect().width))) expect(Math.round(w)).toBe(Math.round(panel));
+  });
+}

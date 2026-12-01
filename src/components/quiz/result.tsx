@@ -20,7 +20,7 @@ import { WaterColumnChart } from "@/components/charts/water-column";
 import { evidenceShare, profileBreak, speedRows, waterColumn, type ProfileSource } from "@/lib/water-column";
 import { LureZoom } from "@/components/ui/lure-zoom";
 import { zoomSpread } from "@/lib/lure-zoom";
-import { capBadges, conditionChips, dataAge } from "@/lib/chips";
+import { basisRows, capBadges, conditionChips, dataAge } from "@/lib/chips";
 import { monthName } from "@/lib/format";
 import { caveatsToShow, FOOTER, KNOWN_LIMITS, TAG_EXPLAINER, typeName } from "@/lib/reasons";
 import { coverageLimit } from "@/lib/year-round";
@@ -46,34 +46,34 @@ function ReasonRow({ tags, text }: { tags: Tag[]; text: string }) {
   const [open, setOpen] = useState<Tag | null>(null);
   const id = useId();
   return (
-    <li>
-      <div className="flex items-start gap-3">
-        <span className="flex w-24 shrink-0 flex-col items-start">
-          {tags.map((t) => (
-            <TagButton key={t} tone={EVIDENCE_TAGS[t].tone} aria-expanded={open === t} aria-controls={id} onClick={() => setOpen(open === t ? null : t)}>
-              {EVIDENCE_TAGS[t].label}
-            </TagButton>
-          ))}
-        </span>
-        <span className="flex min-h-touch items-center text-ink-2">{text}</span>
-      </div>
-      <p id={id} className="ml-[108px] text-small text-ink-3">{open ? <span key={open} className="wl-enter block">{TAG_EXPLAINER[open]}</span> : null}</p>
+    <li className="why-reason">
+      <span className="why-tags">
+        {tags.map((t) => (
+          <TagButton key={t} tone={EVIDENCE_TAGS[t].tone} aria-expanded={open === t} aria-controls={id} onClick={() => setOpen(open === t ? null : t)}>
+            {EVIDENCE_TAGS[t].label}
+          </TagButton>
+        ))}
+      </span>
+      <p className="why-text">{text}</p>
+      <p id={id} className="why-explain">{open ? <span key={open} className="wl-enter block">{TAG_EXPLAINER[open]}</span> : null}</p>
     </li>
   );
 }
 
-/** How much of a setup's reasoning rests on each kind of evidence: one row per tag, all one colour, each with its words. */
+/** How much of a setup's reasoning rests on each kind of evidence: one row per tag on the 6-column grid, name, bar, count. */
 function EvidenceMeter({ reasons }: { reasons: Reason[] }) {
   const share = evidenceShare(reasons);
   if (!share.total) return null;
   return (
-    <div className="mb-3 border-t border-border pt-3">
-      <p className="wl-label">What these reasons rest on</p>
-      <ul className="mt-2 flex list-none flex-col gap-2 p-0">
+    <div className="why-section">
+      <p className="wl-label why-head">What these reasons rest on<span className="why-head-n">{share.total} {share.total === 1 ? "reason" : "reasons"}</span></p>
+      <ul className="why-meter">
         {share.rows.map((r) => (
-          <li key={r.tag} className="grid grid-cols-[minmax(0,1fr)_96px] items-center gap-3">
-            <span className="text-small text-ink-2"><span className="font-semibold text-ink">{r.label}</span> · {r.count ? `${r.count} of ${share.total} ${share.total === 1 ? "reason" : "reasons"}` : "0"}</span>
-            {r.count ? <span className="viz-track" aria-hidden="true"><span className="block h-full rounded-full bg-viz-3" style={{ width: `${(r.count / share.total) * 100}%` }} /></span> : <span />}
+          <li key={r.tag}>
+            <span className="why-meter-name">{r.label}</span>
+            <span className="why-meter-track" aria-hidden="true">{r.count ? <span style={{ width: `${(r.count / share.total) * 100}%` }} /> : null}</span>
+            <span className="sr-only"> · </span>
+            <span className="why-meter-n">{r.count}{r.count ? <span className="sr-only"> of {share.total} {share.total === 1 ? "reason" : "reasons"}</span> : null}</span>
           </li>
         ))}
       </ul>
@@ -391,7 +391,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
   useEffect(() => { const open = () => toWhy(); window.addEventListener("fathom:open-why", open); return () => window.removeEventListener("fathom:open-why", open); });
   const depth = spreadDepth(result.setups);
   const reasons = topReasons(explanation.groups, 99);
-  const confidenceChips = conditionChips({
+  const basis = basisRows({
     water: { temp_f: c.water_temp_surface_f, has_station: c.surface_source === "Measured", modeled: c.surface_source === "Modeled" }, inputs: rec.inputs, sources: rec.sources, upwelling: Boolean(result.upwelling_likely),
   });
   const own = result.personal ?? null;
@@ -419,21 +419,22 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
 
       <div id="home-why">
         <Collapsible title="Why the app thinks so" summary={whySummary(reasons.all)} open={why.open.open} onToggle={() => why.toggle("open")}>
-          <div className="flex flex-col gap-3 p-4" data-panel="why">
-            {modeAnswered || result.water_depth_ft ? (
-              <p className="text-ink-2">
-                {modeAnswered ? (result.mode === "staging" ? "This setup is for staging fish. " : "This setup is for offshore fish. ") : ""}
-                {result.water_depth_ft ? `Fish over ${result.water_depth_ft.min} to ${result.water_depth_ft.max} ft of water.` : ""}
-              </p>
-            ) : null}
-            {/* How old the data is: the plan's chip, moved here with the reason that explains it. Confidence is on the answer card. */}
-            <ChipRow>
-              <Chip tone={age.tone} icon={Clock}>{age.text}</Chip>
-            </ChipRow>
-            {/* The one place that says where depth came from and why confidence is what it is. */}
-            <p className="text-ink-2">{explanation.confidence_reason}</p>
+          <div className="why" data-panel="why">
+            {/* How old the data is, what kind of fish, and why confidence is what it is: the lead, in plain words. */}
+            <div className="why-lead">
+              <ChipRow>
+                <Chip tone={age.tone} icon={Clock}>{age.text}</Chip>
+              </ChipRow>
+              {modeAnswered || result.water_depth_ft ? (
+                <p className="why-text">
+                  {modeAnswered ? (result.mode === "staging" ? "This setup is for staging fish. " : "This setup is for offshore fish. ") : ""}
+                  {result.water_depth_ft ? `Fish over ${result.water_depth_ft.min} to ${result.water_depth_ft.max} ft of water.` : ""}
+                </p>
+              ) : null}
+              <p className="why-text text-ink-2">{explanation.confidence_reason}</p>
+            </div>
             {own && (own.status !== "too_few" || own.passes > 0) ? (
-              <div data-your-log className="flex flex-col items-start gap-1 rounded-md bg-surface-1 p-3">
+              <div data-your-log className="why-own">
                 <Chip tone="ember">Your log</Chip>
                 <p className="text-small text-ink-2">
                   {own.status === "too_few"
@@ -445,20 +446,36 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
                 </p>
               </div>
             ) : null}
-            {writing ? (
-              <p role="status" aria-live="polite" className="flex items-center gap-2 text-small text-ink-3">
-                <span aria-hidden="true" className="pulse h-2 w-2 rounded-full bg-lume" />Writing reasons…
-              </p>
-            ) : <p role="status" aria-live="polite" className="sr-only" />}
-            <ul className="wl-chiprow" aria-label="What the setup is based on">
-              {confidenceChips.map((chip) => <li key={chip.text} className="flex"><Chip kind="source" tone={chip.tone}>{chip.text}</Chip></li>)}
-            </ul>
-            <ul className="flex flex-col">{reasons.all.map((r) => <ReasonRow key={r.text} tags={r.tags as Tag[]} text={r.text} />)}</ul>
+            {basis.length ? (
+              <div className="why-section">
+                <p className="wl-label why-head">Based on</p>
+                {/* One input a row: what it is, its value, where it came from. The dot repeats the source word. */}
+                <ul className="why-basis" aria-label="What the setup is based on">
+                  {basis.map((b) => (
+                    <li key={b.label}>
+                      <span className="why-basis-label">{b.label}</span>
+                      {b.value ? <span className="why-basis-value"> {b.value}</span> : null}
+                      <span className="sr-only"> · </span>
+                      <span className="why-basis-source"><span className={`why-dot why-dot-${b.tone}`} aria-hidden="true" /><span className="why-basis-word">{b.source}</span></span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <div className="why-section">
+              <p className="wl-label why-head">Reasons<span className="why-head-n">{reasons.all.length}</span></p>
+              {writing ? (
+                <p role="status" aria-live="polite" className="flex items-center gap-2 text-small text-ink-3">
+                  <span aria-hidden="true" className="pulse h-2 w-2 rounded-full bg-lume" />Writing reasons…
+                </p>
+              ) : <p role="status" aria-live="polite" className="sr-only" />}
+              <ul className="why-reasons">{reasons.all.map((r) => <ReasonRow key={r.text} tags={r.tags as Tag[]} text={r.text} />)}</ul>
+            </div>
             <EvidenceMeter reasons={reasons.all.map((r) => ({ text: r.text, tags: r.tags as Tag[], rule_codes: [] }))} />
-            <div className="-mx-4 -mb-2 flex flex-wrap items-center">
-              <Button variant="quiet" onClick={onEdit}>Change conditions</Button>
+            <div className="why-actions">
+              <Button onClick={onEdit}>Change conditions</Button>
               {/* Every report behind the setup, on the reports screen (docs/REPORTS-SCREEN.md). */}
-              <Link href={`/port/${portSlug(c.port.name)}/reports`} className="home-link inline-flex items-center px-4">Fishing reports</Link>
+              <Link href={`/port/${portSlug(c.port.name)}/reports`} className="wl-btn wl-glass-control">Fishing reports</Link>
             </div>
           </div>
         </Collapsible>

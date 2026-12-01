@@ -557,7 +557,7 @@ test.describe("screens", () => {
     const card = page.locator("section[id^='setup-']").first();
     const depth = (await card.getByText("Depth", { exact: true }).boundingBox())!, speed = (await card.getByText("Speed at the lure", { exact: true }).boundingBox())!;
     expect(depth.y).toBe(speed.y);
-    const edges = await page.locator("section[id^='setup-'] > details[open] > ul > li > div > span:last-child").evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().x)));
+    const edges = await page.locator("section[id^='setup-'] > details[open] > ul > li > .why-text").evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().x)));
     expect(edges.length).toBeGreaterThan(2);
     expect(new Set(edges).size).toBe(1);
   });
@@ -975,7 +975,8 @@ test.describe("prefilled conditions and the forecast panel", () => {
     // Close all: every section still shows its title and summary, in under 1,200px.
     await page.getByRole("button", { name: "Close all" }).click();
     for (const t of titles) if (await header(page, t).count()) { await expect(header(page, t)).toHaveAttribute("aria-expanded", "false"); expect((await header(page, t).innerText()).split("\n").filter(Boolean).length).toBeGreaterThanOrEqual(2); }
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(1200);
+    // Panels shrink out over 220 ms (docs/HOME-REFINE.md), so the page is measured once they have.
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(1200);
     await page.getByRole("button", { name: "Open all" }).click();
     for (const t of titles) if (await header(page, t).count()) await expect(header(page, t)).toHaveAttribute("aria-expanded", "true");
   });
