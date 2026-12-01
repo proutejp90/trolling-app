@@ -19,8 +19,8 @@ export function TargetPicker({ value, onChange }: { value: Target; onChange: (t:
           const on = t.value === value;
           return (
             <button key={t.value} type="button" role="radio" aria-checked={on} data-target={t.value} className="target-chip wl-glass-control" onClick={() => onChange(t.value)}>
-              {on ? <Check aria-hidden="true" size={14} strokeWidth={3} className="target-check" /> : null}
-              <span aria-hidden="true" className="fish-square" style={{ "--fish": fishColor(t.value) } as CSSProperties} />
+              {/* Chosen, the check takes the square's place, so the name always fits in its two columns. */}
+              {on ? <Check aria-hidden="true" size={14} strokeWidth={3} className="target-check" /> : <span aria-hidden="true" className="fish-square" style={{ "--fish": fishColor(t.value) } as CSSProperties} />}
               <span className="target-name">{t.label}</span>
             </button>
           );
