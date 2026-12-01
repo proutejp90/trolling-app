@@ -153,19 +153,19 @@ test.describe("voice logging", () => {
     expect(await passes()).toEqual([]);
   });
 
-  test("hands-free: asked once; 'Hey Fathom, fish on, port rigger' logs with no touch, and the same words without the wake phrase log nothing", async ({ page }) => {
+  test("hands-free: asked once; 'Hey Tern, fish on, port rigger' logs with no touch, and the same words without the wake phrase log nothing", async ({ page }) => {
     await fakeSpeech(page, "available", null);
     await trip(page);
     const ask = page.locator("[data-hands-free-ask]");
-    await expect(ask).toContainText("Words said without “Hey Fathom” are ignored and not kept.");
+    await expect(ask).toContainText("Words said without “Hey Tern” are ignored and not kept.");
     await screens(page, "voice-hands-free-ask", [390]);
     await ask.getByRole("button", { name: "Yes, listen" }).click();
-    await expect(page.locator("[data-listening]")).toContainText("Listening for “Hey Fathom”");
+    await expect(page.locator("[data-listening]")).toContainText("Listening for “Hey Tern”");
     await page.evaluate(() => (window as unknown as { __say: (t: string) => void }).__say("fish on, port rigger"));
     await synced(page);
     expect(await passes()).toEqual([]);
     expect(await page.locator("[data-voice-said]").count()).toBe(0);
-    await page.evaluate(() => (window as unknown as { __say: (t: string) => void }).__say("Hey Fathom, fish on, port rigger"));
+    await page.evaluate(() => (window as unknown as { __say: (t: string) => void }).__say("Hey Tern, fish on, port rigger"));
     await expect(said(page)).toHaveText(/^Port rigger: fish on/);
     await synced(page);
     expect(await passes()).toEqual([expect.objectContaining({ line_name: "Port rigger", outcome: "hit", entered_by: "voice" })]);

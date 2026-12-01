@@ -337,7 +337,7 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
         <SyncBadge sync={sync} waiting={waiting} />
       </div>
       {sync === "not_stored" ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">This phone would not store the log. Keep this page open until it shows Synced.</p> : null}
-      {/* Voice: hold Talk, or "Hey Fathom" when hands-free is on. Tapping still does everything below. */}
+      {/* Voice: hold Talk, or "Hey Tern" when hands-free is on. Tapping still does everything below. */}
       <VoicePanel trip={trip} catalog={catalog} apply={apply} position={position} />
       {/* Probe is the other 72px control. It is a secondary button: on this screen only Fish on is lume-filled. */}
       <Button size="touch-xl" onClick={() => setProbing(true)}><Thermometer aria-hidden="true" /> Probe</Button>

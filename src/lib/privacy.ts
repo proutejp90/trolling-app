@@ -3,7 +3,7 @@
  * (docs/ACCOUNTS-PRIVACY.md). Change PRIVACY_VERSION and PRIVACY_DATE whenever the words change:
  * the version each angler saw at first sign-in is recorded.
  */
-export const PRIVACY_VERSION = "2026-12-01.2";
+export const PRIVACY_VERSION = "2026-12-01.3";
 export const PRIVACY_DATE = "December 1, 2026";
 
 /** Where questions go. Set NEXT_PUBLIC_CONTACT_EMAIL; until then the page says so. */
@@ -12,7 +12,7 @@ export const contactEmail = (): string | null => process.env.NEXT_PUBLIC_CONTACT
 export interface PrivacySection { heading: string; body: string[] }
 
 export const PRIVACY_SECTIONS: PrivacySection[] = [
-  { heading: "What we keep", body: ["Your email address, so you can sign in. Your trolling log: trips, passes, catches, lures, depths, speeds, probe readings and notes. Where each pass and probe reading was logged, so your log can show where your hits were. The recommendations you were given. Your rod setup.", "If you log by voice: what you said, as text, with the entry it made. Never the sound itself. On a phone that can turn speech into text on its own, the sound never leaves the phone; otherwise your browser's speech service (Google for Chrome, Apple for Safari) turns what you say while you hold Talk into text. Hands-free listening is offered only on phones that do it on their own, and words said without \"Hey Fathom\" are ignored and not kept. Others on the boat may be heard."] },
+  { heading: "What we keep", body: ["Your email address, so you can sign in. Your trolling log: trips, passes, catches, lures, depths, speeds, probe readings and notes. Where each pass and probe reading was logged, so your log can show where your hits were. The recommendations you were given. Your rod setup.", "If you log by voice: what you said, as text, with the entry it made. Never the sound itself. On a phone that can turn speech into text on its own, the sound never leaves the phone; otherwise your browser's speech service (Google for Chrome, Apple for Safari) turns what you say while you hold Talk into text. Hands-free listening is offered only on phones that do it on their own, and words said without \"Hey Tern\" are ignored and not kept. Others on the boat may be heard."] },
   { heading: "What we do not keep", body: ["Your position when you only ask for a setup: it is used for that answer and not stored. Your password, because there is none."] },
   { heading: "Who can see it", body: ["Only you. The person who runs this app can reach the database to keep it working.", "If you turn on Share my catches, each fish you log from then on is added to its port's catch totals, in rough terms only: the port and zone, the day and a time window, the species, depth in 20 ft bands, the lure type, pattern and colour, and speed in 0.2 mph bands. Never your position, the exact time or depth, your name, boat or photos, your notes or probe readings. A catch shows 24 hours after you log it, and a port shows catches only once 5 different anglers shared there in 7 days. Turning it off stops new shares at once, and you can delete what you shared."] },
   { heading: "How we use it", body: ["To give you better recommendations from your own results. If you say yes, to improve the lure catalog and the advice for everyone, in combined form that does not identify you. Never sold. Never given to lure makers or anyone else."] },
