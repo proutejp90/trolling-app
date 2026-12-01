@@ -1,9 +1,9 @@
 "use client";
 
 import { Check, Moon, Sun, Sunrise } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useShowSummaries } from "@/components/quiz/summaries";
-import { useReveal } from "@/components/ui/reveal";
+import { motionMs, PopoverPanel, PRESS, usePopover, useReduceMotion } from "@/components/ui/motion";
 
 const THEMES = [
   { id: "night", name: "Night", icon: Moon },
@@ -19,29 +19,23 @@ type Theme = (typeof THEMES)[number]["id"];
  */
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme | null>(null);
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, root, trigger, mounted, shown } = usePopover();
   const [showAi, setShowAi] = useShowSummaries();
-  const pop = useReveal(open, 160);
+  const [reduce, setReduce] = useReduceMotion();
   const menu = useId();
-  const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const now = document.documentElement.dataset.theme;
     setTheme(THEMES.some((t) => t.id === now) ? (now as Theme) : "night");
   }, []);
 
-  // The menu closes on Escape and on a tap anywhere else.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    const onDown = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onDown);
-    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onDown); };
-  }, [open]);
 
   function choose(next: Theme) {
-    document.documentElement.dataset.theme = next;
+    // Colours crossfade over --motion-base while the theme changes (docs/MOTION-SPEC.md, Theme switch).
+    const root = document.documentElement;
+    root.dataset.themeSwitching = "";
+    setTimeout(() => { delete root.dataset.themeSwitching; }, motionMs("base") + 50);
+    root.dataset.theme = next;
     try { localStorage.setItem("theme", next); } catch { /* private mode: the choice lasts for this page only */ }
     setTheme(next);
     setOpen(false);
@@ -52,18 +46,19 @@ export function ThemeToggle() {
   return (
     <div ref={root} className="relative">
       <button
-        type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={menu} aria-label={`Theme: ${current.name}`} title={`Theme: ${current.name}`}
+        ref={trigger} type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={menu} aria-label={`Theme: ${current.name}`} title={`Theme: ${current.name}`}
         onClick={() => setOpen(!open)}
-        className="inline-flex h-touch min-w-touch items-center justify-center rounded-md text-ink-2 transition-colors duration-100 hover:bg-surface-3 hover:text-ink"
+        className={`${PRESS} inline-flex h-touch min-w-touch items-center justify-center rounded-md text-ink-2 hover:bg-surface-3 hover:text-ink`}
       >
-        <Icon size={20} strokeWidth={2.5} aria-hidden="true" />
+        {/* The icon swaps with a fade. */}
+        <Icon key={current.id} size={20} strokeWidth={2.5} aria-hidden="true" className="m-value" />
       </button>
-      {pop.mounted ? (
-        <div id={menu} role="menu" data-open={pop.shown ? "" : undefined} aria-label="Theme" className="wl-pop absolute right-0 top-full mt-1 w-72 overflow-hidden rounded-md border border-border-strong bg-surface-2" style={{ zIndex: "var(--z-menu)" }}>
+      {mounted ? (
+        <PopoverPanel shown={shown} id={menu} role="menu" aria-label="Theme" className="absolute right-0 top-full mt-1 w-72 overflow-hidden rounded-md border border-border-strong bg-surface-2">
           {THEMES.map((t) => (
             <button
               key={t.id} type="button" role="menuitemradio" aria-checked={t.id === current.id} onClick={() => choose(t.id)}
-              className="flex h-touch w-full items-center justify-between gap-2 px-3 text-left text-ui text-ink hover:bg-surface-3"
+              className="m-select flex h-touch w-full items-center justify-between gap-2 px-3 text-left text-ui text-ink hover:bg-surface-3"
             >
               <span className="flex items-center gap-2"><t.icon size={20} strokeWidth={2.5} aria-hidden="true" />{t.name}</span>
               {t.id === current.id ? <Check size={20} strokeWidth={2.5} aria-hidden="true" className="text-lume-text" /> : null}
@@ -77,7 +72,15 @@ export function ThemeToggle() {
             <span className="flex flex-col"><span>Show AI summaries</span><span className="text-small text-ink-2">Off hides the brief and the digest. Readings and reports still show.</span></span>
             <span aria-hidden="true" className={`ai-switch-mark ${showAi ? "on" : ""}`} />
           </button>
-        </div>
+          {/* Less motion on this phone, whatever the phone's own setting (docs/MOTION-SPEC.md, Open questions 3). */}
+          <button
+            type="button" role="menuitemcheckbox" aria-checked={reduce} onClick={() => setReduce(!reduce)} data-reduce-motion
+            className="flex min-h-touch w-full items-center justify-between gap-2 border-t border-border px-3 py-2 text-left text-ui text-ink hover:bg-surface-3"
+          >
+            <span className="flex flex-col"><span>Reduce motion</span><span className="text-small text-ink-2">Things fade instead of sliding or growing.</span></span>
+            <span aria-hidden="true" className={`ai-switch-mark ${reduce ? "on" : ""}`} />
+          </button>
+        </PopoverPanel>
       ) : null}
     </div>
   );

@@ -2,13 +2,11 @@
 
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useRef, useState, type PointerEvent } from "react";
+import { Sheet } from "@/components/ui/motion";
 import { Chip } from "@/components/ui/chip";
 import { LurePicture, type Picture } from "@/components/ui/lure-picture";
 import { lookChips } from "@/lib/swatch";
-import { DESK_QUERY } from "@/lib/use-desk";
 
-/** How far, in px, the sheet has to be pulled down before letting go closes it. */
-const SWIPE_CLOSE_PX = 96;
 /** How far, in px, a sideways swipe on the picture has to go to step to the next or previous lure. */
 const SWIPE_STEP_PX = 56;
 
@@ -27,48 +25,33 @@ export function LureZoom({ picture, name, lure, marks = [], kicker, size = 44, s
   /** A short line over the name, such as "Body bait · top pick". */ kicker?: string; size?: number;
   /** Every lure in the spread, in order. With two or more, the sheet steps through them; `at` is this lure's place. */ spread?: ZoomItem[]; at?: number;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  // Its contents are built only while it is open, so nothing hidden in it is read or found on the page.
+  // The sheet (src/components/ui/motion): its contents are built only while it is open or closing.
   const [open, setOpen] = useState(false);
-  const [drag, setDrag] = useState(0);
-  const start = useRef<number | null>(null);
-  const pulled = useRef(0);
   const items: ZoomItem[] = spread && spread.length > 1 ? spread : [{ picture, name, lure, marks, kicker }];
   const [i, setI] = useState(0);
   const item = items[Math.min(i, items.length - 1)]!;
   const many = items.length > 1;
   const photo = item.picture.photo;
   const colours = lookChips(item.picture.look);
-  const show = () => { setI(spread && spread.length > 1 ? at : 0); setOpen(true); setDrag(0); requestAnimationFrame(() => dialog.current?.showModal()); };
+  const show = () => { setI(spread && spread.length > 1 ? at : 0); setOpen(true); };
   const step = (by: number) => setI((n) => Math.max(0, Math.min(items.length - 1, n + by)));
   // A sideways swipe on the picture steps to the next or previous lure.
   const sx = useRef<number | null>(null);
   const picDown = (e: PointerEvent) => { if (many) sx.current = e.clientX; };
   const picUp = (e: PointerEvent) => { if (sx.current === null) return; const dx = e.clientX - sx.current; sx.current = null; if (Math.abs(dx) > SWIPE_STEP_PX) step(dx < 0 ? 1 : -1); };
-  const close = () => dialog.current?.close();
-  // Pulling the sheet down from its top strip moves it with the finger; far enough, and letting go closes it.
-  // A press on a button (Close) is left to the button, and there is no pulling from 1024px, where it is a centred card.
-  const down = (e: PointerEvent) => {
-    if ((e.target as Element).closest("button") || window.matchMedia(DESK_QUERY).matches) return;
-    start.current = e.clientY; (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
-  };
-  const move = (e: PointerEvent) => { if (start.current === null) return; pulled.current = Math.max(0, e.clientY - start.current); setDrag(pulled.current); };
-  const up = () => { if (start.current === null) return; start.current = null; const far = pulled.current > SWIPE_CLOSE_PX; pulled.current = 0; setDrag(0); if (far) close(); };
+  const close = () => setOpen(false);
   return (
     <>
       <button type="button" className="lure-zoom-open" aria-label={`See the pattern: ${name}`} aria-haspopup="dialog" onClick={show} data-lure-zoom>
         <LurePicture picture={picture} size={size} />
       </button>
-      <dialog
-        ref={dialog} className="lure-zoom" aria-label={item.name} onClose={() => { setOpen(false); setDrag(0); }}
-        style={drag ? { transform: `translateY(${drag}px)`, transition: "none" } : undefined}
-        // A tap on the dimmed page around the sheet lands on the dialog itself, and closes it.
-        onClick={(e) => { if (e.target === e.currentTarget) close(); }}
+      <Sheet
+        open={open} onClose={close} className="lure-zoom" aria-label={item.name}
         // The left and right arrow keys step through the spread.
         onKeyDown={(e) => { if (!many) return; if (e.key === "ArrowRight") { e.preventDefault(); step(1); } else if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); } }}
       >
-        {open ? <>
-          <div className="lure-zoom-top" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} data-lure-zoom-handle>
+        <>
+          <div className="lure-zoom-top" data-sheet-handle data-lure-zoom-handle>
             <span className="lure-zoom-grab" aria-hidden="true" />
             <div className="lure-zoom-head">
               <div className="min-w-0">
@@ -78,9 +61,9 @@ export function LureZoom({ picture, name, lure, marks = [], kicker, size = 44, s
               <button type="button" className="lure-zoom-close wl-glass-control" aria-label="Close" onClick={close}><X aria-hidden="true" size={20} strokeWidth={2.5} /></button>
             </div>
           </div>
-          <div className="lure-zoom-pic" onPointerDown={picDown} onPointerUp={picUp} onPointerCancel={() => { sx.current = null; }} data-lure-zoom-pic>
+          <div className="lure-zoom-pic" style={{ background: colours[0]?.color }} onPointerDown={picDown} onPointerUp={picUp} onPointerCancel={() => { sx.current = null; }} data-lure-zoom-pic>
             {photo
-              ? <img key={item.name} src={photo.full ?? photo.card} alt={`${item.name}, ${item.lure}`} className="lure-zoom-photo" loading="lazy" draggable={false} />
+              ? <img key={item.name} src={photo.full ?? photo.card} alt={`${item.name}, ${item.lure}`} className="lure-zoom-photo m-img" loading="lazy" draggable={false} onLoad={(e) => { e.currentTarget.dataset.loaded = ""; }} />
               : <span className="lure-zoom-drawn"><span className="wl-chip wl-glass-control lure-zoom-drawn-tag">Drawn, no photo yet</span><LurePicture key={item.name} picture={item.picture} size={200} /></span>}
             {many ? <span className="wl-chip wl-glass-control lure-zoom-count">{i + 1} of {items.length} in your spread</span> : null}
           </div>
@@ -104,8 +87,8 @@ export function LureZoom({ picture, name, lure, marks = [], kicker, size = 44, s
               <p className="lure-zoom-hint text-small text-ink-3" aria-hidden="true">{many ? "Swipe sideways for the next lure" : "Swipe down to close"}</p>
             </div>
           </div>
-        </> : null}
-      </dialog>
+        </>
+      </Sheet>
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { PRESS } from "./motion/classes";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -28,7 +29,7 @@ export function ListRow({ rank, lead, title, chips, sub, trail, onOpen, openLabe
     </>
   );
   if (onOpen) {
-    return <li className="wl-row-item"><button type="button" onClick={onOpen} aria-label={openLabel} className="wl-row w-full text-left">{body}</button></li>;
+    return <li className="wl-row-item"><button type="button" onClick={onOpen} aria-label={openLabel} className={`${PRESS} wl-row w-full text-left`}>{body}</button></li>;
   }
   return <li className="wl-row">{body}</li>;
 }

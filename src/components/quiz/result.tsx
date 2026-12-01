@@ -2,7 +2,7 @@
 
 import { portSlug } from "@/lib/lake-map";
 import Link from "next/link";
-import { REVEAL_MS } from "@/components/ui/reveal";
+import { motionMs, reducedNow } from "@/components/ui/motion";
 import { Check, CircleAlert, CircleCheck, CircleX, Clock, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { EngineResult, Setup, SetupLureType } from "@recommender/engine";
@@ -206,7 +206,7 @@ function DeskRest({ rec, explanation, writing, modeAnswered, onConditions, onEdi
   const speeds = speedRows(result.setups);
   void writing; void onEdit; void onConditions;
   // The lines themselves, their pictures, flashers and reasons are in the cards above: Lure details and Why the app thinks so.
-  const toLure = (type: string) => document.getElementById(`setup-${type}`)?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const toLure = (type: string) => document.getElementById(`setup-${type}`)?.scrollIntoView({ block: "start", behavior: reducedNow() ? "auto" : "smooth" });
   return (
     <div className={desk ? "dash-rest" : "flex flex-col gap-8"}>
       {/* Zone 1, the plan. No label: it is the top of the page. */}
@@ -303,9 +303,9 @@ function DeskRest({ rec, explanation, writing, modeAnswered, onConditions, onEdi
 type PanelKey = "column" | "why" | "details";
 /** Scrolls to a section; `afterOpen` waits for a panel that is just opening to finish growing, so the scroll lands where the section ends up. */
 const scrollTo = (id: string, afterOpen = false) => {
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = reducedNow();
   const go = () => document.getElementById(id)?.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
-  if (afterOpen && !reduced) setTimeout(go, REVEAL_MS + 30); else requestAnimationFrame(go);
+  if (afterOpen && !reduced) setTimeout(go, motionMs("height") + 30); else requestAnimationFrame(go);
 };
 
 /**

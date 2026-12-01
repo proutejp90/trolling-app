@@ -6,7 +6,7 @@ import { portSlug } from "@/lib/lake-map";
 import { useRouter } from "next/navigation";
 import { defaultTarget, type Target } from "@/lib/target";
 import { TargetPicker, TargetsLine } from "./target-picker";
-import { Reveal } from "@/components/ui/reveal";
+import { Disclosure } from "@/components/ui/motion";
 import { BriefCard, DigestCard, ReadingTiles, useShowSummaries, useSummaries } from "./summaries";
 import { useDesk } from "@/lib/use-desk";
 import { Dashboard } from "./dashboard";
@@ -516,7 +516,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           days={strip} value={date} other={!inStrip} otherOpen={otherDate || !inStrip} otherLabel={inStrip ? "Another day" : monthName(date)}
           onChange={(d) => { setOtherDate(false); pickDate(d); }} onOther={() => setOtherDate(!otherDate)}
         />
-        <Reveal open={otherDate || !inStrip}>
+        <Disclosure open={otherDate || !inStrip}>
           <div className="flex flex-col gap-1">
             <label className="flex flex-col gap-1">
               <span className="wl-label">Date</span>
@@ -528,7 +528,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
             </label>
             <div id={dateHelp} className="text-small">{dateError ? <p role="alert" className="text-alert">{dateError}</p> : null}</div>
           </div>
-        </Reveal>
+        </Disclosure>
     </>
   );
   const notices = (
@@ -652,7 +652,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         </button>
         {freshChip}
       </div>
-      <Reveal open={portOpen}><Panel><PanelBody>{portField(portName, pickPort)}</PanelBody></Panel></Reveal>
+      <Disclosure open={portOpen}><Panel><PanelBody>{portField(portName, pickPort)}</PanelBody></Panel></Disclosure>
 
       {/* 2. The day. On another day, the angler's hours and what kind of day it is follow. */}
       <div className="home-strip" data-strip>{dayControls}</div>

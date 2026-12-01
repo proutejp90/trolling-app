@@ -50,7 +50,7 @@
 .hd-why { padding: 0 16px; }
 .hd-why-summary { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; list-style: none; color: var(--ink); border-radius: var(--radius-control, 8px); }
 .hd-why-summary::-webkit-details-marker { display: none; }
-.hd-chevron { color: var(--ink-3); transition: transform 150ms; }
+.hd-chevron { color: var(--ink-3); transition: transform var(--motion-base) var(--ease-standard); }
 .hd-why-title { font-weight: 600; }
 .hd-why-count { font-size: 15px; }
 .hd-why-body { display: flex; flex-direction: column; gap: 16px; padding-bottom: 16px; }
@@ -94,14 +94,16 @@
 .hd-tip-detail { margin: 0; font-size: 15px; line-height: 22px; color: var(--ink-2); }
 .hd-tip-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 .hd-dots { display: flex; justify-content: center; gap: 6px; }
-.hd-dots > span { width: 6px; height: 6px; border-radius: 9999px; background: var(--ink-3); transition: width 150ms; }
-.hd-dots > span[data-current] { width: 18px; background: var(--lume); }
+/* The current dot is wider: it stretches by transform (only opacity and transform move), and its margins make room. */
+.hd-dots > span { width: 6px; height: 6px; border-radius: 9999px; background: var(--ink-3); transform-origin: center; transition: transform var(--motion-base) var(--ease-standard), background-color var(--motion-base) var(--ease-standard); }
+.hd-dots > span[data-current] { transform: scaleX(3); margin: 0 6px; background: var(--lume); }
 .hd-topics { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * var(--hd-gap)) / 4); gap: var(--hd-gap); overflow-x: auto; scrollbar-width: none; }
 .hd-topics::-webkit-scrollbar { display: none; }
 .hd-topic { min-height: 48px; padding: 6px 4px; border-radius: var(--radius-control, 8px); border: 1px solid transparent; background: var(--surface-1); color: var(--ink-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; }
 .hd-topic[aria-selected="true"] { border-color: var(--lume-edge); color: var(--ink); background: var(--lume-soft); }
 .hd-topic:focus-visible { outline: 2px solid var(--lume-text); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .hd-tips { scroll-behavior: auto; } .hd-dots > span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .hd-tips { scroll-behavior: auto; } }
+:root[data-motion="reduce"] .hd-tips { scroll-behavior: auto; }
 
 /* ---- Good to know ---- */
 .hd-today-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--hd-gap); }

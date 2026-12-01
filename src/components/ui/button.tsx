@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes } from "react";
+import { PRESS } from "./motion/classes";
 
 // Waterline's Button.
 //   primary: lume fill, 56px, full width. One per screen: the step forward.
@@ -22,5 +23,5 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export function Button({ variant = "secondary", size = "touch", className = "", type = "button", ...props }: ButtonProps) {
-  return <button type={type} className={`${variants[variant]} ${sizes[size]} ${className}`} {...props} />;
+  return <button type={type} className={`${PRESS} ${variants[variant]} ${sizes[size]} ${className}`} {...props} />;
 }

@@ -11,6 +11,7 @@ import { Chip, EVIDENCE_TAGS, TagButton } from "@/components/ui/chip";
 import { basisText, type BasisRow } from "@/lib/chips";
 import { FOOTER, KNOWN_LIMITS, ownAndShared, SPEED_CAVEAT, standingLines, TAG_EXPLAINER } from "@/lib/reasons";
 import { splitTip, tipTopic } from "@/lib/tips";
+import { reducedNow } from "@/components/ui/motion";
 import { evidenceShare } from "@/lib/water-column";
 
 type Kind = Tag | "your_log";
@@ -230,7 +231,7 @@ export function TipDeck({ title, tips }: { title: string; tips: readonly { text:
   const go = (i: number, focus = false) => {
     const el = strip.current, card = el?.children[i] as HTMLElement | undefined;
     if (!el || !card) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = reducedNow();
     el.scrollTo({ left: card.offsetLeft, behavior: reduced ? "auto" : "smooth" });
     setAt(i);
     if (focus) tabs.current[i]?.focus();

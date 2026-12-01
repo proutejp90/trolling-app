@@ -46,7 +46,10 @@
   .adm-top .mr-input { width: 140px; }
   .adm-panel { width: 100vw; }
 }
-@media (prefers-reduced-motion: no-preference) { .adm-side { transition: transform var(--dur-slow) var(--ease-out); } }
+/* The side panel slides; under reduced motion its travel is instant and it simply appears (docs/MOTION-SPEC.md). */
+.adm-side { transition: transform var(--motion-slow) var(--ease-enter); }
+:root[data-motion="reduce"] .adm-side { transition-duration: 0ms; }
+@media (prefers-reduced-motion: reduce) { .adm-side { transition-duration: 0ms; } }
 .adm-backdrop input.mr-cmd-input { width: 100%; box-sizing: border-box; background: transparent; border: 0; border-bottom: 1px solid var(--border-subtle); font: inherit; font-size: 14px; outline: none; }
 .adm-backdrop input.mr-cmd-input::placeholder { color: var(--text-tertiary); }
 /* The rule panel: tabs, tall inputs, versions and test runs. */

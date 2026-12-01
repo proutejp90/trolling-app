@@ -11,7 +11,7 @@ import { Bars } from "@/components/charts/bars";
 import { ChartFrame } from "@/components/charts/frame";
 import { vizColor } from "@/components/charts/hatch";
 import { Chip } from "@/components/ui/chip";
-import { Reveal } from "@/components/ui/reveal";
+import { Disclosure } from "@/components/ui/motion";
 import { fishColor } from "@/lib/fish";
 import { accessToken } from "@/lib/supabase";
 import { swatchParts } from "@/lib/swatch";
@@ -214,9 +214,9 @@ export function CatchesView({ port }: { port: PortInfo }) {
       {data?.state === "few" ? <Few r={data} /> : null}
       {data && !sharer && !explain ? <Invitation onWhat={open} onTurnOn={open} /> : null}
       <div ref={explainer}>
-        <Reveal open={explain}>
+        <Disclosure open={explain}>
           <ShareExplainer signedIn={signedIn} busy={turning === "busy"} failed={turning === "failed"} onNotNow={() => { setExplain(false); setTurning("idle"); }} onShare={() => void share()} />
-        </Reveal>
+        </Disclosure>
       </div>
       {sharingRead.state === "ready" && (explain || sharer) ? <SharingCard sharing={sharingRead.sharing} setOn={flip} deleteShared={remove} /> : null}
       {data?.state === "report" ? <p className="text-small text-ink-2 catch-caveat" data-caveat>{CAVEAT}</p> : null}

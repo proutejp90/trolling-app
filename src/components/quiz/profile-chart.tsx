@@ -76,7 +76,7 @@ export function ModelProfile({ model, now, timeZone, bare }: { model: ModelView;
           {model.points.map((p) => (
             <button
               key={p.label} type="button" aria-pressed={p.label === point.label} onClick={() => setLabel(p.label)}
-              className={`inline-flex min-h-touch flex-1 flex-col items-center justify-center rounded-md border px-2 text-small transition-colors duration-100 ${p.label === point.label ? "border-border-strong bg-lume-soft font-medium text-ink" : "border-border-strong bg-surface-2 text-ink-2 hover:border-border-strong"}`}
+              className={`inline-flex min-h-touch flex-1 flex-col items-center justify-center rounded-md border px-2 text-small transition-colors duration-fast ease-standard ${p.label === point.label ? "border-border-strong bg-lume-soft font-medium text-ink" : "border-border-strong bg-surface-2 text-ink-2 hover:border-border-strong"}`}
             >
               <span>{POINT_NAME[p.label]}</span>
               <span className="tabular-nums text-ink-3">{p.water_depth_ft} ft<span className="sr-only"> of water</span></span>
