@@ -133,11 +133,11 @@ details[open] > summary .chevron {
  * JavaScript-held content uses Reveal (src/components/ui/reveal.tsx); <details> and <dialog> are done here,
  * in CSS, where the browser can. With reduced motion nothing moves.
  */
-.wl-reveal { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 220ms cubic-bezier(.2, .8, .2, 1), opacity 180ms ease; }
+.wl-reveal { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; min-width: 0; opacity: 0; transition: grid-template-rows 220ms cubic-bezier(.2, .8, .2, 1), opacity 180ms ease; }
 .wl-reveal[data-open] { grid-template-rows: 1fr; opacity: 1; }
 /* Closed means gone: off the page, out of the tab order and out of what a screen reader reads. */
 .wl-reveal[hidden] { display: none; }
-.wl-reveal-inner { min-height: 0; overflow: hidden; }
+.wl-reveal-inner { min-height: 0; min-width: 0; overflow: hidden; }
 .wl-reveal[data-open] > .wl-reveal-inner { overflow: visible; }
 /* A menu or popover drops in a few pixels. */
 .wl-pop { opacity: 0; transform: translateY(-4px); transform-origin: top right; transition: opacity 160ms ease, transform 180ms cubic-bezier(.2, .8, .2, 1); }

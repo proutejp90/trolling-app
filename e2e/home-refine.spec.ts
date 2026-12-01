@@ -130,6 +130,9 @@ test("what opens and closes moves: a panel grows in and shrinks out, and is gone
   await expect(body).toHaveAttribute("data-open", "");
   await expect(body).toBeVisible();
   expect(await body.evaluate((el) => getComputedStyle(el).transitionProperty)).toMatch(/grid-template-rows/);
+  // Open, the panel's contents keep to its width: no strip or chart is laid out wider than the card.
+  expect(await body.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await head.click();
   await expect(body).toBeHidden();
   // The port picker slides open and away.
