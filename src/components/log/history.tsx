@@ -41,21 +41,27 @@ const OUTCOME_WORD: Record<string, string> = { landed: "Landed", lost: "Lost", h
 export function useLogData(reloadKey: number) {
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Every load and every edit takes the next number. A load's answer is used only if nothing came after it, so a
+  // reply that left the server before an edit was saved can never put the old value back on the screen.
+  const latest = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++latest.current;
     setError(null);
     try {
       const token = await accessToken();
       const res = await fetch("/api/log/data", { headers: { authorization: `Bearer ${token ?? ""}` } });
+      if (mine !== latest.current) return;
       if (res.status === 401) { setError("Your sign-in ran out. Sign out and sign in again."); return; }
       if (!res.ok) throw new Error(String(res.status));
-      setData((await res.json()) as Loaded);
+      const body = (await res.json()) as Loaded;
+      if (mine === latest.current) setData(body);
     } catch {
-      setError(navigator.onLine ? "Couldn't load your log. Try again." : "You're offline. Your history will load when you have a signal.");
+      if (mine === latest.current) setError(navigator.onLine ? "Couldn't load your log. Try again." : "You're offline. Your history will load when you have a signal.");
     }
   }, []);
   useEffect(() => { void load(); }, [load, reloadKey]);
-  /** Shows a change at once; the server's copy replaces it when the queue has been sent. */
-  const patch = useCallback((change: (d: Loaded) => Loaded) => setData((d) => (d ? change(d) : d)), []);
+  /** Shows a change at once; the server's copy replaces it when the queue has been sent, by the reload that follows. */
+  const patch = useCallback((change: (d: Loaded) => Loaded) => { latest.current++; setData((d) => (d ? change(d) : d)); }, []);
   return { data, error, load, patch };
 }
 
