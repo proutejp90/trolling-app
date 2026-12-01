@@ -1528,7 +1528,11 @@ test.describe("prefilled conditions and the forecast panel", () => {
       expect(Object.keys(wide.chart)).toHaveLength(24);
       expect(wide.rows["Wind mph"]).toEqual(wide.chart);
       await d.getByRole("button", { name: "Show as a table" }).first().click();
-      const table = await d.getByRole("table", { name: "Forecast by hour" }).locator("tbody tr").evaluateAll((all) => Object.fromEntries(all.map((tr) => [tr.getAttribute("data-hour"), { wind: tr.querySelector("[data-field='wind']")?.textContent ?? "", waves: tr.querySelector("[data-field='waves']")?.textContent ?? "", rain: (tr.querySelector("[data-field='rain']")?.textContent ?? "").replace("%", "") }])));
+      // The table goes on the page a task after the click (Reveal mounts it from an effect), and evaluateAll does
+      // not wait: read it only once all its hours are there, or a busy runner reads an empty table.
+      const tableRows = d.getByRole("table", { name: "Forecast by hour" }).locator("tbody tr");
+      await expect(tableRows).toHaveCount(Object.keys(wide.chart).length);
+      const table = await tableRows.evaluateAll((all) => Object.fromEntries(all.map((tr) => [tr.getAttribute("data-hour"), { wind: tr.querySelector("[data-field='wind']")?.textContent ?? "", waves: tr.querySelector("[data-field='waves']")?.textContent ?? "", rain: (tr.querySelector("[data-field='rain']")?.textContent ?? "").replace("%", "") }])));
       for (const hour of Object.keys(wide.chart)) expect({ wind: wide.rows["Wind mph"]![hour], waves: wide.rows["Waves ft"]![hour], rain: wide.rows["Rain %"]![hour] }, hour).toEqual(table[hour]);
       // Each sky icon is named with its hour.
       expect(wide.sky).toHaveLength(24);
