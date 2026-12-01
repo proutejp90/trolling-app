@@ -5,6 +5,7 @@ import { useRef, useState, type PointerEvent } from "react";
 import { Chip } from "@/components/ui/chip";
 import { LurePicture, type Picture } from "@/components/ui/lure-picture";
 import { lookChips } from "@/lib/swatch";
+import { DESK_QUERY } from "@/lib/use-desk";
 
 /** How far, in px, the sheet has to be pulled down before letting go closes it. */
 const SWIPE_CLOSE_PX = 96;
@@ -29,7 +30,11 @@ export function LureZoom({ picture, name, lure, marks = [], kicker, size = 44 }:
   const show = () => { setOpen(true); setDrag(0); requestAnimationFrame(() => dialog.current?.showModal()); };
   const close = () => dialog.current?.close();
   // Pulling the sheet down from its top strip moves it with the finger; far enough, and letting go closes it.
-  const down = (e: PointerEvent) => { start.current = e.clientY; (e.currentTarget as Element).setPointerCapture?.(e.pointerId); };
+  // A press on a button (Close) is left to the button, and there is no pulling from 1024px, where it is a centred card.
+  const down = (e: PointerEvent) => {
+    if ((e.target as Element).closest("button") || window.matchMedia(DESK_QUERY).matches) return;
+    start.current = e.clientY; (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+  };
   const move = (e: PointerEvent) => { if (start.current !== null) setDrag(Math.max(0, e.clientY - start.current)); };
   const up = () => { if (start.current === null) return; start.current = null; if (drag > SWIPE_CLOSE_PX) close(); setDrag(0); };
   return (
