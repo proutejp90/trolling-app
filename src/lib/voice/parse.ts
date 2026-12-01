@@ -44,9 +44,12 @@ export function spokenNumbers(text: string): string {
   return out.join("");
 }
 
-/** What follows "Hey Fathom", or null when the wake phrase was not said (and nothing is kept). */
+/**
+ * What follows "Hey Tern", or null when the wake phrase was not said (and nothing is kept). Speech engines often
+ * write the bird's name as "turn", so "Hey turn" wakes it too; "turn" alone, mid-sentence, does not.
+ */
 export function stripWake(text: string): string | null {
-  const m = /\bhey,?\s+fathom\b[\s,.:!]*(.*)$/i.exec(text);
+  const m = /\bhey,?\s+(?:tern|turn|terne)\b[\s,.:!]*(.*)$/i.exec(text);
   const rest = m?.[1]?.trim();
   return rest ? rest : null;
 }

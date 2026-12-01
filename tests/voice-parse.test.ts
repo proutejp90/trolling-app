@@ -19,12 +19,17 @@ describe("spoken numbers", () => {
 });
 
 describe("the wake phrase", () => {
-  it("keeps only what follows Hey Fathom, and nothing without it", () => {
-    expect(stripWake("hey fathom, fish on port rigger")).toBe("fish on port rigger");
-    expect(stripWake("Hey Fathom fish on")).toBe("fish on");
-    expect(stripWake("OK so hey fathom lost it")).toBe("lost it");
+  it("keeps only what follows Hey Tern, and nothing without it", () => {
+    expect(stripWake("hey tern, fish on port rigger")).toBe("fish on port rigger");
+    expect(stripWake("Hey Tern fish on")).toBe("fish on");
+    expect(stripWake("OK so hey tern lost it")).toBe("lost it");
+    // Speech engines often write the bird's name as "turn".
+    expect(stripWake("Hey turn, landed a coho")).toBe("landed a coho");
     expect(stripWake("fish on port rigger")).toBeNull();
-    expect(stripWake("hey fathom")).toBeNull();
+    expect(stripWake("hey tern")).toBeNull();
+    // The app's old name no longer wakes it, and "turn" mid-sentence is not the wake phrase.
+    expect(stripWake("hey fathom, fish on")).toBeNull();
+    expect(stripWake("make a turn to the north")).toBeNull();
   });
 });
 

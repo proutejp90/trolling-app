@@ -1279,6 +1279,7 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **Undo and correction** act on the last thing said only while nothing else has changed the trip. Undo keeps the text with status `undone`.
 - **The model** is `ANTHROPIC_MODEL` at low effort; its lines, lure ids and species are checked; past `voice_model_calls_per_trip` (60), or with no key, the words become a note.
 - **No audio**: speech recognition returns text; the app never uses MediaRecorder or getUserMedia.
+- **The wake phrase is "Hey Tern"** since the rename (owner, 2026-12-01); "Hey turn" wakes it too, as speech engines often spell it so. "Hey Fathom" no longer does. Phones keep their saved voice settings (the stored keys keep their old names).
 
 ## Trip recap (docs/VOICE-AND-RECAP.md, part 2)
 
