@@ -23,7 +23,7 @@ The mockups are drawn with fabricated content from the autumn fixture (Muskegon,
   - Warn marks only a gap in today's data.
   - Text uses the text tokens, never an evidence colour.
 - **Touch.** Every control is at least 48px tall.
-- **Words.** All sentences come from the engine, the agent or `src/lib/reasons.ts` as they are now. New words are listed in section 6 and need the owner's OK.
+- **Words.** All sentences come from the engine, the agent or `src/lib/reasons.ts` as they are now. The new words are listed in section 6; the owner has approved them.
 - **Tag labels.** Tag names come from `EVIDENCE_TAGS` in `src/components/ui/chip.tsx`. The mockups say "Experience", which arrives with PR #93. Until that merges, the label shows "Lore".
 - **Themes.** Build and check in Night, Day and Red light, at 390 and 360px.
 
@@ -43,7 +43,7 @@ This is the Home collapsible in `src/components/quiz/result.tsx` (`#home-why`). 
 3. **Based on.** Six tiles in a 3-column grid (two grid columns each):
    - each input tile shows its label (13px caps, ink-3), its value (16px, 600) and its source with the source dot: Water, Sky, Wind, Clarity, Depth, plus Upwelling when it applies;
    - Depth has no value, so its tile shows the source as the value (for example "Your break") and "You gave it" or the source word under it;
-   - the last tile is Your log: "N passes here yet", with a dashed edge while it is under the floor;
+   - the last tile is Your log: "N passes here yet", with a dashed edge while it is under the floor; it shows even with no log at all (section 8);
    - when Your log has results, the tile shows the existing `own` sentence instead;
    - build the tiles from a `basisRows` helper in `src/lib/chips.ts` that returns `{ label, value, source, tone }`;
    - `conditionChips` maps over it, so the chip words other screens use do not change (PR #112 has this helper; take it from there).
@@ -161,7 +161,7 @@ Each one is a tile:
 
 Put the leads next to the lines they belong to, in `src/lib/reasons.ts`, as `{ lead, text }` pairs, so a line and its lead can't drift apart. A test checks that every standing line has a lead.
 
-## 6. New words for the owner to approve
+## 6. New words (approved by the owner, 1 December 2026)
 
 - Section headings and labels: "What sets each lure type apart", "This card", "Nothing of its own: every reason is shared.", "N more, shared with the spread", "All of them are also in Why the app thinks so.", "Swipe through N tips", "Today", "How the app works", "N for today, N always true".
 - The tip topics in section 4.
@@ -194,8 +194,8 @@ Put the leads next to the lines they belong to, in `src/lib/reasons.ts`, as `{ l
 - [ ] The tests that read these sections are updated, not removed: "What the setup is based on" and "What these reasons rest on" in `quiz.spec.ts`, "a tag opens and closes its sentence", and the heading list in "each screen opens at the top".
 - [ ] Night, Day and Red light all pass AA. Red light has no blue.
 
-## 8. Open for the owner
+## 8. Settled with the owner (1 December 2026)
 
-1. Approve the new words in section 6.
-2. Should "Why the app thinks so" keep its Your log tile when the angler has no log at all, or hide it until there is a pass?
-3. With more than four tips, are sideways-scrolling topic buttons fine, or should the row show four and a "More" button?
+1. The new words in section 6 are approved.
+2. The Your log tile in Why the app thinks so always shows, even before the angler has logged a pass. It then reads "0 passes here yet".
+3. With more than four tips, the topic buttons scroll sideways. There is no "More" button.
