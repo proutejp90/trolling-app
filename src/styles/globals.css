@@ -133,7 +133,14 @@ details[open] > summary .chevron {
 .lure-zoom-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .lure-zoom-title { margin: 0; font-size: 22px; line-height: 28px; font-weight: 700; color: var(--ink); }
 .lure-zoom-close { display: grid; place-items: center; width: var(--touch); height: var(--touch); flex: none; border-radius: 8px; color: var(--ink); cursor: pointer; }
-.lure-zoom-pic { margin: 0 var(--space-3); border-radius: 12px; overflow: hidden; background: var(--surface-3); }
+.lure-zoom-pic { position: relative; margin: 0 var(--space-3); border-radius: 12px; overflow: hidden; background: var(--surface-3); touch-action: pan-y; user-select: none; }
+.lure-zoom-count { position: absolute; top: var(--space-3); right: var(--space-3); border-radius: 8px; }
+.lure-zoom-steps { display: flex; align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-3) 0; }
+.lure-zoom-step { display: grid; place-items: center; width: var(--touch); height: var(--touch); border-radius: 8px; color: var(--ink); cursor: pointer; }
+.lure-zoom-step:disabled { opacity: .35; cursor: default; }
+.lure-zoom-dots { display: flex; gap: 6px; }
+.lure-zoom-dots > span { width: 6px; height: 4px; border-radius: 2px; background: var(--border-strong); }
+.lure-zoom-dots > span.on { width: 16px; background: var(--ink); }
 .lure-zoom-photo { display: block; width: 100%; height: auto; max-height: 50dvh; object-fit: contain; }
 .lure-zoom-drawn { position: relative; display: grid; place-items: center; min-height: 240px; }
 .lure-zoom-drawn-tag { position: absolute; top: var(--space-3); left: var(--space-3); border-radius: 8px; }

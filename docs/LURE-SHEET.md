@@ -17,6 +17,17 @@ Tapping a lure's picture (`LureZoom`, `src/components/ui/lure-zoom.tsx`) opens i
 - **Closing:** pull the top strip down more than 96px and let go; Escape; Close; or a tap on the dimmed page. A shorter pull settles back. Focus returns to the picture.
 - **Motion:** slides up and back down. With reduced motion it appears and goes with no movement.
 
+## Stepping through the spread
+
+Added from board B ("full screen, swipe through the spread"). When the spread has two or more lures with pictures, the sheet steps through all of them, in the spread's order (`zoomSpread` in `src/lib/lure-zoom.ts`):
+
+- It opens on the lure that was tapped. A chip on the picture says "{n} of {total} in your spread".
+- Swipe the picture sideways more than 56px for the next (swipe left) or previous (swipe right) lure. Vertical scrolling still works on the picture.
+- Under the picture: a 48px **Previous lure** button, page dots, and a 48px **Next lure** button. Each is disabled at its end.
+- The name, label, lure, colours, finishes and credit change with the lure. The name is a polite live region, so a screen reader hears the new one.
+- The footer hint reads "Swipe sideways for the next lure". Pulling the top strip down still closes it.
+- With one lure, none of this shows.
+
 ## Desktop (1024px and up): a centred card
 
 The same contents in a 560px card with 16px corners. There is no grabber, no swipe hint, and it uses the dialogs' scale-in.

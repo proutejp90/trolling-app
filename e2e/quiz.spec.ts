@@ -1520,6 +1520,24 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await page.mouse.move(hb.x + hb.width / 2, hb.y + 10);
       await page.mouse.down(); await page.mouse.move(hb.x + hb.width / 2, hb.y + 220, { steps: 8 }); await page.mouse.up();
       await expect(sheet).toBeHidden();
+      // With two or more lures, the sheet steps through the spread: Next, then a sideways swipe back.
+      const all = await page.locator("section[id^='setup-'] [data-lure-zoom]").count();
+      if (all > 1) {
+        await phoneOpen.click();
+        await expect.poll(async () => Math.round((await sheet.boundingBox())!.y + (await sheet.boundingBox())!.height)).toBe(844);
+        await expect(sheet.getByText(/^1 of \d+ in your spread$/)).toBeVisible();
+        const first = await sheet.getByRole("heading", { level: 2 }).textContent();
+        await expect(sheet.getByRole("button", { name: "Previous lure" })).toBeDisabled();
+        await sheet.getByRole("button", { name: "Next lure" }).click();
+        await expect(sheet.getByText(/^2 of \d+ in your spread$/)).toBeVisible();
+        await expect(sheet.getByRole("heading", { level: 2 })).not.toHaveText(first!);
+        const pic = (await sheet.locator("[data-lure-zoom-pic]").boundingBox())!;
+        await page.mouse.move(pic.x + 60, pic.y + pic.height / 2);
+        await page.mouse.down(); await page.mouse.move(pic.x + pic.width - 40, pic.y + pic.height / 2, { steps: 6 }); await page.mouse.up();
+        await expect(sheet.getByText(/^1 of \d+ in your spread$/)).toBeVisible();
+        await expect(sheet.getByRole("heading", { level: 2 })).toHaveText(first!);
+        await page.keyboard.press("Escape");
+      }
     });
 
     test("every number on the dashboard is the one the phone result and conditions show", async ({ page }) => {
