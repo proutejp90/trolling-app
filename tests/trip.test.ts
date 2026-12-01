@@ -231,15 +231,17 @@ describe("probe readings on a trip", async () => {
     expect(s.trip!.break_depth_ft).toBe(62);
   });
 
-  it("only a break depth is enough; a profile is kept shallowest first and capped at six depths; nothing at all is not a reading", () => {
+  it("only a break depth is enough, or a speed at the ball alone; a profile is kept shallowest first and capped at six depths; nothing at all is not a reading", () => {
     const only = addProbe(begin(), { break_depth_ft: 55, profile: null, speed_at_ball_mph: null, ball_depth_ft: null, surface_speed_mph: null }, at("10:14"), ids);
     expect(validOp(only.outbox.at(-1))).toBe(true);
     const profile = [70, 10, 50, 30, 90, 110, 130].map((depth_ft) => ({ depth_ft, temp_f: 70 - depth_ft / 5 }));
     const full = addProbe(begin(), { ...reading, break_depth_ft: null, profile }, at("10:14"), ids);
     expect((full.outbox.at(-1) as { profile: { depth_ft: number }[] }).profile.map((p) => p.depth_ft)).toEqual([10, 30, 50, 70, 90, 110]);
     expect(validOp(full.outbox.at(-1))).toBe(true);
+    const speed = addProbe(begin(), { break_depth_ft: null, profile: null, speed_at_ball_mph: 2.4, ball_depth_ft: null, surface_speed_mph: null }, at("10:14"), ids);
+    expect(validOp(speed.outbox.at(-1))).toBe(true);
     const start = begin();
-    expect(addProbe(start, { ...reading, break_depth_ft: null }, at("10:14"), ids)).toBe(start);
+    expect(addProbe(start, { ...reading, break_depth_ft: null, speed_at_ball_mph: null }, at("10:14"), ids)).toBe(start);
   });
 
   it("each pass that goes down after a reading copies it; a pass already down does not", () => {

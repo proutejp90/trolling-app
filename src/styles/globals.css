@@ -6,6 +6,7 @@
 @import "./summaries.css";
 @import "./lake.css";
 @import "./catches.css";
+@import "./voice.css";
 @import "./brand.css";
 
 @tailwind base;

@@ -1,0 +1,89 @@
+/**
+ * The phone's own parser for short spoken commands (docs/VOICE-AND-RECAP.md, part 1). It needs no signal. What it
+ * cannot place is handed on whole, for the model on the server.
+ */
+import { describe, expect, it } from "vitest";
+import { parseDevice, spokenNumbers, stripWake } from "../src/lib/voice/parse";
+
+const LINES = ["Port rigger", "Starboard rigger", "Port diver", "Starboard diver"];
+const DOWN = { lines: LINES, down: LINES };
+
+describe("spoken numbers", () => {
+  it("turns number words into digits, decimals included", () => {
+    expect(spokenNumbers("raise the port rigger to forty five")).toBe("raise the port rigger to 45");
+    expect(spokenNumbers("speed is two point four")).toBe("speed is 2.4");
+    expect(spokenNumbers("about twelve pounds")).toBe("about 12 pounds");
+    expect(spokenNumbers("one hundred fifty back")).toBe("150 back");
+    expect(spokenNumbers("fifty degrees at sixty feet")).toBe("50 degrees at 60 feet");
+  });
+});
+
+describe("the wake phrase", () => {
+  it("keeps only what follows Hey Fathom, and nothing without it", () => {
+    expect(stripWake("hey fathom, fish on port rigger")).toBe("fish on port rigger");
+    expect(stripWake("Hey Fathom fish on")).toBe("fish on");
+    expect(stripWake("OK so hey fathom lost it")).toBe("lost it");
+    expect(stripWake("fish on port rigger")).toBeNull();
+    expect(stripWake("hey fathom")).toBeNull();
+  });
+});
+
+describe("the phone parser", () => {
+  it("fish on, by line", () => {
+    expect(parseDevice("Fish on, port rigger", DOWN)).toEqual({ actions: [{ intent: "fish_on", line: "Port rigger" }], unsure: [], rest: null });
+    expect(parseDevice("fish on starboard diver", DOWN).actions).toEqual([{ intent: "fish_on", line: "Starboard diver" }]);
+  });
+
+  it("a line name that could be two lines is never guessed", () => {
+    expect(parseDevice("Fish on, port", DOWN)).toEqual({ actions: [{ intent: "fish_on", line: null }], unsure: [{ action: 0, field: "line", options: ["Port rigger", "Port diver"] }], rest: null });
+  });
+
+  it("with no line named, the one line down is the line; with several, the angler picks", () => {
+    expect(parseDevice("fish on", { lines: LINES, down: ["Starboard rigger"] }).actions).toEqual([{ intent: "fish_on", line: "Starboard rigger" }]);
+    expect(parseDevice("fish on", { lines: LINES, down: ["Port rigger", "Port diver"] }).unsure).toEqual([{ action: 0, field: "line", options: ["Port rigger", "Port diver"] }]);
+  });
+
+  it("landed or lost, with species and weight", () => {
+    expect(parseDevice("Landed, king, about twelve pounds", DOWN).actions).toEqual([{ intent: "outcome", landed: true, species: "chinook", weight_lb: 12 }]);
+    expect(parseDevice("Lost it", DOWN).actions).toEqual([{ intent: "outcome", landed: false }]);
+    expect(parseDevice("landed a coho", DOWN).actions).toEqual([{ intent: "outcome", landed: true, species: "coho" }]);
+    expect(parseDevice("landed a laker 9.5 lbs", DOWN).actions).toEqual([{ intent: "outcome", landed: true, species: "lake_trout", weight_lb: 9.5 }]);
+  });
+
+  it("several things in one breath", () => {
+    expect(parseDevice("Fish on port rigger, landed, coho.", DOWN).actions).toEqual([
+      { intent: "fish_on", line: "Port rigger" },
+      { intent: "outcome", landed: true, species: "coho" },
+    ]);
+  });
+
+  it("pulling, raising and lowering a line", () => {
+    expect(parseDevice("Pulled the starboard diver, nothing", DOWN).actions).toEqual([{ intent: "pull_line", line: "Starboard diver" }]);
+    expect(parseDevice("Raise the port rigger to 45", DOWN).actions).toEqual([{ intent: "change_line", line: "Port rigger", depth_ft: 45 }]);
+    expect(parseDevice("lower the starboard rigger to sixty", DOWN).actions).toEqual([{ intent: "change_line", line: "Starboard rigger", depth_ft: 60 }]);
+  });
+
+  it("speed at the ball and a temperature at depth", () => {
+    expect(parseDevice("Speed at the ball is 2.4", DOWN).actions).toEqual([{ intent: "probe_speed", speed_mph: 2.4 }]);
+    expect(parseDevice("Fifty degrees at 60 feet", DOWN).actions).toEqual([{ intent: "probe_temp", temp_f: 50, depth_ft: 60 }]);
+  });
+
+  it("a note keeps its own words whole, commas and all", () => {
+    expect(parseDevice("Note: bait balls at 80 feet off the point, lots of them", DOWN).actions).toEqual([{ intent: "note", note: "bait balls at 80 feet off the point, lots of them" }]);
+  });
+
+  it("a correction names the line it should have been", () => {
+    expect(parseDevice("No, that was the starboard rigger", DOWN).actions).toEqual([{ intent: "correct", line: "Starboard rigger" }]);
+  });
+
+  it("anything it cannot place goes on whole to the model", () => {
+    expect(parseDevice("Starboard diver, green dolphin spoon, 150 back", DOWN)).toEqual({ actions: [], unsure: [], rest: "Starboard diver, green dolphin spoon, 150 back" });
+    expect(parseDevice("the birds are working over there", DOWN).rest).toBe("the birds are working over there");
+    // A sentence the parser half understands goes whole, so nothing is split between the two.
+    expect(parseDevice("fish on port rigger and set the high diver with a green spoon", DOWN).rest).toBe("fish on port rigger and set the high diver with a green spoon");
+  });
+
+  it("a number with no unit it knows is not taken as a depth or speed", () => {
+    expect(parseDevice("raise the port rigger", DOWN).rest).toBe("raise the port rigger");
+  });
+});

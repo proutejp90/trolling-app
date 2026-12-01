@@ -49,6 +49,10 @@ const passOp = z.object({
   /** What the phone had cached when the pass went down. Stored as data; nothing reads it as an instruction. */
   conditions_snapshot: z.record(z.unknown()).nullish(),
   recommendation_id: id.nullish(),
+  /** Voice logging (docs/VOICE-AND-RECAP.md): how the entry was made, a weight that was said, and a rig's setting as said. */
+  entered_by: z.enum(["tap", "voice"]).nullish(),
+  weight_lb: z.number().positive().max(80).nullish(),
+  rig_setting: z.object({ back_ft: z.number().min(0).max(1000).nullable(), diver_setting: z.number().min(0).max(10).nullable(), copper_ft: z.number().min(0).max(1000).nullable(), leadcore_colors: z.number().min(0).max(20).nullable() }).strict().nullish(),
 }).strict()
   .refine((p) => Date.parse(p.ended_at) >= Date.parse(p.started_at))
   .refine((p) => !p.conditions_snapshot || JSON.stringify(p.conditions_snapshot).length <= 4000);
@@ -62,8 +66,23 @@ const probeOp = z.object({
   profile: z.array(z.object({ depth_ft: z.number().min(0).max(400), temp_f: z.number().min(32).max(85) }).strict()).min(1).max(6).nullish(),
   break_depth_ft: z.number().min(0).max(400).nullish(),
   speed_at_ball_mph: z.number().min(0).max(10).nullish(), surface_speed_mph: z.number().min(0).max(10).nullish(), ball_depth_ft: z.number().min(0).max(400).nullish(),
-}).strict().refine((p) => Boolean(p.profile?.length) || (p.break_depth_ft !== null && p.break_depth_ft !== undefined));
+  entered_by: z.enum(["tap", "voice"]).nullish(),
+  // A profile, a break, or a speed at the ball alone ("Speed at the ball is 2.4").
+}).strict().refine((p) => Boolean(p.profile?.length) || (p.break_depth_ft !== null && p.break_depth_ft !== undefined) || (p.speed_at_ball_mph !== null && p.speed_at_ball_mph !== undefined));
 const probeDelete = z.object({ type: z.literal("probe_delete"), id }).strict();
+
+/**
+ * What was said on a trip, as text (docs/VOICE-AND-RECAP.md). The words are the angler's own: stored and shown,
+ * never read as an instruction. Audio never reaches the server.
+ */
+const voiceOp = z.object({
+  type: z.literal("voice"), id, trip_id: id, spoken_at: when,
+  text: z.string().trim().min(1).max(1000),
+  parsed: z.unknown().refine((v) => JSON.stringify(v ?? null).length <= 8000),
+  parser: z.enum(["device", "model"]),
+  status: z.enum(["saved", "needs_fix", "pending_parse", "kept_as_note", "undone"]),
+  entry_ids: z.array(id).max(30),
+}).strict();
 
 /**
  * A free-form note on a port, a lure, a trip, or standing alone as a pattern. Its text is the
@@ -86,7 +105,7 @@ const noteDelete = z.object({ type: z.literal("note_delete"), id }).strict();
 export const syncInput = z.object({ ops: z.array(z.unknown()).min(1).max(200) }).strict();
 
 /** True when one entry is in a shape the server takes. For tests of what the phone queues. */
-export const validOp = (raw: unknown) => [tripOp, passOp, passDelete, probeOp, probeDelete, noteOp, noteDelete].some((schema) => schema.safeParse(raw).success);
+export const validOp = (raw: unknown) => [tripOp, passOp, passDelete, probeOp, probeDelete, noteOp, noteDelete, voiceOp].some((schema) => schema.safeParse(raw).success);
 
 type TripOp = z.infer<typeof tripOp>;
 type PassOp = z.infer<typeof passOp>;
@@ -104,7 +123,7 @@ const MAX_AHEAD_MS = 24 * 3_600_000;
 
 const PASS_COLUMNS = ["line_name", "started_at", "ended_at", "lure_type", "lure_id", "finish_id", "attractor_id", "attractor_finish_id", "leader_in", "lure_depth_ft", "speed_mph", "speed_source",
   "lure_temp_f", "break_depth_ft", "water_depth_ft", "clarity", "sky", "lat", "lon", "outcome", "hit_at", "species", "notes", "recommendation_id",
-  "lure_name_text", "lure_size_text", "lure_color_text"] as const;
+  "lure_name_text", "lure_size_text", "lure_color_text", "entered_by", "weight_lb", "rig_setting"] as const;
 const REFERENCES = ["lure_id", "finish_id", "attractor_id", "attractor_finish_id", "recommendation_id"] as const;
 
 export async function applyOps(q: Queryable, userId: string, ops: unknown[], now: Date, opts: SyncOptions = {}): Promise<{ results: OpResult[] }> {
@@ -147,6 +166,11 @@ export async function applyOps(q: Queryable, userId: string, ops: unknown[], now
       const op = noteOp.safeParse(raw);
       if (!op.success || tooLate(op.data.written_at)) { refuse("invalid"); continue; }
       const outcome = await saveNote(q, userId, op.data, now);
+      if (outcome === "saved") results.push({ ...base, status: "saved" }); else refuse(outcome);
+    } else if (base.type === "voice") {
+      const op = voiceOp.safeParse(raw);
+      if (!op.success || tooLate(op.data.spoken_at)) { refuse("invalid"); continue; }
+      const outcome = await saveVoice(q, userId, op.data);
       if (outcome === "saved") results.push({ ...base, status: "saved" }); else refuse(outcome);
     } else if (base.type === "note_delete") {
       const op = noteDelete.safeParse(raw);
@@ -201,16 +225,26 @@ async function saveNote(q: Queryable, userId: string, n: z.infer<typeof noteOp>,
   return rowCount ? "saved" : "taken";
 }
 
+async function saveVoice(q: Queryable, userId: string, v: z.infer<typeof voiceOp>): Promise<"saved" | Reason> {
+  if (!(await q.query("select 1 from public.trips where id = $1 and user_id = $2", [v.trip_id, userId])).rowCount) return "unknown_trip";
+  const { rowCount } = await q.query(
+    `insert into public.voice_entries (id, trip_id, spoken_at, text, parsed, parser, status, entry_ids) values ($1, $2, $3, $4, $5::jsonb, $6, $7, $8)
+     on conflict (id) do update set parsed = excluded.parsed, parser = excluded.parser, status = excluded.status, entry_ids = excluded.entry_ids
+     where voice_entries.trip_id = excluded.trip_id`,
+    [v.id, v.trip_id, v.spoken_at, v.text, JSON.stringify(v.parsed ?? null), v.parser, v.status, v.entry_ids]);
+  return rowCount ? "saved" : "taken";
+}
+
 async function saveProbe(q: Queryable, userId: string, p: z.infer<typeof probeOp>): Promise<"saved" | Reason> {
   if (p.trip_id && !(await q.query("select 1 from public.trips where id = $1 and user_id = $2", [p.trip_id, userId])).rowCount) return "unknown_trip";
   const { rowCount } = await q.query(
-    `insert into public.probe_readings (id, user_id, trip_id, taken_at, lat, lon, profile, break_depth_ft, speed_at_ball_mph, surface_speed_mph, ball_depth_ft)
-     values ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11)
+    `insert into public.probe_readings (id, user_id, trip_id, taken_at, lat, lon, profile, break_depth_ft, speed_at_ball_mph, surface_speed_mph, ball_depth_ft, entered_by)
+     values ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, $12)
      on conflict (id) do update set trip_id = excluded.trip_id, taken_at = excluded.taken_at, lat = excluded.lat, lon = excluded.lon, profile = excluded.profile,
        break_depth_ft = excluded.break_depth_ft, speed_at_ball_mph = excluded.speed_at_ball_mph, surface_speed_mph = excluded.surface_speed_mph, ball_depth_ft = excluded.ball_depth_ft
      where probe_readings.user_id = $2`,
     [p.id, userId, p.trip_id ?? null, p.taken_at, p.lat ?? null, p.lon ?? null, p.profile?.length ? JSON.stringify(p.profile) : null, p.break_depth_ft ?? null,
-      p.speed_at_ball_mph ?? null, p.surface_speed_mph ?? null, p.ball_depth_ft ?? null]);
+      p.speed_at_ball_mph ?? null, p.surface_speed_mph ?? null, p.ball_depth_ft ?? null, p.entered_by ?? "tap"]);
   if (!rowCount) return "taken";
   // Where the reading sits near one of the lake model's sample points, the model is checked against it.
   try {
@@ -241,7 +275,7 @@ async function savePass(q: Queryable, userId: string, p: PassOp, now: Date, opts
      on conflict (id) do update set ${PASS_COLUMNS.map((c) => `${c} = excluded.${c}`).join(", ")},
        conditions_snapshot = case when passes.conditions_snapshot = '{}'::jsonb then excluded.conditions_snapshot else passes.conditions_snapshot end
      where passes.trip_id = excluded.trip_id`,
-    [row.id, row.trip_id, ...PASS_COLUMNS.map((c) => row[c] ?? null), JSON.stringify(snapshot)])).rowCount;
+    [row.id, row.trip_id, ...PASS_COLUMNS.map((c) => row[c] ?? (c === "entered_by" ? "tap" : null)), JSON.stringify(snapshot)])).rowCount;
 
   try {
     // No row changed: the id is a pass on some other trip, this angler's or not. It is left alone.

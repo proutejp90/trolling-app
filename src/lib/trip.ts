@@ -22,14 +22,20 @@ export interface Setup {
   recommendation_id?: string | null;
   /** A lure the catalog lacks, in the angler's own words. Set only when no catalog lure is picked. */
   lure_name_text?: string | null; lure_size_text?: string | null; lure_color_text?: string | null;
+  /** How the rig was set, when it was said ("150 back", "a 3 setting"): kept as said, alongside the depth. */
+  rig_setting?: { back_ft: number | null; diver_setting: number | null; copper_ft: number | null; leadcore_colors: number | null } | null;
 }
-export interface ActivePass extends Setup { id: string; started_at: string; lat: number | null; lon: number | null; probe?: (ProbeReading & { taken_at: string }) | null }
+export type EnteredBy = "tap" | "voice";
+export interface ActivePass extends Setup { id: string; started_at: string; lat: number | null; lon: number | null; probe?: (ProbeReading & { taken_at: string }) | null; entered_by?: EnteredBy }
 
 export interface TripOp { type: "trip"; id: string; port: string; started_at: string; ended_at: string | null; lines: string[]; clarity: Clarity | null; speed_source: SpeedSource | null }
 export interface PassOp extends Setup {
   type: "pass"; id: string; trip_id: string; line_name: string; started_at: string; ended_at: string;
   speed_source: SpeedSource | null; clarity: Clarity | null; lat: number | null; lon: number | null;
   outcome: Outcome; hit_at: string | null; species: string | null;
+  /** A fish's weight, when it was said. */
+  weight_lb?: number | null;
+  entered_by?: EnteredBy;
   /** The angler's latest probe reading when the pass went down, if there was one. The server adds wind, sky and water from its cache. */
   conditions_snapshot?: { probe: ProbeReading & { taken_at: string } };
 }
@@ -39,12 +45,20 @@ export interface ProbeReading {
   break_depth_ft: number | null; profile: { depth_ft: number; temp_f: number }[] | null;
   speed_at_ball_mph: number | null; ball_depth_ft: number | null; surface_speed_mph: number | null;
 }
-export interface ProbeOp extends ProbeReading { type: "probe"; id: string; trip_id: string; taken_at: string; lat: number | null; lon: number | null }
+export interface ProbeOp extends ProbeReading { type: "probe"; id: string; trip_id: string; taken_at: string; lat: number | null; lon: number | null; entered_by?: EnteredBy }
 /** A note in the angler's own words, on a port, a lure, a trip, or standing alone as a pattern. */
 export interface NoteOp { type: "note"; id: string; subject_type: "port" | "lure" | "trip" | "pattern"; port: string | null; subject_id: string | null; body: string; pinned: boolean; written_at: string }
 export interface ProbeDeleteOp { type: "probe_delete"; id: string }
 export interface NoteDeleteOp { type: "note_delete"; id: string }
-export type Op = TripOp | PassOp | PassDeleteOp | ProbeOp | ProbeDeleteOp | NoteOp | NoteDeleteOp;
+/**
+ * What was said on a trip, as text, with what it was understood as and the entries it made (docs/VOICE-AND-RECAP.md).
+ * Audio is never kept. Upserted by id: a sentence parsed later, or undone, is sent again with its new status.
+ */
+export interface VoiceOp {
+  type: "voice"; id: string; trip_id: string; spoken_at: string; text: string;
+  parsed: unknown; parser: "device" | "model"; status: "saved" | "needs_fix" | "pending_parse" | "kept_as_note" | "undone"; entry_ids: string[];
+}
+export type Op = TripOp | PassOp | PassDeleteOp | ProbeOp | ProbeDeleteOp | NoteOp | NoteDeleteOp | VoiceOp;
 
 export interface LineState {
   name: string;
@@ -71,7 +85,19 @@ export interface LogState {
   outbox: Op[];
   /** Entries the server would not take, kept so they are not silently lost. */
   refused: { op: Op; reason: string }[];
+  /** The last thing said, for its Undo and for "No, that was the starboard rigger" (src/lib/voice/apply.ts). */
+  voiceLast?: VoiceLast | null;
+  /** Sentences said with no signal that the phone could not place: parsed when the signal is back, at the time they were said. */
+  voicePending?: PendingVoice[];
 }
+export interface VoiceLast {
+  op: VoiceOp; at: string;
+  /** The trip just before, and just after: Undo and a correction act only while nothing else has changed it. */
+  before: TripState; after: TripState;
+  /** What it was understood as, so a correction can apply it again on another line. */
+  actions: unknown[];
+}
+export interface PendingVoice { id: string; trip_id: string; text: string; spoken_at: string; lat: number | null; lon: number | null }
 
 /** A mistaken Fish on can be reversed for this long. */
 export const UNDO_SECONDS = 30;
@@ -84,6 +110,7 @@ const setupOf = (p: Setup): Setup => ({
   lure_type: p.lure_type, lure_id: p.lure_id, finish_id: p.finish_id, attractor_id: p.attractor_id, attractor_finish_id: p.attractor_finish_id, leader_in: p.leader_in,
   lure_depth_ft: p.lure_depth_ft, speed_mph: p.speed_mph, water_depth_ft: p.water_depth_ft ?? null, break_depth_ft: p.break_depth_ft ?? null, recommendation_id: p.recommendation_id ?? null,
   ...(p.lure_name_text ? { lure_name_text: p.lure_name_text, lure_size_text: p.lure_size_text ?? null, lure_color_text: p.lure_color_text ?? null } : {}),
+  ...(p.rig_setting ? { rig_setting: p.rig_setting } : {}),
 });
 
 function entry(t: TripState, line: LineState, pass: ActivePass, endedAt: string, outcome: Outcome, where?: Position | null): PassOp {
@@ -91,6 +118,7 @@ function entry(t: TripState, line: LineState, pass: ActivePass, endedAt: string,
     type: "pass", id: pass.id, trip_id: t.id, line_name: line.name, started_at: pass.started_at, ended_at: endedAt, ...setupOf(pass),
     speed_source: t.speed_source, clarity: t.clarity, lat: where?.lat ?? pass.lat, lon: where?.lon ?? pass.lon,
     outcome, hit_at: outcome === "no_hit" ? null : endedAt, species: null,
+    ...(pass.entered_by === "voice" ? { entered_by: "voice" as const } : {}),
     ...(pass.probe ? { conditions_snapshot: { probe: pass.probe } } : {}),
   };
 }
@@ -125,14 +153,14 @@ export function editTrip(s: LogState, change: { clarity?: Clarity | null; speed_
 }
 
 /** Puts a setup on a line. If the line was down, that pass ends as a miss first. */
-export function setLine(s: LogState, index: number, setup: Setup, at: string, newId: () => string, where?: Position | null): LogState {
+export function setLine(s: LogState, index: number, setup: Setup, at: string, newId: () => string, where?: Position | null, by: EnteredBy = "tap"): LogState {
   const t = s.trip, line = t?.lines[index];
   if (!t || !line || t.ended_at) return s;
   const outbox = line.current ? [...s.outbox, entry(t, line, line.current, at, "no_hit")] : s.outbox;
   // Water and break depth carry forward from the last value entered, on any line.
   const water = setup.water_depth_ft ?? t.water_depth_ft, brk = setup.break_depth_ft ?? t.break_depth_ft;
   const chosen = setupOf({ ...setup, water_depth_ft: water, break_depth_ft: brk });
-  const current: ActivePass = { ...chosen, id: newId(), started_at: at, lat: where?.lat ?? null, lon: where?.lon ?? null, ...(t.probe ? { probe: t.probe } : {}) };
+  const current: ActivePass = { ...chosen, id: newId(), started_at: at, lat: where?.lat ?? null, lon: where?.lon ?? null, ...(t.probe ? { probe: t.probe } : {}), ...(by === "voice" ? { entered_by: by } : {}) };
   return { ...s, outbox, trip: { ...withLine(count(t, line.current ? 1 : 0), index, { ...line, current, last: chosen }), water_depth_ft: water, break_depth_ft: brk } };
 }
 
@@ -141,13 +169,14 @@ export function setLine(s: LogState, index: number, setup: Setup, at: string, ne
  * next recommendation, and it rides along on every pass that goes down after it. The break also
  * becomes the trip's carried-forward break depth.
  */
-export function addProbe(s: LogState, reading: ProbeReading, at: string, newId: () => string, where?: Position | null): LogState {
+export function addProbe(s: LogState, reading: ProbeReading, at: string, newId: () => string, where?: Position | null, by: EnteredBy = "tap"): LogState {
   const t = s.trip;
   if (!t || t.ended_at) return s;
   const hasProfile = Boolean(reading.profile?.length);
-  if (reading.break_depth_ft === null && !hasProfile) return s;
+  // A break, a temperature profile, or a speed at the ball alone ("Speed at the ball is 2.4").
+  if (reading.break_depth_ft === null && !hasProfile && reading.speed_at_ball_mph === null) return s;
   const clean: ProbeReading = { ...reading, profile: hasProfile ? [...reading.profile!].sort((a, b) => a.depth_ft - b.depth_ft).slice(0, 6) : null };
-  const op: ProbeOp = { type: "probe", id: newId(), trip_id: t.id, taken_at: at, lat: where?.lat ?? null, lon: where?.lon ?? null, ...clean };
+  const op: ProbeOp = { type: "probe", id: newId(), trip_id: t.id, taken_at: at, lat: where?.lat ?? null, lon: where?.lon ?? null, ...clean, ...(by === "voice" ? { entered_by: by } : {}) };
   return { ...s, outbox: [...s.outbox, op], trip: { ...t, probe: { ...clean, taken_at: at }, break_depth_ft: clean.break_depth_ft ?? t.break_depth_ft } };
 }
 
@@ -164,16 +193,16 @@ export function addNote(s: LogState, note: { about: { kind: "port"; port: string
 }
 
 /** Brings a line up with no hit. */
-export function pull(s: LogState, index: number, at: string): LogState {
+export function pull(s: LogState, index: number, at: string, by: EnteredBy = "tap"): LogState {
   const t = s.trip, line = t?.lines[index];
   if (!t || !line?.current) return s;
-  return { ...s, outbox: [...s.outbox, entry(t, line, line.current, at, "no_hit")], trip: withLine(count(t, 1), index, { ...line, current: null }) };
+  return { ...s, outbox: [...s.outbox, { ...entry(t, line, line.current, at, "no_hit"), ...(by === "voice" ? { entered_by: by } : {}) }], trip: withLine(count(t, 1), index, { ...line, current: null }) };
 }
 
-export function fishOn(s: LogState, index: number, at: string, where?: Position | null): LogState {
+export function fishOn(s: LogState, index: number, at: string, where?: Position | null, by: EnteredBy = "tap"): LogState {
   const t = s.trip, line = t?.lines[index];
   if (!t || !line?.current) return s;
-  const hit = entry(t, line, line.current, at, "hit", where);
+  const hit = { ...entry(t, line, line.current, at, "hit", where), ...(by === "voice" ? { entered_by: by } : {}) };
   return { ...s, outbox: [...s.outbox, hit], trip: withLine(count(t, 1, 1), index, { ...line, current: null, hit: { at, pass: line.current, entry: hit } }) };
 }
 
@@ -186,10 +215,10 @@ export function undoHit(s: LogState, index: number, now: string): LogState {
 }
 
 /** The second tap after a Fish on. */
-export function resolveHit(s: LogState, index: number, outcome: "landed" | "lost", species: string | null): LogState {
+export function resolveHit(s: LogState, index: number, outcome: "landed" | "lost", species: string | null, extra: { weight_lb?: number | null; entered_by?: EnteredBy } = {}): LogState {
   const t = s.trip, line = t?.lines[index];
   if (!t || !line?.hit) return s;
-  return { ...s, outbox: [...s.outbox, { ...line.hit.entry, outcome, species }], trip: withLine(count(t, 0, 0, outcome === "landed" ? 1 : 0), index, { ...line, hit: null }) };
+  return { ...s, outbox: [...s.outbox, { ...line.hit.entry, outcome, species, ...(extra.weight_lb ? { weight_lb: extra.weight_lb } : {}), ...(extra.entered_by === "voice" ? { entered_by: "voice" as const } : {}) }], trip: withLine(count(t, 0, 0, outcome === "landed" ? 1 : 0), index, { ...line, hit: null }) };
 }
 
 /** Leaves the hit as a hit, with no word on whether the fish was landed. */
