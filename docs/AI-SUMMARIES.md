@@ -59,7 +59,7 @@ The port page, the lake map and the reports screen don't exist in the app yet. T
 }
 ```
 
-**Example.** Headline: "North wind is cooling the shallows". Brief: "Three days of north wind have pushed cold water toward shore. Surface is 44 °F, down 6 degrees since Wednesday, and the modeled break sits near 40 ft." What changed: "Surface is 6 degrees colder than Wednesday." For the spread: "With colder water near shore, fish should sit higher and closer in than last week." (R05, R12)
+**Example.** Headline: "North wind is cooling the shallows". Brief: "Three days of north wind have pushed cold water toward shore. Surface is 44 °F, down 6 degrees since Wednesday, and the modeled break sits near 40 ft." What changed: "Surface is 6 degrees colder than Wednesday." For the spread: "With colder water near shore, fish should sit higher and closer in than last week." (R05, R12, both Experience)
 
 ### 1.4 Reports digest
 
@@ -158,7 +158,7 @@ From top to bottom. Picture: `ai-summaries/setup.png`.
 1. **Header strip** (`.dash-head` style, 52px): "Today at {port}" as a label on the left; the **AI summary** badge on the right. The badge is a neutral glass pill with a three-line icon and the words "AI summary". It never uses lume, because lume means the one primary action.
 2. **Body** (16px padding, 8px gap): the headline in the title size (22/28, bold), then the brief in body text.
 3. **What changed** row, when `what_changed` is set: a 24px icon column (trend arrow in sonar), then the label "What changed" and the sentence. Rows have no box of their own; a hairline separates them.
-4. **For the spread** row, only where fired rules exist (the recommendation screen and desktop Plan): a bar icon, the label "For the spread", the sentence, then each rule code as a tappable chip ("R05 Lore") that opens that reason in Why the app thinks so. The chip shows the code in lume text and the evidence tag in ink.
+4. **For the spread** row, only where fired rules exist (the recommendation screen and desktop Plan): a bar icon, the label "For the spread", the sentence, then each rule code as a tappable chip ("R05 Experience") that opens that reason in Why the app thinks so. The chip shows the code in lume text and the evidence tag in ink.
 5. **Label row**: "Summary written by AI from the readings below · {time}" in small text. The time is the newest reading's time; on another day it is the model run, for example "· model run 7:00 AM".
 6. **Footer**: "See the readings" (a 48px text link) on the left, which scrolls to or opens the readings the brief used; the thumbs on the right.
 
