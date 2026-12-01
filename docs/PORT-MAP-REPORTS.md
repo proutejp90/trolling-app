@@ -224,3 +224,27 @@ Built 2026-12-01 at the owner's "I want you to build the lake screens and stuff"
 - **Anglers on this app** on the reports screen are one grouped row for the 21 days, under the digest's floor of three anglers, until catch reports bring the weekly rows and their own rules (5 anglers in 7 days, shown 24 hours later). No screen asks the sharing question yet; that is section 5.3's, in the catch reports phase.
 - **The app bar's list link** is named "Lake list" for screen readers, so it can't be mistaken for the port picker.
 - **The home port** is kept on the phone and saved on the account when signed in. Home opens on it, before the last port used.
+
+### Catch reports (section 5)
+
+| Part | Where |
+| --- | --- |
+| Table and thresholds | `supabase/migrations/20261212000000_shared_catches.sql`: `shared_catches`, `angler_choices.share_key` and `shared_since`, and `min_reporters`, `report_window_days`, `share_delay_hours`, `max_shares_per_day` (also in `seed/thresholds.ts`) |
+| Writing and reading shares | `src/server/catches.ts` (`shareFromPass`, `unsharePass`, `deleteShares`, `catchReport`); bands in `src/lib/catch-bands.ts`; the log's sync calls it for each pass saved or deleted |
+| API | `GET /api/catches?port=&nearby=1`; `GET`, `PUT { on }` and `DELETE /api/account/sharing` |
+| Screen | `/port/[slug]/catches` (`src/components/catches/catches-view.tsx`); the opt-in and Sharing card in `src/components/catches/sharing.tsx`, also in My data; styles in `src/styles/catches.css` |
+| Tests | `tests/catches.db.test.ts`, `tests/catch-bands.test.ts`, `e2e/catches.spec.ts` |
+
+**Where the build differs from section 5 and the build spec, and why:**
+
+- **No `port_report_daily` view, and no client read path at all.** Clients read nothing from `shared_catches`: row-level security is on with no policy, and the client roles hold no grant. The server totals the rows for the window asked, behind the floors. A daily view could not count distinct anglers across a week, which the floor needs.
+- **Who wrote a row:** a hash of a random `share_key` kept only in the angler's own `angler_choices` row, never the user id. That counts anglers, lets an angler delete their own shares, and says nothing alone.
+- **Only fish caught after sharing was turned on are shared.** Turning it on never shares the log already kept. Off stops new shares at once; what was shared stays until "Delete what I shared before". Delete my log and Delete my account take the shares too.
+- **A share follows its pass:** an edit to no hit, or deleting the pass, takes the share away. A fish is a pass that ended in a hit or a fish landed.
+- **Turn on sharing opens the explainer** (5.3) rather than switching sharing on, so nobody shares without seeing the Shared and Never shared table first. Signed out, the explainer's button is "Sign in to share".
+- **With nearby** adds neighbors within `report_neighbor_miles` (30) that each have 5 anglers on their own, so a quiet port is never shown by being pooled with a busy one. The screen names the ports included.
+- **Zone and time window:** near is water up to 60 ft, mid to 150 ft, offshore deeper. Windows are before 8 AM, 8 to 11, 11 to 3, 3 to 7 and after 7, at the port's clock.
+- **Patterns count each angler once per pattern a day**, as the build spec says; "n of total" for patterns is out of those counts. Other charts count catches.
+- **Not built here:** the owner's screen to hide a report or an angler's shares (the `hidden` column is there and every total respects it), the card on the Conditions screen, and the engine's use of shared reports as a tie-breaker. The engine reads no shared catch, so no Science result can change.
+- **The reports digest** now reads shared catches instead of sharers' passes, so the 24-hour delay, the bands and hidden rows apply there too. Its floor is now this screen's, 5 anglers in 7 days (the owner, December 1; it was three).
+- **The privacy page** says what sharing shows (version 2026-12-01.1).

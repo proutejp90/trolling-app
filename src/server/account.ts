@@ -3,6 +3,7 @@
  * (docs/ACCOUNTS-PRIVACY.md). Every statement names the angler's id from the sign-in token.
  */
 import { PRIVACY_VERSION } from "@/lib/privacy";
+import { REPORTER_HASH_SQL } from "./catches";
 import type { Queryable } from "./db";
 
 export type YesNo = "yes" | "no";
@@ -32,13 +33,16 @@ export async function saveHomePort(q: Queryable, userId: string, port: string | 
 }
 
 /**
- * Records the shared-catch answer (docs/REPORTS-SCREEN.md). Yes puts the angler's catches at a port into that
- * port's grouped row, counted with at least two other anglers' and never named. Only ever asked in My data.
+ * The "Share my catches" switch (docs/PORT-MAP-REPORTS.md, 5.3). Yes shares each fish logged from now on, in coarse
+ * terms and never named (src/server/catches.ts); fish caught before it was turned on are never shared. No stops new
+ * shares at once; what was shared stays until the angler deletes it.
  */
 export async function saveSharedReports(q: Queryable, userId: string, answer: YesNo, now: Date): Promise<void> {
   await q.query(
-    `insert into public.angler_choices (user_id, shared_reports, privacy_version_seen, answered_at) values ($1, $2, $3, $4)
-     on conflict (user_id) do update set shared_reports = excluded.shared_reports, privacy_version_seen = excluded.privacy_version_seen, answered_at = coalesce(public.angler_choices.answered_at, excluded.answered_at)`,
+    `insert into public.angler_choices (user_id, shared_reports, shared_since, privacy_version_seen, answered_at) values ($1, $2, case when $2 = 'yes' then $4::timestamptz end, $3, $4)
+     on conflict (user_id) do update set shared_reports = excluded.shared_reports,
+       shared_since = case when excluded.shared_reports = 'yes' then coalesce(case when public.angler_choices.shared_reports = 'yes' then public.angler_choices.shared_since end, excluded.shared_since) else public.angler_choices.shared_since end,
+       privacy_version_seen = excluded.privacy_version_seen, answered_at = coalesce(public.angler_choices.answered_at, excluded.answered_at)`,
     [userId, answer, PRIVACY_VERSION, now]);
 }
 
@@ -51,9 +55,10 @@ const LOG_PARTS = `
   notes as (delete from public.notes where user_id = $1 returning 1),
   recs as (delete from public.recommendations where user_id = $1 returning 1),
   conflicts as (delete from public.rule_conflicts where user_id = $1 returning 1),
+  shares as (delete from public.shared_catches where reporter_hash = (select ${REPORTER_HASH_SQL("share_key")} from public.angler_choices where user_id = $1) returning 1),
   trips as (delete from public.trips where user_id = $1 returning 1)`;
 
-/** Delete my log: trips with their passes, probe readings, notes, recommendations given and the rule conflicts they raised. The account and its answers stay. */
+/** Delete my log: trips with their passes, probe readings, notes, recommendations given, the rule conflicts they raised and the catches shared from them. The account and its answers stay. */
 export async function deleteLog(q: Queryable, userId: string) {
   const row = (await q.query(`with ${LOG_PARTS}
     select (select count(*) from trips)::int as trips, (select count(*) from probes)::int as probes,

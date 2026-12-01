@@ -76,6 +76,11 @@ export const thresholds: Threshold[] = [
   // Combined figures from anglers who said yes (docs/ACCOUNTS-PRIVACY.md)
   t("min_anglers_stat", 5, "anglers", "Anglers a combined figure needs before it is stored or used.", true),
   t("max_angler_share", 0.4, "share", "The most of a combined figure's passes one angler may supply. More, and the figure is not stored.", true),
+  // Shared catch reports (docs/BUILD-SPEC.md, "Shared catch reports")
+  t("min_reporters", 5, "anglers", "A port shows anglers' catches only once this many different anglers shared there in report_window_days."),
+  t("report_window_days", 7, "days", "The days of shared catches a port's report covers."),
+  t("share_delay_hours", 24, "h", "A shared catch shows this long after it was caught, so nobody gives away a live bite."),
+  t("max_shares_per_day", 30, "catches", "The most catches one angler can share in a day."),
 
   // Data freshness
   t("show_unverified_photos", 1, "yes/no", "Whether photos with no permission on file are shown. 1 shows them, by the owner's choice; 0 falls back to the model photo, then a swatch."),
