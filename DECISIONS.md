@@ -1315,6 +1315,25 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **Matching shared reasons**: same rule codes in any order; with no rule codes, the same text.
 - **Why this setup** opens on the first card as before; the per-card evidence meter is gone, its numbers in the shared counts line and Why the app thinks so.
 
+## Motion (docs/MOTION-SPEC.md, 2026-12-01)
+
+The owner's answers to the spec's four open questions are its recommendations: Framer Motion yes (limited), both exceptions to the 250ms cap yes, a Reduce motion switch yes, haptics for two moments only.
+
+- **Tokens live in `scripts/motion-tokens.json`**, generated into `src/styles/tokens.css` by `npm run tokens`. The spec said `design-system/tokens.json`, but `design-system/` is a copy of the owner's design system and is never edited; the chart ramp (`scripts/viz-tokens.json`) set the precedent. Added to the spec's table: `--motion-height` and `--motion-height-close` (a disclosure's height, instant under reduced motion), `--motion-delay-content` (50ms), `--motion-delay-hover` (300ms), `--motion-quiet` (300ms before a skeleton) and `--motion-loop` (1.2s), so that no duration is written anywhere else.
+- **Reduced motion is done in the tokens.** Each token carries its reduced value; under the phone's setting or `data-motion="reduce"` every shift becomes 0px, every scale 1, heights instant, and slow and max fades 150ms. Loops stop and the listening ring is fixed (`motion.css`). The data-changed tint stays.
+- **Two exceptions to Meridian's 250ms cap**: the 600ms data-changed tint (`--motion-attn`) and the looping skeleton and listening ring (`--motion-loop`). The 300ms hover and loading delays are waits, not motion.
+- **Framer Motion 14.14.0**, used only by `Presence`. The sheet is the native `<dialog>` with CSS transitions and pointer dragging, which needed no library.
+- **Reduce motion switch: in the theme menu in the top bar**, beside Show AI summaries. The spec says My boat; the app has no My boat screen. The theme menu holds the app's other device settings and every angler can reach it, signed in or not. Kept on the phone (`tern.motion`), applied before the first paint like the theme.
+- **Haptics**: a 20ms vibration when a catch is logged (the Landed button, or a landed fish by voice) and 12ms when Talk starts. Nowhere else.
+- **Press feedback is global**: every `button`, choice row, `summary` and link-styled button presses with the CSS `scale` property (so it never fights a control's own transform) and a veil one surface step darker. SVG controls (the map's ports) are left out.
+- **Waterline, not Meridian.** The spec cites Meridian's motion rules; the angler screens use Waterline, whose rules agree (100 to 200ms, no bounce). `accent-soft` is Waterline's `lume-soft`.
+- **The listening ring does not follow the voice's volume.** The phone's speech recognition gives no level, and measuring it would need a second microphone stream. The ring is fixed, as it is under reduced motion.
+- **Chart lines fade in** instead of drawing on: drawing animates the stroke, which is neither opacity nor transform.
+- **Destructive confirms stay inline and crossfade.** The spec says they use the modal pattern; the screens' own specs put the confirms for sharing, end trip, the recap and account deletion inline, so this pass gives them a crossfade and leaves turning them into dialogs to the owner.
+- **Selected-tab indicators crossfade** instead of sliding: every tab bar marks the chosen tab with the tab's own fill, with no separate indicator to slide. `m-indicator` is ready for one.
+- **Saved labels.** The app says "Saved." as a status line under the control, not on the button; those lines fade in. The button-label check (hold 1.2s) has no button to live on yet.
+- **Screen changes are CSS only**: the new screen slides or fades in, and the old one leaves at once instead of fading out over --motion-fast. Keeping the leaving screen on the page (Framer Motion's `popLayout`) let it be read twice, focused and, once, stuck. Framer Motion is used by `Presence` only.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

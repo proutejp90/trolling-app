@@ -40,7 +40,7 @@ export function SeasonNote({ rec, chips = true }: { rec: Recommendation; chips?:
           <summary className="flex min-h-touch cursor-pointer list-none items-center gap-2 text-small text-ink-2 [&::-webkit-details-marker]:hidden">
             <RulesIcon aria-hidden="true" size={16} strokeWidth={2.5} className="shrink-0" />
             <span>{rulesLine(season, rec.engine.target)}</span>
-            <ChevronDown aria-hidden="true" size={16} strokeWidth={2.5} className="shrink-0 transition-transform group-open:rotate-180" />
+            <ChevronDown aria-hidden="true" size={16} strokeWidth={2.5} className="m-chev shrink-0 group-open:rotate-180" />
           </summary>
           {open ? <div className="flex flex-col gap-2 pb-2 text-small text-ink-2">
             {season.cold && !trout ? <p>{season.where}</p> : null}

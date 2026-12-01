@@ -4,6 +4,7 @@
  * "Lake map · list view"). The lake is Natural Earth's shoreline; each port sits at its own position, its label in
  * one column right of the shore. The list is the map's accessible version: every port, in the same order.
  */
+import { LoadingLines } from "@/components/ui/motion";
 import { AlignLeft, ChevronRight, Clock, List, Map as MapIcon, Star } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -39,21 +40,22 @@ export function LakeView() {
     <div className="home-top lake-page">
       <h1 className="sr-only">Lake map</h1>
       <div role="tablist" aria-label="View" className="lake-tabs">
-        <button type="button" role="tab" aria-selected={view === "map"} className="lake-tab" onClick={() => show("map")}><MapIcon size={16} strokeWidth={2.5} aria-hidden="true" />Map</button>
-        <button type="button" role="tab" aria-selected={view === "list"} className="lake-tab" onClick={() => show("list")}><List size={16} strokeWidth={2.5} aria-hidden="true" />List</button>
+        <button type="button" role="tab" aria-selected={view === "map"} className="lake-tab m-select" onClick={() => show("map")}><MapIcon size={16} strokeWidth={2.5} aria-hidden="true" />Map</button>
+        <button type="button" role="tab" aria-selected={view === "list"} className="lake-tab m-select" onClick={() => show("list")}><List size={16} strokeWidth={2.5} aria-hidden="true" />List</button>
       </div>
       {failed ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">The lake couldn&apos;t load. Try again.</p> : null}
-      {!data && !failed ? <p role="status" className="text-ink-2">Loading the lake…</p> : null}
+      {!data && !failed ? <LoadingLines label="Loading the lake…" lines={4} /> : null}
+      {/* Map and List are top-level views of the same thing: a crossfade, no slide. */}
       {data && view === "map" ? (
-        <>
+        <div key="map" className="m-crossfade flex flex-col gap-3">
           {/* MapLibre where the phone can draw WebGL; the same map in SVG where it can't. */}
           {gl ? <LakeGlMap ports={data.ports} selected={selected?.name ?? null} home={home} updated={time(data.updated_at)} onPick={setPicked} surface={data.surface ?? null} layer={shown} />
             : <LakeMap ports={data.ports} selected={selected?.name ?? null} home={home} updated={time(data.updated_at)} onPick={setPicked} surface={data.surface ?? null} layer={shown} />}
           {data.surface ? <SurfaceLegend surface={data.surface} layer={shown} onLayer={setLayer} /> : null}
-          {selected ? <PortSheet port={selected} home={home === selected.name} onHome={() => setHome(home === selected.name ? null : selected.name)} /> : null}
-        </>
+          {selected ? <div key={selected.name} className="m-value"><PortSheet port={selected} home={home === selected.name} onHome={() => setHome(home === selected.name ? null : selected.name)} /></div> : null}
+        </div>
       ) : null}
-      {data && view === "list" ? <PortList ports={data.ports} home={home} updated={time(data.updated_at)} /> : null}
+      {data && view === "list" ? <div key="list" className="m-crossfade"><PortList ports={data.ports} home={home} updated={time(data.updated_at)} /></div> : null}
     </div>
   );
 }
@@ -73,11 +75,11 @@ function SurfaceLegend({ surface, layer, onLayer }: { surface: LakeSurface; laye
     <div className="wl-panel wl-glass-panel lake-legend" data-surface-legend data-layer={layer}>
       {surface.has_breaks ? (
         <div className="lake-layers" role="group" aria-label="What the water shows">
-          <button type="button" className="lake-tab" aria-pressed={layer === "temp"} onClick={() => onLayer("temp")}>Surface temp</button>
-          <button type="button" className="lake-tab" aria-pressed={layer === "break"} onClick={() => onLayer("break")}>Break depth</button>
+          <button type="button" className="lake-tab m-select" aria-pressed={layer === "temp"} onClick={() => onLayer("temp")}>Surface temp</button>
+          <button type="button" className="lake-tab m-select" aria-pressed={layer === "break"} onClick={() => onLayer("break")}>Break depth</button>
         </div>
       ) : null}
-      <span className="wl-label">{layer === "break" ? "Break depth, ft" : "Surface temperature, °F"}</span>
+      <span key={layer} className="wl-label m-value">{layer === "break" ? "Break depth, ft" : "Surface temperature, °F"}</span>
       <span className="text-small text-ink-2 lake-legend-run">Modeled · run {time(surface.valid_at)}</span>
       {layer === "break" && !anyBreak ? (
         <p className="text-small text-ink lake-legend-note">No break above {bs.cap_ft} ft anywhere: the lake is mixed.</p>
@@ -124,7 +126,7 @@ function LakeMap({ ports, selected, home, updated, onPick, surface = null, layer
                 ? <rect key={i} data-i={i} x={r.x} y={r.y} width={r.w + 0.3} height={r.h + 0.3} fill={r.b ? `var(--viz-${r.b})` : "var(--ink-3)"} fillOpacity={r.b ? undefined : 0.55} />
                 : <rect key={i} data-i={i} x={r.x} y={r.y} width={r.w + 0.3} height={r.h + 0.3} fill={`var(--temp-${r.s})`} />)}
             </g>
-            {reading ? <g className="lake-reading-mark"><circle cx={reading.x} cy={reading.y} r={7} /><circle cx={reading.x} cy={reading.y} r={2.5} /></g> : null}
+            {reading ? <g key={`${reading.x},${reading.y}`} className="lake-reading-mark m-value"><circle cx={reading.x} cy={reading.y} r={7} /><circle cx={reading.x} cy={reading.y} r={2.5} /></g> : null}
             <path d={LAKE_OUTLINE} className="lake-shore" fillRule="evenodd" />
           </g>
         ) : null}
@@ -136,7 +138,7 @@ function LakeMap({ ports, selected, home, updated, onPick, surface = null, layer
               {/* A wide, invisible target from the dot to the end of its label. */}
               <rect x={p.x - 10} y={Math.min(p.y, p.labelY) - 10} width={MAP.width - p.x} height={Math.abs(p.labelY - p.y) + 20} className="lake-hit" />
               <path d={p.leader} className="lake-leader" />
-              {on ? <circle cx={p.x} cy={p.y} r={11} className="lake-ring" /> : null}
+              {on ? <circle cx={p.x} cy={p.y} r={11} className="lake-ring m-value" /> : null}
               <circle cx={p.x} cy={p.y} r={on ? 7 : 5} className={on ? "lake-dot lake-dot-on" : "lake-dot"} />
               <text x={p.labelX} y={p.labelY + 4} className={on ? "lake-name lake-name-on" : "lake-name"}>
                 {p.name}

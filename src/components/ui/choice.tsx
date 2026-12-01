@@ -1,5 +1,6 @@
 "use client";
 
+import { PRESS } from "./motion/classes";
 import { Check } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
@@ -22,9 +23,9 @@ export function Choice<T extends string>({ legend, tag, hint, options, value, on
       {hint ? <p className="text-small text-ink-2">{hint}</p> : null}
       <div className="wl-choices">
         {options.map((o) => (
-          <label key={o.value} className="wl-choice">
+          <label key={o.value} className={`${PRESS} m-select wl-choice`}>
             <input type="radio" name={name} value={o.value} checked={o.value === value} onChange={() => onChange(o.value)} />
-            <span aria-hidden="true" className="mark"><Check strokeWidth={3} /></span>
+            <span aria-hidden="true" className="mark m-mark"><Check strokeWidth={3} /></span>
             <span>{o.label}</span>
           </label>
         ))}
@@ -36,9 +37,9 @@ export function Choice<T extends string>({ legend, tag, hint, options, value, on
 /** One tile that is on or off: the same tile as a choice, with a square mark, around a real checkbox. */
 export function CheckTile({ checked, onChange, children }: { checked: boolean; onChange: () => void; children: ReactNode }) {
   return (
-    <label className="wl-choice">
+    <label className={`${PRESS} m-select wl-choice`}>
       <input type="checkbox" checked={checked} onChange={onChange} />
-      <span aria-hidden="true" className="mark" style={{ borderRadius: "var(--radius-sm)" }}><Check strokeWidth={3} /></span>
+      <span aria-hidden="true" className="mark m-mark" style={{ borderRadius: "var(--radius-sm)" }}><Check strokeWidth={3} /></span>
       <span>{children}</span>
     </label>
   );

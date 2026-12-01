@@ -24,8 +24,9 @@ async function home(page: Page, theme: string, width: number) {
   }
   if (await page.getByLabel("Break depth, in feet").count()) await page.getByLabel("Break depth, in feet").fill("60");
   await expect(page.locator("[data-answer-speed]")).toBeVisible();
-  // Every answered question folds into You said; wait for the panels to go.
+  // Every answered question folds into You said; wait for the panels to finish closing (they fade, then close up).
   await expect(page.locator("[data-you-said]")).toBeVisible();
+  await expect(page.locator(".m-disclosure:not([data-open]):not([hidden])")).toHaveCount(0);
 }
 
 type Box = { what: string; left: number; right: number; top: number };

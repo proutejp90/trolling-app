@@ -1,6 +1,6 @@
 "use client";
 
-import { Reveal } from "@/components/ui/reveal";
+import { Disclosure, LoadingLines, motionMs, reducedNow } from "@/components/ui/motion";
 import { ArrowLeft, Check, Download, Pin } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { RankedBars } from "@/components/charts/bars";
@@ -89,14 +89,21 @@ function useUndoDelete(apply: Apply, patch: (change: (d: Loaded) => Loaded) => v
   }, [pending, commit]);
   // Leaving the screen settles it: the removal is not lost.
   useEffect(() => () => { const p = held.current; if (p) { held.current = null; apply((s) => queue(s, p.op)); } }, [apply]);
-  const remove = (op: Op, label: string, drop: (d: Loaded) => Loaded) => { commit(); setPending({ op, label, drop }); };
+  // List remove (docs/MOTION-SPEC.md): the row fades over --motion-fast, its height closes over --motion-base, then it is gone.
+  const [removing, setRemoving] = useState<string | null>(null);
+  const remove = (op: Op, label: string, drop: (d: Loaded) => Loaded) => {
+    commit();
+    setRemoving(op.id);
+    setTimeout(() => { setRemoving(null); setPending({ op, label, drop }); }, reducedNow() ? 0 : motionMs("fast") + motionMs("height-close"));
+  };
+  // The undo bar rises and fades in like a toast; its 30 seconds are the undo window, not a toast's four.
   const bar = pending ? (
-    <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border-strong bg-surface-1 px-4 py-1">
+    <div role="status" className="m-toast flex flex-wrap items-center justify-between gap-2 rounded-md border border-border-strong bg-surface-1 px-4 py-1">
       <span>{pending.label} removed.</span>
       <Button variant="quiet" className="-mr-4" onClick={() => setPending(null)}>Undo</Button>
     </div>
   ) : null;
-  return { remove, bar, hiddenId: pending?.op.id ?? null };
+  return { remove, bar, hiddenId: pending?.op.id ?? null, removingId: removing };
 }
 
 const Back = ({ onBack, label = "Back" }: { onBack: () => void; label?: string }) => (
@@ -154,7 +161,7 @@ function PassEditor({ pass, onSave, onDelete, onCancel }: { pass: DataPass; onSa
       <Stepper label="Depth" value={depth} onChange={setDepth} step={5} min={0} max={400} unit="ft" />
       <Stepper label="Speed" value={speed} onChange={setSpeed} step={0.1} min={0.5} max={6} unit="mph" digits={1} />
       <Choice legend="How it ended" options={OUTCOMES} value={outcome} onChange={setOutcome} />
-      {outcome === "landed" ? <Select label="Species" value={species} onChange={(v) => setSpecies(v ?? species)} options={SPECIES.map((x) => ({ id: x.value, name: x.label }))} /> : null}
+      <Disclosure open={outcome === "landed"}><Select label="Species" value={species} onChange={(v) => setSpecies(v ?? species)} options={SPECIES.map((x) => ({ id: x.value, name: x.label }))} /></Disclosure>
       <Actions>
         <Button variant="primary" onClick={() => onSave({ ...(depth !== null ? { lure_depth_ft: depth } : {}), ...(speed !== null ? { speed_mph: speed } : {}), outcome, species: outcome === "landed" ? species : null })}>Save changes</Button>
         <Button variant="danger" onClick={onDelete}>Remove this pass</Button>
@@ -221,7 +228,7 @@ export function TripView({ data, tripId, apply, patch, onBack }: { data: Loaded;
         {passes.length ? (
           <ul className="wl-list">
             {passes.map((p) => (
-              <li key={p.id} className="wl-row-item">
+              <li key={p.id} className={`wl-row-item${p.id === undo.removingId ? " m-row-remove" : ""}`}>
                 <button type="button" className="wl-row w-full text-left" aria-expanded={editing === p.id} onClick={() => setEditing(editing === p.id ? null : p.id)}>
                   <span className="wl-row-main">
                     <span className="wl-row-title">
@@ -232,12 +239,12 @@ export function TripView({ data, tripId, apply, patch, onBack }: { data: Loaded;
                   </span>
                   <span className="wl-row-trail text-small text-lume-text">{editing === p.id ? "Close" : "Edit"}</span>
                 </button>
-                <Reveal open={editing === p.id}>
+                <Disclosure open={editing === p.id}>
                   <PassEditor
                     pass={p} onCancel={() => setEditing(null)} onSave={(change) => save(p, change)}
                     onDelete={() => { setEditing(null); undo.remove({ type: "pass_delete", id: p.id }, "Pass", (d) => ({ ...d, passes: d.passes.filter((x) => x.id !== p.id) })); }}
                   />
-                </Reveal>
+                </Disclosure>
               </li>
             ))}
           </ul>
@@ -352,9 +359,9 @@ function NoteEditor({ note, onSave, onDelete, onCancel }: { note: DataNote; onSa
 }
 
 /** A row that opens its editor underneath. One is open at a time, so the screen has one Save. */
-function EditRow({ open, onToggle, title, chips, sub, children }: { open: boolean; onToggle: () => void; title: ReactNode; chips?: ReactNode; sub: ReactNode; children: ReactNode }) {
+function EditRow({ open, onToggle, title, chips, sub, children, removing = false }: { open: boolean; onToggle: () => void; title: ReactNode; chips?: ReactNode; sub: ReactNode; children: ReactNode; removing?: boolean }) {
   return (
-    <li className="wl-row-item">
+    <li className={`wl-row-item${removing ? " m-row-remove" : ""}`}>
       <button type="button" className="wl-row w-full text-left" aria-expanded={open} onClick={onToggle}>
         <span className="wl-row-main">
           <span className="wl-row-title"><span>{title}</span>{chips}</span>
@@ -362,7 +369,7 @@ function EditRow({ open, onToggle, title, chips, sub, children }: { open: boolea
         </span>
         <span className="wl-row-trail text-small text-lume-text">{open ? "Close" : "Edit"}</span>
       </button>
-      <Reveal open={open}>{children}</Reveal>
+      <Disclosure open={open}>{children}</Disclosure>
     </li>
   );
 }
@@ -430,14 +437,15 @@ export function DataView({ data, apply, patch, onBack, onTrip, account }: { data
                 <Select label="Port" value={port} none="All ports" onChange={setPort} options={choices.ports.map((p) => ({ id: p, name: p }))} />
                 <Select label="Month" value={month} none="All months" onChange={setMonth} options={choices.months.map((m) => ({ id: String(m.month), name: m.name }))} />
               </div>
+              {/* A filter changes what is counted: the charts crossfade to the new counts (Value refresh, no tint). */}
               <ChartFrame
-                title="Hits per hour by lure type" hint="Tap a bar" source={`Your log · ${scope}`} empty={bars.length ? null : "No passes logged for this port and month."}
+                key={`bars:${port}:${month}`} className="m-value" title="Hits per hour by lure type" hint="Tap a bar" source={`Your log · ${scope}`} empty={bars.length ? null : "No passes logged for this port and month."}
                 table={{ caption: "Hits per hour by lure type", head: ["Lure type", "Hits", "Passes", "Hours", "Hits per hour"], rows: bars.map((b) => [b.name, b.hits, b.passes, b.hours.toFixed(1), b.rate.toFixed(2)]) }}
               >
                 <RankedBars label="Hits per hour by lure type, highest first" items={bars.map((b) => ({ key: b.key, label: b.label, value: b.rate, few: b.few, figure: `${b.rate.toFixed(2)} / h`, tap: `${b.rate.toFixed(2)} hits per hour: ${b.label.split(" · ")[1]}${b.few ? ". Few passes." : ""}` }))} />
               </ChartFrame>
               <ChartFrame
-                title="Depth and speed that produced hits" hint="Tap a cell" source={`Your log · ${scope}. Each cell is hits over passes.`} empty={grid.cells.length ? null : "No passes with a depth and speed logged for this port and month."}
+                key={`grid:${port}:${month}`} className="m-value" title="Depth and speed that produced hits" hint="Tap a cell" source={`Your log · ${scope}. Each cell is hits over passes.`} empty={grid.cells.length ? null : "No passes with a depth and speed logged for this port and month."}
                 table={{ caption: "Hits and passes by depth and speed", head: ["Depth", "Speed from, mph", "Hits/passes"], rows: grid.cells.map((c) => [c.row, c.col, `${c.text}${c.few ? ", few passes" : ""}`]) }}
               >
                 <p className="text-ink-2">{grid.most}</p>
@@ -476,7 +484,7 @@ export function DataView({ data, apply, patch, onBack, onTrip, account }: { data
           <ul className="wl-list">
             {probes.map((r) => (
               <EditRow
-                key={r.id} open={editing === r.id} onToggle={() => toggle(r.id)} title={dayTime(r.taken_at)}
+                key={r.id} removing={r.id === undo.removingId} open={editing === r.id} onToggle={() => toggle(r.id)} title={dayTime(r.taken_at)}
                 sub={[r.port, r.break_depth_ft !== null ? `Break ${r.break_depth_ft} ft` : null, r.profile?.length ? `${r.profile.length} ${r.profile.length === 1 ? "temperature" : "temperatures"}` : null, r.speed_at_ball_mph !== null ? `${r.speed_at_ball_mph.toFixed(1)} mph at the ball` : null].filter(Boolean).join(" · ")}
               >
                 <ProbeEditor
@@ -496,7 +504,7 @@ export function DataView({ data, apply, patch, onBack, onTrip, account }: { data
           <ul className="wl-list">
             {notes.map((n) => (
               <EditRow
-                key={n.id} open={editing === n.id} onToggle={() => toggle(n.id)} title={n.subject ?? "A note"} chips={n.pinned ? <Chip tone="lume" icon={Pin}>Pinned</Chip> : undefined}
+                key={n.id} removing={n.id === undo.removingId} open={editing === n.id} onToggle={() => toggle(n.id)} title={n.subject ?? "A note"} chips={n.pinned ? <Chip tone="lume" icon={Pin}>Pinned</Chip> : undefined}
                 sub={<>{n.body}<span className="block text-ink-3">{tripDay(n.written_at)}</span></>}
               >
                 <NoteEditor
@@ -526,7 +534,7 @@ export function DataView({ data, apply, patch, onBack, onTrip, account }: { data
         <PanelHeader title="Export" level="h3" />
         <PanelBody className="flex flex-col gap-3">
           <p className="text-ink-2">One CSV file with every trip, pass, probe reading and note. It opens in any spreadsheet.</p>
-          <Button disabled={exporting === "busy"} onClick={() => void exportCsv()}><Download aria-hidden="true" /> {exporting === "busy" ? "Preparing…" : "Export everything as CSV"}</Button>
+          <Button disabled={exporting === "busy"} onClick={() => void exportCsv()}><Download aria-hidden="true" /> <span key={exporting === "busy" ? "busy" : "idle"} className="m-value">{exporting === "busy" ? "Preparing…" : "Export everything as CSV"}</span></Button>
           {exporting === "failed" ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">{typeof navigator !== "undefined" && !navigator.onLine ? "You're offline. Export when you have a signal." : "Couldn't export your log. Try again."}</p> : null}
         </PanelBody>
       </Panel>
@@ -545,7 +553,7 @@ export function DataView({ data, apply, patch, onBack, onTrip, account }: { data
 /** The Sharing settings card in My data (docs/PORT-MAP-REPORTS.md, 5.3), with "What is shared" above the switch. */
 function MyDataSharing() {
   const { read, setOn, deleteShared } = useSharing();
-  if (read.state === "loading") return <p role="status" className="text-ink-2">Loading your sharing choice…</p>;
+  if (read.state === "loading") return <LoadingLines label="Loading your sharing choice…" lines={2} />;
   if (read.state === "failed") return <p className="text-ink-2">Your sharing choice loads when you have a signal.</p>;
   if (read.state !== "ready") return null;
   return <SharingCard sharing={read.sharing} setOn={setOn} deleteShared={deleteShared} explain />;

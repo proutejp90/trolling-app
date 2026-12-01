@@ -10,6 +10,11 @@ import { contrastOver, groundUnder, rgb, style, token } from "./look";
 
 /** A Based on tile in Why the app thinks so, by the same words the chips used: "Water 60.3 °F · buoy". */
 const basis = (page: Page, text: string) => page.locator(`[data-basis-text="${text}"]`);
+/** Waits until nothing is mid-transition: panels done opening or closing, and every finite animation finished. */
+async function rest(page: Page) {
+  await expect(page.locator(".m-disclosure:not([data-open]):not([hidden])")).toHaveCount(0);
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
+}
 
 const NOW = "2026-10-14T14:00:00Z";
 const TODAY = "2026-10-14";
@@ -102,7 +107,8 @@ async function shown(page: Page) {
   if ((page.viewportSize()?.width ?? 0) >= 1024) return;
   for (const title of ["Water column", "Why the app thinks so", "Lure details"]) {
     const head = page.getByRole("button", { name: new RegExp(`^${title}`) }).first();
-    if ((await head.count()) && (await head.getAttribute("aria-expanded")) === "false") await head.click();
+    // Each panel grows open and moves the ones below it: wait for it before tapping the next.
+    if ((await head.count()) && (await head.getAttribute("aria-expanded")) === "false") { await head.click(); await expect(head).toHaveAttribute("aria-expanded", "true"); await rest(page); }
   }
 }
 /** A folding section of the Conditions screen, by its title. Its header is a button holding the title and a summary line. */
@@ -669,6 +675,7 @@ test.describe("conditions screen", () => {
     await expect(water).toBeVisible();
     await expect(page.getByRole("group", { name: /^Wind speed over the last 48 hours, latest [\d.]+ mph/ })).toBeVisible();
     await expect(page.getByText(/^Muskegon Buoy, MI, NDBC · measured · updated 20 minutes ago$/).first()).toBeVisible();
+    await expect(page.locator("[data-exiting]")).toHaveCount(0); // the station list has faded out
     expect(await page.locator("figure svg").count()).toBe(await page.locator("figure").count()); // one plot a chart: never two readings on one axis
     for (const surface of await page.locator("[data-tap]").all()) { const b = (await surface.boundingBox())!; expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(48); }
     await water.focus();
@@ -1031,6 +1038,9 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await expect(clarity).toBeVisible();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run this today");
       await expect(answer(page)).toContainText(/Answer the questions? above to see the setup\./);
+      // The question panels open in (List add); measure once they are fully open.
+      await expect(page.locator(".m-disclosure:not([data-open]):not([hidden])")).toHaveCount(0);
+      await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
       expect(await bottom(clarity)).toBeLessThan(await top(answer(page)));
       await expect(page.locator("[data-you-said]")).toHaveCount(0);
       await choose(page, "Water clarity", "Clear");
@@ -1240,6 +1250,8 @@ test.describe("prefilled conditions and the forecast panel", () => {
       const grid = await frame.locator("svg line[data-grid]").evaluateAll((all) => all.map((el) => { const c = getComputedStyle(el); return [c.stroke, c.strokeDasharray]; }));
       expect(grid.length).toBeGreaterThan(0);
       for (const g of grid) expect(g).toEqual(["rgba(255, 255, 255, 0.12)", "2px, 4px"]);
+      // Sizes are read at rest, not while a pressed control eases back.
+      await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
       const dials = await frame.locator(".wl-dial").evaluateAll((all) => all.map((el) => { const c = getComputedStyle(el), b = el.getBoundingClientRect(); return { size: [b.width, b.height], fill: c.backgroundColor, edge: c.boxShadow, point: el.nextElementSibling?.textContent }; }));
       expect(dials).toHaveLength(8);
       for (const d of dials) { expect(d).toMatchObject({ size: [22, 22], fill: "rgba(255, 255, 255, 0.08)", point: "SW" }); expect(d.edge).toContain("rgba(255, 255, 255, 0.18)"); }
@@ -1292,6 +1304,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
         // Words on glass read the on-glass colour: the token itself, or a shade darker in Day.
         const ember = await token(page, "ember"), emberText = await token(page, "on-glass-ember-text");
         // Under the title: a pill with an ember dot and the hours.
+        await rest(page);
         const pill = page.locator("[data-your-time]");
         await expect(pill).toHaveText(/^Your time \d{1,2}( [AP]M)?–\d{1,2} [AP]M$/);
         expect(await pill.locator(".wl-ember-dot").evaluate((el) => [el.getBoundingClientRect().width, getComputedStyle(el).backgroundColor])).toEqual([8, ember]);
@@ -1317,6 +1330,8 @@ test.describe("prefilled conditions and the forecast panel", () => {
         // On the strip: three hours carry a 22 by 3 underline under their time. No card is ember, and at Night none is lume.
         const yours = forecast.locator(".wl-hour[data-yours]");
         await expect(yours).toHaveCount(3);
+        // A card that was just tapped is still easing back from its press; measure at rest.
+        await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
         for (const card of await yours.all()) expect(await card.locator(".wl-ember-underline").evaluate((el) => { const b = el.getBoundingClientRect(); return [b.width, b.height, getComputedStyle(el).backgroundColor]; })).toEqual([22, 3, ember]);
         await expect(forecast.locator(".wl-hour:not([data-yours]) .wl-ember-underline")).toHaveCount(0);
         await expect(forecast.locator(".wl-hour[data-now]")).toHaveCount(0);
@@ -1341,6 +1356,9 @@ test.describe("prefilled conditions and the forecast panel", () => {
         await page.setViewportSize({ width: w, height: 900 });
         await page.evaluate(() => localStorage.clear()).catch(() => {});
         if (where === "conditions") await themedConditions(page, theme); else await themedResult(page, theme);
+        // Pixels are sampled under each word: wait until nothing is fading or sliding.
+        await expect(page.locator("[data-exiting]")).toHaveCount(0);
+        await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
         const found = await page.evaluate(() => {
           const out: { sel: string; color: string; text: string }[] = [];
           const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

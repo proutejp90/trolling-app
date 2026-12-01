@@ -8,7 +8,7 @@ import type { Recommendation } from "@/server/recommend";
 import type { Explanation } from "@/server/agent/schema";
 import { StatusLight } from "@/components/status-light";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Reveal } from "@/components/ui/reveal";
+import { Disclosure } from "@/components/ui/motion";
 import { WaterColumnChart } from "@/components/charts/water-column";
 import { Chip } from "@/components/ui/chip";
 import { ForecastChart } from "@/components/ui/forecast-chart";
@@ -41,7 +41,7 @@ function Card({ span, title, right, children, foot, tile = false, label, classNa
 /** A table kept behind a capsule in a card's footer. Every chart keeps its table. */
 function useFootTable({ caption, children }: { caption: string; children: ReactNode }) {
   const [open, setOpen] = useState(false), id = useId();
-  return { button: <button type="button" className="wl-table-toggle wl-glass-control flex min-h-touch cursor-pointer items-center" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>Show as a table</button>, table: <Reveal open={open} id={id}><div className="dash-table" role="region" aria-label={caption}>{children}</div></Reveal> };
+  return { button: <button type="button" className="wl-table-toggle wl-glass-control flex min-h-touch cursor-pointer items-center" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>Show as a table</button>, table: <Disclosure open={open} id={id}><div className="dash-table" role="region" aria-label={caption}>{children}</div></Disclosure> };
 }
 
 /**
@@ -198,6 +198,8 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
               </ul>
               <div>
                 <p className="wl-label">Top reasons</p>
+                {/* Top reasons and every reason crossfade into each other (a segmented change of view). */}
+                <div key={allReasons ? "all" : "top"} className="m-crossfade">
                 <ul className="mt-2 flex list-none flex-col gap-3 p-0" data-top-reasons>
                   {(allReasons ? [] : why.top).map((r) => <ReasonLine key={r.text} text={r.text} kinds={r.kinds} />)}
                 </ul>
@@ -208,6 +210,7 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
                     <ul className="mt-2 flex list-none flex-col gap-3 p-0">{g.reasons.map((r) => <ReasonLine key={r.text} text={r.text} kinds={r.kinds} />)}</ul>
                   </div>
                 )) : null}
+                </div>
                 <p id={reasonsId} role="status" className="sr-only">{allReasons ? `Showing all ${why.total} reasons.` : ""}</p>
               </div>
             </>

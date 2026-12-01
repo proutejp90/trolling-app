@@ -11,7 +11,7 @@ import { Bars } from "@/components/charts/bars";
 import { ChartFrame } from "@/components/charts/frame";
 import { vizColor } from "@/components/charts/hatch";
 import { Chip } from "@/components/ui/chip";
-import { Reveal } from "@/components/ui/reveal";
+import { Disclosure, LoadingLines } from "@/components/ui/motion";
 import { fishColor } from "@/lib/fish";
 import { accessToken } from "@/lib/supabase";
 import { swatchParts } from "@/lib/swatch";
@@ -199,26 +199,26 @@ export function CatchesView({ port }: { port: PortInfo }) {
         <h1 className="text-title-1" tabIndex={-1} data-screen-heading>Working at {port.name}</h1>
       </header>
       <div role="tablist" aria-label="Which ports" className="reports-switch">
-        <button type="button" role="tab" aria-selected={!nearby} className="lake-tab" onClick={() => setNearby(false)}>This port</button>
-        <button type="button" role="tab" aria-selected={nearby} className="lake-tab" onClick={() => setNearby(true)}>With nearby</button>
+        <button type="button" role="tab" aria-selected={!nearby} className="lake-tab m-select" onClick={() => setNearby(false)}>This port</button>
+        <button type="button" role="tab" aria-selected={nearby} className="lake-tab m-select" onClick={() => setNearby(true)}>With nearby</button>
       </div>
       {error ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">{error}</p> : null}
-      {!data && !error ? <p role="status" className="text-ink-2">Loading catches…</p> : null}
+      {!data && !error ? <LoadingLines label="Loading catches…" lines={5} /> : null}
       {data?.state === "report" ? (
-        <>
+        <div key={nearby ? "nearby" : "port"} role="tabpanel" aria-label={nearby ? "With nearby" : "This port"} data-dir={nearby ? undefined : "back"} className="flex min-w-0 flex-col gap-3">
           {nearby && data.ports.length > 1 ? <p className="text-small text-ink-2">{data.ports.join(", ")}. A neighbor counts only once {data.needed} anglers shared there too.</p> : null}
           {nearby && data.ports.length === 1 ? <p className="text-small text-ink-2">No neighbor has {data.needed} anglers sharing yet, so this is {port.name} alone.</p> : null}
           <Report r={data} />
-        </>
+        </div>
       ) : null}
-      {data?.state === "few" ? <Few r={data} /> : null}
-      {data && !sharer && !explain ? <Invitation onWhat={open} onTurnOn={open} /> : null}
+      {data?.state === "few" ? <div key={nearby ? "few-nearby" : "few"} role="tabpanel" aria-label={nearby ? "With nearby" : "This port"}><Few r={data} /></div> : null}
+      {data && !sharer && !explain ? <div className="m-value"><Invitation onWhat={open} onTurnOn={open} /></div> : null}
       <div ref={explainer}>
-        <Reveal open={explain}>
+        <Disclosure open={explain}>
           <ShareExplainer signedIn={signedIn} busy={turning === "busy"} failed={turning === "failed"} onNotNow={() => { setExplain(false); setTurning("idle"); }} onShare={() => void share()} />
-        </Reveal>
+        </Disclosure>
       </div>
-      {sharingRead.state === "ready" && (explain || sharer) ? <SharingCard sharing={sharingRead.sharing} setOn={flip} deleteShared={remove} /> : null}
+      {sharingRead.state === "ready" && (explain || sharer) ? <div className="m-value"><SharingCard sharing={sharingRead.sharing} setOn={flip} deleteShared={remove} /></div> : null}
       {data?.state === "report" ? <p className="text-small text-ink-2 catch-caveat" data-caveat>{CAVEAT}</p> : null}
     </div>
   );

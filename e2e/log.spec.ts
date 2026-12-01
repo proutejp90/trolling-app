@@ -179,12 +179,15 @@ test.describe("a trip on the water", () => {
     `select p.line_name, p.outcome, p.species, p.lure_type, p.lure_depth_ft::float as depth, p.speed_mph::float as speed, p.lat, p.lon, p.clarity, p.speed_source, p.water_depth_ft::float as water,
             (select m.name from public.model_sizes s join public.models m on m.id = s.model_id where s.id = p.lure_id) as lure, (select maker_color_name from public.colorways c where c.id = p.finish_id) as finish, p.leader_in::float as leader
      from public.passes p join public.trips t on t.id = p.trip_id where t.user_id = $1 order by p.ended_at, p.line_name`, [angler.id])).rows;
-  const synced = (page: Page) => expect(page.getByText("Synced", { exact: true })).toBeVisible();
+  // The screen that was left still shows its own badge while it fades out; read the one that came in.
+  const synced = async (page: Page) => { await expect(page.locator("[data-exiting]")).toHaveCount(0); await expect(page.getByText("Synced", { exact: true })).toBeVisible(); };
   // The app's clock is pinned to the fixtures, so the phone's is too: an entry dated weeks ahead of the server is refused.
   test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date(NOW)); });
   const card = (page: Page, line: string) => page.locator("section").filter({ has: page.getByRole("heading", { name: line, exact: true }) });
   /** Waterline on a signed-in screen: one h1, the lume-filled buttons named, and nothing tappable under 48px. */
   const shape = async (page: Page, primaries: string[], what: string) => {
+    // The screen that was left fades out for a moment; measure the one that came in.
+    await expect(page.locator("[data-exiting]")).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 }), `${what}: one h1`).toHaveCount(1);
     expect(await page.locator(".wl-btn-primary:visible").allTextContents(), `${what}: its primary buttons`).toEqual(primaries);
     const small = await page.evaluate(() => [...document.querySelectorAll("button, a[href], select, textarea, summary, label:has(input)")]
@@ -639,6 +642,7 @@ test.describe("history, stats and My data", () => {
     await expect(hits.getByText("Not for navigation.", { exact: false })).toBeVisible();
     await expect(panel(page, "Passes").getByRole("listitem")).toHaveCount(3);
     await expect(panel(page, "Passes").getByText("Landed, chinook", { exact: true })).toBeVisible();
+    await expect(page.locator("[data-exiting]")).toHaveCount(0); // the log home has faded out
     expect(await small(page)).toEqual([]);
     expect(await page.locator(".wl-btn-primary:visible").count()).toBe(0);
   });

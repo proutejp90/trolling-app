@@ -3,6 +3,7 @@
  * The phone Home's top (docs/HOME-TOP.md): the advisory row, the "Run this today" card and the On the water now tiles.
  * Every number is one the result or the conditions already give; the words describe and never rate the day.
  */
+import { Refresh } from "@/components/ui/motion";
 import { ChevronRight, CircleAlert, CircleCheck, CircleX, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Recommendation } from "@/server/recommend";
@@ -36,7 +37,7 @@ export function AnswerShell({ rec, date, isToday, children, foot }: { rec: Recom
     <section className="wl-panel wl-glass-panel home-answer" data-answer>
       <header className="wl-panel-head">
         <h1 className="wl-panel-title text-title-2" tabIndex={-1} data-screen-heading>{isToday ? "Run this today" : `Run this on ${shortDate(date)}`}</h1>
-        {confidence ? <Chip tone={confidence.tone} icon={CONFIDENCE_ICON[rec!.confidence]}>{confidence.label}</Chip> : null}
+        {confidence ? <Refresh value={rec!.confidence} className="inline-flex rounded-md"><Chip tone={confidence.tone} icon={CONFIDENCE_ICON[rec!.confidence]}>{confidence.label}</Chip></Refresh> : null}
       </header>
       {children}
       {foot}
@@ -72,13 +73,13 @@ export function AnswerBody({ rec, breakFt, waterFt, onLure, onWhy }: { rec: Reco
       <div className="home-big">
         <div data-answer-speed className="home-half home-half-speed">
           <span className="wl-label">Speed</span>
-          <p className="home-big-num wl-num">{result.spread_speed_mph ? rangeText(result.spread_speed_mph, 1) : "—"}<span className="wl-unit"> mph</span></p>
+          <Refresh as="div" value={result.spread_speed_mph} className="rounded-md"><p className="home-big-num wl-num">{result.spread_speed_mph ? rangeText(result.spread_speed_mph, 1) : "—"}<span className="wl-unit"> mph</span></p></Refresh>
           <ScaleBar range={result.spread_speed_mph} min={SPEED_SCALE.min} max={SPEED_SCALE.max} from={`${SPEED_SCALE.min} mph`} to={`${SPEED_SCALE.max} mph`} />
           <span className="home-big-sub">At the lure</span>
         </div>
         <div data-answer-depth className="home-half home-half-depth">
           <span className="wl-label">Depth</span>
-          <p className="home-big-num wl-num">{rangeText(depth)}<span className="wl-unit"> ft</span></p>
+          <Refresh as="div" value={depth} className="rounded-md"><p className="home-big-num wl-num">{rangeText(depth)}<span className="wl-unit"> ft</span></p></Refresh>
           <ScaleBar range={depth} min={0} max={scale} from="Surface" to={`${scale} ft`} />
           {line ? <span className="home-big-sub">{line}</span> : null}
         </div>
@@ -133,7 +134,7 @@ function NowTile({ label, tile, spark, kind }: { label: string; tile: Tile; spar
   return (
     <div className="home-now-tile wl-glass-inner" data-now-tile={kind}>
       <span className="wl-label">{label}</span>
-      <p className="home-now-num wl-num">{tile.value}{tile.unit ? <span className="wl-unit"> {tile.unit}</span> : null}</p>
+      <Refresh as="div" value={tile.value} className="rounded-md"><p className="home-now-num wl-num">{tile.value}{tile.unit ? <span className="wl-unit"> {tile.unit}</span> : null}</p></Refresh>
       {spark}
       <span className="text-small text-ink-2">{tile.sub}</span>
     </div>

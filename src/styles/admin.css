@@ -46,7 +46,10 @@
   .adm-top .mr-input { width: 140px; }
   .adm-panel { width: 100vw; }
 }
-@media (prefers-reduced-motion: no-preference) { .adm-side { transition: transform var(--dur-slow) var(--ease-out); } }
+/* The side panel slides; under reduced motion its travel is instant and it simply appears (docs/MOTION-SPEC.md). */
+.adm-side { transition: transform var(--motion-slow) var(--ease-enter); }
+:root[data-motion="reduce"] .adm-side { transition-duration: 0ms; }
+@media (prefers-reduced-motion: reduce) { .adm-side { transition-duration: 0ms; } }
 .adm-backdrop input.mr-cmd-input { width: 100%; box-sizing: border-box; background: transparent; border: 0; border-bottom: 1px solid var(--border-subtle); font: inherit; font-size: 14px; outline: none; }
 .adm-backdrop input.mr-cmd-input::placeholder { color: var(--text-tertiary); }
 /* The rule panel: tabs, tall inputs, versions and test runs. */
@@ -71,3 +74,9 @@
 /* Lure queue: the decisions wrap under the lure on a narrow screen. */
 .adm-queue-actions { flex-wrap: wrap; gap: var(--space-2); }
 .adm-queue-actions .mr-input { width: auto; max-width: 240px; }
+
+/* Motion on the owner's screens (docs/MOTION-SPEC.md, docs/motion-audit.md). A rule's or threshold's panel slides in
+ * --shift-3 and fades (Side panel); the command palette is a modal: its backdrop fades, the box fades and rises. */
+.adm-panel { animation: m-panel-in var(--motion-slow) var(--ease-enter) both; }
+.adm-backdrop { animation: m-fade var(--motion-slow) var(--ease-standard) both; }
+.adm-backdrop .mr-cmd { animation: m-rise var(--motion-slow) var(--ease-enter) both; }

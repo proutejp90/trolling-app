@@ -4,6 +4,7 @@
  * Every number on it is one the app already gives for this port: the same result Home builds, its brief, its
  * digest and its stations, read from the cache.
  */
+import { LoadingLines, ScreenTransition } from "@/components/ui/motion";
 import { ArrowLeft, Check, ChevronRight, Star } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -40,7 +41,7 @@ export function PortHeader({ port, tab, onTab }: { port: PortInfo; tab: PortTab;
       </div>
       <div role="tablist" aria-label={`${port.name}`} className="port-tabs">
         {(["today", "reports", "stations"] as const).map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} className="lake-tab" onClick={() => onTab(t)}>{t === "today" ? "Today" : t === "reports" ? "Reports" : "Stations"}</button>
+          <button key={t} type="button" role="tab" aria-selected={tab === t} className="lake-tab m-select" onClick={() => onTab(t)}>{t === "today" ? "Today" : t === "reports" ? "Reports" : "Stations"}</button>
         ))}
       </div>
     </>
@@ -67,12 +68,13 @@ export function PortView({ port }: { port: PortInfo }) {
   const home = (extra = "") => `/?${new URLSearchParams({ port: port.name })}${extra}`;
 
   // A station's own card takes the screen, as on the Conditions screen; back returns to the list.
-  if (station && rec) return <StationCard r={station} timeZone={port.time_zone} onBack={() => setStation(null)} backLabel={`${port.name} stations`} />;
+  if (station && rec) return <ScreenTransition id={`station-${station.source}/${station.station}`} dir="forward"><StationCard r={station} timeZone={port.time_zone} onBack={() => setStation(null)} backLabel={`${port.name} stations`} /></ScreenTransition>;
   return (
+    <ScreenTransition id="port" dir="back">
     <div className="home-top port-page">
       <PortHeader port={port} tab={tab} onTab={onTab} />
       {failed ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">This port couldn&apos;t load. Try again.</p> : null}
-      {!rec && !failed ? <p role="status" className="text-ink-2">Loading {port.name}…</p> : null}
+      {!rec && !failed ? <LoadingLines label={`Loading ${port.name}…`} lines={4} /> : null}
       {rec && tab === "today" ? (
         <div role="tabpanel" aria-label="Today" className="home-top">
           {rec.season ? <TargetsLine targets={rec.season.targets} /> : null}
@@ -85,6 +87,7 @@ export function PortView({ port }: { port: PortInfo }) {
       ) : null}
       {rec && tab === "stations" ? <Stations rec={rec} onOpen={setStation} /> : null}
     </div>
+    </ScreenTransition>
   );
 }
 

@@ -1,4 +1,4 @@
-/* Waterline — generated from design-system/waterline/tokens.json and scripts/viz-tokens.json by scripts/gen-tokens.mjs. Do not edit. */
+/* Waterline — generated from design-system/waterline/tokens.json, scripts/viz-tokens.json and scripts/motion-tokens.json by scripts/gen-tokens.mjs. Do not edit. */
 
 :root, [data-theme="night"] {
   --bg: #000000;
@@ -134,4 +134,50 @@
   --stroke-hairline: 1px;
   --stroke-control: 2px;
   --stroke-gauge: 12px;
+  --motion-fast: 100ms;
+  --motion-base: 150ms;
+  --motion-slow: 200ms;
+  --motion-max: 250ms;
+  --motion-attn: 600ms;
+  --motion-height: 200ms;
+  --motion-height-close: 150ms;
+  --motion-delay-content: 50ms;
+  --motion-delay-hover: 300ms;
+  --motion-quiet: 300ms;
+  --motion-loop: 1.2s;
+  --ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --shift-1: 4px;
+  --shift-2: 8px;
+  --shift-3: 16px;
+  --scale-enter: 0.98;
+  --scale-press: 0.97;
+  --stagger: 30ms;
+}
+
+:root[data-motion="reduce"] {
+  --motion-slow: 150ms;
+  --motion-max: 150ms;
+  --motion-height: 0ms;
+  --motion-height-close: 0ms;
+  --shift-1: 0px;
+  --shift-2: 0px;
+  --shift-3: 0px;
+  --scale-enter: 1;
+  --scale-press: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-slow: 150ms;
+    --motion-max: 150ms;
+    --motion-height: 0ms;
+    --motion-height-close: 0ms;
+    --shift-1: 0px;
+    --shift-2: 0px;
+    --shift-3: 0px;
+    --scale-enter: 1;
+    --scale-press: 1;
+  }
 }

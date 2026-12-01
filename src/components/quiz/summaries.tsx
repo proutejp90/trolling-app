@@ -5,6 +5,7 @@
  * thumbs up or down. When no AI wrote it, the badge reads "From the readings" and there are no thumbs.
  * The alert row always sits above the brief, never inside it.
  */
+import { Skeleton, useLoadingShown } from "@/components/ui/motion";
 import { AlignLeft, ChartColumn, Clock, FileText, ThumbsDown, ThumbsUp, TrendingUp } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Chip } from "@/components/ui/chip";
@@ -128,12 +129,7 @@ export function BriefCard({ brief, loading, heading, timeZone, onReadings, onRul
   useEffect(() => setSaved(null), [brief?.id]);
   if (!brief) {
     if (!loading) return null;
-    return (
-      <section className="wl-panel wl-glass-panel ai-card" aria-label="Conditions brief" aria-busy="true">
-        <div className="dash-head"><span className="wl-label">{heading}</span></div>
-        <p role="status" className="ai-body text-ink-2">Writing the summary…</p>
-      </section>
-    );
+    return <SummaryLoading label="Conditions brief" heading={heading} />;
   }
   const ai = brief.source === "agent";
   const when = brief.label_time ? (brief.label_kind === "model_run" ? ` · model run ${time(brief.label_time, timeZone)}` : brief.old_hours ? ` · readings from ${time(brief.label_time, timeZone)}` : ` · ${time(brief.label_time, timeZone)}`) : "";
@@ -153,7 +149,7 @@ export function BriefCard({ brief, loading, heading, timeZone, onReadings, onRul
     </Row>
   ) : null;
   return (
-    <section className="wl-panel wl-glass-panel ai-card" aria-label="Conditions brief" data-brief={brief.source}>
+    <section className="wl-panel wl-glass-panel ai-card m-block" aria-label="Conditions brief" data-brief={brief.source}>
       <div className="dash-head"><span className="wl-label">{heading}</span><AiBadge ai={ai} /></div>
       <div className="ai-body">
         <h2 className="text-title-2 ai-headline">{brief.headline}</h2>
@@ -185,16 +181,11 @@ export function DigestCard({ digest, loading, onReports, reportsLabel, short = f
   useEffect(() => setSaved(null), [digest?.id]);
   if (!digest) {
     if (!loading) return null;
-    return (
-      <section className="wl-panel wl-glass-panel ai-card" aria-label="Reports digest" aria-busy="true">
-        <div className="dash-head"><span className="wl-label">Reports, last 21 days</span></div>
-        <p role="status" className="ai-body text-ink-2">Writing the summary…</p>
-      </section>
-    );
+    return <SummaryLoading label="Reports digest" heading="Reports, last 21 days" />;
   }
   if (digest.source === "empty") {
     return (
-      <section className="wl-panel wl-glass-panel ai-card" aria-label="Reports digest" data-digest="empty">
+      <section className="wl-panel wl-glass-panel ai-card m-block" aria-label="Reports digest" data-digest="empty">
         <div className="dash-head"><span className="wl-label">Reports, last 21 days</span></div>
         <div className="ai-body ai-row-icon">
           <FileText size={20} strokeWidth={2.5} aria-hidden="true" className="text-ink-2" />
@@ -210,7 +201,7 @@ export function DigestCard({ digest, loading, onReports, reportsLabel, short = f
   const d = digest.depth_ft;
   const pct = (ft: number) => `${(Math.min(ft, SCALE_FT) / SCALE_FT) * 100}%`;
   return (
-    <section className="wl-panel wl-glass-panel ai-card" aria-label="Reports digest" data-digest={digest.source}>
+    <section className="wl-panel wl-glass-panel ai-card m-block" aria-label="Reports digest" data-digest={digest.source}>
       <div className="dash-head"><span className="wl-label">Reports, last 21 days</span><AiBadge ai={ai} from="reports" /></div>
       <div className="ai-body">
         <p>{digest.digest}</p>
@@ -268,6 +259,26 @@ export function ReadingTiles({ rec, onConditions }: { rec: Recommendation; onCon
         {tile("Surface", now.water.value, now.water.unit, c.surface_source ?? "No reading")}
         {tile("Wind", now.wind.value, now.wind.unit, now.wind.source === "buoy" ? "Measured" : now.wind.value === "—" ? "No reading" : "Forecast")}
         {tile("Break", brk ? (brk.min === brk.max ? String(brk.min) : `${brk.min}–${brk.max}`) : "—", brk ? "ft" : "", brk ? (c.temp_source_level === "1m" ? "Modeled" : "Measured") : "None found")}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * A summary on its way (docs/MOTION-SPEC.md, Loading): nothing for the first 300ms, then a skeleton in the card's
+ * shape. The words then fade in as one block, with no typewriter effect.
+ */
+function SummaryLoading({ label, heading }: { label: string; heading: string }) {
+  const shown = useLoadingShown(true);
+  if (!shown) return null;
+  return (
+    <section className="wl-panel wl-glass-panel ai-card" aria-label={label} aria-busy="true" data-skeleton>
+      <div className="dash-head"><span className="wl-label">{heading}</span></div>
+      <p role="status" className="sr-only">Writing the summary…</p>
+      <div className="ai-body flex flex-col gap-2">
+        <Skeleton className="h-6 w-4/5" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-3/5" />
       </div>
     </section>
   );

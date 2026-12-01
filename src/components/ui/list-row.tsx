@@ -1,9 +1,11 @@
+import { PRESS } from "./motion/classes";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
 /** A list of rows inside a panel, divided by hairlines and never boxed one by one. */
-export function List({ children, label }: { children: ReactNode; label?: string }) {
-  return <ul className="wl-list" aria-label={label}>{children}</ul>;
+/** `stagger`: the list entrance pattern, the first five rows fading in and rising, --stagger apart (docs/MOTION-SPEC.md). */
+export function List({ children, label, stagger = false }: { children: ReactNode; label?: string; stagger?: boolean }) {
+  return <ul className={`wl-list${stagger ? " m-stagger" : ""}`} aria-label={label}>{children}</ul>;
 }
 
 /**
@@ -28,7 +30,7 @@ export function ListRow({ rank, lead, title, chips, sub, trail, onOpen, openLabe
     </>
   );
   if (onOpen) {
-    return <li className="wl-row-item"><button type="button" onClick={onOpen} aria-label={openLabel} className="wl-row w-full text-left">{body}</button></li>;
+    return <li className="wl-row-item"><button type="button" onClick={onOpen} aria-label={openLabel} className={`${PRESS} wl-row w-full text-left`}>{body}</button></li>;
   }
   return <li className="wl-row">{body}</li>;
 }

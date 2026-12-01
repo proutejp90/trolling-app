@@ -4,6 +4,7 @@
 @import "./dashboard.css";
 @import "./home.css";
 @import "./details.css";
+@import "./motion.css";
 @import "./summaries.css";
 @import "./lake.css";
 @import "./catches.css";
@@ -16,10 +17,6 @@
 
 /* Base rules for Waterline, the angler screens' design system. See design-system/waterline/README.md. */
 :root {
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-fast: 100ms;
-  --dur-base: 150ms;
-  --dur-slow: 200ms;
   /* Stacking order. Waterline's tokens carry no z-index family, so the values the app uses live here. */
   --z-menu: 50;
 }
@@ -49,34 +46,6 @@ html {
   outline: none;
 }
 
-/* A disclosure chevron that turns when its section is open, where no React state tracks it. */
-details[open] > summary .chevron {
-  transform: rotate(90deg);
-}
-
-/* The dot beside "Writing reasons". Static under reduced motion (rule below). */
-@keyframes pulse {
-  50% { opacity: 0.3; }
-}
-.pulse {
-  animation: pulse 1.2s ease-in-out infinite;
-}
-
-/* A question added after the form first rendered. The reduced-motion rule below removes it. */
-@keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.fade-in {
-  animation: fade-in 150ms ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition-duration: 0ms !important;
-    animation: none !important;
-  }
-}
 
 /* Additions to Waterline's classes that the app needs. Measurements still come from its tokens. */
 /* Field grids stack under 360px, as the DataField README says, with hairlines between the rows. */
@@ -92,7 +61,6 @@ details[open] > summary .chevron {
 /* Collapsible, an addition to Waterline: a panel header that is a button, 56px or taller, with its summary under the title. */
 .wl-collapse-head { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: var(--touch-lg); padding: var(--space-2) var(--space-4); background: none; border: 0; border-radius: var(--radius-lg); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .wl-collapse-head[aria-expanded="true"] .chev { transform: rotate(90deg); }
-@media (prefers-reduced-motion: no-preference) { .wl-collapse-head .chev { transition: transform 150ms; } }
 /* Hour strip, an addition to Waterline: hour cards in the DayStrip's row. */
 .wl-hours { position: relative; list-style: none; margin: 0; padding: 0 0 2px; }
 /* Positioned, so the screen-reader-only words inside a card stay inside the strip and cannot widen the page. */
@@ -113,8 +81,6 @@ details[open] > summary .chevron {
 .viz-cell[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
 .viz-row { display: grid; gap: var(--space-1); width: 100%; min-height: var(--touch); padding: var(--space-1) 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .viz-track { display: block; height: 8px; border-radius: var(--radius-pill); background: var(--surface-3); overflow: hidden; }
-@media (prefers-reduced-motion: no-preference) { .viz-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: viz-draw 200ms ease-out forwards; } }
-@keyframes viz-draw { to { stroke-dashoffset: 0; } }
 /* The water column's lure bars: viz-3, and viz-4 in Red light so the dark words inside keep their contrast. */
 .wc-bar { fill: var(--viz-3); }
 [data-theme="red"] .wc-bar { fill: var(--viz-4); }
@@ -152,49 +118,11 @@ details[open] > summary .chevron {
 .lure-zoom-colour { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 32px; padding: 0 var(--space-3) 0 6px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface-2); font-size: 13px; font-weight: 600; }
 .lure-zoom-sw { width: 20px; height: 20px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--border-strong); }
 .lure-zoom-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border); }
-/* The sheet rises from the bottom edge instead of the dialogs' small scale-in. */
-dialog.lure-zoom { transform: translateY(100%); opacity: 1; }
-dialog.lure-zoom[open] { transform: none; }
-@starting-style { dialog.lure-zoom[open] { transform: translateY(100%); } }
+/* The sheet's motion is the bottom-sheet pattern in motion.css (class m-sheet). */
 @media (min-width: 1024px) {
   .lure-zoom { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); margin: auto; border: 1px solid var(--border-strong); border-radius: 16px; }
   .lure-zoom-top { cursor: default; touch-action: auto; }
   .lure-zoom-grab, .lure-zoom-hint { display: none; }
-  dialog.lure-zoom { transform: scale(.97); opacity: 0; }
-  dialog.lure-zoom[open] { transform: none; opacity: 1; }
-  @starting-style { dialog.lure-zoom[open] { transform: scale(.97); opacity: 0; } }
 }
 
-/*
- * Open and close, with motion. Everything that opens grows from nothing and fades in; closing reverses it.
- * JavaScript-held content uses Reveal (src/components/ui/reveal.tsx); <details> and <dialog> are done here,
- * in CSS, where the browser can. With reduced motion nothing moves.
- */
-.wl-reveal { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; min-width: 0; opacity: 0; transition: grid-template-rows 220ms cubic-bezier(.2, .8, .2, 1), opacity 180ms ease; }
-.wl-reveal[data-open] { grid-template-rows: 1fr; opacity: 1; }
-/* Closed means gone: off the page, out of the tab order and out of what a screen reader reads. */
-.wl-reveal[hidden] { display: none; }
-.wl-reveal-inner { min-height: 0; min-width: 0; overflow: hidden; }
-.wl-reveal[data-open] > .wl-reveal-inner { overflow: visible; }
-/* A menu or popover drops in a few pixels. */
-.wl-pop { opacity: 0; transform: translateY(-4px); transform-origin: top right; transition: opacity 160ms ease, transform 180ms cubic-bezier(.2, .8, .2, 1); }
-.wl-pop[data-open] { opacity: 1; transform: none; }
-/* A chevron turns with its panel. */
-.chev { transition: transform 220ms cubic-bezier(.2, .8, .2, 1); }
-/* Anything that appears where it was not: a short fade and rise. */
-.wl-enter { transition: opacity 200ms ease, transform 220ms cubic-bezier(.2, .8, .2, 1); }
-@starting-style { .wl-enter { opacity: 0; transform: translateY(-4px); } }
-/* <details>: the content grows and fades, where the browser supports it; elsewhere it opens at once. */
-:root { interpolate-size: allow-keywords; }
-details::details-content { block-size: 0; overflow: clip; opacity: 0; transition: block-size 220ms cubic-bezier(.2, .8, .2, 1), opacity 180ms ease, content-visibility 220ms allow-discrete; }
-details[open]::details-content { block-size: auto; opacity: 1; }
-/* <dialog>: fades and settles in, and back out; the backdrop fades with it. */
-dialog { opacity: 0; transform: scale(.97); transition: opacity 180ms ease, transform 200ms cubic-bezier(.2, .8, .2, 1), overlay 200ms allow-discrete, display 200ms allow-discrete; }
-dialog[open] { opacity: 1; transform: none; }
-@starting-style { dialog[open] { opacity: 0; transform: scale(.97); } }
-dialog::backdrop { background: transparent; transition: background 200ms ease, overlay 200ms allow-discrete, display 200ms allow-discrete; }
-dialog[open]::backdrop { background: color-mix(in srgb, var(--bg) 80%, transparent); }
-@starting-style { dialog[open]::backdrop { background: transparent; } }
-@media (prefers-reduced-motion: reduce) {
-  .wl-reveal, .wl-pop, .chev, .wl-enter, details::details-content, dialog, dialog::backdrop { transition: none; }
-}
+/* Motion: every pattern is in src/styles/motion.css, from the tokens (docs/MOTION-SPEC.md). */

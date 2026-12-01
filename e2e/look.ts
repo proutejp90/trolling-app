@@ -41,6 +41,8 @@ export async function groundUnder(line: Locator, ink: string): Promise<{ ratio: 
       left = Math.min(left, r.left); top = Math.min(top, r.top); right = Math.max(right, r.right); bottom = Math.max(bottom, r.bottom);
     }
     const b = Number.isFinite(left) ? { x: left, y: top, width: right - left, height: bottom - top } : el.getBoundingClientRect();
+    // Controls fade their colour over --motion-fast (the hover pattern): hide the words at once, not over a fade.
+    (el as HTMLElement).style.transition = "none";
     (el as HTMLElement).style.color = "transparent";
     for (const n of el.querySelectorAll<HTMLElement | SVGElement>("*")) n.style.visibility = "hidden";
     return { x: Math.floor(b.x), y: Math.floor(b.y), width: Math.max(1, Math.ceil(b.width)), height: Math.max(1, Math.ceil(b.height)) };

@@ -4,6 +4,7 @@
  * The account screens (docs/ACCOUNTS-PRIVACY.md): the improve-the-app question asked once at
  * first sign-in, the choices panel in My data, and Delete my log and Delete my account.
  */
+import { LoadingLines } from "@/components/ui/motion";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -76,8 +77,8 @@ export function ImproveQuestion({ save }: { save: (answer: YesNo) => Promise<boo
         <p className="text-small"><Link href="/privacy" className="inline-flex h-touch items-center text-lume-text underline underline-offset-2">Read the privacy page</Link></p>
         {/* Two plain buttons. Neither is the primary one, so neither is suggested. */}
         <div className="grid grid-cols-2 gap-2" role="group" aria-label={IMPROVE_QUESTION}>
-          <Button disabled={busy !== null} onClick={() => void answer("yes")}>{busy === "yes" ? "Saving…" : "Yes"}</Button>
-          <Button disabled={busy !== null} onClick={() => void answer("no")}>{busy === "no" ? "Saving…" : "No"}</Button>
+          <Button disabled={busy !== null} onClick={() => void answer("yes")}><span key={busy === "yes" ? "busy" : "idle"} className="m-value">{busy === "yes" ? "Saving…" : "Yes"}</span></Button>
+          <Button disabled={busy !== null} onClick={() => void answer("no")}><span key={busy === "no" ? "busy" : "idle"} className="m-value">{busy === "no" ? "Saving…" : "No"}</span></Button>
         </div>
         {failed ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">{navigator.onLine ? "Couldn't save your answer. Try again." : "You're offline. Answer when you have a signal."}</p> : null}
       </PanelBody>
@@ -93,7 +94,7 @@ export function ChoicesPanel({ userId }: { userId: string }) {
     <Panel>
       <PanelHeader title="Your choices" level="h3" />
       <PanelBody className="flex flex-col gap-3">
-        {read.state === "loading" ? <p role="status" className="text-ink-2">Loading your choices…</p> : null}
+        {read.state === "loading" ? <LoadingLines label="Loading your choices…" lines={3} /> : null}
         {read.state === "unreachable" ? <p className="text-ink-2">Your choices load when you have a signal.</p> : null}
         {read.state === "ready" ? (
           <>
@@ -176,11 +177,12 @@ export function DeletePanel({ email, userId, exportCsv, exporting, onLogDeleted,
             <Button variant="danger" onClick={() => { setOpen("account"); setTyped(""); setError(null); }}>{WHAT.account.button}</Button>
           </>
         ) : (
-          <form className="flex flex-col gap-3" noValidate onSubmit={(e) => { e.preventDefault(); void remove(open); }}>
+          // The two buttons and the typed confirmation crossfade (Destructive confirm, inline: DECISIONS.md, Motion).
+          <form className="m-value flex flex-col gap-3" noValidate onSubmit={(e) => { e.preventDefault(); void remove(open); }}>
             <h4 className="text-ui">{WHAT[open].title}</h4>
             {WHAT[open].lines.map((l) => <p key={l} className="text-ink">{l}</p>)}
             <p className="text-small text-ink-2">You can export everything first.</p>
-            <Button disabled={exporting} onClick={exportCsv}>{exporting ? "Preparing…" : "Export everything first"}</Button>
+            <Button disabled={exporting} onClick={exportCsv}><span key={exporting ? "busy" : "idle"} className="m-value">{exporting ? "Preparing…" : "Export everything first"}</span></Button>
             {open === "account" ? <p className="text-small text-ink-3">Copies in the database&apos;s backups age out on its provider&apos;s own schedule.</p> : null}
             <label className="flex flex-col gap-1" htmlFor={field}>
               <span className="wl-label">Type your email to confirm</span>
@@ -191,7 +193,7 @@ export function DeletePanel({ email, userId, exportCsv, exporting, onLogDeleted,
               />
             </label>
             <div id={help} className="text-small">{error ? <p role="alert" className="text-alert">{error}</p> : <p className="text-ink-3">{email ? `The email you signed in with.` : "Sign in again with a signal to confirm."}</p>}</div>
-            <Button type="submit" variant="danger" disabled={busy}>{busy ? "Deleting…" : WHAT[open].confirm}</Button>
+            <Button type="submit" variant="danger" disabled={busy}><span key={busy ? "busy" : "idle"} className="m-value">{busy ? "Deleting…" : WHAT[open].confirm}</span></Button>
             <Button variant="quiet" disabled={busy} onClick={() => { setOpen(null); setError(null); }}>Cancel</Button>
           </form>
         )}

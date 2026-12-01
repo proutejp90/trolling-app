@@ -1,0 +1,210 @@
+/*
+ * Motion (docs/MOTION-SPEC.md). Every pattern in section 3, from the tokens in tokens.css: no duration or curve is
+ * written here as a number. Only opacity and transform move, plus grid-template-rows for disclosures. Under reduced
+ * motion (the phone's setting, or data-motion="reduce" from the app's own switch) the tokens set every shift to 0,
+ * every scale to 1 and every height change to instant, so what slides here fades instead; loops stop below.
+ * The components that use these classes are in src/components/ui/motion/.
+ */
+
+/* ---- Press (section 3, Controls) --------------------------------------------------------------------------------
+ * On pointer down: scale to --scale-press and darken one surface step, over --motion-fast. On release: back over
+ * --motion-base. The veil is a registered colour so it can fade; it lays over whatever the control's own fill is.
+ * The action fires on release, as the browser's click always does: nothing waits for the animation. */
+/* Every button, choice row, disclosure summary and link-styled button, so no screen has to remember it. `scale` is
+ * its own property, so it never fights a control's own transform. SVG controls (the map's ports) are left out. The veil
+ * (one surface step darker) lies over the control's own fill only while it is held. */
+.m-press, :where(button, label.wl-choice, summary, a.wl-btn, a.home-link):not([data-no-press]) {
+  transition: scale var(--motion-base) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
+  -webkit-tap-highlight-color: transparent;
+}
+:is(.m-press, :where(button, label.wl-choice, summary, a.wl-btn, a.home-link)):active:not(:disabled):not([aria-disabled="true"]):not([data-no-press]) {
+  background-image: linear-gradient(color-mix(in srgb, var(--ink) 8%, transparent), color-mix(in srgb, var(--ink) 8%, transparent));
+  scale: var(--scale-press);
+  transition-duration: var(--motion-fast);
+}
+/* Disabled and enabled: a crossfade of colours over --motion-base. */
+:where(button, .m-press):disabled, .m-press[aria-disabled="true"] { transition-duration: var(--motion-base); }
+/* The focus ring appears at once, never animated. */
+:focus-visible { outline-offset: 2px; }
+
+/* ---- Toggle, checkbox, radio, and a selected choice row -------------------------------------------------------- */
+.m-select { transition: border-color var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard); }
+.m-mark { transition: opacity var(--motion-base) var(--ease-standard), transform var(--motion-base) var(--ease-standard); }
+
+/* ---- Tabs and segmented controls: the indicator slides; the content crossfades with a small move ---------------- */
+.m-indicator { transition: transform var(--motion-slow) var(--ease-enter); }
+.m-tab-content { animation: m-tab-in var(--motion-base) var(--ease-standard) both; }
+.m-tab-content[data-dir="back"] { animation-name: m-tab-in-back; }
+@keyframes m-tab-in { from { opacity: 0; transform: translateX(var(--shift-1)); } to { opacity: 1; transform: none; } }
+@keyframes m-tab-in-back { from { opacity: 0; transform: translateX(calc(var(--shift-1) * -1)); } to { opacity: 1; transform: none; } }
+/* Switching top-level tabs: a crossfade only. */
+.m-crossfade { animation: m-fade var(--motion-base) var(--ease-standard) both; }
+@keyframes m-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---- Disclosure: the grid-rows technique (Disclosure in src/components/ui/motion/) ------------------------------
+ * Open: height over --motion-slow, content fades in over --motion-base after 50ms. Close: content fades over
+ * --motion-fast, height closes over --motion-base. Closed means gone: hidden, out of the tab order. */
+.m-disclosure {
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; min-width: 0;
+  transition: grid-template-rows var(--motion-height-close) var(--ease-standard);
+}
+.m-disclosure[data-open] { grid-template-rows: 1fr; transition: grid-template-rows var(--motion-height) var(--ease-standard); }
+.m-disclosure[hidden] { display: none; }
+.m-disclosure > .m-disclosure-inner { min-height: 0; min-width: 0; overflow: hidden; opacity: 0; transition: opacity var(--motion-fast) var(--ease-exit); }
+.m-disclosure[data-open] > .m-disclosure-inner { overflow: visible; opacity: 1; transition: opacity var(--motion-base) var(--ease-enter) var(--motion-delay-content); }
+/* The chevron turns with its panel. */
+.chev, .m-chev { transition: transform var(--motion-base) var(--ease-standard); }
+details[open] > summary .chevron { transform: rotate(90deg); }
+/* <details> does the same in CSS where the browser can animate to auto; elsewhere it opens at once. */
+:root { interpolate-size: allow-keywords; }
+details::details-content {
+  block-size: 0; overflow: clip; opacity: 0;
+  transition: block-size var(--motion-height-close) var(--ease-standard), opacity var(--motion-fast) var(--ease-exit), content-visibility var(--motion-height-close) allow-discrete;
+}
+details[open]::details-content {
+  block-size: auto; opacity: 1;
+  transition: block-size var(--motion-height) var(--ease-standard), opacity var(--motion-base) var(--ease-enter) var(--motion-delay-content), content-visibility var(--motion-height) allow-discrete;
+}
+
+/* ---- Inline error or hint: opens, text fades in; no shake ------------------------------------------------------ */
+.wl-enter, .m-hint { animation: m-fade var(--motion-base) var(--ease-enter) both; }
+
+/* ---- Menu, popover, select: fade and scale from the trigger; exit is a quicker fade -------------------------- */
+.wl-pop, .m-pop { opacity: 0; transform: scale(var(--scale-enter)); transform-origin: var(--m-origin, top right); transition: opacity var(--motion-fast) var(--ease-exit), transform var(--motion-fast) var(--ease-exit); }
+.wl-pop[data-open], .m-pop[data-open] { opacity: 1; transform: none; transition: opacity var(--motion-base) var(--ease-enter), transform var(--motion-base) var(--ease-enter); }
+/* Tooltip: a fade, after a hover delay; at once on keyboard focus. */
+.m-tooltip { opacity: 0; transition: opacity var(--motion-fast) var(--ease-standard); }
+:hover > .m-tooltip { opacity: 1; transition-delay: var(--motion-delay-hover); }
+:focus-visible > .m-tooltip { opacity: 1; transition-delay: 0s; }
+
+/* ---- Modal dialog: scrim fades; the dialog fades and rises --shift-1 ------------------------------------------ */
+dialog {
+  opacity: 0; transform: translateY(var(--shift-1));
+  transition: opacity var(--motion-base) var(--ease-exit), transform var(--motion-base) var(--ease-exit), overlay var(--motion-base) allow-discrete, display var(--motion-base) allow-discrete;
+}
+dialog[open] {
+  opacity: 1; transform: none;
+  transition: opacity var(--motion-slow) var(--ease-enter), transform var(--motion-slow) var(--ease-enter), overlay var(--motion-slow) allow-discrete, display var(--motion-slow) allow-discrete;
+}
+@starting-style { dialog[open] { opacity: 0; transform: translateY(var(--shift-1)); } }
+dialog::backdrop { background: transparent; transition: background var(--motion-base) var(--ease-exit), overlay var(--motion-base) allow-discrete, display var(--motion-base) allow-discrete; }
+dialog[open]::backdrop { background: color-mix(in srgb, var(--bg) 80%, transparent); transition: background var(--motion-slow) var(--ease-standard), overlay var(--motion-slow) allow-discrete, display var(--motion-slow) allow-discrete; }
+@starting-style { dialog[open]::backdrop { background: transparent; } }
+
+/* ---- Bottom sheet: up from the bottom edge over --motion-max; down over --motion-slow --------------------------
+ * The travel is the sheet's own height, so it is not a token: under reduced motion it is set to 0 and the sheet fades. */
+.m-sheet { --m-travel: 100%; }
+dialog.m-sheet { opacity: 1; transform: translateY(var(--m-travel)); transition: transform var(--motion-slow) var(--ease-exit), opacity var(--motion-slow) var(--ease-exit), overlay var(--motion-slow) allow-discrete, display var(--motion-slow) allow-discrete; }
+dialog.m-sheet[open] { transform: translateY(var(--m-drag, 0px)); transition: transform var(--motion-max) var(--ease-enter), opacity var(--motion-max) var(--ease-enter), overlay var(--motion-max) allow-discrete, display var(--motion-max) allow-discrete; }
+@starting-style { dialog.m-sheet[open] { transform: translateY(var(--m-travel)); } }
+/* While the finger holds it, the sheet follows 1:1; let go short of the line and it returns over --motion-base. */
+dialog.m-sheet[data-dragging] { transition: none; }
+dialog.m-sheet[data-returning] { transition: transform var(--motion-base) var(--ease-standard); }
+/* On a wide screen the sheet is a centred modal: the dialog pattern. */
+@media (min-width: 1024px) {
+  dialog.m-sheet { --m-travel: var(--shift-1); opacity: 0; }
+  dialog.m-sheet[open] { opacity: 1; }
+  @starting-style { dialog.m-sheet[open] { opacity: 0; transform: translateY(var(--shift-1)); } }
+}
+
+/* ---- Side panel (desktop): slides in --shift-3 and fades ------------------------------------------------------ */
+.m-panel-in { animation: m-panel-in var(--motion-slow) var(--ease-enter) both; }
+@keyframes m-panel-in { from { opacity: 0; transform: translateX(var(--shift-3)); } to { opacity: 1; transform: none; } }
+
+/* ---- Toast: rises --shift-2 and fades in; fades out ---------------------------------------------------------- */
+.m-toast { animation: m-rise-2 var(--motion-slow) var(--ease-enter) both; }
+.m-toast[data-leaving] { animation: m-fade-out var(--motion-base) var(--ease-exit) both; }
+@keyframes m-rise-2 { from { opacity: 0; transform: translateY(var(--shift-2)); } to { opacity: 1; transform: none; } }
+@keyframes m-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* ---- First load of a screen, and a block of words (the brief, the digest) ------------------------------------- */
+.m-first { animation: m-rise-2 var(--motion-slow) var(--ease-enter) both; }
+.m-block { animation: m-fade var(--motion-slow) var(--ease-enter) both; }
+/* A question added after the form first rendered, and a chart's line on first view: a plain fade. */
+.fade-in, .viz-draw { animation: m-fade var(--motion-base) var(--ease-enter) both; }
+
+/* ---- Screen changes, driven by ScreenTransition ----------------------------------------------------------------- */
+.m-screen[data-dir="forward"] { animation: m-slide-from-right var(--motion-slow) var(--ease-enter) both; }
+.m-screen[data-dir="back"] { animation: m-slide-from-left var(--motion-slow) var(--ease-enter) both; }
+.m-screen[data-dir="tab"] { animation: m-fade var(--motion-base) var(--ease-standard) both; }
+@keyframes m-slide-from-right { from { opacity: 0; transform: translateX(var(--shift-3)); } to { opacity: 1; transform: none; } }
+@keyframes m-slide-from-left { from { opacity: 0; transform: translateX(calc(var(--shift-3) * -1)); } to { opacity: 1; transform: none; } }
+/* A progress bar grows by transform, from its start. */
+.m-progress { transform-origin: left center; transition: transform var(--motion-slow) var(--ease-standard); }
+
+/* ---- List entrance: the first five fade in and rise --shift-1, --stagger apart; the rest come with the fifth --- */
+.m-stagger > * { animation: m-rise var(--motion-slow) var(--ease-enter) both; animation-delay: calc(var(--stagger) * 4); }
+.m-stagger > :nth-child(1) { animation-delay: 0ms; }
+.m-stagger > :nth-child(2) { animation-delay: var(--stagger); }
+.m-stagger > :nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+.m-stagger > :nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
+@keyframes m-rise { from { opacity: 0; transform: translateY(var(--shift-1)); } to { opacity: 1; transform: none; } }
+/* List add: the row's height opens, then the row fades in. List remove: the row fades, then its height closes. */
+.m-row-add { display: grid; grid-template-rows: 0fr; animation: m-rows-open var(--motion-height) var(--ease-standard) both; }
+.m-row-add > * { min-height: 0; overflow: hidden; animation: m-fade var(--motion-base) var(--ease-enter) var(--motion-height) both; }
+@keyframes m-rows-open { to { grid-template-rows: 1fr; } }
+.m-row-remove { display: grid; grid-template-rows: 1fr; animation: m-rows-close var(--motion-height-close) var(--ease-standard) var(--motion-fast) both; pointer-events: none; }
+.m-row-remove > * { min-height: 0; overflow: hidden; animation: m-fade-out var(--motion-fast) var(--ease-exit) both; }
+@keyframes m-rows-close { to { grid-template-rows: 0fr; } }
+
+/* ---- Loading: nothing for 300ms, then a skeleton pulsing between 0.6 and 1 on a 1.2s loop ---------------------- */
+.m-skeleton { border-radius: var(--radius-sm); background: var(--surface-3); animation: m-skeleton var(--motion-loop) var(--ease-standard) infinite; }
+@keyframes m-skeleton { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+/* The dot beside "Writing reasons" is the same loading pulse. */
+.pulse { animation: m-skeleton var(--motion-loop) var(--ease-standard) infinite; }
+/* Hidden tabs stop their loops (section 7): set from document.visibilityState by MotionRoot. */
+:root[data-hidden-tab] :is(.m-skeleton, .pulse, .m-loop) { animation-play-state: paused; }
+
+/* ---- Value refresh: the old value crossfades to the new; the cell tints and fades back over --motion-attn ------ */
+.m-tint { animation: m-tint var(--motion-attn) var(--ease-standard) both; }
+@keyframes m-tint { from { background-color: var(--lume-soft); } to { background-color: transparent; } }
+.m-value { animation: m-fade var(--motion-base) var(--ease-standard) both; }
+
+/* ---- Images: a lure photo fades in over --motion-base on load, over its base colour ---------------------------- */
+.m-img { opacity: 0; transition: opacity var(--motion-base) var(--ease-standard); }
+.m-img[data-loaded] { opacity: 1; }
+
+/* ---- Saved or logged: the label crossfades to a check and back ------------------------------------------------- */
+.m-swap { display: inline-grid; }
+.m-swap > * { grid-area: 1 / 1; transition: opacity var(--motion-base) var(--ease-standard); }
+.m-swap > [data-off] { opacity: 0; }
+
+/* ---- Theme switch: colours crossfade over --motion-base while the switch lasts ---------------------------------- */
+:root[data-theme-switching] *, :root[data-theme-switching] *::before, :root[data-theme-switching] *::after {
+  transition: background-color var(--motion-base) var(--ease-standard), color var(--motion-base) var(--ease-standard), border-color var(--motion-base) var(--ease-standard), fill var(--motion-base) var(--ease-standard), stroke var(--motion-base) var(--ease-standard) !important;
+}
+
+/* ---- Voice: the mic fills; the listening ring follows the voice between 1 and 1.08 ----------------------------- */
+.m-mic { transition: background-color var(--motion-base) var(--ease-standard), color var(--motion-base) var(--ease-standard); }
+.m-ring { transform: scale(var(--m-level, 1)); transition: transform var(--motion-fast) linear, opacity var(--motion-base) var(--ease-standard); }
+
+/* ---- Reduced motion (section 6) --------------------------------------------------------------------------------
+ * The tokens already remove every shift and scale and make heights instant. Here: loops stop, the ring is fixed,
+ * and nothing else changes, so fades (capped at --motion-base) and the data-changed tint stay. */
+:root[data-motion="reduce"] :is(.m-skeleton, .pulse, .m-loop) { animation: none; }
+/* Turns and slides that mark a state (a chevron, a switch's thumb, the current tip's dot) happen at once. */
+:root[data-motion="reduce"] :is(.chev, .m-chev, .hd-chevron, .m-indicator, .hd-dots > span, .ai-switch::after, .ai-switch-mark::after, .chevron) { transition: none; }
+:root[data-motion="reduce"] .m-ring { transform: none; }
+:root[data-motion="reduce"] .m-sheet { --m-travel: 0px; }
+:root[data-motion="reduce"] dialog.m-sheet:not([open]) { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.m-skeleton, .pulse, .m-loop) { animation: none; }
+  :is(.chev, .m-chev, .hd-chevron, .m-indicator, .hd-dots > span, .ai-switch::after, .ai-switch-mark::after, .chevron) { transition: none; }
+  .m-ring { transform: none; }
+  .m-sheet { --m-travel: 0px; }
+  dialog.m-sheet:not([open]) { opacity: 0; }
+  @starting-style { dialog.m-sheet[open] { opacity: 0; } }
+}
+@starting-style { :root[data-motion="reduce"] dialog.m-sheet[open] { opacity: 0; } }
+
+/* ---- Applied across every screen (docs/motion-audit.md) ---------------------------------------------------------
+ * An inline error or hint, a status line, a saved line or a banner fades in as it appears (Inline error or hint).
+ * Screen-reader-only lines are left alone, and a chart's tap label is the tooltip pattern below. */
+:where([role="alert"], [role="status"]):not(.sr-only):not(.viz-tap) { animation: m-fade var(--motion-base) var(--ease-enter) both; }
+/* A chart's tap-to-read label: the tooltip pattern, a fade over --motion-fast, each new reading too. */
+.viz-tap > span { animation: m-fade var(--motion-fast) var(--ease-standard) both; }
+/* First load of a screen: its content fades in and rises --shift-2. Back to it restores the scroll with no animation. */
+main { animation: m-rise-2 var(--motion-slow) var(--ease-enter) both; }
+/* A tab's panel crossfades in with a --shift-1 move when the tab changes (it is keyed by its tab). */
+[role="tabpanel"] { animation: m-tab-in var(--motion-base) var(--ease-standard) both; }

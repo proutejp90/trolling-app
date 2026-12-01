@@ -1,0 +1,114 @@
+{
+  "note": "An addition to Waterline, from docs/MOTION-SPEC.md, section 2. Kept here, not in design-system/, because that folder is a copy of the owner's design system and is never edited (the same as scripts/viz-tokens.json). `reduce` is the value under reduced motion, from the phone's setting or the app's Reduce motion switch (section 6): no shifts or scales, fades capped at --motion-base, height changes instant.",
+  "tokens": [
+    {
+      "name": "motion-fast",
+      "value": "100ms",
+      "use": "Hover, press, color, small exits"
+    },
+    {
+      "name": "motion-base",
+      "value": "150ms",
+      "use": "Menus, popovers, toggles, crossfades"
+    },
+    {
+      "name": "motion-slow",
+      "value": "200ms",
+      "reduce": "150ms",
+      "use": "Modals, panels, disclosures, screen changes"
+    },
+    {
+      "name": "motion-max",
+      "value": "250ms",
+      "reduce": "150ms",
+      "use": "Bottom sheets and full-screen entrances only"
+    },
+    {
+      "name": "motion-attn",
+      "value": "600ms",
+      "use": "Data-changed tint only (an exception to the 250ms cap, DECISIONS.md)"
+    },
+    {
+      "name": "motion-height",
+      "value": "200ms",
+      "reduce": "0ms",
+      "use": "A disclosure's height opening; instant under reduced motion"
+    },
+    {
+      "name": "motion-height-close",
+      "value": "150ms",
+      "reduce": "0ms",
+      "use": "A disclosure's height closing"
+    },
+    {
+      "name": "motion-delay-content",
+      "value": "50ms",
+      "use": "A disclosure's content fades in this long after its height starts opening"
+    },
+    {
+      "name": "motion-delay-hover",
+      "value": "300ms",
+      "use": "A tooltip waits this long on hover; none on keyboard focus"
+    },
+    {
+      "name": "motion-quiet",
+      "value": "300ms",
+      "use": "Loading shows nothing for this long before a skeleton"
+    },
+    {
+      "name": "motion-loop",
+      "value": "1.2s",
+      "use": "The skeleton's pulse, one loop (an exception to the 250ms cap, DECISIONS.md); still under reduced motion"
+    },
+    {
+      "name": "ease-standard",
+      "value": "cubic-bezier(0.25, 0.1, 0.25, 1)",
+      "use": "State changes, movement on screen"
+    },
+    {
+      "name": "ease-enter",
+      "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "use": "Anything entering"
+    },
+    {
+      "name": "ease-exit",
+      "value": "cubic-bezier(0.4, 0, 1, 1)",
+      "use": "Anything leaving"
+    },
+    {
+      "name": "shift-1",
+      "value": "4px",
+      "reduce": "0px",
+      "use": "Modals, crossfaded content"
+    },
+    {
+      "name": "shift-2",
+      "value": "8px",
+      "reduce": "0px",
+      "use": "Toasts, screen entrances"
+    },
+    {
+      "name": "shift-3",
+      "value": "16px",
+      "reduce": "0px",
+      "use": "Panels, step-to-step slides"
+    },
+    {
+      "name": "scale-enter",
+      "value": "0.98",
+      "reduce": "1",
+      "use": "Menus and popovers"
+    },
+    {
+      "name": "scale-press",
+      "value": "0.97",
+      "reduce": "1",
+      "use": "Pressed controls"
+    },
+    {
+      "name": "stagger",
+      "value": "30ms",
+      "use": "Delay between list items, 5 items at most"
+    }
+  ]
+}

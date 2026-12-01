@@ -11,6 +11,7 @@ import { Chip, EVIDENCE_TAGS, TagButton } from "@/components/ui/chip";
 import { basisText, type BasisRow } from "@/lib/chips";
 import { FOOTER, KNOWN_LIMITS, ownAndShared, SPEED_CAVEAT, standingLines, TAG_EXPLAINER } from "@/lib/reasons";
 import { splitTip, tipTopic } from "@/lib/tips";
+import { Disclosure, reducedNow } from "@/components/ui/motion";
 import { evidenceShare } from "@/lib/water-column";
 
 type Kind = Tag | "your_log";
@@ -195,7 +196,7 @@ export function SetupWhy({ type, spread, open, onToggle }: {
                   </span>
                 ))}
               </div>
-              <div id={sharedId}>{showShared ? <div className="wl-enter"><ReasonGroups reasons={shared} /></div> : null}</div>
+              <Disclosure id={sharedId} open={showShared}><ReasonGroups reasons={shared} /></Disclosure>
               <p className="text-small text-ink-2">All of them are also in Why the app thinks so.</p>
             </div>
           ) : null}
@@ -230,7 +231,7 @@ export function TipDeck({ title, tips }: { title: string; tips: readonly { text:
   const go = (i: number, focus = false) => {
     const el = strip.current, card = el?.children[i] as HTMLElement | undefined;
     if (!el || !card) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = reducedNow();
     el.scrollTo({ left: card.offsetLeft, behavior: reduced ? "auto" : "smooth" });
     setAt(i);
     if (focus) tabs.current[i]?.focus();

@@ -9,6 +9,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const tokens = JSON.parse(readFileSync(join(root, "design-system/waterline/tokens.json"), "utf8"));
 // The chart ramp (viz-1 to viz-5) is the app's own addition to Waterline, approved in docs/DATA-VIZ.md.
 const viz = JSON.parse(readFileSync(join(root, "scripts/viz-tokens.json"), "utf8"));
+// Motion (docs/MOTION-SPEC.md, section 2): durations, easings, shifts and scales, each with its reduced-motion value.
+const motion = JSON.parse(readFileSync(join(root, "scripts/motion-tokens.json"), "utf8"));
 const out = join(root, "src/styles/tokens.css");
 
 const themes = tokens.color.themes.map((t) => t.id); // night first: it is the primary theme
@@ -20,7 +22,7 @@ const valueFor = (token, theme) => resolve(typeof token.value === "string" ? tok
 
 const block = (selector, lines) => `${selector} {\n${lines.map((l) => `  ${l}`).join("\n")}\n}\n`;
 
-let css = `/* ${tokens.name} — generated from design-system/waterline/tokens.json and scripts/viz-tokens.json by scripts/gen-tokens.mjs. Do not edit. */\n\n`;
+let css = `/* ${tokens.name} — generated from design-system/waterline/tokens.json, scripts/viz-tokens.json and scripts/motion-tokens.json by scripts/gen-tokens.mjs. Do not edit. */\n\n`;
 for (const [i, theme] of themes.entries()) {
   const selector = i === 0 ? `:root, [data-theme="${theme}"]` : `[data-theme="${theme}"]`;
   css += block(selector, [
@@ -35,7 +37,12 @@ css += block(":root", [
   `--font-data: ${tokens.type.families.data};`,
   `--font-ui: ${tokens.type.families.ui};`,
   ...["spacing", "radius", "size", "stroke"].flatMap((family) => tokens[family].tokens.map((t) => `--${t.name}: ${t.value};`)),
+  ...motion.tokens.map((t) => `--${t.name}: ${t.value};`),
 ]);
+// Reduced motion: the phone's setting, or the app's own switch (data-motion="reduce" on the root).
+const reduced = motion.tokens.filter((t) => t.reduce !== undefined).map((t) => `--${t.name}: ${t.reduce};`);
+css += "\n" + block(':root[data-motion="reduce"]', reduced);
+css += `\n@media (prefers-reduced-motion: reduce) {\n${block(":root", reduced).split("\n").filter(Boolean).map((l) => `  ${l}`).join("\n")}\n}\n`;
 
 // Waterline's component classes (.wl-*), copied from the design system's bundle so no measurement
 // is retyped. The one change: the bundle loads its fonts from Google for its previews, and the app

@@ -2,7 +2,7 @@
 
 import { portSlug } from "@/lib/lake-map";
 import Link from "next/link";
-import { REVEAL_MS } from "@/components/ui/reveal";
+import { motionMs, reducedNow } from "@/components/ui/motion";
 import { Check, CircleAlert, CircleCheck, CircleX, Clock, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { EngineResult, Setup, SetupLureType } from "@recommender/engine";
@@ -206,7 +206,7 @@ function DeskRest({ rec, explanation, writing, modeAnswered, onConditions, onEdi
   const speeds = speedRows(result.setups);
   void writing; void onEdit; void onConditions;
   // The lines themselves, their pictures, flashers and reasons are in the cards above: Lure details and Why the app thinks so.
-  const toLure = (type: string) => document.getElementById(`setup-${type}`)?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const toLure = (type: string) => document.getElementById(`setup-${type}`)?.scrollIntoView({ block: "start", behavior: reducedNow() ? "auto" : "smooth" });
   return (
     <div className={desk ? "dash-rest" : "flex flex-col gap-8"}>
       {/* Zone 1, the plan. No label: it is the top of the page. */}
@@ -303,9 +303,10 @@ function DeskRest({ rec, explanation, writing, modeAnswered, onConditions, onEdi
 type PanelKey = "column" | "why" | "details";
 /** Scrolls to a section; `afterOpen` waits for a panel that is just opening to finish growing, so the scroll lands where the section ends up. */
 const scrollTo = (id: string, afterOpen = false) => {
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = reducedNow();
   const go = () => document.getElementById(id)?.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
-  if (afterOpen && !reduced) setTimeout(go, REVEAL_MS + 30); else requestAnimationFrame(go);
+  // The panel grows over --motion-height and its content fades in after --motion-delay-content: scroll once it has its full height.
+  if (afterOpen && !reduced) setTimeout(go, motionMs("height") + motionMs("base") + 30); else requestAnimationFrame(go);
 };
 
 /**
@@ -359,7 +360,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
   const spread = groups.map((g) => ({ type: g.type, name: typeName(g.type, g.setups[0]!.body_style), reasons: explanation.groups.find((x) => x.lure_type === g.type)?.reasons ?? [] }));
 
   return (
-    <div className="home-top" data-phone-result>
+    <div className="home-top m-value" data-phone-result>
       {/* A reading of the angler's own that was set aside: said ahead of the answer it changed. */}
       {rec.probe && !rec.probe.used ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{c.messages.find((m) => m.startsWith("Your probe reading")) ?? "Your probe reading was not used."}</p> : null}
 
@@ -400,7 +401,8 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
                 <span aria-hidden="true" className="pulse h-2 w-2 rounded-full bg-lume" />Writing reasons…
               </p>
             ) : <p role="status" aria-live="polite" className="sr-only" />}
-            <ReasonGroups reasons={reasons.all} />
+            {/* The agent's words replace the template's with a crossfade (Value refresh, no tint: words, not a reading). */}
+            <div key={reasons.all.map((r) => r.text).join("|")} className="m-value"><ReasonGroups reasons={reasons.all} /></div>
             <div className="hd-actions">
               <button type="button" className="wl-btn wl-btn-secondary" onClick={onEdit}>Change conditions</button>
               {/* Every report behind the setup, on the reports screen (docs/REPORTS-SCREEN.md). */}

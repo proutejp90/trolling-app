@@ -43,7 +43,32 @@ module.exports = {
       height: { touch: "var(--touch)", "touch-lg": "var(--touch-lg)", "touch-xl": "var(--touch-xl)", topbar: "56px" },
       minHeight: { touch: "var(--touch)", "touch-lg": "var(--touch-lg)", "touch-xl": "var(--touch-xl)" },
       minWidth: { touch: "var(--touch)" },
-      transitionTimingFunction: { out: "cubic-bezier(0.16, 1, 0.3, 1)" },
+      // Motion (docs/MOTION-SPEC.md): every duration and curve is a token from src/styles/tokens.css.
+      transitionDuration: { fast: "var(--motion-fast)", base: "var(--motion-base)", slow: "var(--motion-slow)", max: "var(--motion-max)" },
+      transitionTimingFunction: { standard: "var(--ease-standard)", enter: "var(--ease-enter)", exit: "var(--ease-exit)", out: "var(--ease-enter)" },
+      // One keyframe per pattern in the spec's section 3. Shifts and scales are tokens, so reduced motion turns them into plain fades.
+      keyframes: {
+        "fade-in": { from: { opacity: "0" }, to: { opacity: "1" } },
+        "fade-out": { from: { opacity: "1" }, to: { opacity: "0" } },
+        rise: { from: { opacity: "0", transform: "translateY(var(--shift-1))" }, to: { opacity: "1", transform: "none" } },
+        "rise-2": { from: { opacity: "0", transform: "translateY(var(--shift-2))" }, to: { opacity: "1", transform: "none" } },
+        pop: { from: { opacity: "0", transform: "scale(var(--scale-enter))" }, to: { opacity: "1", transform: "none" } },
+        "slide-from-right": { from: { opacity: "0", transform: "translateX(var(--shift-3))" }, to: { opacity: "1", transform: "none" } },
+        "slide-from-left": { from: { opacity: "0", transform: "translateX(calc(var(--shift-3) * -1))" }, to: { opacity: "1", transform: "none" } },
+        skeleton: { "0%, 100%": { opacity: "1" }, "50%": { opacity: "0.6" } },
+        tint: { from: { backgroundColor: "var(--lume-soft)" }, to: { backgroundColor: "transparent" } },
+      },
+      animation: {
+        "fade-in": "fade-in var(--motion-base) var(--ease-enter) both",
+        "fade-out": "fade-out var(--motion-fast) var(--ease-exit) both",
+        rise: "rise var(--motion-slow) var(--ease-enter) both",
+        "rise-2": "rise-2 var(--motion-slow) var(--ease-enter) both",
+        pop: "pop var(--motion-base) var(--ease-enter) both",
+        "slide-from-right": "slide-from-right var(--motion-slow) var(--ease-enter) both",
+        "slide-from-left": "slide-from-left var(--motion-slow) var(--ease-enter) both",
+        skeleton: "skeleton var(--motion-loop) var(--ease-standard) infinite",
+        tint: "tint var(--motion-attn) var(--ease-standard) both",
+      },
     },
   },
 };

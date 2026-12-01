@@ -6,6 +6,7 @@
  * screen space, in one column right of the shore, and follow it as it pans and zooms. Phones without WebGL get the
  * same map drawn in SVG (LakeMap in lake-view.tsx).
  */
+import { motionMs, reducedNow } from "@/components/ui/motion";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Clock } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -129,6 +130,8 @@ export function LakeGlMap({ ports, selected, home, updated, onPick, surface = nu
           container: box.current,
           style: {
             version: 8,
+            // Paint changes (the layer switch, a theme change) crossfade over --motion-base.
+            transition: { duration: motionMs("base"), delay: 0 },
             sources: {
               lake: { type: "geojson", data: lakeGeoJSON(LAKE_OUTLINE) }, lat: { type: "geojson", data: LAT_LINES },
               "temp-field": { type: "image", url: pics?.temp ?? BLANK, coordinates: pics?.coordinates ?? NOWHERE },
@@ -139,9 +142,9 @@ export function LakeGlMap({ ports, selected, home, updated, onPick, surface = nu
               { id: "lat", type: "line", source: "lat", paint: { "line-color": token("ink-3"), "line-opacity": 0.25, "line-width": 1 } },
               { id: "water", type: "fill", source: "lake", paint: { "fill-color": token("sonar"), "fill-opacity": 0.12 } },
               // The modeled surface temperature, smooth, in the temperature ramp's bands, under the shoreline.
-              { id: "surface", type: "raster", source: "temp-field", layout: { visibility: layer === "temp" ? "visible" : "none" }, paint: { "raster-opacity": 0.85, "raster-resampling": "linear", "raster-fade-duration": 0 } },
+              { id: "surface", type: "raster", source: "temp-field", paint: { "raster-opacity": layer === "temp" ? 0.85 : 0, "raster-resampling": "linear", "raster-fade-duration": 0 } },
               // The break's depth to break_max_ft, shallow to deep on the viz ramp; mixed, or deeper, in a quiet grey.
-              { id: "break", type: "raster", source: "break-field", layout: { visibility: layer === "break" ? "visible" : "none" }, paint: { "raster-opacity": 0.85, "raster-resampling": "linear", "raster-fade-duration": 0 } },
+              { id: "break", type: "raster", source: "break-field", paint: { "raster-opacity": layer === "break" ? 0.85 : 0, "raster-resampling": "linear", "raster-fade-duration": 0 } },
               { id: "shore", type: "line", source: "lake", paint: { "line-color": token("sonar"), "line-opacity": 0.6, "line-width": 1.4 } },
             ],
           },
@@ -182,12 +185,12 @@ export function LakeGlMap({ ports, selected, home, updated, onPick, surface = nu
     return () => { gone = true; observer?.disconnect(); map.current?.remove(); map.current = null; };
   }, []);
 
-  // The layer switch shows one fill or the other.
+  // The layer switch crossfades one fill into the other over --motion-base (Tabs and segmented control).
   useEffect(() => {
     const m = map.current;
     if (!m || !ready) return;
-    m.setLayoutProperty("surface", "visibility", layer === "temp" ? "visible" : "none");
-    m.setLayoutProperty("break", "visibility", layer === "break" ? "visible" : "none");
+    m.setPaintProperty("surface", "raster-opacity", layer === "temp" ? 0.85 : 0);
+    m.setPaintProperty("break", "raster-opacity", layer === "break" ? 0.85 : 0);
   }, [layer, ready]);
 
   // A newer grid replaces the fill in place.
@@ -203,7 +206,7 @@ export function LakeGlMap({ ports, selected, home, updated, onPick, surface = nu
   useEffect(() => {
     const m = map.current, p = ports.find((x) => x.name === selected);
     if (!m || !p || !ready) return;
-    if (!m.getBounds().contains([p.lon, p.lat])) m.easeTo({ center: [p.lon, p.lat], duration: 300 });
+    if (!m.getBounds().contains([p.lon, p.lat])) m.easeTo({ center: [p.lon, p.lat], duration: reducedNow() ? 0 : motionMs("slow") });
   }, [selected, ports, ready]);
 
   const placed = useMemo(() => {
@@ -235,7 +238,7 @@ export function LakeGlMap({ ports, selected, home, updated, onPick, surface = nu
         {/* Latitude labels at the left edge, over Wisconsin, so they never meet a port's label in the right column. */}
         {lat.map((l) => <text key={l.label} x={8} y={l.y - 3} className="lake-lat-label" aria-hidden="true">{l.label}</text>)}
         <text x={8} y={22} className="lake-state" aria-hidden="true">WISCONSIN</text>
-        {readAt ? <g className="lake-reading-mark" aria-hidden="true"><circle cx={readAt.x} cy={readAt.y} r={7} /><circle cx={readAt.x} cy={readAt.y} r={2.5} /></g> : null}
+        {readAt ? <g key={`${reading!.lng},${reading!.lat}`} className="lake-reading-mark m-value" aria-hidden="true"><circle cx={readAt.x} cy={readAt.y} r={7} /><circle cx={readAt.x} cy={readAt.y} r={2.5} /></g> : null}
         {placed.map((p) => {
           const on = p.name === selected;
           return (
@@ -243,7 +246,7 @@ export function LakeGlMap({ ports, selected, home, updated, onPick, surface = nu
               onClick={() => onPick(p.name)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(p.name); } }}>
               <rect x={p.x - 10} y={Math.min(p.y, p.labelY) - 10} width={Math.max(40, size.w - p.x)} height={Math.abs(p.labelY - p.y) + 20} className="lake-hit" />
               <path d={p.leader} className="lake-leader" />
-              {on ? <circle cx={p.x} cy={p.y} r={11} className="lake-ring" /> : null}
+              {on ? <circle cx={p.x} cy={p.y} r={11} className="lake-ring m-value" /> : null}
               <circle cx={p.x} cy={p.y} r={on ? 7 : 5} className={on ? "lake-dot lake-dot-on" : "lake-dot"} />
               <text x={p.labelX} y={p.labelY + 4} className={on ? "lake-name lake-name-on" : "lake-name"}>
                 {p.name}

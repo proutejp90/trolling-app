@@ -4,6 +4,7 @@
  * every report from the last 21 days, grouped by week: its source and date, the port, the text as the DNR wrote
  * it, a depth bar, the species and the lures. Anglers on this app are one grouped row, never by name.
  */
+import { LoadingLines, Stagger } from "@/components/ui/motion";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
@@ -98,13 +99,13 @@ export function ReportsView({ port }: { port: PortInfo }) {
         <h1 className="text-title-1" tabIndex={-1} data-screen-heading>{port.name}</h1>
       </header>
       <div role="tablist" aria-label="Which ports" className="reports-switch">
-        <button type="button" role="tab" aria-selected={!nearby} className="lake-tab" onClick={() => setNearby(false)}>This port</button>
-        <button type="button" role="tab" aria-selected={nearby} className="lake-tab" onClick={() => setNearby(true)}>With nearby</button>
+        <button type="button" role="tab" aria-selected={!nearby} className="lake-tab m-select" onClick={() => setNearby(false)}>This port</button>
+        <button type="button" role="tab" aria-selected={nearby} className="lake-tab m-select" onClick={() => setNearby(true)}>With nearby</button>
       </div>
       {error ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">{error}</p> : null}
-      {!data && !error ? <p role="status" className="text-ink-2">Loading reports…</p> : null}
+      {!data && !error ? <LoadingLines label="Loading reports…" lines={5} /> : null}
       {data ? (
-        <>
+        <div key={nearby ? "nearby" : "port"} role="tabpanel" aria-label={nearby ? "With nearby" : "This port"} data-dir={nearby ? undefined : "back"} className="flex min-w-0 flex-col gap-3">
           <TargetsLine targets={data.targets} />
           <p className="text-small text-ink-2">{nearby ? "This port and its neighbors." : "This port only."} {data.species_note}</p>
           {data.paused ? <p role="status" className="rounded-md bg-sonar-soft p-3 text-sonar">{data.paused}</p> : null}
@@ -129,7 +130,7 @@ export function ReportsView({ port }: { port: PortInfo }) {
                 {groups.map((g) => (
                   <div key={g.title}>
                     <h3 className="wl-label reports-week">{g.title}</h3>
-                    <ul className="reports-list" aria-label={g.title}>{g.rows.map((r) => <ReportRow key={`${r.port}-${r.report_date}`} r={r} />)}</ul>
+                    <Stagger as="ul" className="reports-list" aria-label={g.title}>{g.rows.map((r) => <ReportRow key={`${r.port}-${r.report_date}`} r={r} />)}</Stagger>
                   </div>
                 ))}
               </>
@@ -138,7 +139,7 @@ export function ReportsView({ port }: { port: PortInfo }) {
             )}
             <div className="ai-foot"><span className="text-small text-ink-2">Report text is shown as the DNR wrote it.</span></div>
           </section>
-        </>
+        </div>
       ) : null}
     </div>
   );

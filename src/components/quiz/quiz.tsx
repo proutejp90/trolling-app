@@ -1,12 +1,13 @@
 "use client";
 
+import { Banner, Disclosure, LoadingLines, reducedNow, ScreenTransition, Stagger, type Direction } from "@/components/ui/motion";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { readHomePort } from "@/lib/home-port";
 import { portSlug } from "@/lib/lake-map";
 import { useRouter } from "next/navigation";
 import { defaultTarget, type Target } from "@/lib/target";
 import { TargetPicker, TargetsLine } from "./target-picker";
-import { Reveal } from "@/components/ui/reveal";
 import { BriefCard, DigestCard, ReadingTiles, useShowSummaries, useSummaries } from "./summaries";
 import { useDesk } from "@/lib/use-desk";
 import { Dashboard } from "./dashboard";
@@ -125,8 +126,17 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   useEffect(() => {
     if (!opened.current) { opened.current = true; return; }
     window.scrollTo({ top: 0, behavior: "instant" });
-    document.querySelector<HTMLElement>("[data-screen-heading]")?.focus({ preventScroll: true });
+    // The screen that is leaving is still fading out; the heading is the new one's.
+    [...document.querySelectorAll<HTMLElement>("[data-screen-heading]")].find((h) => !h.closest("[data-exiting]"))?.focus({ preventScroll: true });
   }, [step]);
+  // Going deeper (to Conditions in use or Conditions) slides in from the right; coming back slides from the left.
+  // Crossing 1024px swaps the phone result for the dashboard: the same screen in another layout, so a crossfade.
+  const lastScreen = useRef({ step, desk });
+  const screenDir: Direction = lastScreen.current.step === step && lastScreen.current.desk !== desk ? "tab" : step === "home" ? "back" : "forward";
+  useEffect(() => { lastScreen.current = { step, desk }; }, [step, desk]);
+  const screen = (node: ReactNode) => (
+    <ScreenTransition id={`${step}${desk ? "-desk" : ""}`} dir={screenDir} className="flex min-w-0 flex-1 flex-col">{node}</ScreenTransition>
+  );
 
   /** Opens a port on today, with whatever the device remembers about it. */
   const openPort = useCallback((name: string) => {
@@ -358,12 +368,12 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         onChange={setDepthKind}
         options={[...(show("depth") ? [] : [{ value: "none" as const, label: rec?.conditions.temp_profile ? "Use the buoy" : "Use the default" }]), { value: "break" as const, label: "I know the break" }, { value: "lure" as const, label: "I know my lure depth" }]}
       />
-      {depthKind !== "none" ? (
+      <Disclosure open={depthKind !== "none"}>
         <label className="flex flex-col gap-1">
           <span className="text-small text-ink-2">{depthKind === "break" ? "Break depth, in feet" : "Lure depth, in feet"}</span>
           <input type="number" inputMode="numeric" min={0} max={400} value={depthValue} onChange={(e) => setDepthValue(e.target.value)} className={inputClass} />
         </label>
-      ) : null}
+      </Disclosure>
     </div>
   );
   const control = (f: Prefilled["field"]) =>
@@ -384,7 +394,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         <span className="text-ui" id="lines-label">Lines</span>
         <div className="flex items-center gap-2" role="group" aria-labelledby="lines-label">
           <Button aria-label="Fewer lines" disabled={lineCount <= 1} onClick={() => answerLines(Math.max(1, lineCount - 1))}><Minus size={20} strokeWidth={2.5} aria-hidden="true" /></Button>
-          <output className="w-8 text-center text-title-2 tabular-nums" aria-live="polite">{lineCount}</output>
+          <output className="w-8 text-center text-title-2 tabular-nums" aria-live="polite"><span key={lineCount} className="m-value inline-block">{lineCount}</span></output>
           <Button aria-label="More lines" disabled={lineCount >= 12} onClick={() => answerLines(Math.min(12, lineCount + 1))}><Plus size={20} strokeWidth={2.5} aria-hidden="true" /></Button>
         </div>
       </div>
@@ -418,7 +428,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     const clockTime = rec.clock ? new Date(rec.clock.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: portZone }) : null;
     const otherZone = rec.clock !== null && Intl.DateTimeFormat().resolvedOptions().timeZone !== portZone
       && new Date(rec.clock.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) !== clockTime;
-    return (
+    return screen(
       <div className="flex flex-1 flex-col gap-4">
         {back("home")}
         <div>
@@ -446,10 +456,10 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
                     ) : p.source === "Your answer" && p.data_value !== null && p.data_value !== p.value ? <p className="text-small text-ink-3">The data said {valueName(p.data_value).toLowerCase()} ({p.data_source}).</p> : null}
                   </div>
                   <Button aria-expanded={editing === p.field} onClick={() => setEditing(editing === p.field ? null : p.field)}>
-                    {editing === p.field ? "Close" : "Change"}<span className="sr-only"> {FIELD_NAME[p.field].toLowerCase()}</span>
+                    <span key={editing === p.field ? "close" : "change"} className="m-value">{editing === p.field ? "Close" : "Change"}</span><span className="sr-only"> {FIELD_NAME[p.field].toLowerCase()}</span>
                   </Button>
                 </div>
-                {editing === p.field ? <div className="mt-3">{control(p.field)}</div> : null}
+                <Disclosure open={editing === p.field}><div className="mt-3">{control(p.field)}</div></Disclosure>
               </li>
             ))}
           </ul>
@@ -464,7 +474,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   }
 
   if (step === "conditions" && rec) {
-    return (
+    return screen(
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         {back("home")}
         <ConditionsView c={rec.conditions} probe={rec.probe} />
@@ -474,8 +484,8 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
 
   // ---- Home, before a port is known: the one screen with Get setup ----
   if (!portName) {
-    if (!ready) return <p className="text-ink-2">Loading…</p>;
-    return (
+    if (!ready) return <LoadingLines label="Loading…" />;
+    return screen(
       <form className="flex flex-1 flex-col gap-4" onSubmit={(e) => { e.preventDefault(); openPort(picked); }}>
         <div>
           <h1 className="text-title-1" tabIndex={-1} data-screen-heading>Get a starting setup</h1>
@@ -516,7 +526,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           days={strip} value={date} other={!inStrip} otherOpen={otherDate || !inStrip} otherLabel={inStrip ? "Another day" : monthName(date)}
           onChange={(d) => { setOtherDate(false); pickDate(d); }} onOther={() => setOtherDate(!otherDate)}
         />
-        <Reveal open={otherDate || !inStrip}>
+        <Disclosure open={otherDate || !inStrip}>
           <div className="flex flex-col gap-1">
             <label className="flex flex-col gap-1">
               <span className="wl-label">Date</span>
@@ -528,22 +538,22 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
             </label>
             <div id={dateHelp} className="text-small">{dateError ? <p role="alert" className="text-alert">{dateError}</p> : null}</div>
           </div>
-        </Reveal>
+        </Disclosure>
     </>
   );
   const notices = (
     <>
-        {offlineNote ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{offlineNote}</p> : null}
-        {clockNotice && isToday ? <p role="status" className="rounded-md bg-sonar-soft p-3 text-sonar">{clockNotice}</p> : null}
+        <Banner message={offlineNote} render={(m) => <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{m}</p>} />
+        <Banner message={clockNotice && isToday ? clockNotice : null} render={(m) => <p role="status" className="rounded-md bg-sonar-soft p-3 text-sonar">{m}</p>} />
         {isToday && rec?.clock?.after_evening && !window_ ? (
-          <Button onClick={() => pickDate(addDays(today, 1))}>See tomorrow at first light</Button>
+          <Button className="m-hint" onClick={() => pickDate(addDays(today, 1))}>See tomorrow at first light</Button>
         ) : null}
     </>
   );
   const statusText = (
           <p className="flex flex-wrap items-center gap-2 text-small text-ink-3" role="status">
             {rec?.day.kind === "past" ? <Chip kind="source">Past date</Chip> : null}
-            {rec ? (isToday ? (updated ? `Today, ${todayWord}. Data updated ${updated}.` : `Today, ${todayWord}. No live data yet.`) : rec.day.kind === "past" ? "Shown for review, not as advice." : rec.day.kind === "beyond" ? "Forecasts do not reach this date." : "A forecast day.") : "Loading…"}
+            {(() => { const t = rec ? (isToday ? (updated ? `Today, ${todayWord}. Data updated ${updated}.` : `Today, ${todayWord}. No live data yet.`) : rec.day.kind === "past" ? "Shown for review, not as advice." : rec.day.kind === "beyond" ? "Forecasts do not reach this date." : "A forecast day.") : "Loading…"; return <span key={t} className="m-value">{t}</span>; })()}
           </p>
   );
   /** The question panels. On the phone, a group shows only while it is wanted; the When panel only with the full set. */
@@ -558,7 +568,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       ) : null}
       {list.map((g) => (
         <Panel key={g.title} className="dash-q">
-          <PanelHeader level="h2" title={g.title} right={g.left ? <Chip>{g.left} left</Chip> : <Chip tone="lume" icon={CircleCheck}>Done</Chip>} />
+          <PanelHeader level="h2" title={g.title} right={<span key={g.left ? "left" : "done"} className="m-value">{g.left ? <Chip>{g.left} left</Chip> : <Chip tone="lume" icon={CircleCheck}>Done</Chip>}</span>} />
           {g.fields.map((f) => <div key={f} className={`${part} ${fade(f)}`}>{control(f)}</div>)}
         </Panel>
       ))}
@@ -586,12 +596,12 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const alerts = rec ? rec.conditions.forecast_panel.alerts : [];
   const freshChip = fresh ? (
     <button type="button" className={`wl-chip home-fresh ${fresh.stale ? "wl-chip-warn" : "wl-glass-control"}`} data-fresh={fresh.stale ? "stale" : "fresh"} disabled={busy} onClick={() => void ask()} aria-label={`Refresh. ${fresh.stale ? "Stale, from" : "From"} ${fresh.text.replace("Stale · ", "")}`}>
-      <Clock aria-hidden="true" size={14} strokeWidth={2.5} />{fresh.text}
+      <Clock aria-hidden="true" size={14} strokeWidth={2.5} /><span key={fresh.text} className="m-value">{fresh.text}</span>
     </button>
   ) : null;
   // The desktop's day row: the strip, the date field, the notices, and on another day what kind of day it is.
   const targetPicker = <TargetPicker value={target} onChange={setTarget} />;
-  const reduced = () => globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = reducedNow;
   const toReadings = () => document.querySelector("[data-ai-readings], [data-water-now]")?.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
   const openWhy = () => window.dispatchEvent(new Event("fathom:open-why"));
   // The reports screen for this port, day and fish (docs/REPORTS-SCREEN.md).
@@ -615,7 +625,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       onConditions={() => setStep("conditions")} onEdit={() => { setEditing(null); setStep("questions"); }}
       date={date} isToday={isToday}
       youSaid={said ? (
-        <div className="home-said wl-glass-inner rounded-lg" data-you-said>
+        <div className="home-said wl-glass-inner rounded-lg m-value" data-you-said>
           <p className="min-w-0"><span className="wl-label block">You said</span><span className="text-ink">{said}</span></p>
           <button type="button" className="home-edit shrink-0" onClick={edit}>Edit</button>
         </div>
@@ -624,7 +634,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   ) : null);
   // From 1024px wide the result is a dashboard. Everything on the phone result is on it; nothing new is worked out for it.
   if (desk && rec?.status === "ok") {
-    return (
+    return screen(
       <Dashboard
         rec={rec} explanation={agentWords ?? rec.explanation} writing={explaining && !agentWords} portName={portName} date={date}
         onConditions={() => setStep("conditions")} onEdit={() => { setEditing(null); setStep("questions"); }}
@@ -643,16 +653,16 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       />
     );
   }
-  return (
+  return screen(
     <div className="home-top">
       {/* 1. Where, and how fresh the data is. The port name opens the port choice. */}
       <div className="home-bar">
         <button type="button" className="home-port" aria-expanded={portOpen} onClick={() => setPortOpen(!portOpen)} data-port-button>
-          {portName}<ChevronDown aria-hidden="true" size={20} strokeWidth={2.5} className={portOpen ? "rotate-180" : ""} />
+          {portName}<ChevronDown aria-hidden="true" size={20} strokeWidth={2.5} className={`m-chev ${portOpen ? "rotate-180" : ""}`} />
         </button>
         {freshChip}
       </div>
-      <Reveal open={portOpen}><Panel><PanelBody>{portField(portName, pickPort)}</PanelBody></Panel></Reveal>
+      <Disclosure open={portOpen}><Panel><PanelBody>{portField(portName, pickPort)}</PanelBody></Panel></Disclosure>
 
       {/* 2. The day. On another day, the angler's hours and what kind of day it is follow. */}
       <div className="home-strip" data-strip>{dayControls}</div>
@@ -673,20 +683,22 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       <p role="status" aria-live="polite" className="sr-only">{late.length ? `Added: ${late.map((f) => QUESTION_NAME[f]).join(", ")}` : ""}</p>
 
       {/* 3. Each active alert, one row each, above the answer. */}
-      {alerts.map((al) => <AdvisoryRow key={al.headline} alert={al} now={rec!.conditions.now} timeZone={rec!.conditions.forecast_panel.time_zone} />)}
+      {alerts.length ? <Stagger as="div" className="flex flex-col gap-3">{alerts.map((al) => <AdvisoryRow key={al.headline} alert={al} now={rec!.conditions.now} timeZone={rec!.conditions.forecast_panel.time_zone} />)}</Stagger> : null}
 
       {/* The brief sits between the alerts and the answer, so the answer stays the second card; while questions are open, above them. */}
       {briefCard(false)}
 
       {/* 4. Questions still open sit above the answer, which waits for them. */}
-      {allPanels ? questionPanels : lateOnly ? panelsFor(groups.filter((g) => g.left > 0), false) : null}
+      {/* Answered, the panels fade and close up (List remove); a question that arrives late opens in (List add). */}
+      <Disclosure open={allPanels}><div className="flex flex-col gap-3">{questionPanels}</div></Disclosure>
+      {lateOnly ? <div className="m-row-add"><div className="flex flex-col gap-3">{panelsFor(groups.filter((g) => g.left > 0), false)}</div></div> : null}
       {/* Before a setup exists, the readings the brief was written from. */}
       {rec && rec.status !== "ok" ? <ReadingTiles rec={rec} onConditions={() => setStep("conditions")} /> : null}
 
       {/* 5 to 10. The answer, the water now, the forecast, who it is for, what the angler said, then the evidence. */}
       {result(false) ?? (
         <AnswerShell rec={rec} date={date} isToday={isToday}>
-          <p className="p-4 text-ink-2">{rec ? `Answer ${rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.` : "Loading…"}</p>
+          {rec ? <p className="p-4 text-ink-2 m-value">{`Answer ${rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.`}</p> : <LoadingLines label="Loading…" className="p-4" />}
         </AnswerShell>
       )}
     </div>
