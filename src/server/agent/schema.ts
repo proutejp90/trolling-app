@@ -11,7 +11,6 @@ const sentence = z.string().min(1).max(260);
 
 /** The structured output requested from the model. */
 export const agentOutput = z.object({
-  conditions_summary: z.string().min(1).max(360),
   groups: z.array(z.object({
     lure_type: z.enum(["spoon", "flasher_fly", "meat_rig", "plug"]),
     reasons: z.array(z.object({ text: sentence, rule_codes: z.array(z.string()).min(1).max(4) })).min(1).max(8),
@@ -27,7 +26,6 @@ export type AgentOutput = z.infer<typeof agentOutput>;
  * helper takes. The API constrains the shape; agentOutput then enforces the limits.
  */
 export const agentWire = z4.object({
-  conditions_summary: z4.string(),
   groups: z4.array(z4.object({
     lure_type: z4.enum(["spoon", "flasher_fly", "meat_rig", "plug"]),
     reasons: z4.array(z4.object({ text: z4.string(), rule_codes: z4.array(z4.string()) })),
@@ -44,7 +42,6 @@ export interface Explanation {
   source: "agent" | "template";
   prompt_version: string | null;
   model: string | null;
-  conditions_summary: string;
   groups: { lure_type: SetupLureType; reasons: Reason[] }[];
   /** `agrees` is null for a note that only says what a report held, with no verdict on the spread. */
   report_notes: { text: string; report_date: string; agrees: boolean | null }[];

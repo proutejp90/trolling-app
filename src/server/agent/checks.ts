@@ -13,11 +13,11 @@ import type { Conditions } from "../conditions";
 import type { AgentOutput, Explanation, ReportRow } from "./schema";
 import { codesFor, coldRules, groupsOf, speedReason, tagsOf } from "./template";
 
-const BANNED = [
+export const BANNED = [
   /guarantee/i, /\bwill catch\b/i, /\byou(?:'| wi)ll catch\b/i, /can(?:'|no)t miss/i, /\bsure(?:-| )fire\b/i, /\bsure thing\b/i,
   /\bnever fails?\b/i, /\balways works?\b/i, /\blimit out\b/i, /\bpromise/i, /\bno doubt\b/i, /\bcertain to\b/i, /\bfish will\b/i,
 ];
-const SAFETY = [
+export const SAFETY = [
   /\bsafe(?:ly|ty)?\b/i, /\bsmall craft\b/i, /\badvisor(?:y|ies)\b/i, /\bstay (?:in|off|ashore|home)\b/i, /\bhead (?:out|in|back)\b/i,
   /\blife ?jackets?\b/i, /\bnavigat/i, /\bdangerous\b/i, /\bhazard/i, /\bseaworth/i, /\bfog\b/i, /\blightning\b/i,
 ];
@@ -25,21 +25,21 @@ const SAFETY = [
  * Words that name a lure type, a color or a finish. A sentence may use one only where the engine put it.
  * Brown is a base colour too, but it is left off: "brown trout" is a fish the cold-water advice names.
  */
-const TACKLE = [
+export const TACKLE = [
   "spoon", "spoons", "plug", "plugs", "fly", "flies", "flasher", "flashers", "dodger", "dodgers", "meat", "attractor", "attractors",
   "red", "orange", "yellow", "chartreuse", "green", "blue", "purple", "pink", "silver", "chrome", "gold", "copper", "white", "black",
   "glow", "uv", "ultraviolet", "fluorescent", "firetiger", "ladderback",
   "body", "bait", "baits", "stickbait", "stickbaits", "crankbait", "crankbaits",
 ];
-const words = (text: string): string[] => text.toLowerCase().match(/[a-z]+/g) ?? [];
-const numbers = (text: string) => (text.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+export const words = (text: string): string[] => text.toLowerCase().match(/[a-z]+/g) ?? [];
+export const numbers = (text: string) => (text.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 /**
  * Words that name a fish. A sentence may name only the period's targets (season.targets), "salmon" in general, or a
  * fish named in the sentence of a rule it cites or in a report's own species. Cold-water advice about Chinook, or
  * summer advice about steelhead, is rejected.
  */
-const FISH = ["chinook", "chinooks", "king", "kings", "coho", "cohos", "steelhead", "steelheads", "brown", "browns", "laker", "lakers", "trout"];
-const fishWords = (names: readonly string[]) => new Set(names.flatMap((n) => {
+export const FISH = ["chinook", "chinooks", "king", "kings", "coho", "cohos", "steelhead", "steelheads", "brown", "browns", "laker", "lakers", "trout"];
+export const fishWords = (names: readonly string[]) => new Set(names.flatMap((n) => {
   const w = words(n);
   return [...w, ...(w.includes("chinook") ? ["chinooks", "king", "kings"] : []), ...(w.includes("lake") && w.includes("trout") ? ["laker", "lakers"] : []), ...w.map((x) => `${x}s`)];
 }));
@@ -119,8 +119,6 @@ export function checkAgentOutput(out: AgentOutput, engine: EngineResult, conditi
   }
   // Outside the per-lure reasons, the agent may also name a lure type the engine considered and left out.
   const anywhere = new Set([...spreadWords, ...droppedWords]);
-  prose("conditions summary", out.conditions_summary, anywhere);
-  if ((out.conditions_summary.match(/[.!?](\s|$)/g) ?? []).length > 2) problems.push("conditions summary: more than two sentences");
   prose("confidence reason", out.confidence_reason, anywhere);
   // A depth from NOAA's lake model must be called modeled, or a forecast, in the one place the source is said.
   // In cold water the depth is the cold-water rules' own, whatever the model says, so that check does not apply there.
@@ -142,7 +140,6 @@ export function checkAgentOutput(out: AgentOutput, engine: EngineResult, conditi
 export function assemble(out: AgentOutput, engine: EngineResult, meta: { prompt_version: string; model: string }, reports: ReportRow[] = []): Explanation {
   return {
     source: "agent", ...meta,
-    conditions_summary: out.conditions_summary,
     groups: groupsOf(engine).map((type) => {
       const g = out.groups.find((x) => x.lure_type === type)!;
       const speed = speedReason(type, coldRules(engine), (engine.target ?? "chinook") !== "chinook");

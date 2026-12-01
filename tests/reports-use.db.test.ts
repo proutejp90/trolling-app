@@ -108,7 +108,6 @@ describe.skipIf(!url)("fishing reports in the recommendation", () => {
       seen = user;
       const facts = JSON.parse(user.slice(user.indexOf("{")));
       return {
-        conditions_summary: "In August, Chinook are offshore and some begin to stage near river mouths.",
         groups: facts.groups.map((g: { lure_type: string; rules: { code: string }[] }) => ({ lure_type: g.lure_type, reasons: [{ text: "This rule applies today.", rule_codes: [g.rules[0]!.code] }] })),
         // The agent wrongly claims agreement.
         report_notes: [{ text: "The August 19 Muskegon report agrees with this spread.", report_date: "2026-08-19", agrees: true }],

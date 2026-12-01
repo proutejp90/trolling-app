@@ -332,7 +332,6 @@ describe.skipIf(!url)("explanations through the database", () => {
   const now = new Date("2026-08-10T14:00:00Z");
   const input = { port: "Muskegon", date: "2026-08-10", time_of_day: "day" as const, answers: { clarity: "clear" as const, sky: "bright" as const, wind: "breezy" as const, mode: "offshore" as const } };
   const agentWords = {
-    conditions_summary: "In August, Chinook are offshore and some begin to stage near river mouths.",
     groups: [
       { lure_type: "flasher_fly", reasons: [{ text: "At this depth, flasher and fly leads the spread.", rule_codes: ["P02"] }] },
       { lure_type: "meat_rig", reasons: [{ text: "Meat rigs go on the deepest lines once the sun is well up.", rule_codes: ["P06"] }] },

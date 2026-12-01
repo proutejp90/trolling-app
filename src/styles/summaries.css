@@ -1,0 +1,41 @@
+/* The conditions brief and the reports digest (docs/AI-SUMMARIES.md, Part 2). Waterline tokens and glass only. */
+.ai-card { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.ai-card .dash-head { min-height: 52px; padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4); }
+.ai-badge { min-height: 28px; gap: var(--space-2); color: var(--ink-2); }
+.ai-body { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); }
+.ai-headline { margin: 0; }
+/* Rows inside a card: 12px top and bottom, 16px sides, a hairline between rows. */
+.ai-row { padding: var(--space-3) var(--space-4); border-top: var(--stroke-hairline) solid var(--glass-hair); }
+.ai-row-icon { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: var(--space-2); align-items: start; }
+.ai-row-mark { padding-top: 2px; }
+.ai-row-label { font-size: 11px; line-height: 16px; color: var(--ink-2); }
+.ai-row-text { font-size: 15px; line-height: 22px; }
+.ai-label { margin-top: auto; }
+.ai-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4); border-top: var(--stroke-hairline) solid var(--glass-hair); background: var(--glass-strip); }
+/* On the desktop, What changed and For the spread sit side by side, 4 + 4 of the brief's 8 columns. */
+.ai-pair { display: grid; grid-template-columns: 1fr 1fr; }
+.ai-pair > .ai-row + .ai-row { border-left: var(--stroke-hairline) solid var(--glass-hair); }
+.ai-thumb { width: var(--touch); height: var(--touch); display: grid; place-items: center; border-radius: var(--radius-pill); background: var(--glass-control); border: var(--stroke-hairline) solid var(--glass-edge); color: var(--ink-2); cursor: pointer; }
+.ai-thumb[aria-pressed="true"] { border-color: var(--lume-edge); color: var(--lume-text); }
+.ai-thumb:focus-visible, .ai-rule:focus-visible { outline: 2px solid var(--lume-text); outline-offset: 2px; }
+.ai-rule .wl-chip { gap: var(--space-2); color: var(--ink); }
+.ai-depth { position: relative; display: block; height: 12px; border-radius: var(--radius-pill); background: var(--glass-track); }
+.ai-depth-fill { position: absolute; top: 0; bottom: 0; border-radius: var(--radius-pill); background: var(--sonar); }
+.ai-depth-num { font-size: 20px; line-height: 24px; }
+/* The readings tiles under the brief before a setup exists. */
+.ai-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.ai-tile { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-3); border-radius: var(--radius-lg); }
+.ai-tile-num { font-size: 26px; line-height: 28px; white-space: nowrap; }
+/* The settings switch: a real checkbox, 48px tall, with its words. */
+.ai-switch-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--touch); padding: var(--space-2) var(--space-3); cursor: pointer; }
+.ai-switch { appearance: none; flex: none; width: 48px; height: 28px; border-radius: var(--radius-pill); background: var(--glass-track); border: var(--stroke-hairline) solid var(--glass-edge); position: relative; cursor: pointer; }
+.ai-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: var(--radius-pill); background: var(--ink-2); transition: transform 120ms; }
+.ai-switch:checked { background: var(--lume-soft); border-color: var(--lume-edge); }
+.ai-switch:checked::after { transform: translateX(20px); background: var(--lume-text); }
+.ai-switch:focus-visible { outline: 2px solid var(--lume-text); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .ai-switch::after { transition: none; } }
+/* The same switch, drawn inside the theme menu's checkbox item. */
+.ai-switch-mark { flex: none; width: 48px; height: 28px; border-radius: var(--radius-pill); background: var(--glass-track); border: var(--stroke-hairline) solid var(--glass-edge); position: relative; }
+.ai-switch-mark::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: var(--radius-pill); background: var(--ink-2); }
+.ai-switch-mark.on { background: var(--lume-soft); border-color: var(--lume-edge); }
+.ai-switch-mark.on::after { transform: translateX(20px); background: var(--lume-text); }

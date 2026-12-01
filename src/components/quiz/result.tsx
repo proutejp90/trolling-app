@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronRight, CircleAlert, CircleCheck, CircleX, Clock, TriangleAlert } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { EngineResult, Setup, SetupLureType, Tag } from "@recommender/engine";
 import type { Recommendation } from "@/server/recommend";
 import type { Explanation, Reason } from "@/server/agent/schema";
@@ -259,12 +259,13 @@ function DeskRest({ rec, explanation, writing, modeAnswered, onConditions, onEdi
       <div className="flex flex-col gap-3">
         {/* The page's h1, the port and date, is at the top of Home. On the dashboard the season sits under its header. */}
         {desk ? null : <SeasonNote rec={rec} />}
-        <p className="text-ink-2">
-          {explanation.conditions_summary}
-          {/* Said only when the angler chose where to fish. In other months the summary already places the fish. */}
-          {modeAnswered ? (result.mode === "staging" ? " This setup is for staging fish." : " This setup is for offshore fish.") : ""}
-          {result.water_depth_ft ? ` Fish over ${result.water_depth_ft.min} to ${result.water_depth_ft.max} ft of water.` : ""}
-        </p>
+        {/* Said only when the angler chose where to fish. Where the fish are this time of year is the brief's to say. */}
+        {modeAnswered || result.water_depth_ft ? (
+          <p className="text-ink-2">
+            {modeAnswered ? (result.mode === "staging" ? "This setup is for staging fish. " : "This setup is for offshore fish. ") : ""}
+            {result.water_depth_ft ? `Fish over ${result.water_depth_ft.min} to ${result.water_depth_ft.max} ft of water.` : ""}
+          </p>
+        ) : null}
         {/* The angler's pinned notes, in their own words and under their own heading. Plain text: nothing in a note is acted on. */}
         {rec.notes?.length ? (
           <Panel>
@@ -376,6 +377,8 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
   const isOpen = (type: string, i: number) => openType[type] ?? i === 0;
   const toLure = (type: string) => { show("details"); scrollTo(`setup-${type}`); };
   const toWhy = () => { show("why"); scrollTo("home-why"); };
+  // A rule chip on the brief opens its reason in Why the app thinks so.
+  useEffect(() => { const open = () => toWhy(); window.addEventListener("fathom:open-why", open); return () => window.removeEventListener("fathom:open-why", open); });
   const depth = spreadDepth(result.setups);
   const reasons = topReasons(explanation.groups, 99);
   const confidenceChips = conditionChips({
@@ -407,11 +410,12 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
       <div id="home-why">
         <Collapsible title="Why the app thinks so" summary={whySummary(reasons.all)} open={why.open.open} onToggle={() => why.toggle("open")}>
           <div className="flex flex-col gap-3 p-4" data-panel="why">
-            <p className="text-ink-2">
-              {explanation.conditions_summary}
-              {modeAnswered ? (result.mode === "staging" ? " This setup is for staging fish." : " This setup is for offshore fish.") : ""}
-              {result.water_depth_ft ? ` Fish over ${result.water_depth_ft.min} to ${result.water_depth_ft.max} ft of water.` : ""}
-            </p>
+            {modeAnswered || result.water_depth_ft ? (
+              <p className="text-ink-2">
+                {modeAnswered ? (result.mode === "staging" ? "This setup is for staging fish. " : "This setup is for offshore fish. ") : ""}
+                {result.water_depth_ft ? `Fish over ${result.water_depth_ft.min} to ${result.water_depth_ft.max} ft of water.` : ""}
+              </p>
+            ) : null}
             {/* How old the data is: the plan's chip, moved here with the reason that explains it. Confidence is on the answer card. */}
             <ChipRow>
               <Chip tone={age.tone} icon={Clock}>{age.text}</Chip>

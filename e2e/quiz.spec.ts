@@ -439,7 +439,7 @@ test.describe("screens", () => {
     await atTop("Conditions in use");
     await page.getByRole("button", { name: "Done" }).click();
     await atTop("Run this today");
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^Forecast/, /^Water column/, /^Why the app thinks so/, /^Lure details/]);
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^(Surface|Break|Wind|No readings)/, /^Forecast/, /^Water column/, /^Why the app thinks so/, /^Lure details/]); // the brief's headline first (docs/AI-SUMMARIES.md)
       await expect(page.locator("[data-answer-meta]")).toContainText("4 lines");
   });
 
@@ -495,7 +495,7 @@ test.describe("screens", () => {
       await expect(page.getByRole("group", { name: /^Speed at the lure by lure type/ })).toHaveCount(types >= 2 ? 1 : 0);
       await shots(page, `grand-haven-${date}`);
       // The result is zoned, each input has a chip with its source, and status badges carry an icon.
-      await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^Forecast/, /^Water column/, /^Why the app thinks so/, /^Lure details/]);
+      await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^(Surface|Break|Wind|No readings)/, /^Forecast/, /^Water column/, /^Why the app thinks so/, /^Lure details/]); // the brief's headline first (docs/AI-SUMMARIES.md)
       await expect(page.locator("[data-answer-meta]")).toContainText("4 lines");
       await expect(page.getByRole("list", { name: "What the setup is based on" }).getByRole("listitem")).toHaveText(["Sky bright · you", "Wind breezy · you", "Clarity clear · you", "Depth · month default"]);
       for (const text of ["Low confidence", "No live water data"]) await expect(page.getByText(text, { exact: true }).locator("svg")).toHaveCount(1);
@@ -589,7 +589,7 @@ test.describe("screens", () => {
     const name = (await page.getByRole("banner").getByRole("img", { name: "Fathom" }).boundingBox())!;
     expect(name.x).toBe((await page.getByRole("heading", { level: 1 }).boundingBox())!.x);
     // On a wide screen the one button follows the card instead of sitting at the bottom of the window.
-    const card = (await page.locator("form > section").boundingBox())!;
+    const card = (await page.locator("form > section").last().boundingBox())!;
     expect((await page.getByRole("button", { name: "Get setup" }).boundingBox())!.y - (card.y + card.height)).toBeLessThan(40);
     await expect(page.getByText("Offline", { exact: true })).toHaveCount(0);
     await context.setOffline(true);
@@ -1029,12 +1029,14 @@ test.describe("prefilled conditions and the forecast panel", () => {
 
     test("the top bar, the day strip, the advisory, the whole answer card and the tiles are on the first two screens, in that order", async ({ page }) => {
       await toAnswer(page);
-      const blocks = [page.locator("[data-port-button]"), page.getByRole("group", { name: "Day" }), page.locator("[data-advisory]"), answer(page), page.locator("[data-water-now]"),
+      const blocks = [page.locator("[data-port-button]"), page.getByRole("group", { name: "Day" }), page.locator("[data-advisory]"), page.getByRole("region", { name: "Conditions brief" }), answer(page), page.locator("[data-water-now]"),
         page.locator("[data-home-forecast]"), page.getByRole("region", { name: "Season" }), page.locator("[data-you-said]"), panelHead(page, "Water column"), panelHead(page, "Why the app thinks so"), panelHead(page, "Lure details")];
       const tops: number[] = [];
       for (const b of blocks) { await expect(b.first()).toBeVisible(); tops.push(await top(b)); }
       expect(tops).toEqual([...tops].sort((x, y) => x - y));
-      expect(await bottom(page.locator("[data-water-now]"))).toBeLessThan(1100);
+      // The brief sits between the advisory and the answer (docs/AI-SUMMARIES.md); everything else is where it was.
+      const briefBox = (await page.getByRole("region", { name: "Conditions brief" }).boundingBox())!;
+      expect(await bottom(page.locator("[data-water-now]")) - briefBox.height - 12).toBeLessThan(1100);
       // One h1, the answer's. The port is a button with a chevron; the freshness chip sits on the right.
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run this today");
@@ -1590,7 +1592,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await page.getByRole("button", { name: "Back" }).click();
       await expect(d).toBeVisible();
       // The port select: the same ports as Home, changed with the keyboard.
-      const port = d.getByLabel("Port");
+      const port = d.locator(".dash-port select");
       await page.getByRole("heading", { level: 1 }).focus();
       // Under the port's name sits the rules line, which opens; the port select is the next stop after it.
       await page.keyboard.press("Tab");

@@ -79,7 +79,6 @@ describe.skipIf(!url)("year-round recommendations", () => {
     expect(r.notices).toMatchObject({ regulations: true, alerts_first: true });
     // The templates speak: the agent's prompt is written for Chinook.
     expect(r.agent_available).toBe(false);
-    expect(r.explanation.conditions_summary).toMatch(/trout have moved shallow/);
     expect(r.confidence_reason).toMatch(/cold-water rules/);
     expect(r.reports).toEqual([]);
   });

@@ -18,15 +18,9 @@ export const coldRules = (engine: EngineResult): boolean => Boolean(engine.seaso
 export const speedReason = (type: SetupLureType, cold = false, trout = false): Reason | null =>
   trout ? null : type === "plug" ? (cold ? { text: COLD_SPEED_REASON.text, rule_codes: [], tags: COLD_SPEED_REASON.tags } : null) : { text: TYPE_SPEED_REASON[type].text, rule_codes: [], tags: TYPE_SPEED_REASON[type].tags };
 
-/** Where the fish are this time of year. Where the data came from is left to the confidence reason. */
-export function conditionsSummary(engine: EngineResult): string {
-  return REASONS[engine.fired.find((f) => f.stage === "location")?.code ?? ""] ?? "";
-}
-
 export function templateExplanation(engine: EngineResult, _conditions: Conditions, confidenceReason: string, reports: ReportRow[] = []): Explanation {
   return {
     source: "template", prompt_version: null, model: null,
-    conditions_summary: conditionsSummary(engine),
     groups: groupsOf(engine).map((type) => {
       const cold = coldRules(engine);
       const speed = speedReason(type, cold, (engine.target ?? "chinook") !== "chinook");

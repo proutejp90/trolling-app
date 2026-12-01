@@ -2,6 +2,7 @@
 
 import { Check, Moon, Sun, Sunrise } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { useShowSummaries } from "@/components/quiz/summaries";
 
 const THEMES = [
   { id: "night", name: "Night", icon: Moon },
@@ -18,6 +19,7 @@ type Theme = (typeof THEMES)[number]["id"];
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme | null>(null);
   const [open, setOpen] = useState(false);
+  const [showAi, setShowAi] = useShowSummaries();
   const menu = useId();
   const root = useRef<HTMLDivElement>(null);
 
@@ -55,7 +57,7 @@ export function ThemeToggle() {
         <Icon size={20} strokeWidth={2.5} aria-hidden="true" />
       </button>
       {open ? (
-        <div id={menu} role="menu" aria-label="Theme" className="absolute right-0 top-full mt-1 w-44 overflow-hidden rounded-md border border-border-strong bg-surface-2" style={{ zIndex: "var(--z-menu)" }}>
+        <div id={menu} role="menu" aria-label="Theme" className="absolute right-0 top-full mt-1 w-72 overflow-hidden rounded-md border border-border-strong bg-surface-2" style={{ zIndex: "var(--z-menu)" }}>
           {THEMES.map((t) => (
             <button
               key={t.id} type="button" role="menuitemradio" aria-checked={t.id === current.id} onClick={() => choose(t.id)}
@@ -65,6 +67,14 @@ export function ThemeToggle() {
               {t.id === current.id ? <Check size={20} strokeWidth={2.5} aria-hidden="true" className="text-lume-text" /> : null}
             </button>
           ))}
+          {/* A display setting kept with the theme: whether the AI brief and digest show (docs/AI-SUMMARIES.md, 2.5). */}
+          <button
+            type="button" role="menuitemcheckbox" aria-checked={showAi} onClick={() => setShowAi(!showAi)}
+            className="flex min-h-touch w-full items-center justify-between gap-2 border-t border-border px-3 py-2 text-left text-ui text-ink hover:bg-surface-3"
+          >
+            <span className="flex flex-col"><span>Show AI summaries</span><span className="text-small text-ink-2">Off hides the brief and the digest. Readings and reports still show.</span></span>
+            <span aria-hidden="true" className={`ai-switch-mark ${showAi ? "on" : ""}`} />
+          </button>
         </div>
       ) : null}
     </div>

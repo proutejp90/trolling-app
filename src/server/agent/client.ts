@@ -2,6 +2,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { agentWire } from "./schema";
+import { briefWire, digestWire } from "../summaries/schema";
+import type { SummaryCall } from "../summaries/make";
 import type { ModelCall } from "./explain";
 import { extractedWire, type ExtractCall } from "../reports/extract";
 
@@ -57,6 +59,24 @@ export const callExtract: ExtractCall = async ({ system, user, signal }) => {
       system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: user }],
       output_config: { effort: "medium", format: zodOutputFormat(extractedWire) },
+    },
+    { signal },
+  );
+  if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") return null;
+  return response.parsed_output;
+};
+
+/** The summaries' call: the brief or the digest, each with its own output shape (docs/AI-SUMMARIES.md). */
+export const callSummary: SummaryCall = async ({ kind, system, user, retryNote, previous, signal }) => {
+  client ??= new Anthropic({ maxRetries: 0 });
+  const messages: Anthropic.MessageParam[] = [{ role: "user", content: user }];
+  if (retryNote && previous) messages.push({ role: "assistant", content: previous }, { role: "user", content: retryNote });
+  const response = await client.messages.parse(
+    {
+      model: agentModel(), max_tokens: 1500, ...thinkingFor(agentModel()),
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+      messages,
+      output_config: { effort: "low", format: zodOutputFormat(kind === "brief" ? briefWire : digestWire) },
     },
     { signal },
   );
