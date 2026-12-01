@@ -178,3 +178,27 @@ def test_surface_grid_on_the_real_sample_nodes():
     cells = lm.surface_grid(lat, lon, surface)
     assert 1 <= len(cells) <= 3
     assert all(41.5 < c[0] < 46.2 and -88.2 < c[1] < -84.75 and -1 < c[2] < 35 for c in cells)
+
+
+# ---------- the break over the whole lake (a layer of the lake map) ----------
+
+def test_breaks_for_every_node_at_once_match_the_one_profile_rule():
+    siglay = np.array([[-0.05, -0.05], [-0.35, -0.35], [-0.65, -0.65], [-0.95, -0.95]])
+    h = np.array([40.0, 40.0])                       # metres of water at each node
+    temps = np.array([[20.0, 8.0], [19.5, 8.0], [10.0, 7.9], [9.0, 7.9]])   # node 1 is mixed
+    brk, cooling = lm.node_breaks(siglay, h, np.zeros(2), temps)
+    one = lm.break_depth_m(lm.layer_depths_m(siglay[:, 0], 40.0), temps[:, 0])
+    assert brk[0] == pytest.approx(one)
+    assert cooling.tolist() == pytest.approx([11.0, 0.1])
+    # Node 1 does cool, by a tenth of a degree: the app decides that is mixed. A column that never cools has no break.
+    flat_brk, _ = lm.node_breaks(siglay[:, :1], h[:1], np.zeros(1), np.full((4, 1), 8.0))
+    assert np.isnan(flat_brk[0])
+
+
+def test_the_grid_carries_each_cells_break_and_cooling():
+    lat = np.array([43.21, 43.24, 43.26])
+    lon = np.array([-86.71, -86.74, -86.74])
+    cells = lm.surface_grid(lat, lon, np.array([10.0, 12.0, 14.0]), cell_deg=0.05,
+                            breaks_m=np.array([10.0, 14.0, np.nan]), cooling_c=np.array([6.0, 8.0, 0.5]))
+    # [lat, lon, °C, break in metres (or None), cooling in °C]
+    assert cells == [[43.225, -86.725, 11.0, 12.0, 7.0], [43.275, -86.725, 14.0, None, 0.5]]

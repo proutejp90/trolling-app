@@ -10,7 +10,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useHomePort } from "@/lib/home-port";
 import { LAKE_OUTLINE } from "@/lib/lake-outline";
-import { MAP, latLines, layoutLabels, mapLabel, project, scaleBarPx, surfaceRects } from "@/lib/lake-map";
+import { MAP, latLines, layoutLabels, mapLabel, project, scaleBarPx, surfaceRects, type LakeLayer } from "@/lib/lake-map";
 import type { LakeSurface, PortSnapshot } from "@/server/lake";
 import { LakeGlMap, webglAvailable } from "./lake-gl-map";
 
@@ -25,11 +25,14 @@ export function LakeView() {
   const [home, setHome] = useHomePort();
   const [picked, setPicked] = useState<string | null>(null);
   const [gl, setGl] = useState(false);
+  // Which fill the water shows: surface temperature, or how deep the break is.
+  const [layer, setLayer] = useState<LakeLayer>("temp");
   useEffect(() => setGl(webglAvailable()), []);
   useEffect(() => {
     fetch("/api/lake").then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then(setData).catch(() => setFailed(true));
   }, []);
   const selected = data?.ports.find((p) => p.name === (picked ?? home)) ?? data?.ports.find((p) => p.name === "Muskegon") ?? data?.ports[0] ?? null;
+  const shown: LakeLayer = data?.surface?.has_breaks ? layer : "temp";
   const show = (v: "map" | "list") => router.replace(v === "list" ? "/map?view=list" : "/map", { scroll: false });
 
   return (
@@ -44,9 +47,9 @@ export function LakeView() {
       {data && view === "map" ? (
         <>
           {/* MapLibre where the phone can draw WebGL; the same map in SVG where it can't. */}
-          {gl ? <LakeGlMap ports={data.ports} selected={selected?.name ?? null} home={home} updated={time(data.updated_at)} onPick={setPicked} surface={data.surface ?? null} />
-            : <LakeMap ports={data.ports} selected={selected?.name ?? null} home={home} updated={time(data.updated_at)} onPick={setPicked} surface={data.surface ?? null} />}
-          {data.surface ? <SurfaceLegend surface={data.surface} /> : null}
+          {gl ? <LakeGlMap ports={data.ports} selected={selected?.name ?? null} home={home} updated={time(data.updated_at)} onPick={setPicked} surface={data.surface ?? null} layer={shown} />
+            : <LakeMap ports={data.ports} selected={selected?.name ?? null} home={home} updated={time(data.updated_at)} onPick={setPicked} surface={data.surface ?? null} layer={shown} />}
+          {data.surface ? <SurfaceLegend surface={data.surface} layer={shown} onLayer={setLayer} /> : null}
           {selected ? <PortSheet port={selected} home={home === selected.name} onHome={() => setHome(home === selected.name ? null : selected.name)} /> : null}
         </>
       ) : null}
@@ -55,24 +58,43 @@ export function LakeView() {
   );
 }
 
-/** The fill's key (docs/PORT-MAP-REPORTS.md, 3.1): the ramp, its ends, and that the numbers are modeled, with the run's time. */
-function SurfaceLegend({ surface }: { surface: LakeSurface }) {
+/**
+ * The fill's key (docs/PORT-MAP-REPORTS.md, 3.1): which layer is shown, its ramp, its two ends and that the numbers are
+ * modeled, with the run's time. Where the grid carries breaks, a switch between surface temperature and break depth.
+ */
+function SurfaceLegend({ surface, layer, onLayer }: { surface: LakeSurface; layer: LakeLayer; onLayer: (l: LakeLayer) => void }) {
+  const mixed = layer === "break" && surface.cells.some((c) => c[3] === null);
   return (
-    <div className="wl-panel wl-glass-panel lake-legend" data-surface-legend>
-      <span className="wl-label">Surface temperature, °F</span>
-      <span className="lake-legend-ramp" aria-hidden="true">{[1, 2, 3, 4, 5].map((s) => <span key={s} style={{ background: `var(--viz-${s})` }} />)}</span>
-      <span className="lake-legend-ends font-data"><span>{surface.min_f}°</span><span>{surface.max_f}°</span></span>
-      <span className="text-small text-ink-2">Modeled · run {time(surface.valid_at)}</span>
+    <div className="wl-panel wl-glass-panel lake-legend" data-surface-legend data-layer={layer}>
+      {surface.has_breaks ? (
+        <div className="lake-layers" role="group" aria-label="What the water shows">
+          <button type="button" className="lake-tab" aria-pressed={layer === "temp"} onClick={() => onLayer("temp")}>Surface temp</button>
+          <button type="button" className="lake-tab" aria-pressed={layer === "break"} onClick={() => onLayer("break")}>Break depth</button>
+        </div>
+      ) : null}
+      <span className="wl-label">{layer === "break" ? "Break depth, ft" : "Surface temperature, °F"}</span>
+      <span className="text-small text-ink-2 lake-legend-run">Modeled · run {time(surface.valid_at)}</span>
+      {layer === "break" && !surface.break_ft ? (
+        <p className="text-small text-ink lake-legend-note">The whole lake is mixed: no break anywhere.</p>
+      ) : (
+        <>
+          <span className="lake-legend-ramp" aria-hidden="true">{[1, 2, 3, 4, 5].map((s) => <span key={s} style={{ background: `var(--viz-${s})` }} />)}</span>
+          <span className="lake-legend-ends font-data">
+            {layer === "break" ? <><span>{surface.break_ft!.min_ft} ft · shallow</span><span>deep · {surface.break_ft!.max_ft} ft</span></> : <><span>{surface.min_f}°</span><span>{surface.max_f}°</span></>}
+          </span>
+        </>
+      )}
+      {mixed ? <span className="lake-legend-mixed text-small text-ink"><span className="lake-legend-swatch" aria-hidden="true" />Mixed: no break</span> : null}
     </div>
   );
 }
 
-function LakeMap({ ports, selected, home, updated, onPick, surface = null }: { ports: PortSnapshot[]; selected: string | null; home: string | null; updated: string | null; onPick: (name: string) => void; surface?: LakeSurface | null }) {
+function LakeMap({ ports, selected, home, updated, onPick, surface = null, layer = "temp" }: { ports: PortSnapshot[]; selected: string | null; home: string | null; updated: string | null; onPick: (name: string) => void; surface?: LakeSurface | null; layer?: LakeLayer }) {
   const placed = useMemo(() => layoutLabels(ports.map((p) => ({ ...p, ...project(p.lat, p.lon) }))), [ports]);
   const bar = scaleBarPx(25);
   return (
-    <div className="wl-panel wl-glass-panel lake-map" data-lake-map data-engine="svg" data-surface-cells={surface?.cells.length ?? 0}>
-      <svg viewBox={`0 0 ${MAP.width} ${MAP.height}`} role="img" aria-label={mapLabel(ports.length, selected, surface)} className="lake-svg">
+    <div className="wl-panel wl-glass-panel lake-map" data-lake-map data-engine="svg" data-surface-cells={surface?.cells.length ?? 0} data-layer={layer}>
+      <svg viewBox={`0 0 ${MAP.width} ${MAP.height}`} role="img" aria-label={mapLabel(ports.length, selected, surface, layer)} className="lake-svg">
         {latLines().map((l) => (
           <g key={l.label} aria-hidden="true">
             <line x1={0} x2={MAP.width} y1={l.y} y2={l.y} className="lake-lat" />
@@ -86,7 +108,10 @@ function LakeMap({ ports, selected, home, updated, onPick, surface = null }: { p
             {/* The modeled surface temperature, clipped to the shoreline. */}
             <clipPath id="lake-clip"><path d={LAKE_OUTLINE} clipRule="evenodd" /></clipPath>
             <g clipPath="url(#lake-clip)" className="lake-surface">
-              {surfaceRects(surface.cells, surface.cell_deg, surface.min_f, surface.max_f).map((r, i) => <rect key={i} x={r.x} y={r.y} width={r.w + 0.3} height={r.h + 0.3} fill={`var(--viz-${r.s})`} />)}
+              {surfaceRects(surface.cells, surface.cell_deg, surface.min_f, surface.max_f, surface.break_ft).map((r, i) => {
+                const step = layer === "break" ? r.b : r.s;
+                return <rect key={i} x={r.x} y={r.y} width={r.w + 0.3} height={r.h + 0.3} fill={step ? `var(--viz-${step})` : "var(--ink-3)"} fillOpacity={step ? undefined : 0.55} />;
+              })}
             </g>
             <path d={LAKE_OUTLINE} className="lake-shore" fillRule="evenodd" />
           </g>

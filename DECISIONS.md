@@ -1295,6 +1295,7 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **The job reads the model's top layer at every Lake Michigan node** for the run's own hour, averaged into 0.05° cells (Lake Huron left out), posted with the profiles. The app keeps four grids and shows the newest under a day old.
 - **Five steps of the viz ramp across each grid's own range**, so the day's spread is always visible; the key states the range. Owner may prefer a fixed scale (say 32 to 75 °F) so colours mean the same temperature every day.
 - **Squares may overrun the shore by half a cell in MapLibre** (no land layer to clip with); the SVG map clips them.
+- **Break depth layer**: each node's break by the port-profile rule (steepest cooling step), averaged per cell; a cell cooling under `break_min_drop_f` (2 °F) top to bottom is mixed and grey. Its colours run across that grid's own shallowest to deepest break. The lake's own depth (bathymetry) is not drawn: contours are out of v1.
 
 ## Still open for later phases
 

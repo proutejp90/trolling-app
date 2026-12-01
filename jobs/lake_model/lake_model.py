@@ -152,31 +152,60 @@ MICHIGAN = {"lat": (41.5, 46.2), "lon": (-88.2, -84.75)}
 CELL_DEG = 0.05  # about 3.5 by 2.5 miles: some 2,000 cells over the lake
 
 
-def surface_grid(lat: np.ndarray, lon: np.ndarray, temps_c: np.ndarray, cell_deg: float = CELL_DEG) -> list[list[float]]:
+def node_breaks(siglay: np.ndarray, h: np.ndarray, zeta: np.ndarray, temps_c: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """
+    The break at every node at once, by the same rule as one profile (break_depth_m): the midpoint of the steepest
+    cooling step, NaN where the column never cools. Also how much each column cools top to bottom, in °C, so the
+    app can call a column that barely cools "mixed", as it does for a port's own profile.
+    Arrays are layers by nodes.
+    """
+    depths = -np.asarray(siglay, float) * (np.asarray(h, float) + np.asarray(zeta, float))[None, :]
+    temps = np.asarray(temps_c, float)
+    drop = (temps[:-1] - temps[1:]) / np.diff(depths, axis=0)
+    k = np.nanargmax(np.where(np.isfinite(drop), drop, -np.inf), axis=0)
+    cols = np.arange(temps.shape[1])
+    best = drop[k, cols]
+    brk = np.where(best > 0, (depths[k, cols] + depths[k + 1, cols]) / 2, np.nan)
+    return brk, np.nanmax(temps, axis=0) - np.nanmin(temps, axis=0)
+
+
+def surface_grid(lat: np.ndarray, lon: np.ndarray, temps_c: np.ndarray, cell_deg: float = CELL_DEG,
+                 breaks_m: np.ndarray | None = None, cooling_c: np.ndarray | None = None) -> list[list]:
     """
     The surface temperature over Lake Michigan, averaged into square cells of cell_deg. Each cell is
-    [its centre's latitude, its centre's longitude, °C], rounded for a small upload. Lake Huron's nodes and
-    missing values are left out.
+    [its centre's latitude, its centre's longitude, °C], rounded for a small upload; with breaks given, also the
+    cell's average break in metres (None when no node in it has one) and its average top-to-bottom cooling in °C.
+    Lake Huron's nodes and missing values are left out.
     """
     lat, lon, temps_c = np.asarray(lat, float), np.asarray(lon, float), np.asarray(temps_c, float)
     keep = (lat >= MICHIGAN["lat"][0]) & (lat <= MICHIGAN["lat"][1]) & (lon >= MICHIGAN["lon"][0]) & (lon <= MICHIGAN["lon"][1]) & np.isfinite(temps_c)
-    rows = np.floor(lat[keep] / cell_deg + 1e-9).astype(int)
-    cols = np.floor(lon[keep] / cell_deg + 1e-9).astype(int)
-    sums: dict[tuple[int, int], list[float]] = {}
-    for r, c, t in zip(rows, cols, temps_c[keep]):
-        acc = sums.setdefault((int(r), int(c)), [0.0, 0])
-        acc[0] += float(t); acc[1] += 1
-    return [[round((r + 0.5) * cell_deg, 4), round((c + 0.5) * cell_deg, 4), round(total / n, 2)]
-            for (r, c), (total, n) in sorted(sums.items())]
+    idx = np.nonzero(keep)[0]
+    rows = np.floor(lat[idx] / cell_deg + 1e-9).astype(int)
+    cols = np.floor(lon[idx] / cell_deg + 1e-9).astype(int)
+    acc: dict[tuple[int, int], list[float]] = {}
+    for n, r, c in zip(idx, rows, cols):
+        a = acc.setdefault((int(r), int(c)), [0.0, 0, 0.0, 0, 0.0, 0])
+        a[0] += float(temps_c[n]); a[1] += 1
+        if breaks_m is not None and np.isfinite(breaks_m[n]):
+            a[2] += float(breaks_m[n]); a[3] += 1
+        if cooling_c is not None and np.isfinite(cooling_c[n]):
+            a[4] += float(cooling_c[n]); a[5] += 1
+    out = []
+    for (r, c), a in sorted(acc.items()):
+        cell = [round((r + 0.5) * cell_deg, 4), round((c + 0.5) * cell_deg, 4), round(a[0] / a[1], 2)]
+        if breaks_m is not None:
+            cell += [round(a[2] / a[3], 1) if a[3] else None, round(a[4] / a[5], 2) if a[5] else None]
+        out.append(cell)
+    return out
 
 
-def read_surface(url: str) -> np.ndarray | None:
-    """The top sigma layer's temperature at every node: one contiguous slice of the file, read over byte ranges."""
+def read_column(url: str) -> tuple[np.ndarray, np.ndarray] | None:
+    """Temperature at every layer and node (layers by nodes), and surface height at every node: two contiguous slices."""
     import netCDF4
 
     def read():
         with netCDF4.Dataset(url + "#mode=bytes") as d:
-            return d["temp"][0, 0, :].data.astype(float)
+            return d["temp"][0, :, :].data.astype(float), d["zeta"][0, :].data.astype(float)
     try:
         return again(read, (RuntimeError,))
     except OSError:
@@ -325,12 +354,14 @@ def main() -> int:
         stored += call(site, "POST", {"run_at": run, "points": points if i == 0 else [], "profiles": profiles[i:i + batch]})["profiles"]
     print(f"stored {stored} profiles", file=sys.stderr)
 
-    # The water filled by surface temperature on the lake map: the run's own hour (f000), every node in Lake Michigan.
-    surface = read_surface(file_url(run_at, "f", 0))
-    if surface is not None:
-        cells = surface_grid(lat, lon, surface)
+    # The lake map's layers: surface temperature and the break, at the run's own hour (f000), every node in Lake Michigan.
+    column = read_column(file_url(run_at, "f", 0))
+    if column is not None:
+        temps, zeta = column
+        breaks, cooling = node_breaks(siglay, h, zeta, temps)
+        cells = surface_grid(lat, lon, temps[0], breaks_m=breaks, cooling_c=cooling)
         call(site, "POST", {"run_at": run, "points": [], "profiles": [], "surface": {"valid_at": run, "cell_deg": CELL_DEG, "cells": cells}})
-        print(f"stored a surface grid of {len(cells)} cells", file=sys.stderr)
+        print(f"stored a lake grid of {len(cells)} cells", file=sys.stderr)
     return 0
 
 

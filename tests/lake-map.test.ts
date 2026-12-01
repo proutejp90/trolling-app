@@ -72,7 +72,10 @@ describe("the surface temperature fill", () => {
     expect(rampStep(55, 55, 55)).toBe(3); // one temperature everywhere: the middle step
     const g = surfaceSquares([[43.225, -86.725, 55]], 0.05, 50, 60);
     expect(g.features).toHaveLength(1);
-    expect(g.features[0]!.properties).toEqual({ t: 55, s: 3 });
+    expect(g.features[0]!.properties).toEqual({ t: 55, s: 3, b: 0 });
+    // With breaks: each cell's break on its own ramp, shallow (1) to deep (5); 0 when the column is mixed.
+    const withBreak = surfaceSquares([[43.225, -86.725, 55, 45], [43.275, -86.725, 55, null]], 0.05, 50, 60, { min_ft: 20, max_ft: 70 });
+    expect(withBreak.features.map((f) => f.properties.b)).toEqual([3, 0]);
     expect(g.features[0]!.geometry.coordinates[0]).toEqual([[-86.75, 43.2], [-86.7, 43.2], [-86.7, 43.25], [-86.75, 43.25], [-86.75, 43.2]]);
   });
 
@@ -80,6 +83,6 @@ describe("the surface temperature fill", () => {
     const { surfaceRects, project } = await import("../src/lib/lake-map");
     const [r] = surfaceRects([[43.225, -86.725, 55]], 0.05, 50, 60);
     const nw = project(43.25, -86.75), se = project(43.2, -86.7);
-    expect(r).toEqual({ x: nw.x, y: nw.y, w: Math.round((se.x - nw.x) * 100) / 100, h: Math.round((se.y - nw.y) * 100) / 100, s: 3, t: 55 });
+    expect(r).toEqual({ x: nw.x, y: nw.y, w: Math.round((se.x - nw.x) * 100) / 100, h: Math.round((se.y - nw.y) * 100) / 100, s: 3, t: 55, b: 0 });
   });
 });
