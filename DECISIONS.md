@@ -1311,3 +1311,8 @@ The owner asked for the species part of the result to be more visual and less in
 - Logo: the depth bar wordmark with lume under the O, and an F mark for icons (docs/BRAND.md). Chosen by the owner on the logo canvas.
 - Added a web manifest and home-screen icons, so "Add to Home Screen" shows Fathom with its icon.
 
+
+## Renamed to Tern, new logo (Dec 2026)
+- The app is now **Tern**, replacing Fathom in the page title, the top bar, the desktop rail, the admin screens, the web manifest and the icons.
+- Logo: the stacked lockup, a lume star over TERN over a water line with a lume end. The icon mark is the star over the water line (docs/BRAND.md). Chosen by the owner on the logo canvas after rounds of bird, abstract, star and compass marks.
+- Storage keys and window events keep their `fathom.` and `fathom:` names, so nobody loses a saved home port or setting. They are never shown.

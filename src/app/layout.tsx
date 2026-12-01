@@ -10,10 +10,10 @@ import "@fontsource/barlow-condensed/latin-600.css";
 import "@/styles/globals.css";
 
 export const metadata: Metadata = {
-  title: "Fathom",
-  applicationName: "Fathom",
+  title: "Tern",
+  applicationName: "Tern",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { title: "Fathom", statusBarStyle: "black-translucent" },
+  appleWebApp: { title: "Tern", statusBarStyle: "black-translucent" },
   description: "A starting trolling setup for Lake Michigan Chinook, from conditions, reports and angler experience.",
 };
 

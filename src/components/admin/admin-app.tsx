@@ -114,7 +114,7 @@ export function AdminApp() {
   return (
     <div className="mr adm" data-mr-theme={theme} data-panel={panel ? "open" : "closed"} data-nav={nav ? "open" : "closed"}>
       <nav className="mr-sidebar adm-side" aria-label="Admin">
-        <div className="mr-workspace"><span className="mr-avatar" aria-hidden="true">F</span><span>Fathom</span></div>
+        <div className="mr-workspace"><span className="mr-avatar" aria-hidden="true">T</span><span>Tern</span></div>
         <button type="button" className="mr-navitem" style={{ border: 0, background: "none", width: "100%", font: "inherit", textAlign: "left" }} onClick={() => setPalette(true)}>
           <Search aria-hidden="true" /> Search and go <span className="mr-navcount"><kbd className="mr-kbd">⌘K</kbd></span>
         </button>

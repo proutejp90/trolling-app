@@ -1,6 +1,6 @@
-# Conditions recommender (Fathom)
+# Conditions recommender (Tern)
 
-Fathom is the product name; the logo and icons are in `docs/BRAND.md` and `src/components/fathom-logo.tsx`. Mobile web app that gives a Lake Michigan salmon troller a starting spread: which lures, how deep, how fast, and why. The build spec (`docs/BUILD-SPEC.md`) is the authority; DECISIONS.md records every choice it left open.
+Tern is the product name (it was Fathom); the logo and icons are in `docs/BRAND.md` and `src/components/tern-logo.tsx`. Mobile web app that gives a Lake Michigan salmon troller a starting spread: which lures, how deep, how fast, and why. The build spec (`docs/BUILD-SPEC.md`) is the authority; DECISIONS.md records every choice it left open.
 
 ## Rules that never bend
 - The engine decides and the LLM explains. The LLM never states a depth, speed, color or lure the engine did not return.

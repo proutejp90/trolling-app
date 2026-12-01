@@ -1,6 +1,6 @@
 "use client";
 
-import { FathomMark } from "@/components/fathom-logo";
+import { TernMark } from "@/components/tern-logo";
 import Link from "next/link";
 import { Clock, CloudSun, LayoutDashboard, NotebookPen } from "lucide-react";
 import { useEffect, useId, useState, type ReactNode } from "react";
@@ -89,7 +89,7 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
     <div className="dash">
       <nav className="dash-rail wl-panel wl-glass-panel" aria-label="Screens">
         <div className="dash-rail-inner">
-          <span className="dash-mark"><FathomMark size={32} /></span>
+          <span className="dash-mark"><TernMark size={32} /></span>
           <ul className="dash-nav">
             <li><button type="button" className="dash-nav-item" aria-current="page"><LayoutDashboard size={22} strokeWidth={2.5} aria-hidden="true" /><span>Plan</span></button></li>
             <li><button type="button" className="dash-nav-item" onClick={onConditions}><CloudSun size={22} strokeWidth={2.5} aria-hidden="true" /><span>Conditions</span></button></li>
