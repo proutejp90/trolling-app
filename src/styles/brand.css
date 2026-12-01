@@ -8,7 +8,7 @@
    trailing letter space, so the star and the line centre on the letters. */
 .tern-logo-word { display: block; margin: 0.3em -0.14em 0 0; line-height: 0.72; letter-spacing: 0.14em; }
 .tern-logo-line { display: flex; gap: 0.2em; align-self: stretch; margin-top: 0.3em; }
-.tern-logo-line > span { height: max(2px, 0.11em); border-radius: 999px; background: var(--ink); }
+.tern-logo-line > span { height: max(2px, 0.11em); border-radius: 2px; background: var(--ink); }
 .tern-logo-line > span:first-child { flex: 4.6; }
 .tern-logo-line > span:last-child { flex: 1; background: var(--on-glass-lume-text); }
 .tern-lume { fill: var(--on-glass-lume-text); }
