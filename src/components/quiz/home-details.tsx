@@ -11,7 +11,7 @@ import { Chip, EVIDENCE_TAGS, TagButton } from "@/components/ui/chip";
 import { basisText, type BasisRow } from "@/lib/chips";
 import { FOOTER, KNOWN_LIMITS, ownAndShared, SPEED_CAVEAT, standingLines, TAG_EXPLAINER } from "@/lib/reasons";
 import { splitTip, tipTopic } from "@/lib/tips";
-import { reducedNow } from "@/components/ui/motion";
+import { Disclosure, reducedNow } from "@/components/ui/motion";
 import { evidenceShare } from "@/lib/water-column";
 
 type Kind = Tag | "your_log";
@@ -196,7 +196,7 @@ export function SetupWhy({ type, spread, open, onToggle }: {
                   </span>
                 ))}
               </div>
-              <div id={sharedId}>{showShared ? <div className="wl-enter"><ReasonGroups reasons={shared} /></div> : null}</div>
+              <Disclosure id={sharedId} open={showShared}><ReasonGroups reasons={shared} /></Disclosure>
               <p className="text-small text-ink-2">All of them are also in Why the app thinks so.</p>
             </div>
           ) : null}

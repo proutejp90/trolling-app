@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingLines, ScreenTransition } from "@/components/ui/motion";
+import type { ReactNode } from "react";
 import { useHeldVoice } from "./voice";
 import { noteStartIntent, takeStartIntent } from "@/lib/start-intent";
 import { useCallback, useEffect, useId, useState } from "react";
@@ -53,7 +55,7 @@ export function LogHome() {
   }, []);
 
   if (deleted) return <AccountDeleted />;
-  if (session.state === "loading") return <p role="status" className="text-ink-2">Checking sign-in…</p>;
+  if (session.state === "loading") return <LoadingLines label="Checking sign-in…" />;
   if (session.state === "unavailable") return <MutedPanel><p className="text-ink-2">Sign-in is not set up on this copy of the app, so the log is unavailable.</p></MutedPanel>;
   if (session.state === "out") return <SignIn />;
   return <Log key={session.id} userId={session.id} email={session.email} onAccountDeleted={() => setDeleted(true)} />;
@@ -79,8 +81,10 @@ function SignIn() {
     } finally { setBusy(false); }
   }
 
+  // The form and "Check your email" crossfade into each other over --motion-slow (Sign-in link sent).
   if (sentTo) {
     return (
+      <div key="sent" className="m-block">
       <Panel>
         <PanelHeader title="Check your email" level="h2" />
         <div className="flex flex-col gap-3 p-4">
@@ -89,9 +93,11 @@ function SignIn() {
           <Button onClick={() => { setSentTo(null); setError(null); }}>Use a different email</Button>
         </div>
       </Panel>
+      </div>
     );
   }
   return (
+    <div key="form" className="m-block">
     <Panel>
       <PanelHeader title="Sign in to log" level="h2" />
       <form onSubmit={send} noValidate className="flex flex-col gap-3 p-4">
@@ -105,10 +111,11 @@ function SignIn() {
           />
         </label>
         <div id={help} className="text-small">{error ? <p role="alert" className="text-alert">{error}</p> : <p className="text-ink-3">No password. A link is emailed to you.</p>}</div>
-        <Button type="submit" variant="primary" disabled={busy}>{busy ? "Sending…" : "Email me a sign-in link"}</Button>
+        <Button type="submit" variant="primary" disabled={busy}><span key={busy ? "busy" : "idle"} className="m-value">{busy ? "Sending…" : "Email me a sign-in link"}</span></Button>
         <p className="text-small text-ink-2">What is kept and who sees it: <Link href="/privacy" className="inline-flex h-touch items-center text-lume-text underline underline-offset-2">privacy page</Link>.</p>
       </form>
     </Panel>
+    </div>
   );
 }
 
@@ -130,52 +137,56 @@ function Log({ userId, email, onAccountDeleted }: { userId: string; email: strin
   const history = useLogData(log.sentAt);
   // A new screen opens at its top, with its heading focused for a screen reader.
   const viewKey = view.kind === "trip" ? `trip:${view.id}` : view.kind;
-  useEffect(() => { if (viewKey !== "home") { window.scrollTo(0, 0); document.querySelector<HTMLElement>("main h2[tabindex]")?.focus({ preventScroll: true }); } }, [viewKey, history.data === null]);
+  useEffect(() => { if (viewKey !== "home") { window.scrollTo(0, 0); document.querySelector<HTMLElement>("main [data-screen]:not([data-exiting]) h2[tabindex]")?.focus({ preventScroll: true }); } }, [viewKey, history.data === null]);
   useEffect(() => { setCatalog(cachedCatalog()); void fetchCatalog().then((c) => { if (c) setCatalog(c); }); }, []);
 
   // The top bar's light says Sync failed while this phone cannot keep the log, or the server turned an entry away.
   const failed = log.sync === "not_stored" || Boolean(log.state?.refused.length);
   useEffect(() => { reportStatus("log", failed ? "failed" : null); return () => reportStatus("log", null); }, [failed]);
 
-  if (!log.state || (choices.read.state === "loading" && choices.asking)) return <p role="status" className="text-ink-2">Opening your log…</p>;
+  if (!log.state || (choices.read.state === "loading" && choices.asking)) return <LoadingLines label="Opening your log…" lines={4} />;
   // Asked once, before the log opens. Without a signal the log opens and the question waits.
   if (choices.asking) return <ImproveQuestion save={choices.save} />;
   const trip = log.state.trip, bad = log.state.refused.length;
+  // Each of the log's screens is its own: going into one slides in from the right, Back slides home in from the left.
+  const screenId = trip?.ended_at ? "summary" : trip ? "trip" : view.kind !== "home" ? viewKey : starting ? "start" : "home";
+  const wrap = (node: ReactNode) => <ScreenTransition id={screenId} dir={screenId === "home" ? "back" : "forward"} className="flex flex-col gap-4">{node}</ScreenTransition>;
   // Shown on every screen: "Synced" must never hide an entry the server turned away.
   const refused = bad ? <p role="alert" className="rounded-md bg-warn-soft p-3 text-warn">{bad === 1 ? "1 entry was" : `${bad} entries were`} not accepted by the server and not saved. Check this phone's date and time.</p> : null;
-  if (trip?.ended_at) return <>{refused}<TripSummary state={log.state} apply={log.apply} sync={log.sync} waiting={log.waiting} /></>;
-  if (trip) return <>{refused}<ActiveTrip trip={trip} catalog={catalog} apply={log.apply} sync={log.sync} waiting={log.waiting} /></>;
+  if (trip?.ended_at) return wrap(<>{refused}<TripSummary state={log.state} apply={log.apply} sync={log.sync} waiting={log.waiting} /></>);
+  if (trip) return wrap(<>{refused}<ActiveTrip trip={trip} catalog={catalog} apply={log.apply} sync={log.sync} waiting={log.waiting} /></>);
   if (view.kind !== "home") {
     if (!history.data) {
-      return (
+      return wrap(
         <>
           <Button variant="quiet" className="self-start" onClick={() => setView({ kind: "home" })}>Back</Button>
-          {history.error ? <><p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">{history.error}</p><Button onClick={() => void history.load()}>Try again</Button></> : <p role="status" className="text-ink-2">Loading your log…</p>}
+          {history.error ? <><p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">{history.error}</p><Button onClick={() => void history.load()}>Try again</Button></> : <LoadingLines label="Loading your log…" lines={5} />}
         </>
       );
     }
     const home = () => setView({ kind: "home" });
-    if (view.kind === "stats") return <>{refused}<StatsView data={history.data} onBack={home} /></>;
+    if (view.kind === "stats") return wrap(<>{refused}<StatsView data={history.data} onBack={home} /></>);
     if (view.kind === "data") {
-      return (
+      return wrap(
         <>{refused}<DataView
           data={history.data} apply={log.apply} patch={history.patch} onBack={home} onTrip={(id) => setView({ kind: "trip", id, from: "data" })}
           account={{ userId, email, onAccountDeleted, onLogDeleted: () => { log.apply(() => emptyLog()); history.patch((d) => ({ ...d, trips: [], passes: [], probes: [], notes: [], personal: [], progress: [] })); setLogDeleted(true); home(); } }}
         /></>
       );
     }
-    return <>{refused}<TripView data={history.data} tripId={view.id} apply={log.apply} patch={history.patch} onBack={() => setView(view.from === "data" ? { kind: "data" } : { kind: "home" })} /></>;
+    return wrap(<>{refused}<TripView data={history.data} tripId={view.id} apply={log.apply} patch={history.patch} onBack={() => setView(view.from === "data" ? { kind: "data" } : { kind: "home" })} /></>);
   }
-  if (starting) return <StartTrip catalog={catalog} apply={(step) => { log.apply(step); setStarting(false); }} onCancel={() => setStarting(false)} />;
-  return (
+  if (starting) return wrap(<StartTrip catalog={catalog} apply={(step) => { log.apply(step); setStarting(false); }} onCancel={() => setStarting(false)} />);
+  return wrap(
     <>
       <Button variant="primary" onClick={() => setStarting(true)}>Start a trip</Button>
+      {/* The note form opens in place of its button (Disclosure); the button comes back when it closes. */}
       {noting ? (
-        <NoteForm
+        <div className="m-row-add"><div><NoteForm
           options={[...(catalog?.ports ?? []).map((port): NoteAbout => ({ key: `port:${port}`, label: port, about: { kind: "port", port }, pinnable: true })), { key: "pattern", label: "A pattern, on its own", about: { kind: "pattern" }, pinnable: false }]}
           apply={log.apply} onDone={(saved) => { setNoting(false); setNoteSaved(saved); }}
-        />
-      ) : <Button onClick={() => { setNoting(true); setNoteSaved(false); }}>Add a note</Button>}
+        /></div></div>
+      ) : <Button className="m-value" onClick={() => { setNoting(true); setNoteSaved(false); }}>Add a note</Button>}
       {noteSaved ? <p role="status" className="text-small text-ink-2">Note saved.</p> : null}
       {log.waiting ? <p role="status" className="text-small text-ink-2">{log.waiting === 1 ? "1 entry is" : `${log.waiting} entries are`} saved on this phone and will sync when there is a signal.</p> : null}
       {refused}
@@ -238,10 +249,10 @@ function Trips({ email, reloadKey, onOpen }: { email: string | null; reloadKey: 
             <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">{error}</p>
             <Button onClick={() => void load()}>Try again</Button>
           </div>
-        ) : trips === null ? <p role="status" className="p-4 text-ink-2">Loading trips…</p>
+        ) : trips === null ? <LoadingLines label="Loading trips…" className="p-4" lines={4} />
           : trips.length === 0 ? <p className="p-4 text-ink-2">No trips logged yet.</p>
           : (
-            <List>
+            <List stagger>
               {trips.map((t) => (
                 <ListRow key={t.id} title={<span>{t.port}</span>} sub={<>{tripDay(t.started_at)} · {tripCounts(t.passes, t.hits)}</>} trail={<TrailValue value={t.hits} sub={t.hits === 1 ? "hit" : "hits"} />} onOpen={() => onOpen(t.id)} openLabel={`Trip at ${t.port}, ${tripDay(t.started_at)}, ${tripCounts(t.passes, t.hits)}`} />
               ))}

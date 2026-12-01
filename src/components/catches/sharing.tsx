@@ -4,6 +4,7 @@
  * Sharing settings card with the "Share my catches" switch and "Delete what I shared before". The card is also in
  * My data (src/components/log/history.tsx).
  */
+import { Disclosure } from "@/components/ui/motion";
 import { Check, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -84,7 +85,7 @@ export function ShareExplainer({ signedIn, onNotNow, onShare, busy, failed }: { 
         <div className="share-buttons">
           <button type="button" className="wl-btn wl-glass-control" onClick={onNotNow}>Not now</button>
           {signedIn
-            ? <button type="button" className="wl-btn wl-btn-primary" onClick={onShare} disabled={busy}>{busy ? "Turning on…" : "Share my catches"}</button>
+            ? <button type="button" className="wl-btn wl-btn-primary" onClick={onShare} disabled={busy}><span key={busy ? "busy" : "idle"} className="m-value">{busy ? "Turning on…" : "Share my catches"}</span></button>
             : <Link href="/log" className="wl-btn wl-btn-primary">Sign in to share</Link>}
         </div>
       </div>
@@ -109,7 +110,7 @@ export function SharingCard({ sharing, setOn, deleteShared, explain = false }: {
         {explain ? (
           <>
             <button type="button" className="wl-btn wl-glass-control share-what" aria-expanded={open} onClick={() => setOpen(!open)}>What is shared</button>
-            {open ? <WhatIsShared /> : null}
+            <Disclosure open={open}><WhatIsShared /></Disclosure>
           </>
         ) : null}
         <label className="ai-switch-row share-switch-row">
@@ -119,8 +120,9 @@ export function SharingCard({ sharing, setOn, deleteShared, explain = false }: {
           </span>
           <input type="checkbox" role="switch" className="ai-switch share-switch" checked={sharing.on} aria-checked={sharing.on} disabled={status === "busy"} onChange={(e) => void flip(e.target.checked)} />
         </label>
+        {/* The ask and the button crossfade into each other (Destructive confirm, inline: DECISIONS.md, Motion). */}
         {confirm ? (
-          <div role="group" aria-labelledby="share-delete-ask" className="share-confirm">
+          <div role="group" aria-labelledby="share-delete-ask" className="share-confirm m-value">
             <p id="share-delete-ask" className="text-ink">Delete the {sharing.shared === 1 ? "catch" : `${sharing.shared} catches`} you shared? They leave every port&apos;s totals at once. This can&apos;t be undone.</p>
             <div className="share-buttons">
               <button type="button" className="wl-btn wl-glass-control" onClick={() => setConfirm(false)}>Keep them</button>
@@ -128,12 +130,12 @@ export function SharingCard({ sharing, setOn, deleteShared, explain = false }: {
             </div>
           </div>
         ) : (
-          <button type="button" className="wl-btn wl-glass-control share-delete" disabled={!sharing.shared} onClick={() => { setStatus("idle"); setConfirm(true); }}>
+          <button type="button" className="wl-btn wl-glass-control share-delete m-value" disabled={!sharing.shared} onClick={() => { setStatus("idle"); setConfirm(true); }}>
             Delete what I shared before
           </button>
         )}
         <p className="text-small text-ink-2" role="status">
-          {status === "deleted" ? "Your shared catches are deleted." : sharing.shared ? `You have shared ${sharing.shared === 1 ? "1 catch" : `${sharing.shared} catches`}.` : "You haven't shared any catches."}
+          {(() => { const t = status === "deleted" ? "Your shared catches are deleted." : sharing.shared ? `You have shared ${sharing.shared === 1 ? "1 catch" : `${sharing.shared} catches`}.` : "You haven't shared any catches."; return <span key={t} className="m-value">{t}</span>; })()}
         </p>
         {status === "failed" ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">Couldn&apos;t change sharing. Try again.</p> : null}
       </div>

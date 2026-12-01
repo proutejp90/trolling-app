@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { ModelView } from "@/server/model";
 import { Chip } from "@/components/ui/chip";
 import { steepest } from "@/lib/water-column";
@@ -63,6 +63,9 @@ function DepthChart({ point, label }: { point: Pick<Point, "profile" | "water_de
 /** NOAA's lake model at the three sample points. Everything here is modeled, and says so. */
 export function ModelProfile({ model, now, timeZone, bare }: { model: ModelView; now: string; timeZone: string; bare?: boolean }) {
   const [label, setLabel] = useState(model.point);
+  // Which way the selection moved, so the content slides from that side (Tabs and segmented control).
+  const order = model.points.map((p) => p.label);
+  const prevAt = useRef(0);
   const point = model.points.find((p) => p.label === label) ?? model.points[0]!;
   const when = new Date(point.valid_at).toLocaleString("en-US", { weekday: "short", hour: "numeric", timeZone });
   const age = Math.round((new Date(now).getTime() - new Date(model.run_at).getTime()) / 3_600_000);
@@ -75,8 +78,8 @@ export function ModelProfile({ model, now, timeZone, bare }: { model: ModelView;
         <div className="flex gap-2" role="group" aria-label="Sample point">
           {model.points.map((p) => (
             <button
-              key={p.label} type="button" aria-pressed={p.label === point.label} onClick={() => setLabel(p.label)}
-              className={`inline-flex min-h-touch flex-1 flex-col items-center justify-center rounded-md border px-2 text-small transition-colors duration-fast ease-standard ${p.label === point.label ? "border-border-strong bg-lume-soft font-medium text-ink" : "border-border-strong bg-surface-2 text-ink-2 hover:border-border-strong"}`}
+              key={p.label} type="button" aria-pressed={p.label === point.label} onClick={() => { prevAt.current = order.indexOf(point.label); setLabel(p.label); }}
+              className={`m-select inline-flex min-h-touch flex-1 flex-col items-center justify-center rounded-md border px-2 text-small ${p.label === point.label ? "border-border-strong bg-lume-soft font-medium text-ink" : "border-border-strong bg-surface-2 text-ink-2 hover:border-border-strong"}`}
             >
               <span>{POINT_NAME[p.label]}</span>
               <span className="tabular-nums text-ink-3">{p.water_depth_ft} ft<span className="sr-only"> of water</span></span>
@@ -84,7 +87,8 @@ export function ModelProfile({ model, now, timeZone, bare }: { model: ModelView;
           ))}
         </div>
       </div>
-      <div className="p-4">
+      {/* Keyed by the sample point: the content crossfades with a small move when the segment changes. */}
+      <div key={point.label} className="m-tab-content p-4" data-dir={order.indexOf(point.label) < prevAt.current ? "back" : undefined}>
         <p className="text-ink-2 tabular-nums">
           {point.break_ft ? `Break ${point.break_ft.min} to ${point.break_ft.max} ft down.` : point.mixed ? `No break: the water is mixed, ${point.mixed.min_f} to ${point.mixed.max_f} °F from top to bottom.` : "No break: the water does not cool with depth here."}
           {point.surface_temp_f !== null ? ` Surface ${point.surface_temp_f} °F.` : ""}

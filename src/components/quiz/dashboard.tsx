@@ -198,6 +198,8 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
               </ul>
               <div>
                 <p className="wl-label">Top reasons</p>
+                {/* Top reasons and every reason crossfade into each other (a segmented change of view). */}
+                <div key={allReasons ? "all" : "top"} className="m-crossfade">
                 <ul className="mt-2 flex list-none flex-col gap-3 p-0" data-top-reasons>
                   {(allReasons ? [] : why.top).map((r) => <ReasonLine key={r.text} text={r.text} kinds={r.kinds} />)}
                 </ul>
@@ -208,6 +210,7 @@ export function Dashboard({ rec, explanation, writing, portName, date, portContr
                     <ul className="mt-2 flex list-none flex-col gap-3 p-0">{g.reasons.map((r) => <ReasonLine key={r.text} text={r.text} kinds={r.kinds} />)}</ul>
                   </div>
                 )) : null}
+                </div>
                 <p id={reasonsId} role="status" className="sr-only">{allReasons ? `Showing all ${why.total} reasons.` : ""}</p>
               </div>
             </>

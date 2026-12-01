@@ -1,5 +1,6 @@
 "use client";
 
+import { ScreenTransition } from "@/components/ui/motion";
 import { Check, Clock, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import type { Conditions, StationReading } from "@/server/conditions";
@@ -113,11 +114,11 @@ function Marine({ marine, timeZone }: { marine: NonNullable<Panel_["marine"]>; t
       {m.headlines.map((h) => <p key={h} className="rounded-md bg-warn-soft p-3 text-ink">{h}</p>)}
       <dl className="flex flex-col">
         {shown.map((period, i) => period.name ? (
-          <div key={`${period.name}${i}`} className="flex flex-col gap-1 border-t border-border py-3 first:border-t-0 min-[360px]:flex-row min-[360px]:gap-3">
+          <div key={`${period.name}${i}`} className={`${i >= 2 ? "m-value " : ""}flex flex-col gap-1 border-t border-border py-3 first:border-t-0 min-[360px]:flex-row min-[360px]:gap-3`}>
             <dt className="wl-label shrink-0 min-[360px]:w-24">{period.name}</dt>
             <dd className="m-0 text-ink-2">{period.text}</dd>
           </div>
-        ) : <p key={`${period.text.slice(0, 24)}${i}`} className="border-t border-border py-3 text-ink-2 first:border-t-0">{period.text}</p>)}
+        ) : <p key={`${period.text.slice(0, 24)}${i}`} className={`${i >= 2 ? "m-value " : ""}border-t border-border py-3 text-ink-2 first:border-t-0`}>{period.text}</p>)}
       </dl>
       {m.periods.length > 2 ? <Button variant="quiet" className="self-start px-0" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show the first 2 periods" : `Show all ${m.periods.length} periods`}</Button> : null}
     </div>
@@ -158,7 +159,8 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
   const anyOpen = shown.some((k) => open[k]);
   const section = (id: Section) => ({ open: open[id], onToggle: () => toggle(id) });
   const opened = station ? c.readings.find((r) => `${r.source}/${r.station}` === station) : undefined;
-  if (opened) return <StationCard r={opened} timeZone={tz} onBack={() => setStation(null)} />;
+  // A station opens as a screen of its own, deeper than the list; Back slides the list back in (docs/MOTION-SPEC.md).
+  if (opened) return <ScreenTransition id={`station-${station}`} dir="forward"><StationCard r={opened} timeZone={tz} onBack={() => setStation(null)} /></ScreenTransition>;
   // The 48 hours behind the wind sentence, as a strip: which hours came from the north or east.
   const strip = c.wind_strip, stripMissing = strip.hours.length ? 48 - strip.hours.length : 0;
   const stripCounted = strip.hours.filter((h) => fromNorthOrEast(h.dir_deg)).length;
@@ -168,6 +170,7 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
   const dayName = (date: string, i: number) => (i === 0 && !trend[0]!.is_forecast ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }));
   const pointWord = { near: "near-shore", mid: "mid", off: "offshore" } as const;
   return (
+    <ScreenTransition id="list" dir="back">
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <h1 className="text-title-2" tabIndex={-1} data-screen-heading>Conditions at {c.port.name}</h1>
@@ -239,5 +242,6 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
       {/* The data credit is the screen's footer line. */}
       <footer className="border-t border-border pt-3 text-small text-ink-3">Buoy data from NOAA NDBC and GLOS. Forecast from the National Weather Service. This app gives no navigation or safety guidance.</footer>
     </div>
+    </ScreenTransition>
   );
 }

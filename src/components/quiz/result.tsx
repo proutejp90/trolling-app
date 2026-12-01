@@ -359,7 +359,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
   const spread = groups.map((g) => ({ type: g.type, name: typeName(g.type, g.setups[0]!.body_style), reasons: explanation.groups.find((x) => x.lure_type === g.type)?.reasons ?? [] }));
 
   return (
-    <div className="home-top" data-phone-result>
+    <div className="home-top m-value" data-phone-result>
       {/* A reading of the angler's own that was set aside: said ahead of the answer it changed. */}
       {rec.probe && !rec.probe.used ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{c.messages.find((m) => m.startsWith("Your probe reading")) ?? "Your probe reading was not used."}</p> : null}
 
@@ -400,7 +400,8 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
                 <span aria-hidden="true" className="pulse h-2 w-2 rounded-full bg-lume" />Writing reasons…
               </p>
             ) : <p role="status" aria-live="polite" className="sr-only" />}
-            <ReasonGroups reasons={reasons.all} />
+            {/* The agent's words replace the template's with a crossfade (Value refresh, no tint: words, not a reading). */}
+            <div key={reasons.all.map((r) => r.text).join("|")} className="m-value"><ReasonGroups reasons={reasons.all} /></div>
             <div className="hd-actions">
               <button type="button" className="wl-btn wl-btn-secondary" onClick={onEdit}>Change conditions</button>
               {/* Every report behind the setup, on the reports screen (docs/REPORTS-SCREEN.md). */}
