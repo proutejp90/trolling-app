@@ -1280,6 +1280,16 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **The model** is `ANTHROPIC_MODEL` at low effort; its lines, lure ids and species are checked; past `voice_model_calls_per_trip` (60), or with no key, the words become a note.
 - **No audio**: speech recognition returns text; the app never uses MediaRecorder or getUserMedia.
 
+## Trip recap (docs/VOICE-AND-RECAP.md, part 2)
+
+- **Facts in code, words from the model, one call a trip and no retry.** A recap failing a check is stored for tracing and not shown; the plain totals stand.
+- **No season calendar figure** (the app has none); **no wind or sky** in the facts, and weather, safety and navigation words are refused.
+- **"Next time" names only rules the trip's recommendation fired**; with no recommendation, "next time" and "against the plan" stay empty.
+- **Notes are shown as written under "Your notes"**, never as a source of numbers.
+- **Delete keeps an empty row** so the recap is not written again.
+- **Share image**: headline, totals, port and day; lure names and times only when switched on; no Fathom name or link until the owner decides.
+- **Recaps off** is an account choice in My data.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

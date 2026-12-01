@@ -244,3 +244,27 @@ So the app uses on-phone recognition where `available()` says it is ready, and t
 - **The model** is the configured one (`ANTHROPIC_MODEL`) at low effort, with a fake in every test. Lines it names must be the trip's; a line it leaves open must be one of the trip's lines it offered as a choice; lure ids must be in the catalog; species must be the log's. With no key, or past the cap, the words are kept as a note.
 - **A held sentence** is read by the log's home screen, so it is read even after its trip has ended; then it is kept as a note on that trip.
 - **No audio, anywhere.** The app never records: it uses the browser's speech recognition, which returns text, and never `MediaRecorder` or `getUserMedia` (the e2e checks both). No database column holds audio (a test checks that too).
+
+## How part 2 was built
+
+| Part | Where |
+| --- | --- |
+| `recap_facts`, worked out in code: totals, species, first and last hit, best hour, each lure, line, 20 ft depth band and 0.2 mph speed band with its minutes, hits and hits per hour, what worked, what ran `recap_min_minutes` (45) with no hit, the water at the start, probe readings, the plan, earlier trips at the port | `src/server/recap/facts.ts` |
+| The model call, the checks, storage, edit, vote, delete | `src/server/recap/make.ts`, `POST`/`PATCH`/`DELETE /api/recap`, the call in `src/server/agent/client.ts` (`callRecap`); tested with a fake model in `tests/recap.db.test.ts` |
+| The share image's words | `src/lib/recap-share.ts`, tested in `tests/recap-share.test.ts` |
+| The card, on the End trip screen and on each trip in history, and the on/off setting in My data | `src/components/log/recap.tsx` |
+| Data | `supabase/migrations/20261216000000_trip_recaps.sql`: `trip_recaps` (one row a trip), `angler_choices.recaps`, threshold `recap_min_minutes` |
+| End to end | `e2e/recap.spec.ts` |
+
+### Where the build differs from the text above, and why
+
+- **No season calendar figure.** The app has no season calendar for a port and month, so `recap_facts` leaves that line out.
+- **Wind and sky are left out of the facts**, and the checks refuse "weather", "wind", "waves", "storm", "safe", "navigate" and "forecast", so the recap can't comment on weather, safety or navigation. The water's surface temperature at the start stays.
+- **"Next time" may name only rule codes the trip's recommendation fired.** The recommendation is the one the trip's passes were set from; a trip set by hand has none, and then "next time" and "against the plan" are left empty. The angler's earlier results at the port are in the facts as counts.
+- **One call a trip, no retry.** A recap that fails a check is stored with its problems, for tracing, and not shown; it is not tried again, so each trip costs at most one call. The angler sees the plain totals.
+- **The notes are shown, not rewritten.** The model reads them, marked as the angler's own words, but the card shows them under "Your notes" exactly as written, and no number in a note counts as a fact.
+- **"Streamed in" is a short wait, not token by token.** The totals show at once; the card appears when the recap arrives, with a one-line "Writing a recap" while it is on its way.
+- **Offline:** the recap is asked for only once the ended trip has reached the server, so a trip ended with no signal shows its totals and gets its recap when the signal returns. A trip opened later in history gets one then, if none was tried.
+- **Delete keeps an empty row,** so a deleted recap is not written again (and paid for again).
+- **The share image** shows the headline, the totals, the port and the day. Lure names and the hit times appear only when switched on; a headline that names a lure is replaced with "A day at {port}" while lure names are off. The facts hold no position, so the image can't show one. It carries no Fathom name or link until the owner answers the open question.
+- **Recaps off** is a choice on the account (`angler_choices.recaps`), in My data: off, no recap is written and nothing is sent to the model.

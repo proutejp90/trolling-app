@@ -7,12 +7,12 @@ import { REPORTER_HASH_SQL } from "./catches";
 import type { Queryable } from "./db";
 
 export type YesNo = "yes" | "no";
-export interface Choices { improve_app: YesNo | null; shared_reports: YesNo | null; privacy_version_seen: string | null; answered_at: string | null; home_port: string | null }
+export interface Choices { improve_app: YesNo | null; shared_reports: YesNo | null; privacy_version_seen: string | null; answered_at: string | null; home_port: string | null; recaps: "on" | "off" | null }
 
 export async function readChoices(q: Queryable, userId: string): Promise<Choices> {
-  const row = (await q.query("select improve_app, shared_reports, privacy_version_seen, answered_at, home_port from public.angler_choices where user_id = $1", [userId])).rows[0];
+  const row = (await q.query("select improve_app, shared_reports, privacy_version_seen, answered_at, home_port, recaps from public.angler_choices where user_id = $1", [userId])).rows[0];
   return {
-    improve_app: row?.improve_app ?? null, shared_reports: row?.shared_reports ?? null, home_port: row?.home_port ?? null,
+    improve_app: row?.improve_app ?? null, shared_reports: row?.shared_reports ?? null, home_port: row?.home_port ?? null, recaps: row?.recaps ?? null,
     privacy_version_seen: row?.privacy_version_seen ?? null, answered_at: row?.answered_at ? new Date(row.answered_at).toISOString() : null,
   };
 }
@@ -23,6 +23,13 @@ export async function saveImproveApp(q: Queryable, userId: string, answer: YesNo
     `insert into public.angler_choices (user_id, improve_app, privacy_version_seen, answered_at) values ($1, $2, $3, $4)
      on conflict (user_id) do update set improve_app = excluded.improve_app, privacy_version_seen = excluded.privacy_version_seen, answered_at = excluded.answered_at`,
     [userId, answer, PRIVACY_VERSION, now]);
+}
+
+/** Trip recaps on or off (docs/VOICE-AND-RECAP.md, part 2). Off, no recap is written and no model call is made. */
+export async function saveRecaps(q: Queryable, userId: string, value: "on" | "off"): Promise<void> {
+  await q.query(
+    `insert into public.angler_choices (user_id, recaps) values ($1, $2)
+     on conflict (user_id) do update set recaps = excluded.recaps`, [userId, value]);
 }
 
 /** The home port, set from a port page or the lake map; null clears it. */

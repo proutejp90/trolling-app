@@ -9,3 +9,16 @@
 .voice-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-2); }
 .voice-choice { min-height: 64px; font-size: 17px; font-weight: 700; }
 .voice-ask .voice-link { margin-left: 0; align-self: flex-start; }
+
+/* The trip recap (docs/VOICE-AND-RECAP.md, part 2). */
+.recap-list { display: flex; flex-direction: column; gap: var(--space-1); margin: var(--space-1) 0 0; padding-left: 1.1rem; color: var(--ink); }
+.recap-code { display: inline-flex; min-height: 24px; margin-left: 4px; padding: 0 6px; font-size: 12px; }
+.recap-actions { display: inline-flex; gap: var(--space-1); }
+.recap-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--space-2); }
+.recap-bar { padding: var(--space-3) var(--space-4) var(--space-4); }
+.recap-bar .wl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.recap-field { display: flex; flex-direction: column; gap: 4px; }
+.recap-field input, .recap-field textarea { min-height: var(--touch); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border: var(--stroke-hairline) solid var(--border-strong); background: var(--surface-1); color: var(--ink); font: inherit; }
+.recap-check { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch); color: var(--ink); }
+.recap-check input { width: 22px; height: 22px; }
+.recap-delete { color: var(--alert); }

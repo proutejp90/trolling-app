@@ -12,6 +12,7 @@ import { Stepper } from "@/components/ui/stepper";
 import { setupsForTrip, todaysRecFor } from "@/lib/last-rec";
 import type { Catalog } from "@/lib/log-store";
 import { addNote, addProbe, dismissHit, editTrip, endTrip, finishTrip, fishOn, presetLines, pull, resolveHit, setLine, startTrip, summary, undoHit, UNDO_SECONDS, type Clarity, type LineState, type LogState, type ProbeReading, type Setup, type SpeedSource, type TripState } from "@/lib/trip";
+import { RecapCard } from "./recap";
 import { VoicePanel } from "./voice";
 import { attractors, defaultSetup, downFor, LINE_NAMES, LURE_TYPES, luresFor, setupLine, SPECIES, takesAttractor, trollingSpeed, withType } from "@/lib/trip-view";
 import { useNow, usePosition, useWakeLock } from "@/lib/use-boat";
@@ -401,6 +402,8 @@ export function TripSummary({ state, apply, sync, waiting }: { state: LogState; 
           </FieldGrid>
         </div>
       </Panel>
+      {/* The recap is asked for once the trip has reached the server; until then the totals stand alone. */}
+      <RecapCard tripId={trip.id} ready={sync === "synced"} />
       {sync !== "synced" ? <p className="text-small text-ink-2">The trip is saved on this phone and will sync when there is a signal. You can close the app.</p> : null}
       <Button variant="primary" onClick={() => apply(finishTrip)}>Done</Button>
     </>

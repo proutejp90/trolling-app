@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { readChoices, saveHomePort, saveImproveApp, saveSharedReports } from "@/server/account";
+import { readChoices, saveHomePort, saveImproveApp, saveRecaps, saveSharedReports } from "@/server/account";
 import { userFrom } from "@/server/auth";
 import { db, hasDb } from "@/server/db";
 import { currentTime } from "@/server/fetcher";
@@ -25,6 +25,8 @@ const body = z.union([
   z.object({ shared_reports: z.enum(["yes", "no"]) }).strict(),
   /** The home port, by name; null clears it (docs/PORT-MAP-REPORTS.md, 2.1). */
   z.object({ home_port: z.string().min(1).max(80).nullable() }).strict(),
+  /** Trip recaps on or off (docs/VOICE-AND-RECAP.md, part 2). */
+  z.object({ recaps: z.enum(["on", "off"]) }).strict(),
 ]);
 
 /** Records an answer: improve the app (at first sign-in or in My data), or share my catches by port (My data only). */
@@ -37,6 +39,7 @@ export async function PUT(request: Request) {
   try {
     if ("improve_app" in read.data) await saveImproveApp(db(), user.id, read.data.improve_app, currentTime());
     else if ("shared_reports" in read.data) await saveSharedReports(db(), user.id, read.data.shared_reports, currentTime());
+    else if ("recaps" in read.data) await saveRecaps(db(), user.id, read.data.recaps);
     else await saveHomePort(db(), user.id, read.data.home_port);
     return NextResponse.json(await readChoices(db(), user.id), { headers: noStore });
   } catch (err) {

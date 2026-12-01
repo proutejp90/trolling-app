@@ -83,6 +83,8 @@ export const thresholds: Threshold[] = [
   t("max_shares_per_day", 30, "catches", "The most catches one angler can share in a day."),
   // Voice logging (docs/VOICE-AND-RECAP.md)
   t("voice_model_calls_per_trip", 60, "calls", "The most sentences a trip may send to the model to be understood. Past it, a sentence the phone cannot place is kept as a note.", true),
+  // Trip recap (docs/VOICE-AND-RECAP.md, part 2)
+  t("recap_min_minutes", 45, "min", "A setup must run this long with no hit before the trip recap calls it a miss.", true),
 
   // Data freshness
   t("show_unverified_photos", 1, "yes/no", "Whether photos with no permission on file are shown. 1 shows them, by the owner's choice; 0 falls back to the model photo, then a swatch."),
