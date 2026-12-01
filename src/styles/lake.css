@@ -75,3 +75,12 @@
 .lake-gl .maplibregl-ctrl.maplibregl-ctrl-attrib { margin: 0 8px 8px 0; padding: 2px 8px; background: var(--glass-control); color: var(--ink-2); font: 500 11px var(--font-ui); border-radius: var(--radius-control, 8px); }
 .lake-gl .maplibregl-ctrl-attrib a { color: var(--ink-2); }
 .lake-gl .maplibregl-canvas:focus-visible { outline: 2px solid var(--lume-text); outline-offset: -2px; }
+
+/* The surface temperature fill's key (docs/PORT-MAP-REPORTS.md, 3.1). */
+.lake-legend { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-4); }
+.lake-legend .wl-label { grid-column: 1; }
+.lake-legend .text-small { grid-column: 2; grid-row: 1; text-align: right; }
+.lake-legend-ramp { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, 1fr); height: 12px; border-radius: 2px; overflow: hidden; }
+.lake-legend-ends { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 13px; color: var(--ink); }
+.lake-shore { fill: none; stroke: var(--sonar); stroke-opacity: .6; stroke-width: 1.4; }
+.lake-surface rect { opacity: .85; }

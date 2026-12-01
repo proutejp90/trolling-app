@@ -72,3 +72,39 @@ export const scaleBarPx = (miles: number) => (miles / 69.05) * PX_PER_LAT;
 
 /** A port page's address: "Grand Haven" is grand-haven, "St. Joseph" is st-joseph. */
 export const portSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+
+// ---- The surface temperature fill (docs/PORT-MAP-REPORTS.md, 3.1) --------------------------------------------
+
+/** Which of the viz ramp's five steps a temperature falls on, from the grid's coolest (1) to its warmest (5). */
+export function rampStep(t: number, min: number, max: number): number {
+  if (max <= min) return 3;
+  return Math.min(5, Math.max(1, Math.floor(((t - min) / (max - min)) * 5 - 1e-9) + 1));
+}
+
+type Cell = [number, number, number];
+/** The grid as GeoJSON squares for MapLibre, each with its temperature (t) and ramp step (s). */
+export function surfaceSquares(cells: Cell[], cellDeg: number, min: number, max: number) {
+  const half = cellDeg / 2, r = (n: number) => Math.round(n * 1e4) / 1e4;
+  return {
+    type: "FeatureCollection" as const,
+    features: cells.map(([lat, lon, t]) => {
+      const w = r(lon - half), e = r(lon + half), sth = r(lat - half), nth = r(lat + half);
+      return { type: "Feature" as const, properties: { t, s: rampStep(t, min, max) }, geometry: { type: "Polygon" as const, coordinates: [[[w, sth], [e, sth], [e, nth], [w, nth], [w, sth]]] } };
+    }),
+  };
+}
+
+/** The same squares in the board's frame, for the SVG map. */
+export function surfaceRects(cells: Cell[], cellDeg: number, min: number, max: number) {
+  const half = cellDeg / 2, r2 = (n: number) => Math.round(n * 100) / 100;
+  return cells.map(([lat, lon, t]) => {
+    const nw = project(lat + half, lon - half), se = project(lat - half, lon + half);
+    return { x: nw.x, y: nw.y, w: r2(se.x - nw.x), h: r2(se.y - nw.y), s: rampStep(t, min, max), t };
+  });
+}
+
+/** The map's name for a screen reader, saying what the water's colour shows when the fill is on. */
+export function mapLabel(ports: number, selected: string | null, surface: { min_f: number; max_f: number } | null): string {
+  return `Map of Lake Michigan with ${ports} ports and each one's surface temperature.${surface ? ` The water is shaded by modeled surface temperature, ${surface.min_f} to ${surface.max_f} °F.` : ""}${selected ? ` ${selected} is selected.` : ""} The list view has every port.`;
+}

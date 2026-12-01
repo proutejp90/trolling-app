@@ -10,8 +10,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useHomePort } from "@/lib/home-port";
 import { LAKE_OUTLINE } from "@/lib/lake-outline";
-import { MAP, latLines, layoutLabels, project, scaleBarPx } from "@/lib/lake-map";
-import type { PortSnapshot } from "@/server/lake";
+import { MAP, latLines, layoutLabels, mapLabel, project, scaleBarPx, surfaceRects } from "@/lib/lake-map";
+import type { LakeSurface, PortSnapshot } from "@/server/lake";
 import { LakeGlMap, webglAvailable } from "./lake-gl-map";
 
 const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Detroit" }) : null);
@@ -20,7 +20,7 @@ export function LakeView() {
   const params = useSearchParams();
   const router = useRouter();
   const view = params.get("view") === "list" ? "list" : "map";
-  const [data, setData] = useState<{ ports: PortSnapshot[]; updated_at: string | null } | null>(null);
+  const [data, setData] = useState<{ ports: PortSnapshot[]; updated_at: string | null; surface?: LakeSurface | null } | null>(null);
   const [failed, setFailed] = useState(false);
   const [home, setHome] = useHomePort();
   const [picked, setPicked] = useState<string | null>(null);
@@ -44,8 +44,9 @@ export function LakeView() {
       {data && view === "map" ? (
         <>
           {/* MapLibre where the phone can draw WebGL; the same map in SVG where it can't. */}
-          {gl ? <LakeGlMap ports={data.ports} selected={selected?.name ?? null} home={home} updated={time(data.updated_at)} onPick={setPicked} />
-            : <LakeMap ports={data.ports} selected={selected?.name ?? null} home={home} updated={time(data.updated_at)} onPick={setPicked} />}
+          {gl ? <LakeGlMap ports={data.ports} selected={selected?.name ?? null} home={home} updated={time(data.updated_at)} onPick={setPicked} surface={data.surface ?? null} />
+            : <LakeMap ports={data.ports} selected={selected?.name ?? null} home={home} updated={time(data.updated_at)} onPick={setPicked} surface={data.surface ?? null} />}
+          {data.surface ? <SurfaceLegend surface={data.surface} /> : null}
           {selected ? <PortSheet port={selected} home={home === selected.name} onHome={() => setHome(home === selected.name ? null : selected.name)} /> : null}
         </>
       ) : null}
@@ -54,12 +55,24 @@ export function LakeView() {
   );
 }
 
-function LakeMap({ ports, selected, home, updated, onPick }: { ports: PortSnapshot[]; selected: string | null; home: string | null; updated: string | null; onPick: (name: string) => void }) {
+/** The fill's key (docs/PORT-MAP-REPORTS.md, 3.1): the ramp, its ends, and that the numbers are modeled, with the run's time. */
+function SurfaceLegend({ surface }: { surface: LakeSurface }) {
+  return (
+    <div className="wl-panel wl-glass-panel lake-legend" data-surface-legend>
+      <span className="wl-label">Surface temperature, °F</span>
+      <span className="lake-legend-ramp" aria-hidden="true">{[1, 2, 3, 4, 5].map((s) => <span key={s} style={{ background: `var(--viz-${s})` }} />)}</span>
+      <span className="lake-legend-ends font-data"><span>{surface.min_f}°</span><span>{surface.max_f}°</span></span>
+      <span className="text-small text-ink-2">Modeled · run {time(surface.valid_at)}</span>
+    </div>
+  );
+}
+
+function LakeMap({ ports, selected, home, updated, onPick, surface = null }: { ports: PortSnapshot[]; selected: string | null; home: string | null; updated: string | null; onPick: (name: string) => void; surface?: LakeSurface | null }) {
   const placed = useMemo(() => layoutLabels(ports.map((p) => ({ ...p, ...project(p.lat, p.lon) }))), [ports]);
   const bar = scaleBarPx(25);
   return (
-    <div className="wl-panel wl-glass-panel lake-map" data-lake-map data-engine="svg">
-      <svg viewBox={`0 0 ${MAP.width} ${MAP.height}`} role="img" aria-label={`Map of Lake Michigan with ${ports.length} ports and each one's surface temperature.${selected ? ` ${selected} is selected.` : ""} The list view has every port.`} className="lake-svg">
+    <div className="wl-panel wl-glass-panel lake-map" data-lake-map data-engine="svg" data-surface-cells={surface?.cells.length ?? 0}>
+      <svg viewBox={`0 0 ${MAP.width} ${MAP.height}`} role="img" aria-label={mapLabel(ports.length, selected, surface)} className="lake-svg">
         {latLines().map((l) => (
           <g key={l.label} aria-hidden="true">
             <line x1={0} x2={MAP.width} y1={l.y} y2={l.y} className="lake-lat" />
@@ -68,6 +81,16 @@ function LakeMap({ ports, selected, home, updated, onPick }: { ports: PortSnapsh
         ))}
         <text x={8} y={28} className="lake-state" aria-hidden="true">WISCONSIN</text>
         <path d={LAKE_OUTLINE} className="lake-water" fillRule="evenodd" />
+        {surface ? (
+          <g aria-hidden="true">
+            {/* The modeled surface temperature, clipped to the shoreline. */}
+            <clipPath id="lake-clip"><path d={LAKE_OUTLINE} clipRule="evenodd" /></clipPath>
+            <g clipPath="url(#lake-clip)" className="lake-surface">
+              {surfaceRects(surface.cells, surface.cell_deg, surface.min_f, surface.max_f).map((r, i) => <rect key={i} x={r.x} y={r.y} width={r.w + 0.3} height={r.h + 0.3} fill={`var(--viz-${r.s})`} />)}
+            </g>
+            <path d={LAKE_OUTLINE} className="lake-shore" fillRule="evenodd" />
+          </g>
+        ) : null}
         {placed.map((p) => {
           const on = p.name === selected;
           return (

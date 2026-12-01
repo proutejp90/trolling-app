@@ -1290,6 +1290,12 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **Share image**: headline, totals, port and day; lure names and times only when switched on; no Fathom name or link until the owner decides.
 - **Recaps off** is an account choice in My data.
 
+## Lake map surface fill (docs/PORT-MAP-REPORTS.md, 3.1)
+
+- **The job reads the model's top layer at every Lake Michigan node** for the run's own hour, averaged into 0.05° cells (Lake Huron left out), posted with the profiles. The app keeps four grids and shows the newest under a day old.
+- **Five steps of the viz ramp across each grid's own range**, so the day's spread is always visible; the key states the range. Owner may prefer a fixed scale (say 32 to 75 °F) so colours mean the same temperature every day.
+- **Squares may overrun the shore by half a cell in MapLibre** (no land layer to clip with); the SVG map clips them.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
