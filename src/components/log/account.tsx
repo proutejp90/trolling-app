@@ -11,7 +11,7 @@ import { Choice } from "@/components/ui/choice";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
 import { clearPhone, emailMatches } from "@/lib/account";
 import { forgetLog } from "@/lib/log-store";
-import { IMPROVE_QUESTION, PRIVACY_VERSION } from "@/lib/privacy";
+import { IMPROVE_QUESTION, SHARE_QUESTION, PRIVACY_VERSION } from "@/lib/privacy";
 import { accessToken, supabase } from "@/lib/supabase";
 
 export type YesNo = "yes" | "no";
@@ -49,9 +49,18 @@ export function useChoices(userId: string) {
       return true;
     } catch { return false; }
   }, [userId]);
+  /** The shared-catch answer, asked only in My data and never at sign-in. */
+  const saveShared = useCallback(async (answer: YesNo): Promise<boolean> => {
+    try {
+      const res = await fetch("/api/account/choices", await authed({ method: "PUT", body: JSON.stringify({ shared_reports: answer }) }));
+      if (!res.ok) return false;
+      setRead({ state: "ready", choices: (await res.json()) as Choices });
+      return true;
+    } catch { return false; }
+  }, []);
   /** True while the log must wait for the answer. */
   const asking = read.state === "ready" ? !read.choices.improve_app : read.state === "unreachable" ? false : !answeredHere(userId);
-  return { read, save, asking };
+  return { read, save, saveShared, asking };
 }
 
 /** The question, asked once at first sign-in, with neither answer chosen for the angler. */
@@ -87,8 +96,9 @@ export function ImproveQuestion({ save }: { save: (answer: YesNo) => Promise<boo
 
 /** My data: the improve-the-app answer, changeable, and the privacy page version the angler saw. */
 export function ChoicesPanel({ userId }: { userId: string }) {
-  const { read, save } = useChoices(userId);
+  const { read, save, saveShared } = useChoices(userId);
   const [status, setStatus] = useState<"idle" | "saved" | "failed">("idle");
+  const [shareStatus, setShareStatus] = useState<"idle" | "saved" | "failed">("idle");
   return (
     <Panel>
       <PanelHeader title="Your choices" level="h3" />
@@ -105,6 +115,15 @@ export function ChoicesPanel({ userId }: { userId: string }) {
             <p className="text-small text-ink-3">No stops any future use. Combined figures are rebuilt each night from the logs of anglers who said yes.</p>
             {status === "saved" ? <p role="status" className="text-small text-ink-2">Saved.</p> : null}
             {status === "failed" ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">Couldn't save your answer. Try again.</p> : null}
+            {/* Shared catch reports (docs/REPORTS-SCREEN.md): their own opt-in, unanswered until the angler chooses. */}
+            <Choice
+              legend="Share my catches by port" hint={SHARE_QUESTION}
+              options={[{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] as const} value={read.choices.shared_reports}
+              onChange={(v) => { setShareStatus("idle"); void saveShared(v).then((ok) => setShareStatus(ok ? "saved" : "failed")); }}
+            />
+            <p className="text-small text-ink-3">Your catches are added to a port&apos;s one grouped line only when at least three anglers shared catches there in the last 21 days. No stops it at once.</p>
+            {shareStatus === "saved" ? <p role="status" className="text-small text-ink-2">Saved.</p> : null}
+            {shareStatus === "failed" ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">Couldn't save your answer. Try again.</p> : null}
             <p className="text-small text-ink-2">
               <Link href="/privacy" className="inline-flex h-touch items-center text-lume-text underline underline-offset-2">Privacy page</Link>
               {read.choices.privacy_version_seen ? ` · you saw version ${read.choices.privacy_version_seen}` : ""}

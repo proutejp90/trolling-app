@@ -25,6 +25,17 @@ export async function saveImproveApp(q: Queryable, userId: string, answer: YesNo
 }
 
 /**
+ * Records the shared-catch answer (docs/REPORTS-SCREEN.md). Yes puts the angler's catches at a port into that
+ * port's grouped row, counted with at least two other anglers' and never named. Only ever asked in My data.
+ */
+export async function saveSharedReports(q: Queryable, userId: string, answer: YesNo, now: Date): Promise<void> {
+  await q.query(
+    `insert into public.angler_choices (user_id, shared_reports, privacy_version_seen, answered_at) values ($1, $2, $3, $4)
+     on conflict (user_id) do update set shared_reports = excluded.shared_reports, privacy_version_seen = excluded.privacy_version_seen, answered_at = coalesce(public.angler_choices.answered_at, excluded.answered_at)`,
+    [userId, answer, PRIVACY_VERSION, now]);
+}
+
+/**
  * The log's rows, as data-changing parts of one statement, so a deletion happens whole or not at all.
  * Readings are counted on their own, before a trip's readings could go with the trip.
  */

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { defaultTarget, type Target } from "@/lib/target";
 import { TargetPicker, TargetsLine } from "./target-picker";
 import { Reveal } from "@/components/ui/reveal";
@@ -64,6 +65,7 @@ const PORT_ORDER_KEY = "port-order";
 
 export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const desk = useDesk();
+  const router = useRouter();
   const [step, setStep] = useState<Step>("home");
   // The port choice on the phone Home: closed until Change port is tapped, and closed again once a port is picked.
   const [portOpen, setPortOpen] = useState(false);
@@ -580,6 +582,8 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const reduced = () => globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const toReadings = () => document.querySelector("[data-ai-readings], [data-water-now]")?.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
   const openWhy = () => window.dispatchEvent(new Event("fathom:open-why"));
+  // The reports screen for this port, day and fish (docs/REPORTS-SCREEN.md).
+  const reportsHref = `/reports?${new URLSearchParams({ port: portName, date, target })}`;
   const briefHeading = `${isToday ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })} at ${portName}`;
   const briefCard = (onDesk: boolean) => showAi && rec ? (
     <BriefCard brief={ai?.brief ?? null} loading={aiLoading} heading={briefHeading} timeZone={timeZone} onReadings={toReadings} onRule={rec.status === "ok" ? openWhy : undefined} desk={onDesk} />
@@ -623,7 +627,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         above={errorLine} status={<p role="status" aria-live="polite" className="sr-only">{late.length ? `Added: ${late.map((f) => QUESTION_NAME[f]).join(", ")}` : ""}</p>}
         season={<SeasonNote rec={rec} />} fresh={freshChip}
         controls={deskControls} questions={questionPanels} rest={result(true)}
-        brief={briefCard(true)} digest={showAi ? <DigestCard digest={ai?.digest ?? null} loading={aiLoading} /> : null}
+        brief={briefCard(true)} digest={showAi ? <DigestCard digest={ai?.digest ?? null} loading={aiLoading} onReports={() => router.push(reportsHref)} /> : null}
       />
     );
   }

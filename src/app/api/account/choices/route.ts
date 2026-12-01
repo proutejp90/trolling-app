@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { readChoices, saveImproveApp } from "@/server/account";
+import { readChoices, saveImproveApp, saveSharedReports } from "@/server/account";
 import { userFrom } from "@/server/auth";
 import { db, hasDb } from "@/server/db";
 import { currentTime } from "@/server/fetcher";
@@ -19,9 +19,10 @@ export async function GET(request: Request) {
   }
 }
 
-const body = z.object({ improve_app: z.enum(["yes", "no"]) }).strict();
+/** One answer at a time: improve the app for everyone, or share my catches by port. */
+const body = z.union([z.object({ improve_app: z.enum(["yes", "no"]) }).strict(), z.object({ shared_reports: z.enum(["yes", "no"]) }).strict()]);
 
-/** Records the improve-the-app answer, at first sign-in or when changed in My data. */
+/** Records an answer: improve the app (at first sign-in or in My data), or share my catches by port (My data only). */
 export async function PUT(request: Request) {
   const user = await userFrom(request);
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
@@ -29,7 +30,8 @@ export async function PUT(request: Request) {
   const read = body.safeParse(await request.json().catch(() => null));
   if (!read.success) return NextResponse.json({ error: "Answer Yes or No." }, { status: 400 });
   try {
-    await saveImproveApp(db(), user.id, read.data.improve_app, currentTime());
+    if ("improve_app" in read.data) await saveImproveApp(db(), user.id, read.data.improve_app, currentTime());
+    else await saveSharedReports(db(), user.id, read.data.shared_reports, currentTime());
     return NextResponse.json(await readChoices(db(), user.id), { headers: noStore });
   } catch (err) {
     console.error("choices save failed", err);

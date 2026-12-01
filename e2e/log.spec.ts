@@ -957,10 +957,22 @@ test.describe("accounts and privacy", () => {
 
     await page.getByRole("button", { name: "My data" }).click();
     const choices = page.locator("section").filter({ has: page.getByRole("heading", { name: "Your choices", exact: true }) });
-    await expect(choices.getByRole("radio", { name: "No" })).toBeChecked();
-    await choices.getByText("Yes", { exact: true }).click();
+    const improve = choices.getByRole("group", { name: "Improve the app for everyone" });
+    await expect(improve.getByRole("radio", { name: "No" })).toBeChecked();
+    await improve.getByText("Yes", { exact: true }).click();
     await expect(choices.getByRole("status")).toHaveText("Saved.");
     expect((await db.query("select improve_app from public.angler_choices where user_id = $1", [fresh.id])).rows[0].improve_app).toBe("yes");
+    // Sharing catches by port is its own choice, asked only here, with neither answer chosen (docs/REPORTS-SCREEN.md).
+    const share = choices.getByRole("group", { name: "Share my catches by port" });
+    await expect(share.getByRole("radio", { name: "Yes" })).not.toBeChecked();
+    await expect(share.getByRole("radio", { name: "No" })).not.toBeChecked();
+    await expect(share.getByText(/with at least two others and without my name/)).toBeVisible();
+    await share.getByText("Yes", { exact: true }).click();
+    await expect(share.getByRole("radio", { name: "Yes" })).toBeChecked();
+    await expect.poll(async () => (await db.query("select improve_app, shared_reports from public.angler_choices where user_id = $1", [fresh.id])).rows[0]).toEqual({ improve_app: "yes", shared_reports: "yes" });
+    // The privacy page says what sharing shows.
+    await page.goto("/privacy");
+    await expect(page.getByText(/Share my catches by port/)).toBeVisible();
   });
 
   test("Delete my log needs the angler's own email, removes the log, and keeps the account and its answers", async ({ page, request }) => {

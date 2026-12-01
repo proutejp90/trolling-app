@@ -162,14 +162,23 @@ export async function summariesFor(raw: z.input<typeof summariesInput>, deps: Su
       const key = [input.date, rec.conditions.time_window ?? "now", place, rec.engine.target ?? "chinook", f.fired_rules.map((r) => r.code).join(","), personal ?? ""].join("|");
       return makeBrief(f, { ...deps, portId, personal, key });
     })() : null,
-    want.includes("digest") ? (async () => {
-      const app = deps.db && portId ? await appCatchGroup(deps.db, portId, deps.now).catch(() => null) : null;
-      const species = (rec.engine.target ?? "chinook") !== "chinook" ? [rec.engine.target as string, "trout"] : speciesFor(rec.season);
-      const f = digestFacts({ port: rec.conditions.port.name, reports: rec.reports_apply ? rec.reports : [], app, species });
-      return makeDigest(f, { ...deps, portId, key: [input.date, species.join(",")].join("|") });
-    })() : null,
+    want.includes("digest") ? digestForRec(rec, input.date, deps).then((d) => d.digest) : null,
   ]);
   return { brief, digest };
+}
+
+/**
+ * The digest for a recommendation already built, with the facts behind it: the reports that count for the
+ * season's species (or the trout target) and the grouped catches of anglers who share theirs. Shared by
+ * the summaries route and the reports screen, so both show the same reports.
+ */
+export async function digestForRec(rec: Recommendation, date: string, deps: SummaryDeps): Promise<{ digest: Digest; facts: DigestFacts; app: ReturnType<typeof digestFacts>["app"] }> {
+  const portId = rec.conditions.port.id;
+  const app = deps.db && portId ? await appCatchGroup(deps.db, portId, deps.now).catch(() => null) : null;
+  const species = (rec.engine.target ?? "chinook") !== "chinook" ? [rec.engine.target as string, "trout"] : speciesFor(rec.season);
+  const facts = digestFacts({ port: rec.conditions.port.name, reports: rec.reports_apply ? rec.reports : [], app, species });
+  const digest = await makeDigest(facts, { ...deps, portId, key: [date, species.join(",")].join("|") });
+  return { digest, facts, app: facts.app };
 }
 
 /** One vote per angler per summary; a second tap changes it. A template, which no AI wrote, takes no vote. */
