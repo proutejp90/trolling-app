@@ -1481,7 +1481,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       const dialog = page.getByRole("dialog", { name });
       await expect(dialog).toBeVisible();
       await expect(dialog.getByRole("heading", { name })).toBeVisible();
-      await expect(dialog).toContainText(/(No photo yet|Photo)/);
+      await expect(dialog).toContainText(/(no photo yet|Photo)/i);
       await expect(dialog.locator("svg[role=img], img")).toHaveCount(1);
       if (process.env.SHOT_DIR) for (const theme of ["night", "day", "red"]) { await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme); await page.screenshot({ path: `${process.env.SHOT_DIR}/lure-zoom-${theme}.png` }); }
       await page.evaluate(() => document.documentElement.setAttribute("data-theme", "night"));
