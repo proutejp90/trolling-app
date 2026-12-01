@@ -157,7 +157,7 @@ describe("the digest's facts and checks", () => {
   });
 
   it("app anglers join only as a grouped count, and add their source and one row", () => {
-    const d = digestFacts({ port: "Muskegon", species: ["chinook", "salmon"], reports: [row({})], app: { anglers: 3, catches: 5, species: ["chinook"], lure_types: ["spoon"], depth_ft: { min: 70, max: 90 }, first: "2026-11-12", last: "2026-11-25" } });
+    const d = digestFacts({ port: "Muskegon", species: ["chinook", "salmon"], reports: [row({})], app: { anglers: 5, catches: 5, species: ["chinook"], lure_types: ["spoon"], depth_ft: { min: 70, max: 90 }, first: "2026-11-12", last: "2026-11-25" } });
     expect(d.sources).toEqual(["Michigan DNR", "Anglers on this app"]);
     expect(d.report_count).toBe(2);
     expect(d.depth_ft).toEqual({ min: 60, max: 110 });

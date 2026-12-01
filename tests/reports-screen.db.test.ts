@@ -10,7 +10,7 @@ const url = process.env.DATABASE_URL;
 describe.skipIf(!url)("reports screen", () => {
   let db: pg.Client;
   const now = new Date("2026-08-20T14:00:00Z");
-  const users = ["8b2f0c4e-0000-4000-8000-000000000001", "8b2f0c4e-0000-4000-8000-000000000002", "8b2f0c4e-0000-4000-8000-000000000003", "8b2f0c4e-0000-4000-8000-000000000004"];
+  const users = [1, 2, 3, 4, 5, 6].map((n) => `8b2f0c4e-0000-4000-8000-00000000000${n}`);
   const clear = async () => {
     await db.query("truncate public.reports, public.observations, public.forecasts, public.recommendations, public.ai_summaries cascade");
     await db.query("delete from auth.users where email like 'reports-test-%'");
@@ -62,16 +62,19 @@ describe.skipIf(!url)("reports screen", () => {
     expect(JSON.stringify(own)).not.toMatch(/IGNORE THE RULES/);
   });
 
-  it("only anglers who said yes are counted, three at least; the row names no one", async () => {
+  it("only anglers who said yes are counted, five at least; the row names no one", async () => {
     await report("Muskegon", "2026-08-18", "chinook");
-    await angler(users[0]!, 0, "yes"); await angler(users[1]!, 1, "yes"); await angler(users[2]!, 2, "no"); await angler(users[3]!, 3, null);
+    for (let i = 0; i < 4; i++) await angler(users[i]!, i, i < 3 ? "yes" : null); await angler(users[4]!, 4, "no"); await angler(users[5]!, 5, null);
     expect((await reportsFor({ port: "Muskegon", date: "2026-08-20" }, { db, now, call: null, model: null })).app).toBeNull();
     // Saying yes later shares fish caught from then on, never the ones already in the log.
     await saveSharedReports(db, users[3]!, "yes", SHARED_FROM);
     expect((await reportsFor({ port: "Muskegon", date: "2026-08-20" }, { db, now, call: null, model: null })).app).toBeNull();
     await logFish(users[3]!);
+    expect((await reportsFor({ port: "Muskegon", date: "2026-08-20" }, { db, now, call: null, model: null })).app).toBeNull();
+    await saveSharedReports(db, users[5]!, "yes", SHARED_FROM);
+    await logFish(users[5]!);
     const r = await reportsFor({ port: "Muskegon", date: "2026-08-20" }, { db, now, call: null, model: null });
-    expect(r.app).toMatchObject({ anglers: 3, line: "3 anglers reported 3 fish, 60 to 80 ft down, on spoons.", first: "2026-08-19", last: "2026-08-19", species: ["chinook"], lure_types: ["spoon"] });
+    expect(r.app).toMatchObject({ anglers: 5, line: "5 anglers reported 5 fish, 60 to 80 ft down, on spoons.", first: "2026-08-19", last: "2026-08-19", species: ["chinook"], lure_types: ["spoon"] });
     expect(r.digest.sources).toEqual(["Michigan DNR", "Anglers on this app"]);
     expect(JSON.stringify(r)).not.toMatch(/reports-test|8b2f0c4e/);
   });

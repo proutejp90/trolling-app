@@ -246,5 +246,5 @@ Built 2026-12-01 at the owner's "I want you to build the lake screens and stuff"
 - **Zone and time window:** near is water up to 60 ft, mid to 150 ft, offshore deeper. Windows are before 8 AM, 8 to 11, 11 to 3, 3 to 7 and after 7, at the port's clock.
 - **Patterns count each angler once per pattern a day**, as the build spec says; "n of total" for patterns is out of those counts. Other charts count catches.
 - **Not built here:** the owner's screen to hide a report or an angler's shares (the `hidden` column is there and every total respects it), the card on the Conditions screen, and the engine's use of shared reports as a tie-breaker. The engine reads no shared catch, so no Science result can change.
-- **The reports digest** now reads shared catches instead of sharers' passes, so the 24-hour delay, the bands and hidden rows apply there too. Its floor stays at three anglers, the owner's choice of November 30, while this screen's is five.
+- **The reports digest** now reads shared catches instead of sharers' passes, so the 24-hour delay, the bands and hidden rows apply there too. Its floor is now this screen's, 5 anglers in 7 days (the owner, December 1; it was three).
 - **The privacy page** says what sharing shows (version 2026-12-01.1).
