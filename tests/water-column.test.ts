@@ -67,7 +67,7 @@ describe("speedRows", () => {
 describe("evidenceShare", () => {
   it("counts the reasons that carry each tag, always in the same order, zeros included", () => {
     expect(evidenceShare([{ tags: ["lore"] }, { tags: ["science", "lore"] }, { tags: ["lore"] }, { tags: ["reports"] }])).toEqual({
-      total: 4, rows: [{ tag: "science", label: "Science", count: 1 }, { tag: "reports", label: "Reports", count: 1 }, { tag: "lore", label: "Lore", count: 3 }, { tag: "your_log", label: "Your log", count: 0 }],
+      total: 4, rows: [{ tag: "science", label: "Science", count: 1 }, { tag: "reports", label: "Reports", count: 1 }, { tag: "lore", label: "Experience", count: 3 }, { tag: "your_log", label: "Your log", count: 0 }],
     });
     expect(evidenceShare([]).total).toBe(0);
   });

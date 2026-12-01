@@ -216,7 +216,7 @@ test.describe("recommendation flow", () => {
     const sharedLine = first.locator("[data-shared] .hd-shared-line");
     if (await sharedLine.count()) {
       const sharedCount = Number(/^(\d+) more, shared with the spread$/.exec((await sharedLine.textContent())!.trim())![1]);
-      await expect(first.locator("[data-shared] .hd-shared-head p").nth(1)).toHaveText(/^(Science|Reports|Lore|Your log) \d+( · (Science|Reports|Lore|Your log) \d+)*$/);
+      await expect(first.locator("[data-shared] .hd-shared-head p").nth(1)).toHaveText(/^(Science|Reports|Experience|Your log) \d+( · (Science|Reports|Experience|Your log) \d+)*$/);
       await expect(first.locator(".hd-strip > .hd-block")).toHaveCount(sharedCount);
     }
     // Each chart keeps a table, closed until asked for.
@@ -226,7 +226,7 @@ test.describe("recommendation flow", () => {
     await expect(page.getByText(/One spread cannot serve both\./)).toHaveCount(0);
     await expect(page.getByText(/month defaults/)).toHaveCount(2); // beside the confidence badge, and in the source line under the water column
     await expect(page.getByText("Reports", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText("Lore", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Experience", { exact: true }).first()).toBeVisible();
   });
 
   test("a winter date gets a cold-water setup: targets as chips, the rules line that opens, body baits, and no cold-water notice", async ({ page }) => {
@@ -544,7 +544,7 @@ test.describe("screens", () => {
     await start(page, "2027-08-15");
     await answer(page, { where: "Offshore" });
     await shown(page);
-    const sentences = { Science: "Based on fisheries research.", Reports: "Based on recent Michigan DNR fishing reports.", Lore: "Captain and angler experience. No research backs it." };
+    const sentences = { Science: "Based on fisheries research.", Reports: "Based on recent Michigan DNR fishing reports.", Experience: "Captain and angler experience. No research backs it." };
     for (const [tag, sentence] of Object.entries(sentences)) {
       // The tag at the head of its group in Why the app thinks so (docs/HOME-DETAILS.md, 2).
       const button = page.locator("[data-panel=why] .hd-group-head").getByRole("button", { name: tag, exact: true }).first();

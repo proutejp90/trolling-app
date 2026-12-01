@@ -88,7 +88,7 @@ export function speedRows(setups: readonly ColumnSetup[]): { key: string; label:
   return groups.map((g) => ({ key: g.type, label: name(g.type, g.setups[0]?.body_style), min: Math.min(...g.setups.map((s) => s.speed_mph.min)), max: Math.max(...g.setups.map((s) => s.speed_mph.max)) }));
 }
 
-const TAGS = [["science", "Science"], ["reports", "Reports"], ["lore", "Lore"], ["your_log", "Your log"]] as const;
+const TAGS = [["science", "Science"], ["reports", "Reports"], ["lore", "Experience"], ["your_log", "Your log"]] as const;
 /** How many of a setup's reasons carry each kind of evidence. A reason with two tags counts for both. */
 export function evidenceShare(reasons: readonly { tags: readonly string[] }[]): { total: number; rows: { tag: string; label: string; count: number }[] } {
   return { total: reasons.length, rows: TAGS.map(([tag, label]) => ({ tag, label, count: reasons.filter((r) => r.tags.includes(tag)).length })) };
