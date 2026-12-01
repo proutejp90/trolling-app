@@ -5,6 +5,8 @@
  */
 import type { SetupLureType, Tag } from "@recommender/engine";
 
+import { coverageLimit } from "./year-round";
+
 export const REASONS: Record<string, string> = {
   R01: "In April and May, Chinook hold near shore in the top of the water column.",
   R02: "In June and July, fish are suspended offshore and moving north.",
@@ -97,6 +99,39 @@ export const KNOWN_LIMITS = [
   "Color depth bands come from angling literature and have not been measured for this lake.",
   "Speed and lure type guidance is captain and angler experience. No research supports it.",
 ];
+
+/**
+ * Good to know's standing lines, each beside its lead (docs/HOME-DETAILS.md, 5), so a line and its lead can't drift
+ * apart. The cover line is said by period.
+ */
+const LEADS: Record<string, string> = {
+  [SPEED_CAVEAT]: "Speed at the lure",
+  [KNOWN_LIMITS[0]!]: "Color bands not measured here",
+  [KNOWN_LIMITS[1]!]: "Experience, not research",
+};
+export function standingLines(season: { cold: boolean }): { lead: string; text: string }[] {
+  return [
+    { lead: LEADS[SPEED_CAVEAT]!, text: SPEED_CAVEAT },
+    { lead: season.cold ? "Cold-water rules are thinner" : "Chinook only, April to October", text: coverageLimit(season) },
+    ...KNOWN_LIMITS.map((text) => ({ lead: LEADS[text]!, text })),
+  ];
+}
+
+/**
+ * Why this setup, against the spread (docs/HOME-DETAILS.md, 3): a reason is shared when every lure type's group has it,
+ * matched on its rule codes, or on its text when it has none. Every other reason is that lure type's own.
+ */
+type GroupReason = { text: string; rule_codes: string[]; tags: Tag[] };
+const sameReason = (a: GroupReason, b: GroupReason) => (a.rule_codes.length || b.rule_codes.length ? a.rule_codes.length === b.rule_codes.length && a.rule_codes.every((c) => b.rule_codes.includes(c)) : a.text === b.text);
+export function ownAndShared<R extends GroupReason>(groups: Record<string, R[]>): { own: Record<string, R[]>; shared: R[] } {
+  const types = Object.keys(groups);
+  const isShared = (r: R) => types.length > 1 && types.every((t) => groups[t]!.some((x) => sameReason(x, r)));
+  const first = groups[types[0]!] ?? [];
+  return {
+    own: Object.fromEntries(types.map((t) => [t, groups[t]!.filter((r) => !isShared(r))])),
+    shared: first.filter(isShared),
+  };
+}
 
 /**
  * Where depth came from is said once, in the confidence box. This line is added

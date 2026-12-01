@@ -216,3 +216,145 @@ test("with reduced motion nothing moves", async ({ page }) => {
   const body = page.locator(`#${await head.getAttribute("aria-controls")}`);
   expect(await body.evaluate((el) => getComputedStyle(el).transitionDuration)).toMatch(/^0s/);
 });
+
+/**
+ * Home's details (docs/HOME-DETAILS.md): Why the app thinks so grouped by evidence, Why this setup against the spread,
+ * one tip at a time, and Good to know as today, then always.
+ */
+async function details(page: Page, theme: string, width: number) {
+  await home(page, theme, width);
+  await page.getByRole("button", { name: /Why the app thinks so/ }).click();
+  await page.getByRole("button", { name: /Lure details/ }).click();
+  await expect(page.locator("[data-good-to-know]")).toBeVisible();
+  await page.waitForTimeout(400);
+}
+/** Each child's left edge is on one of its grid's six column edges (12px gutters). */
+const offGrid = (page: Page, grid: string) => page.locator(grid).evaluateAll((all) => all.flatMap((g) => {
+  const box = g.getBoundingClientRect(), cs = getComputedStyle(g), left = box.left + parseFloat(cs.paddingLeft), width = box.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const col = (width - 5 * 12) / 6, edges = Array.from({ length: 6 }, (_, k) => left + k * (col + 12));
+  return [...g.children].map((c) => c.getBoundingClientRect()).filter((b) => b.width > 2).filter((b) => !edges.some((e) => Math.abs(e - b.left) <= 1)).map((b) => `${grid}: ${Math.round(b.left)}`);
+}));
+
+test.describe("Home details", () => {
+  for (const width of [390, 360]) {
+    test(`${width}px: every cell starts on a column edge, corners are 16, 12, 8 or 2, and every control is 48px`, async ({ page }) => {
+      await details(page, "night", width);
+      for (const grid of [".hd-legend", ".hd-tiles", ".hd-actions", ".hd-works", ".hd-apart-row"]) expect(await offGrid(page, grid), grid).toEqual([]);
+      const scope = "[data-panel=why], [data-setup-why], [data-tips], [data-good-to-know]";
+      const radii = await page.locator(scope).evaluateAll((roots) => [...new Set(roots.flatMap((r) => [r, ...r.querySelectorAll("*")]).map((el) => getComputedStyle(el).borderTopLeftRadius))]);
+      // A dot or a chip's pill is fully round; everything else is one of the four sizes.
+      for (const r of radii) expect(["0px", "16px", "12px", "8px", "2px"].includes(r) || parseFloat(r) >= 999 || /%$/.test(r), r).toBe(true);
+      const small = await page.locator(scope).evaluateAll((roots) => roots.flatMap((r) => [...r.querySelectorAll("button, summary, a, [role=tab]")])
+        .map((el) => ({ what: el.textContent!.trim().slice(0, 30), h: el.getBoundingClientRect().height })).filter((x) => x.h > 0 && x.h < 48 && !/^(Science|Reports|Lore|Experience|Your log)$/.test(x.what)));
+      expect(small).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+  }
+
+  test("Why the app thinks so: each reason once, under its first tag; the bar's segments are the evidence counts; the tiles are the inputs", async ({ page }) => {
+    await details(page, "night", 390);
+    const why = page.locator("[data-panel=why]");
+    const rows = await why.locator("[data-reason]").evaluateAll((all) => all.map((li) => ({ text: li.getAttribute("data-reason")!, group: li.closest("[data-group]")!.getAttribute("data-group")! })));
+    expect(rows.length).toBeGreaterThan(2);
+    expect(new Set(rows.map((r) => r.text)).size).toBe(rows.length);
+    // The group order is research first.
+    const order = ["science", "reports", "lore", "your_log"];
+    const groups = await why.locator("[data-group]").evaluateAll((all) => all.map((g) => g.getAttribute("data-group")!));
+    expect(groups).toEqual([...groups].sort((a, b) => order.indexOf(a) - order.indexOf(b)));
+    // Segments: one per kind with reasons, length by count; the legend says the same in words.
+    const seg = await why.locator(".hd-stack > span").evaluateAll((all) => all.map((s) => ({ kind: s.getAttribute("data-kind"), grow: Number((s as HTMLElement).style.flexGrow) })));
+    const legend = await why.locator(".hd-legend .sr-only").allTextContents();
+    expect(legend.map((t) => Number(/, (\d+) of/.exec(t)![1]))).toEqual(seg.map((s) => s.grow));
+    expect(seg.every((s) => s.grow > 0)).toBe(true);
+    const total = Number(/^(\d+) reasons?$/.exec((await why.locator(".hd-rest .hd-head-row .wl-label").nth(1).textContent())!)![1]);
+    expect(total).toBe(rows.length);
+    // The tiles: one per input, the same words as the chips. Nobody is signed in here, so nothing is said about a log.
+    await expect(why.locator("[data-basis-text]")).toHaveText([/^Water/, /^Sky/, /^Wind/, /^Clarity/, /^Depth/]);
+    await expect(why.locator("[data-basis='Your log']")).toHaveCount(0);
+  });
+
+  test("Why this setup: own reasons against the spread, this card alone in lume, and Show and Hide by tap and keyboard", async ({ page }) => {
+    await details(page, "night", 390);
+    const card = page.locator("[data-setup-why][open]").first();
+    await expect(card.locator(".hd-why-count")).toHaveText(/^\d+ of its own$/);
+    const here = card.locator(".hd-apart-row[data-here]");
+    await expect(here).toHaveCount(1);
+    const lume = await page.evaluate(() => { const d = document.createElement("i"); d.style.color = "var(--lume)"; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+    const bars = await card.locator(".hd-apart-bar").evaluateAll((all) => all.map((b) => ({ here: Boolean(b.closest("[data-here]")), bg: getComputedStyle(b).backgroundColor })));
+    for (const b of bars) expect(b.bg === lume, JSON.stringify(b)).toBe(b.here);
+    await expect(here.locator(".hd-this-card")).toHaveCount(1);
+    const show = card.getByRole("button", { name: "Show" });
+    if (await show.count()) {
+      const n = Number(/^(\d+) more/.exec((await card.locator(".hd-shared-line").textContent())!)![1]);
+      await show.click();
+      await expect(card.getByRole("button", { name: "Hide" })).toHaveAttribute("aria-expanded", "true");
+      await expect(card.locator("[data-shared] [data-reason]")).toHaveCount(n);
+      await card.getByRole("button", { name: "Hide" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(card.locator("[data-shared] [data-reason]")).toHaveCount(0);
+      await page.keyboard.press("Space");
+      await expect(card.locator("[data-shared] [data-reason]")).toHaveCount(n);
+    }
+  });
+
+  test("tips: one card each with its own rule's tags, a topic for every tip, topic buttons and arrow keys move between them", async ({ page }) => {
+    await details(page, "night", 390);
+    const deck = page.locator("[data-tips]");
+    const cards = deck.locator(".hd-tip");
+    const n = await cards.count();
+    expect(n).toBeGreaterThan(1);
+    await expect(deck.locator(".hd-panel-head")).toContainText(`Swipe through ${n} tips`);
+    for (const t of await deck.locator(".hd-tip-topic").allTextContents()) expect(t).not.toBe("Tip");
+    // The same single tag on every tip sits once in the head; otherwise each card carries its own.
+    const headTag = await deck.locator(".hd-panel-head .wl-chip").count();
+    expect(headTag + (await deck.locator(".hd-tip-tags").count() ? 1 : 0)).toBe(1);
+    const tabs = deck.getByRole("tab");
+    await expect(tabs).toHaveCount(n);
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+    await tabs.nth(1).click();
+    await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+    await expect(cards.nth(1)).toHaveAttribute("data-current", "");
+    await page.keyboard.press("ArrowLeft");
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+    await expect(tabs.first()).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(tabs.nth(1)).toBeFocused();
+    // Only the current card is lume.
+    await expect(deck.locator(".hd-tip[data-current]")).toHaveCount(1);
+  });
+
+  test("tips: with reduced motion a jump does not slide", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await details(page, "night", 390);
+    const deck = page.locator("[data-tips]");
+    await deck.getByRole("tab").nth(1).click();
+    // No smooth scroll: the strip is at the card on the very next frame.
+    const at = await deck.locator(".hd-tips").evaluate((el) => new Promise<{ left: number; want: number }>((r) => requestAnimationFrame(() => r({ left: el.scrollLeft, want: Math.min((el.children[1] as HTMLElement).offsetLeft, el.scrollWidth - el.clientWidth) }))));
+    expect(at.want).toBeGreaterThan(0);
+    expect(Math.abs(at.left - at.want)).toBeLessThanOrEqual(2);
+  });
+
+  test("Good to know: the report gap only under Today, the four standing lines with their leads, and the footer last", async ({ page }) => {
+    await details(page, "night", 390);
+    const gtk = page.locator("[data-good-to-know]");
+    await expect(gtk.locator("[data-standing] .hd-work-lead")).toHaveText(["Speed at the lure", "Chinook only, April to October", "Color bands not measured here", "Experience, not research"]);
+    const gap = gtk.locator("[data-today=gap]");
+    if (await gap.count()) await expect(gap).toContainText("TodayNo recent DNR reportNo Michigan DNR fishing report for this port or its neighbors in the last 21 days.", { ignoreCase: true });
+    const today = await gtk.locator("[data-today]").count();
+    await expect(gtk.locator(".hd-panel-head p")).toHaveText(`${today} for today, 4 always true`);
+    const last = await gtk.evaluate((el) => (el.lastElementChild as HTMLElement).getAttribute("data-footer"));
+    expect(last).toBe("");
+    await expect(gtk.locator("[data-footer]")).toHaveText("A starting setup based on conditions, reports and angler experience.");
+  });
+
+  for (const theme of THEMES) {
+    test(`${theme}: pictures of the four sections`, async ({ page }) => {
+      await details(page, theme, 390);
+      const dir = process.env.SHOT_DIR;
+      if (!dir) return;
+      for (const [name, sel] of [["why", "[data-panel=why]"], ["setup", "[data-setup-why]"], ["tips", "[data-tips]"], ["good-to-know", "[data-good-to-know]"]] as const) {
+        await page.locator(sel).first().screenshot({ path: `${dir}/home-details-${name}-390-${theme}.png` });
+      }
+    });
+  }
+});

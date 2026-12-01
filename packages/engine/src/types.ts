@@ -160,7 +160,8 @@ export interface EngineResult {
   attractor_size_in: Range | null;
   /** What the color depth bands were multiplied by. 1 in clear water; the murky factor in stained or murky water. */
   color_band_factor: number;
-  tips: { text: string; rule_code: string }[];
+  /** Each tip with its rule's evidence tags (docs/HOME-DETAILS.md, 4). */
+  tips: { text: string; rule_code: string; tags: Tag[] }[];
   notes: string[];
   fired: FiredRule[];
   skipped: SkippedRule[];

@@ -72,6 +72,13 @@ describe("brown trout", () => {
     expect(codes(r).some((c) => c.startsWith("C"))).toBe(false);
     expect(r.tips.map((t) => t.rule_code)).toEqual(expect.arrayContaining(["B06", "B09", "B18"]));
   });
+
+  it("each tip carries its own rule's evidence tags (docs/HOME-DETAILS.md, 4), not a blanket Lore", () => {
+    const r = run({ date: "2026-01-15", clarity: "clear", sky: "overcast", target: "brown_trout" });
+    const tags = Object.fromEntries(r.tips.map((t) => [t.rule_code, t.tags]));
+    expect(tags.B06).toEqual(["science", "reports"]);
+    expect(tags.B09).toEqual(["reports"]);
+  });
 });
 
 describe("lake trout", () => {
