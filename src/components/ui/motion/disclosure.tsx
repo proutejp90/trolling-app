@@ -8,24 +8,33 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motionMs, reducedNow } from "./prefs";
 
-/** Whether the content is on the page (`mounted`) and drawn open (`shown`): a frame apart on open, a close's length apart on close. */
+/**
+ * Whether the content is on the page (`mounted`) and drawn open (`shown`). Opening mounts it in the same render, so
+ * a field that opens is there at once; it is drawn open a frame later, so the height can grow. Closing keeps it on the
+ * page for the length of the close, then it leaves.
+ */
 export function useDisclosure(open: boolean, close: "height-close" | "fast" = "height-close"): { mounted: boolean; shown: boolean } {
-  const [mounted, setMounted] = useState(open);
+  const [closing, setClosing] = useState(false);
   const [shown, setShown] = useState(open);
+  const was = useRef(open);
   useEffect(() => {
     if (open) {
-      setMounted(true);
+      was.current = true;
+      setClosing(false);
       let inner = 0;
       const outer = requestAnimationFrame(() => { inner = requestAnimationFrame(() => setShown(true)); });
       return () => { cancelAnimationFrame(outer); cancelAnimationFrame(inner); };
     }
     setShown(false);
+    if (!was.current) return;
+    was.current = false;
     const ms = reducedNow() ? 0 : Math.max(motionMs(close), motionMs("fast"));
-    if (!ms) { setMounted(false); return; }
-    const t = setTimeout(() => setMounted(false), ms);
+    if (!ms) return;
+    setClosing(true);
+    const t = setTimeout(() => setClosing(false), ms);
     return () => clearTimeout(t);
   }, [open, close]);
-  return { mounted, shown };
+  return { mounted: open || closing, shown: open && shown };
 }
 
 /**
@@ -36,7 +45,8 @@ export function Disclosure({ open, children, id, className = "", keep = false }:
   const { mounted, shown } = useDisclosure(open);
   if (!mounted && !keep) return null;
   return (
-    <div id={id} className={`m-disclosure ${className}`} data-open={shown ? "" : undefined} hidden={!mounted}>
+    // While it closes, what is fading out takes no taps or focus and is not read out.
+    <div id={id} className={`m-disclosure ${className}`} data-open={shown ? "" : undefined} hidden={!mounted} inert={(mounted && !open) || undefined} aria-hidden={(mounted && !open) || undefined}>
       <div className="m-disclosure-inner">{children}</div>
     </div>
   );

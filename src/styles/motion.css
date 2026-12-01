@@ -10,18 +10,16 @@
  * On pointer down: scale to --scale-press and darken one surface step, over --motion-fast. On release: back over
  * --motion-base. The veil is a registered colour so it can fade; it lays over whatever the control's own fill is.
  * The action fires on release, as the browser's click always does: nothing waits for the animation. */
-@property --m-veil { syntax: "<color>"; inherits: false; initial-value: transparent; }
 /* Every button, choice row, disclosure summary and link-styled button, so no screen has to remember it. `scale` is
- * its own property, so it never fights a control's own transform. SVG controls (the map's ports) are left out. */
+ * its own property, so it never fights a control's own transform. SVG controls (the map's ports) are left out. The veil
+ * (one surface step darker) lies over the control's own fill only while it is held. */
 .m-press, :where(button, label.wl-choice, summary, a.wl-btn, a.home-link):not([data-no-press]) {
-  --m-veil: transparent;
-  background-image: linear-gradient(var(--m-veil), var(--m-veil));
-  transition: scale var(--motion-base) var(--ease-standard), --m-veil var(--motion-base) var(--ease-standard),
+  transition: scale var(--motion-base) var(--ease-standard),
     color var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
   -webkit-tap-highlight-color: transparent;
 }
 :is(.m-press, :where(button, label.wl-choice, summary, a.wl-btn, a.home-link)):active:not(:disabled):not([aria-disabled="true"]):not([data-no-press]) {
-  --m-veil: color-mix(in srgb, var(--ink) 8%, transparent);
+  background-image: linear-gradient(color-mix(in srgb, var(--ink) 8%, transparent), color-mix(in srgb, var(--ink) 8%, transparent));
   scale: var(--scale-press);
   transition-duration: var(--motion-fast);
 }
@@ -185,11 +183,14 @@ dialog.m-sheet[data-returning] { transition: transform var(--motion-base) var(--
  * The tokens already remove every shift and scale and make heights instant. Here: loops stop, the ring is fixed,
  * and nothing else changes, so fades (capped at --motion-base) and the data-changed tint stay. */
 :root[data-motion="reduce"] :is(.m-skeleton, .pulse, .m-loop) { animation: none; }
+/* Turns and slides that mark a state (a chevron, a switch's thumb, the current tip's dot) happen at once. */
+:root[data-motion="reduce"] :is(.chev, .m-chev, .hd-chevron, .m-indicator, .hd-dots > span, .ai-switch::after, .ai-switch-mark::after, .chevron) { transition: none; }
 :root[data-motion="reduce"] .m-ring { transform: none; }
 :root[data-motion="reduce"] .m-sheet { --m-travel: 0px; }
 :root[data-motion="reduce"] dialog.m-sheet:not([open]) { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   :is(.m-skeleton, .pulse, .m-loop) { animation: none; }
+  :is(.chev, .m-chev, .hd-chevron, .m-indicator, .hd-dots > span, .ai-switch::after, .ai-switch-mark::after, .chevron) { transition: none; }
   .m-ring { transform: none; }
   .m-sheet { --m-travel: 0px; }
   dialog.m-sheet:not([open]) { opacity: 0; }

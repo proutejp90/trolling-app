@@ -305,7 +305,8 @@ type PanelKey = "column" | "why" | "details";
 const scrollTo = (id: string, afterOpen = false) => {
   const reduced = reducedNow();
   const go = () => document.getElementById(id)?.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
-  if (afterOpen && !reduced) setTimeout(go, motionMs("height") + 30); else requestAnimationFrame(go);
+  // The panel grows over --motion-height and its content fades in after --motion-delay-content: scroll once it has its full height.
+  if (afterOpen && !reduced) setTimeout(go, motionMs("height") + motionMs("base") + 30); else requestAnimationFrame(go);
 };
 
 /**

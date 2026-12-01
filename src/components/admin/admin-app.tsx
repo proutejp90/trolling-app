@@ -246,7 +246,7 @@ export function AdminApp() {
 
       {palette ? <Palette rules={data.rules} onClose={() => setPalette(false)} onGo={go} onRule={(code) => { go("rules"); setSelected(code); }} onTheme={() => { flipTheme(); setPalette(false); }} /> : null}
       <div role="status" aria-live="polite">
-        {toast ? <div className="adm-toast m-toast" role="status"><span>{toast.text}</span>{toast.undo ? <button type="button" className="mr-btn mr-btn-ghost mr-btn-sm" onClick={() => { toast.undo!(); setToast(null); }}>Undo</button> : null}</div> : null}
+        {toast ? <div className="adm-toast m-toast"><span>{toast.text}</span>{toast.undo ? <button type="button" className="mr-btn mr-btn-ghost mr-btn-sm" onClick={() => { toast.undo!(); setToast(null); }}>Undo</button> : null}</div> : null}
       </div>
     </div>
   );

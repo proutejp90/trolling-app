@@ -137,7 +137,7 @@ function Log({ userId, email, onAccountDeleted }: { userId: string; email: strin
   const history = useLogData(log.sentAt);
   // A new screen opens at its top, with its heading focused for a screen reader.
   const viewKey = view.kind === "trip" ? `trip:${view.id}` : view.kind;
-  useEffect(() => { if (viewKey !== "home") { window.scrollTo(0, 0); document.querySelector<HTMLElement>("main [data-screen]:not([data-exiting]) h2[tabindex]")?.focus({ preventScroll: true }); } }, [viewKey, history.data === null]);
+  useEffect(() => { if (viewKey !== "home") { window.scrollTo(0, 0); [...document.querySelectorAll<HTMLElement>("main h2[tabindex]")].find((h) => !h.closest("[data-exiting]"))?.focus({ preventScroll: true }); } }, [viewKey, history.data === null]);
   useEffect(() => { setCatalog(cachedCatalog()); void fetchCatalog().then((c) => { if (c) setCatalog(c); }); }, []);
 
   // The top bar's light says Sync failed while this phone cannot keep the log, or the server turned an entry away.

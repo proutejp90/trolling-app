@@ -122,6 +122,8 @@ test.describe("lake map: surface temperature fill", () => {
     const chip = map.locator(".lake-reading");
     await expect(chip).toHaveText("Tap the water for a reading");
     // The middle of the lake at about 43.5°N, left of the port labels.
+    // The screen's first-load rise moves the map a few pixels; MapLibre would read a tap during it as a drag.
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
     const box = (await map.locator(".lake-gl-canvas").boundingBox())!;
     await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.6);
     await expect(chip).toHaveAttribute("data-reading", "");

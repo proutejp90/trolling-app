@@ -1,6 +1,6 @@
 "use client";
 
-import { Banner, Disclosure, LoadingLines, reducedNow, ScreenTransition, Stagger } from "@/components/ui/motion";
+import { Banner, Disclosure, LoadingLines, reducedNow, ScreenTransition, Stagger, type Direction } from "@/components/ui/motion";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { readHomePort } from "@/lib/home-port";
@@ -127,11 +127,15 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     if (!opened.current) { opened.current = true; return; }
     window.scrollTo({ top: 0, behavior: "instant" });
     // The screen that is leaving is still fading out; the heading is the new one's.
-    document.querySelector<HTMLElement>("[data-screen]:not([data-exiting]) [data-screen-heading], [data-screen-heading]:not([data-screen] *)")?.focus({ preventScroll: true });
+    [...document.querySelectorAll<HTMLElement>("[data-screen-heading]")].find((h) => !h.closest("[data-exiting]"))?.focus({ preventScroll: true });
   }, [step]);
   // Going deeper (to Conditions in use or Conditions) slides in from the right; coming back slides from the left.
+  // Crossing 1024px swaps the phone result for the dashboard: the same screen in another layout, so a crossfade.
+  const lastScreen = useRef({ step, desk });
+  const screenDir: Direction = lastScreen.current.step === step && lastScreen.current.desk !== desk ? "tab" : step === "home" ? "back" : "forward";
+  useEffect(() => { lastScreen.current = { step, desk }; }, [step, desk]);
   const screen = (node: ReactNode) => (
-    <ScreenTransition id={step === "home" ? "home" : step} dir={step === "home" ? "back" : "forward"} className="flex min-w-0 flex-1 flex-col">{node}</ScreenTransition>
+    <ScreenTransition id={`${step}${desk ? "-desk" : ""}`} dir={screenDir} className="flex min-w-0 flex-1 flex-col">{node}</ScreenTransition>
   );
 
   /** Opens a port on today, with whatever the device remembers about it. */

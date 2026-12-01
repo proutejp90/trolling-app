@@ -5,6 +5,15 @@ const NOW = "2026-10-14T14:00:00Z";
 const theme = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme);
 const saved = (page: Page) => page.evaluate(() => localStorage.getItem("theme"));
 
+/** Waits for screen changes and opening or closing panels to finish, so sizes are read at rest. */
+async function settled(page: Page) {
+  await expect(page.locator("[data-exiting]")).toHaveCount(0);
+  await expect(page.locator(".m-disclosure:not([data-open]):not([hidden])")).toHaveCount(0);
+  // A menu that is opening is drawn open a frame later; wait for that, then for its growth to end.
+  await expect(page.locator(".m-pop:not([data-open])")).toHaveCount(0);
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.playState === "running" && (a.effect as KeyframeEffect | null)?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
+}
+
 test.describe("themes", () => {
   test("a browser that saved Meridian's light opens in Day, and dark opens in Night; the new name is saved", async ({ browser }) => {
     for (const [old, now] of [["light", "day"], ["dark", "night"]] as const) {
@@ -39,6 +48,7 @@ test.describe("themes", () => {
     const menu = page.getByRole("menu", { name: "Theme" });
     await expect(menu.getByRole("menuitemradio")).toHaveText(["Night", "Day", "Red light"]);
     await expect(menu.getByRole("menuitemradio", { name: "Night" })).toHaveAttribute("aria-checked", "true");
+    await settled(page); // the menu grows from 0.98 as it opens
     for (const item of await menu.getByRole("menuitemradio").all()) expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(48);
     await menu.getByRole("menuitemradio", { name: "Red light" }).click();
     await expect(menu).toHaveCount(0);
@@ -116,9 +126,11 @@ test.describe("touch targets", () => {
     }
     return out;
   });
-  const tooSmall = async (page: Page) => (await targets(page)).filter((t) => t.height < 48);
+  // Measured once the screen that was left has faded out and nothing is mid-transition.
+  const tooSmall = async (page: Page) => { await settled(page); return (await targets(page)).filter((t) => t.height < 48); };
   // Part C: one h1 on every screen, and never more than one lume-filled button.
   const shape = async (page: Page, primary: string | null, what: string) => {
+    await settled(page);
     await expect(page.getByRole("heading", { level: 1 }), `${what}: one h1`).toHaveCount(1);
     expect(await page.locator(".wl-btn-primary:visible").allTextContents(), `${what}: its primary button`).toEqual(primary ? [primary] : []);
   };
