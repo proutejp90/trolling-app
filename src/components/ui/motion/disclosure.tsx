@@ -5,7 +5,7 @@
  * height over --motion-base, then the content leaves the page. Closed content is never rendered, or is `hidden`,
  * so nothing closed can be read or tabbed to. Under reduced motion the height change is instant.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motionMs, reducedNow } from "./prefs";
 
 /** Whether the content is on the page (`mounted`) and drawn open (`shown`): a frame apart on open, a close's length apart on close. */
@@ -40,4 +40,20 @@ export function Disclosure({ open, children, id, className = "", keep = false }:
       <div className="m-disclosure-inner">{children}</div>
     </div>
   );
+}
+
+/** The last value that was not null, so a closing disclosure or banner keeps its words while it closes. */
+export function useKept<T>(value: T | null | undefined): T | null {
+  const kept = useRef<T | null>(value ?? null);
+  if (value !== null && value !== undefined) kept.current = value;
+  return kept.current;
+}
+
+/**
+ * A banner at the top of a screen (offline, stale data, a notice): the height opens over --motion-slow and closes over
+ * --motion-base, keeping its words while it closes.
+ */
+export function Banner({ message, render }: { message: string | null | undefined; render: (message: string) => ReactNode }) {
+  const kept = useKept(message);
+  return <Disclosure open={Boolean(message)}>{kept ? render(kept) : null}</Disclosure>;
 }

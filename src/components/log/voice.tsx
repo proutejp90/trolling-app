@@ -5,6 +5,7 @@
  * server when there is a signal, and waits on the phone when there is not. Every action lands on the same queue as
  * a tap, with a one-line confirmation, a spoken one, and an Undo for 30 seconds. Tapping still does everything.
  */
+import { haptic } from "@/components/ui/motion";
 import { Mic, MicOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Catalog } from "@/lib/log-store";
@@ -85,6 +86,8 @@ export function VoicePanel({ trip, catalog, apply, position }: { trip: TripState
     const said = [r.said, ...r.problems].filter(Boolean).join(". ");
     setResult({ said: r.said, problems: r.problems, at: Date.now(), undoable: r.status !== "kept_as_note" && !r.problems.length });
     setNow(Date.now());
+    // A catch logged by voice gets the same short vibration as the Landed button.
+    if (!r.problems.length && parsed.actions.some((a) => a.intent === "outcome" && a.landed)) haptic("catch");
     sayAloud(said || "Saved");
     chime(r.problems.length || r.status === "needs_fix" ? "attention" : "saved");
   }, [apply, catalog]);
@@ -160,6 +163,7 @@ export function VoicePanel({ trip, catalog, apply, position }: { trip: TripState
       onError: (kind) => { setListening(false); if (kind === "not-allowed") setResult({ said: "", problems: ["The microphone isn't allowed for this site. Tapping still does everything."], at: Date.now(), undoable: false }); },
     });
     talk.current?.start();
+    haptic("voice");
     setListening(true);
   };
   const stopTalk = () => { if (listening) talk.current?.stop(); };
@@ -171,7 +175,7 @@ export function VoicePanel({ trip, catalog, apply, position }: { trip: TripState
   return (
     <section className="voice-panel" aria-label="Voice" data-voice>
       {!used ? <p className="text-small text-ink-2" data-mic-why>Hold Talk and say what happened. The microphone is used only while you hold it, to turn your words into text. No audio is kept.</p> : null}
-      <button type="button" className="wl-btn wl-glass-control voice-talk" aria-pressed={listening} data-talk
+      <button type="button" className="wl-btn wl-glass-control voice-talk m-mic" aria-pressed={listening} data-talk
         onPointerDown={(e) => { e.preventDefault(); void startTalk(); }} onPointerUp={stopTalk} onPointerLeave={stopTalk} onPointerCancel={stopTalk}
         onKeyDown={(e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); void startTalk(); } }} onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") stopTalk(); }}
         onContextMenu={(e) => e.preventDefault()}>

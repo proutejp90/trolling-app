@@ -56,6 +56,11 @@
       "use": "Loading shows nothing for this long before a skeleton"
     },
     {
+      "name": "motion-loop",
+      "value": "1.2s",
+      "use": "The skeleton's pulse, one loop (an exception to the 250ms cap, DECISIONS.md); still under reduced motion"
+    },
+    {
       "name": "ease-standard",
       "value": "cubic-bezier(0.25, 0.1, 0.25, 1)",
       "use": "State changes, movement on screen"

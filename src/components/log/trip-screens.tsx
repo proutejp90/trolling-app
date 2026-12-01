@@ -1,5 +1,6 @@
 "use client";
 
+import { haptic } from "@/components/ui/motion";
 import { Check, CloudOff, CloudUpload, Thermometer, TriangleAlert } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { Chip } from "@/components/ui/chip";
@@ -167,7 +168,7 @@ function HitPrompt({ line, index, now, apply }: { line: LineState; index: number
       <p role="status" className="text-ui">Fish on at {clock(hit.at)}.</p>
       <Select label="Species" value={species} onChange={(v) => setSpecies(v ?? species)} options={SPECIES.map((x) => ({ id: x.value, name: x.label }))} />
       <div className="grid grid-cols-2 gap-2">
-        <Button onClick={() => apply((s) => resolveHit(s, index, "landed", species))}>Landed</Button>
+        <Button onClick={() => { haptic("catch"); apply((s) => resolveHit(s, index, "landed", species)); }}>Landed</Button>
         <Button onClick={() => apply((s) => resolveHit(s, index, "lost", null))}>Lost</Button>
       </div>
       {left > 0 && !line.current

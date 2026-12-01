@@ -148,10 +148,10 @@ dialog.m-sheet[data-returning] { transition: transform var(--motion-base) var(--
 @keyframes m-rows-open { to { grid-template-rows: 1fr; } }
 
 /* ---- Loading: nothing for 300ms, then a skeleton pulsing between 0.6 and 1 on a 1.2s loop ---------------------- */
-.m-skeleton { border-radius: var(--radius-sm); background: var(--surface-3); animation: m-skeleton 1.2s var(--ease-standard) infinite; }
+.m-skeleton { border-radius: var(--radius-sm); background: var(--surface-3); animation: m-skeleton var(--motion-loop) var(--ease-standard) infinite; }
 @keyframes m-skeleton { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
 /* The dot beside "Writing reasons" is the same loading pulse. */
-.pulse { animation: m-skeleton 1.2s var(--ease-standard) infinite; }
+.pulse { animation: m-skeleton var(--motion-loop) var(--ease-standard) infinite; }
 /* Hidden tabs stop their loops (section 7): set from document.visibilityState by MotionRoot. */
 :root[data-hidden-tab] :is(.m-skeleton, .pulse, .m-loop) { animation-play-state: paused; }
 
@@ -193,3 +193,14 @@ dialog.m-sheet[data-returning] { transition: transform var(--motion-base) var(--
   @starting-style { dialog.m-sheet[open] { opacity: 0; } }
 }
 @starting-style { :root[data-motion="reduce"] dialog.m-sheet[open] { opacity: 0; } }
+
+/* ---- Applied across every screen (docs/motion-audit.md) ---------------------------------------------------------
+ * An inline error or hint, a status line, a saved line or a banner fades in as it appears (Inline error or hint).
+ * Screen-reader-only lines are left alone, and a chart's tap label is the tooltip pattern below. */
+:where([role="alert"], [role="status"]):not(.sr-only):not(.viz-tap) { animation: m-fade var(--motion-base) var(--ease-enter) both; }
+/* A chart's tap-to-read label: the tooltip pattern, a fade over --motion-fast, each new reading too. */
+.viz-tap > span { animation: m-fade var(--motion-fast) var(--ease-standard) both; }
+/* First load of a screen: its content fades in and rises --shift-2. Back to it restores the scroll with no animation. */
+main { animation: m-rise-2 var(--motion-slow) var(--ease-enter) both; }
+/* A tab's panel crossfades in with a --shift-1 move when the tab changes (it is keyed by its tab). */
+[role="tabpanel"] { animation: m-tab-in var(--motion-base) var(--ease-standard) both; }

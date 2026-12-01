@@ -53,7 +53,8 @@ export function TapLabel({ x, y = 0, width, children }: { /** The mark's positio
   const LABEL = Math.min(200, width);
   return (
     <div role="status" className="viz-tap" style={{ left: clampLabel(x, LABEL, width), top: y, width: LABEL }}>
-      <span>{children}</span>
+      {/* Keyed by the mark, so each new reading fades in (the tooltip pattern). */}
+      <span key={x}>{children}</span>
     </div>
   );
 }

@@ -66,7 +66,7 @@ module.exports = {
         pop: "pop var(--motion-base) var(--ease-enter) both",
         "slide-from-right": "slide-from-right var(--motion-slow) var(--ease-enter) both",
         "slide-from-left": "slide-from-left var(--motion-slow) var(--ease-enter) both",
-        skeleton: "skeleton 1.2s var(--ease-standard) infinite",
+        skeleton: "skeleton var(--motion-loop) var(--ease-standard) infinite",
         tint: "tint var(--motion-attn) var(--ease-standard) both",
       },
     },
