@@ -62,14 +62,16 @@
 .home-top :is(.wl-glass-control, .wl-chip, .wl-day, .wl-choice, .wl-btn, .wl-chev-wrap, .ai-thumb, .home-link, .home-edit, .home-port, input, select, .home-spread-pic > *) { border-radius: var(--radius-control); }
 .home-top .home-said { padding-left: var(--space-4); }
 
-/* The day strip: six equal buttons, one a column. No scrolling, no fade. */
-.home-top .wl-days { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-3); overflow: visible; padding-bottom: 0; -webkit-mask-image: none; mask-image: none; }
-.home-top .wl-day { min-width: 0; padding: var(--space-1) 0; }
+/* The day strip: six equal buttons, one a column. No scrolling, no fade. Only the day strip: the Forecast's hour strip shares
+   the wl-days class and must keep scrolling sideways. */
+.home-top [data-strip] .wl-days { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-3); overflow: visible; padding-bottom: 0; -webkit-mask-image: none; mask-image: none; }
+.home-top [data-strip] .wl-day { min-width: 0; padding: var(--space-1) 0; }
 
 /* Fishing for: three equal options, two columns each, neutral glass. Chosen: a lume edge and a check, ink text. */
 .target-row { display: flex; flex-direction: column; gap: var(--space-2); }
 .target-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
-.target-chip { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-width: 0; min-height: var(--touch); padding: 0 var(--space-2); border: 1.5px solid var(--glass-edge); border-radius: var(--radius-control, 8px); background: var(--glass-control); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.target-chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: var(--touch); padding: 0 6px; border: 1.5px solid var(--glass-edge); border-radius: var(--radius-control, 8px); background: var(--glass-control); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+@media (max-width: 379px) { .target-chip { font-size: 13px; } }
 .target-chip[aria-checked="true"] { border-color: var(--lume-edge); }
 .target-chip[aria-checked="true"] .target-check { color: var(--on-glass-lume-text, var(--lume-text)); }
 .target-chip:focus-visible { outline: 2px solid var(--lume-text); outline-offset: 2px; }

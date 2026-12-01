@@ -4,6 +4,7 @@
  * quiz.spec.ts: autumn, 2026-10-14 14:00 UTC.
  */
 import { expect, test, type Page } from "@playwright/test";
+import pg from "pg";
 import { screens } from "./screens";
 
 const NOW = "2026-10-14T14:00:00Z";
@@ -96,7 +97,7 @@ test("colour carries meaning only: neutral tiles and chips, ink numbers", async 
   // Fishing for: the chosen option has a lume edge and a check, ink text, no lume fill.
   const chosen = page.locator("[data-target-picker] [aria-checked='true']");
   await expect(chosen.locator("svg")).toHaveCount(1);
-  await expect(chosen.locator(".fish-square")).toHaveCount(1);
+  await expect(chosen.locator(".fish-square")).toHaveCount(0); // the check takes its place, so the name fits
   expect(await chosen.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgb(198, 255, 61)");
   // One lume fill on the screen: the selected day.
   const fills = await page.locator(".home-top *").evaluateAll((all) => all.filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).backgroundColor === "rgb(198, 255, 61)").map((el) => el.className.toString()));
@@ -119,6 +120,40 @@ test("the Targets line sits under Fishing for, a square and a name a species; th
   // Each spread row is still a button, 64px or more, with its line count.
   for (const r of await page.locator("[data-spread-row]").all()) expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(64);
   await expect(page.locator("[data-spread-row]").first().locator(".home-spread-count")).toHaveText(/^\d+lines?$/);
+});
+
+test.describe("the Forecast on Home", () => {
+  let db: pg.Client;
+  // A day of forecast hours for Muskegon, so the hour strip has cards; removed afterwards.
+  test.beforeAll(async () => {
+    db = new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/conditions" });
+    await db.connect();
+    await db.query(
+      `insert into public.forecasts (port_id, valid_at, fetched_at, sky_cover_pct, precip_pct, air_temp_c, wind_dir_deg, wind_speed_ms)
+       select p.id, timestamptz '2026-10-14T04:00:00Z' + (h || ' hours')::interval, '2026-10-14T13:30:00Z', 20 + h, h, 10, 225, 4 + h / 10.0
+       from public.ports p, generate_series(0, 23) h where p.name = 'Muskegon' on conflict (port_id, valid_at) do nothing`);
+  });
+  test.afterAll(async () => {
+    await db.query("delete from public.forecasts f using public.ports p where f.port_id = p.id and p.name = 'Muskegon' and f.fetched_at = '2026-10-14T13:30:00Z'");
+    await db.end();
+  });
+for (const width of [390, 360]) {
+  test(`${width}px: the Forecast's hour strip scrolls sideways in one row, and no Fishing for name is cut off`, async ({ page }) => {
+    await home(page, "night", width);
+    // The day strip's six-button grid is the day strip's alone.
+    const head = page.getByRole("button", { name: /^Forecast/ });
+    if ((await head.getAttribute("aria-expanded")) === "false") await head.click();
+    const strip = page.locator(".wl-hours").first();
+    await expect(strip).toBeVisible();
+    const s = await strip.evaluate((el) => ({ ov: getComputedStyle(el).overflowX, display: getComputedStyle(el).display, wide: el.scrollWidth > el.clientWidth + 1, tops: [...new Set([...el.children].map((c) => Math.round(c.getBoundingClientRect().top)))].length }));
+    expect(s).toEqual({ ov: "auto", display: "flex", wide: true, tops: 1 });
+    // It can be scrolled, and the page itself never scrolls sideways.
+    await strip.evaluate((el) => { el.scrollLeft = 200; });
+    expect(await strip.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    for (const name of await page.locator(".target-name").all()) expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), await name.textContent() ?? "").toBe(true);
+  });
+}
 });
 
 test("what opens and closes moves: a panel grows in and shrinks out, and is gone when closed", async ({ page }) => {
