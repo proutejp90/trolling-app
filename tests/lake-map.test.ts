@@ -1,6 +1,7 @@
 /** The lake map's arithmetic (docs/PORT-MAP-REPORTS.md, 3.1): where a port sits, where its label goes, and the map's furniture. */
 import { describe, expect, it } from "vitest";
-import { LABEL_GAP, MAP, latLines, layoutLabels, portSlug, project, scaleBarPx } from "../src/lib/lake-map";
+import { LABEL_GAP, MAP, lakeGeoJSON, latLines, layoutLabels, portSlug, project, scaleBarPx, unproject } from "../src/lib/lake-map";
+import { LAKE_OUTLINE } from "../src/lib/lake-outline";
 
 const ports = [
   { name: "Leland", lat: 45.023, lon: -85.763 }, { name: "Frankfort", lat: 44.631, lon: -86.249 }, { name: "Manistee", lat: 44.252, lon: -86.345 },
@@ -40,6 +41,24 @@ describe("the lake map", () => {
     expect(latLines().map((l) => l.label)).toEqual(["42°N", "43°N", "44°N", "45°N"]);
     expect(latLines()[0]!.y).toBeCloseTo(413, 0);
     expect(scaleBarPx(25)).toBeCloseTo(35.1, 1);
+  });
+  it("takes the outline back to latitude and longitude for MapLibre: the shore, then its islands as holes", () => {
+    const back = unproject(140.2, 157.9);
+    expect(back.lat).toBeCloseTo(44.631, 2);
+    expect(back.lon).toBeCloseTo(-86.249, 2);
+    const lake = lakeGeoJSON(LAKE_OUTLINE);
+    expect(lake.geometry.coordinates).toHaveLength(8);
+    const shore = lake.geometry.coordinates[0]!;
+    expect(shore[0]).toEqual(shore.at(-1));
+    const lons = shore.map((p) => p[0]), lats = shore.map((p) => p[1]);
+    // Lake Michigan: about 88.1 to 84.7 °W and 41.6 to 46.1 °N.
+    expect(Math.min(...lons)).toBeGreaterThan(-88.3); expect(Math.max(...lons)).toBeLessThan(-84.5);
+    expect(Math.min(...lats)).toBeGreaterThan(41.4); expect(Math.max(...lats)).toBeLessThan(46.3);
+  });
+  it("lays labels out in any frame, for the MapLibre map's own size", () => {
+    const pts = [{ name: "A", x: 100, y: 300 }, { name: "B", x: 110, y: 305 }];
+    const out = layoutLabels(pts, { minLabelX: 140, height: 320 });
+    expect(out.map((l) => [l.labelX, l.labelY])).toEqual([[140, 287], [140, 308]]);
   });
   it("names each port's page by a slug", () => {
     expect(ports.map((p) => portSlug(p.name))).toEqual(["leland", "frankfort", "manistee", "ludington", "pentwater", "muskegon", "grand-haven", "holland", "south-haven", "st-joseph"]);

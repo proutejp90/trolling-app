@@ -10,7 +10,11 @@ const NOW = "2026-10-14T14:00:00Z";
 const PORTS = ["Leland", "Frankfort", "Manistee", "Ludington", "Pentwater", "Muskegon", "Grand Haven", "Holland", "South Haven", "St. Joseph"];
 let db: pg.Client;
 
+/** Requests to anything but the app itself: the map must draw with none. */
+const outside: string[] = [];
 async function go(page: Page, path: string, width = 390) {
+  // MapLibre starts its worker from a blob: URL made in the page; that is not a request off the machine.
+  page.on("request", (r) => { if (!r.url().startsWith("http://localhost:3210") && !r.url().startsWith("blob:http://localhost:3210/")) outside.push(r.url()); });
   await page.setViewportSize({ width, height: 900 });
   await page.clock.setFixedTime(new Date(NOW));
   await page.goto(path);
@@ -57,8 +61,11 @@ test.describe("lake screens", () => {
       await go(page, "/map", width);
       const map = page.locator("[data-lake-map]");
       await expect(map.getByRole("img", { name: /^Map of Lake Michigan with 10 ports/ })).toBeVisible();
-      await expect(map.locator(".lake-water")).toHaveCount(1);
+      // MapLibre GL JS draws it (the test browser has WebGL), from a local style: no tile or glyph server is asked for.
+      await expect(map).toHaveAttribute("data-engine", "maplibre");
+      await expect(map.locator("canvas.maplibregl-canvas")).toBeVisible();
       await expect(map.locator("[data-port]")).toHaveCount(PORTS.length);
+      await expect(map.getByText("Shoreline: Natural Earth")).toBeAttached();
       const labels = await map.locator(".lake-name").evaluateAll((all) => all.map((el) => { const b = el.getBoundingClientRect(); return { text: el.textContent, top: b.top, bottom: b.bottom }; }));
       expect(labels.map((l) => l.text!.replace(/\d+°$/, ""))).toEqual(PORTS);
       for (let i = 1; i < labels.length; i++) expect(labels[i]!.top, `${labels[i]!.text} under ${labels[i - 1]!.text}`).toBeGreaterThanOrEqual(labels[i - 1]!.bottom - 1);
@@ -67,9 +74,27 @@ test.describe("lake screens", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       // Every tappable thing outside the drawing is 48px; the map's ports are also in the list.
       for (const b of await page.locator(".wl-topbar a, .wl-topbar button, main [role='tab'], [data-port-sheet] a, [data-port-sheet] button").all()) expect((await b.boundingBox())!.height, (await b.getAttribute("aria-label")) ?? (await b.textContent()) ?? "").toBeGreaterThanOrEqual(48);
+      expect(outside).toEqual([]);
       if (width === 390) await screens(page, "lake-map", [390]);
     });
   }
+
+  test("without WebGL the same map is drawn in SVG, every port included", async ({ page }) => {
+    // A phone that can't draw WebGL: the map falls back to SVG rather than showing nothing.
+    await page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+        return /webgl/.test(kind) ? null : (real as (...a: unknown[]) => unknown).call(this, kind, ...rest);
+      } as typeof real;
+    });
+    await go(page, "/map");
+    const map = page.locator("[data-lake-map]");
+    await expect(map).toHaveAttribute("data-engine", "svg");
+    await expect(map.locator("canvas")).toHaveCount(0);
+    await expect(map.locator("[data-port]")).toHaveCount(PORTS.length);
+    await map.locator('[data-port="Holland"]').click();
+    await expect(page.locator("[data-port-sheet]")).toHaveAttribute("aria-label", "Holland today");
+  });
 
   test("tapping a port opens its sheet; Set as home stars it everywhere; Open port goes to its page", async ({ page }) => {
     await go(page, "/map");

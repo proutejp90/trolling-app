@@ -65,3 +65,13 @@
 }
 /* On these screens the depth bar takes the control corner too: three sizes only. */
 .home-top :is(.ai-depth, .ai-depth-fill) { border-radius: var(--radius-control, 8px); }
+
+/* The MapLibre map: the canvas fills the card at the board's 366 × 470 shape; the ports are drawn over it. */
+.lake-gl { aspect-ratio: 366 / 470; }
+/* MapLibre sets position: relative on its container; the card holds the size, so the canvas fills it. */
+.lake-gl .lake-gl-canvas { position: absolute; inset: 0; }
+.lake-gl-overlay { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.lake-gl-overlay .lake-port { pointer-events: auto; }
+.lake-gl .maplibregl-ctrl.maplibregl-ctrl-attrib { margin: 0 8px 8px 0; padding: 2px 8px; background: var(--glass-control); color: var(--ink-2); font: 500 11px var(--font-ui); border-radius: var(--radius-control, 8px); }
+.lake-gl .maplibregl-ctrl-attrib a { color: var(--ink-2); }
+.lake-gl .maplibregl-canvas:focus-visible { outline: 2px solid var(--lume-text); outline-offset: -2px; }

@@ -12,6 +12,7 @@ import { useHomePort } from "@/lib/home-port";
 import { LAKE_OUTLINE } from "@/lib/lake-outline";
 import { MAP, latLines, layoutLabels, project, scaleBarPx } from "@/lib/lake-map";
 import type { PortSnapshot } from "@/server/lake";
+import { LakeGlMap, webglAvailable } from "./lake-gl-map";
 
 const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Detroit" }) : null);
 
@@ -23,6 +24,8 @@ export function LakeView() {
   const [failed, setFailed] = useState(false);
   const [home, setHome] = useHomePort();
   const [picked, setPicked] = useState<string | null>(null);
+  const [gl, setGl] = useState(false);
+  useEffect(() => setGl(webglAvailable()), []);
   useEffect(() => {
     fetch("/api/lake").then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then(setData).catch(() => setFailed(true));
   }, []);
@@ -40,7 +43,9 @@ export function LakeView() {
       {!data && !failed ? <p role="status" className="text-ink-2">Loading the lake…</p> : null}
       {data && view === "map" ? (
         <>
-          <LakeMap ports={data.ports} selected={selected?.name ?? null} home={home} updated={time(data.updated_at)} onPick={setPicked} />
+          {/* MapLibre where the phone can draw WebGL; the same map in SVG where it can't. */}
+          {gl ? <LakeGlMap ports={data.ports} selected={selected?.name ?? null} home={home} updated={time(data.updated_at)} onPick={setPicked} />
+            : <LakeMap ports={data.ports} selected={selected?.name ?? null} home={home} updated={time(data.updated_at)} onPick={setPicked} />}
           {selected ? <PortSheet port={selected} home={home === selected.name} onHome={() => setHome(home === selected.name ? null : selected.name)} /> : null}
         </>
       ) : null}
@@ -53,7 +58,7 @@ function LakeMap({ ports, selected, home, updated, onPick }: { ports: PortSnapsh
   const placed = useMemo(() => layoutLabels(ports.map((p) => ({ ...p, ...project(p.lat, p.lon) }))), [ports]);
   const bar = scaleBarPx(25);
   return (
-    <div className="wl-panel wl-glass-panel lake-map" data-lake-map>
+    <div className="wl-panel wl-glass-panel lake-map" data-lake-map data-engine="svg">
       <svg viewBox={`0 0 ${MAP.width} ${MAP.height}`} role="img" aria-label={`Map of Lake Michigan with ${ports.length} ports and each one's surface temperature.${selected ? ` ${selected} is selected.` : ""} The list view has every port.`} className="lake-svg">
         {latLines().map((l) => (
           <g key={l.label} aria-hidden="true">
