@@ -1,7 +1,8 @@
 "use client";
 
 import { defaultTarget, type Target } from "@/lib/target";
-import { TargetPicker } from "./target-picker";
+import { TargetPicker, TargetsLine } from "./target-picker";
+import { Reveal } from "@/components/ui/reveal";
 import { BriefCard, DigestCard, ReadingTiles, useShowSummaries, useSummaries } from "./summaries";
 import { useDesk } from "@/lib/use-desk";
 import { Dashboard } from "./dashboard";
@@ -485,7 +486,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   }
 
   // ---- Home: today's recommendation, loaded with no tap ----
-  const strip = dayStrip(today);
+  const strip = dayStrip(today, desk ? 7 : 5);
   const inStrip = strip.some((d) => d.date === date);
   const agentWords = agentExplanation && agentExplanation.for === recKey ? agentExplanation.explanation : null;
   // "Now" unless the angler picked a window for today from the dock.
@@ -501,7 +502,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           days={strip} value={date} other={!inStrip} otherOpen={otherDate || !inStrip} otherLabel={inStrip ? "Another day" : monthName(date)}
           onChange={(d) => { setOtherDate(false); pickDate(d); }} onOther={() => setOtherDate(!otherDate)}
         />
-        {otherDate || !inStrip ? (
+        <Reveal open={otherDate || !inStrip}>
           <div className="flex flex-col gap-1">
             <label className="flex flex-col gap-1">
               <span className="wl-label">Date</span>
@@ -513,7 +514,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
             </label>
             <div id={dateHelp} className="text-small">{dateError ? <p role="alert" className="text-alert">{dateError}</p> : null}</div>
           </div>
-        ) : null}
+        </Reveal>
     </>
   );
   const notices = (
@@ -635,11 +636,13 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
         </button>
         {freshChip}
       </div>
-      {portOpen ? <Panel><PanelBody>{portField(portName, pickPort)}</PanelBody></Panel> : null}
+      <Reveal open={portOpen}><Panel><PanelBody>{portField(portName, pickPort)}</PanelBody></Panel></Reveal>
 
       {/* 2. The day. On another day, the angler's hours and what kind of day it is follow. */}
       <div className="home-strip" data-strip>{dayControls}</div>
       {targetPicker}
+      {/* The season's fish sit with Fishing for, so all the fish are at the top (docs/HOME-REFINE.md, 4.4). */}
+      {rec?.season ? <TargetsLine targets={rec.season.targets} /> : null}
       {!isToday ? (
         <div className="flex flex-col gap-2">
           <button type="button" className="wl-chip wl-glass-control home-pill self-start" data-your-time onClick={() => { setEditing("time_window"); setStep("questions"); }}>

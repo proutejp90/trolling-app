@@ -1,5 +1,6 @@
 "use client";
 
+import { Reveal } from "@/components/ui/reveal";
 import { ArrowLeft, Check, Download, Pin } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { RankedBars } from "@/components/charts/bars";
@@ -222,12 +223,12 @@ export function TripView({ data, tripId, apply, patch, onBack }: { data: Loaded;
                   </span>
                   <span className="wl-row-trail text-small text-lume-text">{editing === p.id ? "Close" : "Edit"}</span>
                 </button>
-                {editing === p.id ? (
+                <Reveal open={editing === p.id}>
                   <PassEditor
                     pass={p} onCancel={() => setEditing(null)} onSave={(change) => save(p, change)}
                     onDelete={() => { setEditing(null); undo.remove({ type: "pass_delete", id: p.id }, "Pass", (d) => ({ ...d, passes: d.passes.filter((x) => x.id !== p.id) })); }}
                   />
-                ) : null}
+                </Reveal>
               </li>
             ))}
           </ul>
@@ -352,7 +353,7 @@ function EditRow({ open, onToggle, title, chips, sub, children }: { open: boolea
         </span>
         <span className="wl-row-trail text-small text-lume-text">{open ? "Close" : "Edit"}</span>
       </button>
-      {open ? children : null}
+      <Reveal open={open}>{children}</Reveal>
     </li>
   );
 }

@@ -8,6 +8,7 @@ import type { Recommendation } from "@/server/recommend";
 import type { Explanation } from "@/server/agent/schema";
 import { StatusLight } from "@/components/status-light";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Reveal } from "@/components/ui/reveal";
 import { WaterColumnChart } from "@/components/charts/water-column";
 import { Chip } from "@/components/ui/chip";
 import { ForecastChart } from "@/components/ui/forecast-chart";
@@ -40,7 +41,7 @@ function Card({ span, title, right, children, foot, tile = false, label, classNa
 /** A table kept behind a capsule in a card's footer. Every chart keeps its table. */
 function useFootTable({ caption, children }: { caption: string; children: ReactNode }) {
   const [open, setOpen] = useState(false), id = useId();
-  return { button: <button type="button" className="wl-table-toggle wl-glass-control flex min-h-touch cursor-pointer items-center" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>Show as a table</button>, table: <div id={id} hidden={!open} className="dash-table" role="region" aria-label={caption}>{open ? children : null}</div> };
+  return { button: <button type="button" className="wl-table-toggle wl-glass-control flex min-h-touch cursor-pointer items-center" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>Show as a table</button>, table: <Reveal open={open} id={id}><div className="dash-table" role="region" aria-label={caption}>{children}</div></Reveal> };
 }
 
 /**

@@ -53,7 +53,7 @@ function ReasonRow({ tags, text }: { tags: Tag[]; text: string }) {
         </span>
         <span className="flex min-h-touch items-center text-ink-2">{text}</span>
       </div>
-      <p id={id} className="ml-[108px] text-small text-ink-3">{open ? TAG_EXPLAINER[open] : null}</p>
+      <p id={id} className="ml-[108px] text-small text-ink-3">{open ? <span key={open} className="wl-enter block">{TAG_EXPLAINER[open]}</span> : null}</p>
     </li>
   );
 }
@@ -398,7 +398,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
 
       <WaterNow rec={rec} date={date} onConditions={onConditions} />
       <HomeForecast c={c} />
-      <SeasonNote rec={rec} />
+      <SeasonNote rec={rec} chips={false} />
       {youSaid}
 
       {lines ? (

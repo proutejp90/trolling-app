@@ -7,11 +7,20 @@
  * and the four darker text colours used on Day glass. Remove each entry from here once
  * design-system/waterline has it.
  *
+ * Home, refined (docs/HOME-REFINE.md, approved by the owner 2026-11-30): three corner sizes on Home only,
+ * and the species squares, the one place a fish has a colour. Each square always sits beside its name.
+ *
  * Glass is used in all three themes. Each theme has its own glass values and its own scene.
  * Glass turns off, to that theme's flat surfaces, at the foot of the variables below.
  */
 
 :root, [data-theme="night"] {
+  /* Species squares (docs/HOME-REFINE.md, section 6). */
+  --fish-chinook: #9fb4ff;
+  --fish-coho: #c9a6ff;
+  --fish-steelhead: #ff9eb5;
+  --fish-brown-trout: #e0b070;
+  --fish-lake-trout: #a8c4b8;
   /* Sky: what the forecast's weather icons are drawn with. Describes the sky, never rates it. */
   --sky-sun: #ffd23f;
   --sky-moon: #b8c4ff;
@@ -73,6 +82,12 @@
 }
 
 [data-theme="day"] {
+  /* Species squares (docs/HOME-REFINE.md, section 6). */
+  --fish-chinook: #9fb4ff;
+  --fish-coho: #c9a6ff;
+  --fish-steelhead: #ff9eb5;
+  --fish-brown-trout: #e0b070;
+  --fish-lake-trout: #a8c4b8;
   --sky-sun: #9a6700;
   --sky-moon: #4552b0;
   --sky-cloud: var(--ink-2);
@@ -131,6 +146,12 @@
 }
 
 [data-theme="red"] {
+  /* In Red light every square is the same red; the names carry the meaning. */
+  --fish-chinook: var(--ink);
+  --fish-coho: var(--ink);
+  --fish-steelhead: var(--ink);
+  --fish-brown-trout: var(--ink);
+  --fish-lake-trout: var(--ink);
   --sky-sun: #ffb3aa;
   --sky-moon: #e05a4c;
   --sky-cloud: var(--ink-2);
@@ -475,3 +496,11 @@ body.wl { background: var(--scene); }
  * Inside glass the stronger rule above already makes it ink-2 in every theme.
  */
 body.wl :is(.wl-label, .wl-unit, .wl-rank, .text-ink-3) { color: var(--on-scene-ink-3); }
+
+/*
+ * Home, refined (docs/HOME-REFINE.md, section 2): three corner sizes on Home, and none fully round but a
+ * status dot. Waterline's own --radius-md and --radius-lg stay as they are for every other screen.
+ */
+.home-top { --radius-card: 16px; --radius-tile: 12px; --radius-control: 8px; }
+/* The app bar over Home: 12px corners in place of the pill. With glass off it stays the flat full-width bar. */
+:root:has(.home-top) { --topbar-radius: min(var(--topbar-radius-on, 12px), calc(var(--topbar-gap-x) * 999)); }

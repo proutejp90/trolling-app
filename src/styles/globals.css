@@ -127,3 +127,37 @@ details[open] > summary .chevron {
 .lure-zoom { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; margin: auto; color: var(--ink); background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); }
 .lure-zoom::backdrop { background: color-mix(in srgb, var(--bg) 80%, transparent); }
 .lure-zoom-photo { display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain; border-radius: var(--radius-md); background: var(--surface-3); }
+
+/*
+ * Open and close, with motion. Everything that opens grows from nothing and fades in; closing reverses it.
+ * JavaScript-held content uses Reveal (src/components/ui/reveal.tsx); <details> and <dialog> are done here,
+ * in CSS, where the browser can. With reduced motion nothing moves.
+ */
+.wl-reveal { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 220ms cubic-bezier(.2, .8, .2, 1), opacity 180ms ease; }
+.wl-reveal[data-open] { grid-template-rows: 1fr; opacity: 1; }
+/* Closed means gone: off the page, out of the tab order and out of what a screen reader reads. */
+.wl-reveal[hidden] { display: none; }
+.wl-reveal-inner { min-height: 0; overflow: hidden; }
+.wl-reveal[data-open] > .wl-reveal-inner { overflow: visible; }
+/* A menu or popover drops in a few pixels. */
+.wl-pop { opacity: 0; transform: translateY(-4px) scale(.98); transform-origin: top right; transition: opacity 160ms ease, transform 180ms cubic-bezier(.2, .8, .2, 1); }
+.wl-pop[data-open] { opacity: 1; transform: none; }
+/* A chevron turns with its panel. */
+.chev { transition: transform 220ms cubic-bezier(.2, .8, .2, 1); }
+/* Anything that appears where it was not: a short fade and rise. */
+.wl-enter { transition: opacity 200ms ease, transform 220ms cubic-bezier(.2, .8, .2, 1); }
+@starting-style { .wl-enter { opacity: 0; transform: translateY(-4px); } }
+/* <details>: the content grows and fades, where the browser supports it; elsewhere it opens at once. */
+:root { interpolate-size: allow-keywords; }
+details::details-content { block-size: 0; overflow: clip; opacity: 0; transition: block-size 220ms cubic-bezier(.2, .8, .2, 1), opacity 180ms ease, content-visibility 220ms allow-discrete; }
+details[open]::details-content { block-size: auto; opacity: 1; }
+/* <dialog>: fades and settles in, and back out; the backdrop fades with it. */
+dialog { opacity: 0; transform: scale(.97); transition: opacity 180ms ease, transform 200ms cubic-bezier(.2, .8, .2, 1), overlay 200ms allow-discrete, display 200ms allow-discrete; }
+dialog[open] { opacity: 1; transform: none; }
+@starting-style { dialog[open] { opacity: 0; transform: scale(.97); } }
+dialog::backdrop { background: transparent; transition: background 200ms ease, overlay 200ms allow-discrete, display 200ms allow-discrete; }
+dialog[open]::backdrop { background: color-mix(in srgb, var(--bg) 80%, transparent); }
+@starting-style { dialog[open]::backdrop { background: transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .wl-reveal, .wl-pop, .chev, .wl-enter, details::details-content, dialog, dialog::backdrop { transition: none; }
+}

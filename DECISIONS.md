@@ -1237,6 +1237,15 @@ Part 1 is the engine, the season decision, the cold-water rules and the screens.
 - **One summary, not two.** The agent's `conditions_summary` was removed (agent prompt 2026-12-01.2); the brief says where the fish are. Evals were not rerun (they need the key and cost money).
 - **The owner's four open questions** were built as the design shows: the fallback is badged "From the readings"; the map label waits for the map; Home shows the "before a setup" layout only while questions are open.
 
+## Home, refined (docs/HOME-REFINE.md)
+
+- **Built as the board draws it,** on a 6-column grid with 12px margins and gutters, three corner sizes (16, 12, 8) and colour only where it means something. Checked at 390 and 360px in all three themes.
+- **The owner's three open questions were built as proposed:** Fishing for first, redrawn quietly, with the season's Targets line under it; the five species colours; and Today plus four days, then Other, on the phone (the desktop keeps seven).
+- **The app bar has 12px corners on Home wherever it floats as glass**, in every theme, because today it floats in every theme; with glass off it stays the flat full-width bar.
+- **The depth line reads "Above", "Below" or "Across the {break} ft break",** from the same numbers, because the spread is often below the break in summer. The break is the one the water column draws; a typed break is not, so with only that the line falls back to the water depth or is left out.
+- **Rule chips on the brief keep their lume code, and a pressed thumb its lume edge,** as the AI summaries spec drew them, though section 3 lists lume for other things only. Owner to confirm.
+- **Motion on everything that opens or closes** (owner, 2026-12-01): panels, the port picker, the date field, the theme menu, log edit rows, `<details>` and dialogs grow and fade in 220 ms and reverse on close. Closed content is still off the page, out of the tab order and out of what a screen reader reads. Reduced motion turns it off. Building it found that a closed panel's content was only zero-height, not hidden; it is now hidden.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
