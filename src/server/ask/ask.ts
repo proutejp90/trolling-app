@@ -78,6 +78,8 @@ async function attempt<T>(ms: number, fn: (signal: AbortSignal) => Promise<T>): 
 interface RouteOutcome {
   status: "ok" | "empty" | "refused" | "all_dropped" | "error" | "timeout";
   error?: string;
+  /** Dates the model planned that the question's words overrode. */
+  corrected?: { lookup: string; from: string; to: string }[];
   dropped: { lookup: string; args: Record<string, unknown>; problem: string }[];
 }
 /** Why a planned call was turned down, in a line for the admin's review. */
@@ -106,6 +108,9 @@ export async function ask(raw: z.input<typeof askInput>, deps: AskDeps): Promise
   const current = input.port && portNames.includes(input.port) ? input.port : null;
   const ctx: LookupCtx = { db: deps.db, now: deps.now, user: deps.user, timeZone: input.time_zone, current, home };
   const place = resolvePlaceTime(input.question, { ports: portNames, now: deps.now, timeZone: input.time_zone, current, home });
+  // Today in the angler's time zone. The model is told this, not the question's day: told the question's "tomorrow" as
+  // today, it planned the day after (2026-12-02).
+  const today = resolvePlaceTime("", { ports: portNames, now: deps.now, timeZone: input.time_zone, current: null, home: null }).date;
   const memo = newMemo(ctx);
   const lim = await limits(deps.db);
   const normalized = normalize(input.question);
@@ -157,7 +162,7 @@ export async function ask(raw: z.input<typeof askInput>, deps: AskDeps): Promise
   let route: RouteOutcome | null = null;
   const usable = (calls: PlanCall[]) => calls.filter((c) => LOOKUP_NAMES.includes(c.lookup) && LOOKUP_INPUTS[c.lookup].safeParse(c.args).success && (signedIn || !PRIVATE_LOOKUPS.includes(c.lookup)));
   if (!fast && deps.route) {
-    const routed = await attempt(deps.timeoutMs ?? 8000, (signal) => deps.route!({ question: input.question, today: place.date, port: place.port, timeZone: input.time_zone, signedIn, signal }));
+    const routed = await attempt(deps.timeoutMs ?? 8000, (signal) => deps.route!({ question: input.question, today, port: place.port, timeZone: input.time_zone, signedIn, signal }));
     if ("error" in routed) {
       route = { status: routed.timedOut ? "timeout" : "error", error: routed.error, dropped: [] };
       console.error("ask: the route failed", routed.error);
@@ -166,8 +171,16 @@ export async function ask(raw: z.input<typeof askInput>, deps: AskDeps): Promise
     } else {
       const kept = usable(routed.value.calls);
       const dropped = routed.value.calls.filter((c) => !kept.includes(c)).map((c) => ({ lookup: String(c.lookup), args: c.args, problem: dropReason(c, signedIn) }));
-      route = { status: kept.length ? "ok" : "all_dropped", dropped };
-      if (kept.length) { plan = kept; routedBy = "model"; }
+      // A day the question's words name ("tomorrow", "Saturday") is worked out in code and wins over the model's date.
+      const corrected: { lookup: string; from: string; to: string }[] = [];
+      const fixed = place.date !== today ? kept.map((c) => {
+        const d = (c.args as { date?: unknown }).date;
+        if (typeof d !== "string" || d === place.date) return c;
+        corrected.push({ lookup: c.lookup, from: d, to: place.date });
+        return { ...c, args: { ...c.args, date: place.date } };
+      }) : kept;
+      route = { status: kept.length ? "ok" : "all_dropped", dropped, ...(corrected.length ? { corrected } : {}) };
+      if (kept.length) { plan = fixed; routedBy = "model"; }
     }
   }
   if (!plan.length) plan = keywordPlan(kind, input.question, place);

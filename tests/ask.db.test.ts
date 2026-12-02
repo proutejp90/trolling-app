@@ -143,4 +143,19 @@ describe.skipIf(!url)("Ask Tern", () => {
     expect(routes.find((x) => x.status === "error")).toMatchObject({ example: "400 bad request: output_config" });
     expect(routes.find((x) => x.status === "all_dropped")?.example).toMatch(/date/);
   });
+
+  it("tells the model today's date, not the question's; and a day the words name wins over the model's date", async () => {
+    const seen: string[] = [];
+    // The model is told today (2026-10-14) even though the question means tomorrow; it then plans the day after tomorrow.
+    const route = vi.fn(async (a: { today: string }) => { seen.push(a.today); return { calls: [{ lookup: "get_conditions" as const, args: { port: "Holland", date: "2026-10-16", part_of_day: "morning" } }] }; });
+    const a = await ask({ question: "How is the water off Holland tomorrow morning?", device_id: `${device}-9` }, deps({ route }));
+    expect(seen).toEqual(["2026-10-14"]);
+    const plan = (await db.query("select plan from public.ask_queries where id = $1", [a.id])).rows[0].plan;
+    expect(plan.calls).toEqual([{ lookup: "get_conditions", args: { port: "Holland", date: "2026-10-15", part_of_day: "morning" } }]);
+    expect(plan.route.corrected).toEqual([{ lookup: "get_conditions", from: "2026-10-16", to: "2026-10-15" }]);
+    expect(a.date).toBe("2026-10-15");
+    // With no day in the words, the model's date stands.
+    const b = await ask({ question: "How is the water off Pentwater on the weekend?", device_id: `${device}-9` }, deps({ route: async () => ({ calls: [{ lookup: "get_conditions" as const, args: { port: "Pentwater", date: "2026-10-17" } }] }) }));
+    expect((await db.query("select plan from public.ask_queries where id = $1", [b.id])).rows[0].plan.calls[0].args.date).toBe("2026-10-17");
+  });
 });
