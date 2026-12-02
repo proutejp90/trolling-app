@@ -60,13 +60,13 @@ export function MiniColumn({ depth = null, brk = null, max, label }: { depth?: n
 }
 
 /** A ring that fills clockwise from the top. */
-export function Ring({ fraction, size = 40, stroke = 4, tone = "lume", children, label }: { fraction: number; size?: number; stroke?: number; tone?: "lume" | "ink"; children?: ReactNode; label?: string }) {
+export function Ring({ fraction, size = 40, stroke = 4, tone = "lume", children, label }: { fraction: number; size?: number; stroke?: number; tone?: "lume" | "ink" | "warn"; children?: ReactNode; label?: string }) {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r;
   return (
     <span className="lg-ring" style={{ width: size, height: size }} role={label ? "img" : undefined} aria-label={label}>
       <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--glass-track)" strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={tone === "lume" ? "var(--lume)" : "var(--ink-3)"} strokeWidth={stroke} strokeLinecap="round"
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={tone === "lume" ? "var(--lume)" : tone === "warn" ? "var(--warn)" : "var(--ink-3)"} strokeWidth={stroke} strokeLinecap="round"
           strokeDasharray={`${c * Math.min(1, Math.max(0, fraction))} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </svg>
       {children ? <span className="lg-ring-in">{children}</span> : null}

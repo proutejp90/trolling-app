@@ -1,7 +1,7 @@
 "use client";
 
 import { haptic, motionMs, PRESS, ScreenTransition } from "@/components/ui/motion";
-import { Check, CloudOff, CloudUpload, NotebookPen, Thermometer, TriangleAlert } from "lucide-react";
+import { AlarmClock, Check, CloudOff, CloudUpload, NotebookPen, Thermometer, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Chip } from "@/components/ui/chip";
@@ -18,7 +18,7 @@ import { RecapCard } from "./recap";
 export type { NoteAbout } from "./trip-parts";
 import { VoicePanel } from "./voice";
 import { MiniColumn, MoreMenu, NoteSheet, Ring, SyncWord, syncWord, type NoteAbout } from "./trip-parts";
-import { boatSpeed, breakOffset, downMinutes, speedLine, speedTrack, SWAP_MINUTES, swapFraction, todaysSpeedRange, type Range } from "@/lib/log-screens";
+import { boatSpeed, breakOffset, downMinutes, speedLine, speedTrack, SWAP_MINUTES, swapAlert, swapDue, swapFraction, todaysSpeedRange, type Range } from "@/lib/log-screens";
 import { swatchParts } from "@/lib/swatch";
 import { attractors, defaultSetup, LINE_NAMES, LURE_TYPES, luresFor, setupLine, SPECIES, takesAttractor, trollingSpeed, withType } from "@/lib/trip-view";
 import { useNow, usePosition, useWakeLock } from "@/lib/use-boat";
@@ -222,13 +222,16 @@ function RodCard({ trip, line, index, now, catalog, apply, editing, onEdit, boat
               </span>
               {breakOffset(down.lure_depth_ft, brk) ? <span className="lg-tile-sub lg-sonar">{breakOffset(down.lure_depth_ft, brk)}</span> : null}
             </div>
-            <div className="lg-tile lg-span-3" data-tile="down">
+            <div className={`lg-tile lg-span-3${swapDue(down.started_at, now) ? " lg-tile-due" : ""}`} data-tile="down" data-due={swapDue(down.started_at, now) ? "" : undefined}>
               <span className="wl-label">Down</span>
               <span className="lg-tile-row">
                 <span className="lg-tile-value"><b className="font-data">{downMinutes(down.started_at, now)}</b> min</span>
-                <Ring fraction={swapFraction(down.started_at, now)} size={36} />
+                <Ring fraction={swapFraction(down.started_at, now)} size={36} tone={swapDue(down.started_at, now) ? "warn" : "lume"} />
               </span>
-              <span className="lg-tile-sub text-ink-3">Swap at {SWAP_MINUTES} min</span>
+              {/* Past the swap time the words and an icon say so, not the colour alone. */}
+              {swapDue(down.started_at, now)
+                ? <span className="lg-tile-sub lg-due"><AlarmClock size={14} strokeWidth={2.5} aria-hidden="true" />Time to swap</span>
+                : <span className="lg-tile-sub text-ink-3">Swap at {SWAP_MINUTES} min</span>}
             </div>
           </div>
           <div className="lg-grid lg-rod-actions">
@@ -415,6 +418,7 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
       </ScreenTransition>
     );
   }
+  const swapText = swapAlert(trip.lines, now);
   const inWater = trip.lines.map((line, index) => ({ line, index })).filter(({ line }) => line.current || line.hit);
   const pads = trip.lines.map((line, index) => ({ line, index })).filter(({ line }) => line.current);
   const clarity = trip.clarity ? `${CLARITIES.find((c) => c.value === trip.clarity)!.label} water` : "Clarity not set";
@@ -445,6 +449,8 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
       ) : null}
       <InfoBar trip={trip} speed={speed} range={range} />
       <p className="lg-under text-small text-ink-2">{speedLine(speed, range, trip.speed_source)}</p>
+      {/* A rod past its swap time: one alert line, said once each time the rods due change. */}
+      {swapText ? <p key={swapText} role="alert" className="lg-swap" data-swap-alert><AlarmClock size={18} strokeWidth={2.5} aria-hidden="true" />{swapText}</p> : null}
       {trip.probe && probeShown ? (
         <p role="status" className="lg-under text-small text-ink-2" data-leaving={probeShown === "leaving" ? "" : undefined}>Your probe: {probeLine(trip.probe)}. New lines carry it, and your next setup uses it.</p>
       ) : null}

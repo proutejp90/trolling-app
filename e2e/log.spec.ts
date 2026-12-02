@@ -1200,6 +1200,18 @@ test.describe("the log screens' grid", () => {
       const lastBottom = await page.locator(".lg-trip > :not([data-dock]):not(.lg-dock-room)").last().evaluate((el) => el.getBoundingClientRect().bottom);
       expect(lastBottom).toBeLessThanOrEqual(before + 1);
       await screens(page, `log-trip-${width}`, [width]);
+      // No alert before the swap time. 46 minutes on, every rod down says Time to swap, and one alert line names them.
+      await expect(page.locator("[data-swap-alert]")).toHaveCount(0);
+      await page.clock.setFixedTime(new Date(Date.parse(NOW) + 46 * 60_000));
+      await expect(page.locator("[data-swap-alert]")).toHaveText("Port rigger, Starboard rigger and Port diver are past 45 min. Time to swap.");
+      await expect(page.getByRole("alert").filter({ hasText: "Time to swap." })).toHaveCount(1);
+      await expect(page.locator('[data-tile="down"][data-due]')).toHaveCount(3);
+      await expect(panel(page, "Port rigger").locator('[data-tile="down"]')).toContainText("Time to swap");
+      // A rod changed starts its clock again and leaves the alert.
+      await panel(page, "Port diver").getByRole("button", { name: "Change" }).click();
+      await panel(page, "Port diver").getByRole("button", { name: "Change it" }).click();
+      await expect(page.locator("[data-swap-alert]")).toHaveText("Port rigger and Starboard rigger are past 45 min. Time to swap.");
+      await layout(page, "The trip, swap due", width);
       // Fish on from a pad opens that rod's prompt inside its card.
       await page.getByRole("button", { name: "Fish on, Starboard rigger" }).click();
       await expect(panel(page, "Starboard rigger").getByText(/^Fish on at /)).toBeVisible();

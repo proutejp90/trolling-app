@@ -8,7 +8,7 @@ import { TYPE_NAME } from "./reasons";
  * Notes page's order. All of it counts what the log holds; nothing here ranks a setup.
  */
 
-/** The swap time the Down ring fills toward (section 8, question 1: a placeholder, with no alert when it passes). */
+/** The swap time the Down ring fills toward (section 8, question 1: a placeholder). Past it, the rod's card and the trip show an alert. */
 export const SWAP_MINUTES = 45;
 /** A hit sits "just under the break" when it is no more than this far below it. */
 export const UNDER_BREAK_FT = 10;
@@ -68,6 +68,17 @@ export function breakOffset(depth: number, brk: number | null | undefined): stri
 
 export const downMinutes = (startedAt: string, now: number) => Math.max(0, Math.floor((now - Date.parse(startedAt)) / 60_000));
 /** How full the Down ring is: 0 when the rod goes down, 1 at the swap time and after. */
+/** True once a rod has been down for the swap time. */
+export const swapDue = (startedAt: string, now: number) => now - Date.parse(startedAt) >= SWAP_MINUTES * 60_000;
+/** The alert line for the rods past the swap time, the longest down first; null when none is. */
+export function swapAlert(lines: readonly { name: string; current: { started_at: string } | null }[], now: number): string | null {
+  const due = lines.filter((l): l is { name: string; current: { started_at: string } } => l.current !== null && swapDue(l.current.started_at, now))
+    .sort((a, b) => a.current.started_at.localeCompare(b.current.started_at));
+  if (!due.length) return null;
+  // The words change only when the rods due change, so a screen reader hears each alert once.
+  const names = due.map((l) => l.name);
+  return names.length === 1 ? `${names[0]} is past ${SWAP_MINUTES} min. Time to swap.` : `${names.slice(0, -1).join(", ")} and ${names.at(-1)} are past ${SWAP_MINUTES} min. Time to swap.`;
+}
 export const swapFraction = (startedAt: string, now: number) => Math.min(1, Math.max(0, (now - Date.parse(startedAt)) / (SWAP_MINUTES * 60_000)));
 
 // ---- Your log ----

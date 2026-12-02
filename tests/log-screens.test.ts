@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   boatSpeed, breakOffset, downMinutes, gridColor, lastTrip, noteIcon, notesOrder, noteWhere, passesByTrip, podium, portGrid, portsByPasses, ringState,
-  seasonBar, speedLine, speedTrack, statsSeason, SWAP_MINUTES, swapFraction, todaysSpeedRange, tripTotals, typeBar,
+  seasonBar, speedLine, speedTrack, statsSeason, SWAP_MINUTES, swapAlert, swapDue, swapFraction, todaysSpeedRange, tripTotals, typeBar,
 } from "@/lib/log-screens";
 import type { DataNote, DataPass, DataProbe, DataTrip, LogData } from "@/lib/log-stats";
 
@@ -68,6 +68,20 @@ describe("a rod card", () => {
     expect(swapFraction(start, at(0))).toBe(0);
     expect(swapFraction(start, at(22.5))).toBeCloseTo(0.5, 5);
     expect(swapFraction(start, at(90))).toBe(1);
+  });
+  it("says when a rod's swap time has passed, and which rods are due, in the order they went down", () => {
+    const start = "2026-10-14T11:00:00Z", at = (min: number) => Date.parse(start) + min * 60_000;
+    expect(swapDue(start, at(44.9))).toBe(false);
+    expect(swapDue(start, at(45))).toBe(true);
+    const lines = [
+      { name: "Port rigger", current: { started_at: "2026-10-14T11:10:00Z" } },
+      { name: "Starboard rigger", current: { started_at: start } },
+      { name: "Port diver", current: null },
+    ];
+    expect(swapAlert(lines, at(30))).toBeNull();
+    // The starboard rigger at 50 min; the port rigger, down 10 min later, is at 40.
+    expect(swapAlert(lines, at(50))).toBe("Starboard rigger is past 45 min. Time to swap.");
+    expect(swapAlert(lines, at(56))).toBe("Starboard rigger and Port rigger are past 45 min. Time to swap.");
   });
 });
 
