@@ -28,7 +28,8 @@
     "catalog:add-csv": "tsx scripts/catalog-csv.mts",
     "db:reset": "tsx scripts/db.mts reset",
     "job:refresh": "tsx scripts/job-refresh.mts",
-    "evals": "tsx scripts/run-evals.mts"
+    "evals": "tsx scripts/run-evals.mts",
+    "evals:ask": "tsx scripts/run-ask-evals.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

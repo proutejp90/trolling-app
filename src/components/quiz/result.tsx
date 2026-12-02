@@ -2,6 +2,8 @@
 
 import { portSlug } from "@/lib/lake-map";
 import Link from "next/link";
+import { AskHomeCard } from "@/components/ask/ask-sheet";
+import { setAskPort, whyQuestion } from "@/lib/ask";
 import { motionMs, reducedNow } from "@/components/ui/motion";
 import { Check, CircleAlert, CircleCheck, CircleX, Clock, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -322,6 +324,8 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
   // Whether an angler is signed in on this phone: the Your log tile shows for them even before their first pass.
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => setSignedIn(Boolean(storedUser())), []);
+  // Ask Tern asks about the port on screen when a question names none.
+  useEffect(() => { setAskPort(c.port.name); return () => setAskPort(null); }, [c.port.name]);
   // Each panel is remembered on its own, like the Forecast toggle.
   const column = useSections<"open">("home-column-open", { open: false });
   const why = useSections<"open">("home-why-open", { open: false });
@@ -368,6 +372,8 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
         <AnswerBody rec={rec} breakFt={col.break_ft} waterFt={point?.water_depth_ft ?? null} onLure={toLure} onWhy={toWhy} />
       </AnswerShell>
 
+      {/* Ask about today (docs/ASK-TERN.md, Ways in N3): the plain card, until the owner picks K1, K2 or K3. */}
+      <AskHomeCard port={c.port.name} why={whyQuestion(groups[0] ? typeName(groups[0].type, groups[0].setups[0]!.body_style) : null)} />
       <WaterNow rec={rec} date={date} onConditions={onConditions} />
       <HomeForecast c={c} />
       <SeasonNote rec={rec} chips={false} />

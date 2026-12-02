@@ -12,6 +12,7 @@
 @import "./boat.css";
 @import "./voice.css";
 @import "./brand.css";
+@import "./ask.css";
 
 @tailwind base;
 @tailwind components;

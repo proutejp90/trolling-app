@@ -1380,6 +1380,23 @@ Built new: the spec's rod picker, spread builder and `profiles` table did not ex
   - "What gets measured": the app keeps no usage counts yet.
 - **e2e:** every existing test opens the app as an angler who was offered setup and passed it by (`e2e/seen-setup.ts`, Playwright's storage state). The setup tests start from a fresh device.
 
+## Ask Tern (docs/ASK-TERN.md, 2026-12-02)
+
+- **Shared catches floor.** The spec names `min_anglers_stat` for the footer line. Ask uses the catches screen's own floor, `min_reporters` (also 5), through `catchReport`, so Ask and the catches screen can never disagree about whether a port shows shared catches. Both are 5 today; if the owner changes one, Ask follows `min_reporters`.
+- **Without a model key, a keyword router plans and a template words the answer.** The same lookups, cards and check apply. The model's plan is still checked against each lookup's schema and capped at `ask_max_lookups`. The eval set runs through the keyword router in the tests (42 of 42 right on lookups, port, date and length) and through the model with `npm run evals:ask`. The spec sets no pass bars; mine are 90% lookups, 95% port, 95% date, 95% answers passing the check, 100% under 60 words.
+- **Cards are built on the server from the lookups, never by the model.** The model writes the answer, emphasis, missing notes and follow-ups only, and the answer is checked: any number, lure word, port, weekday or month the lookups did not return, go-or-stay advice, more than 60 words, or emphasis not in the answer sends it back once, then the template is shown.
+- **The Speed number on What's working comes from shared catches only.** DNR reports give no speed. Below the floor it shows a dash.
+- **`ask_queries` adds a few columns to the spec's list:** the normalized question (for the cache and the admin tab's no-data list), the kind, emphasis, follow-ups, source line, footer, `results_summary`, `check_problems` and `fast_path`. Each row's `created_at` is the request's clock, so the tests and evals run on a fixed day.
+- **The setup card can be missing where Home shows a setup.** On a day where the rules need a break depth or other answers before they give a setup (Ludington and Muskegon on the autumn fixture day), Home asks the angler, but Ask is not sent those answers. Ask then leaves out the setup card and says "No setup for Muskegon yet: the result screen needs the break depth first." Sending Home's answers with the question would close the gap; I left it for the owner.
+- **The Home card shows only under Run this today,** so it is absent while Home is still asking questions. It is the plain N3 card; K1, K2 or K3 replace it when the owner picks.
+- **The list icon left the top bar.** The map already has Map and List tabs, so nothing was added inside it.
+- **Delete my log keeps Ask questions; Delete my account removes them.** The spec says "delete with the account". A question about the angler's own log stores a summary of what the log lookup found, so the owner may want those gone with the log too.
+- **The 6-second rule.** Each model call has an 8-second limit and falls back to the template, so the sheet never waits on the model past that. Cards are not streamed in as they arrive: the answer comes back in one piece.
+- **Why the model's plan was not used is kept on each row** (`plan.route`): ok, an error (with its message), a timeout, no calls, no plan (refused or cut off), or every call failing a lookup's schema (with each call and the schema's complaint). Errors are also logged. The admin Ask tab counts them. Added after the first live question was planned by the keyword router with no trace of why (2026-12-02).
+- **The route's arguments are structured fields, not a JSON string** (prompt `ask-2`). The first version asked the model for each lookup's arguments as JSON written in a string; on the live site the model (Haiku 5.5) picked the right lookup but left that string empty every time, so every plan failed the lookup's schema and the keyword router stood in. Now the model fills one set of named fields (port, date, part of day, species, days, year, month, from, to, depths, lure type, text, colors), null when unused, and code keeps the ones each lookup takes before its strict schema checks them.
+- **The model is told today's date, and a day the question names is decided in code.** Live, "tomorrow morning" was looked up for the day after tomorrow: the route was given the question's resolved day labelled as today, and added a day. Now it gets today in the angler's time zone, and when the words name a day ("tomorrow", "Saturday"), that day replaces the model's date in every dated lookup; any change is kept in `plan.route.corrected` (2026-12-02).
+- **Recent questions** are kept on the phone only (`tern.ask.recent`, last five).
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
@@ -1410,6 +1427,12 @@ The owner asked for the species part of the result to be more visual and less in
 ## Edit rods on Start a trip (Dec 2026)
 - The owner asked to change the rod spread from Start a trip. Beside "Lines" there is now an **Edit rods** button ("Set up my rods" when the chosen setup has none). It opens the same rods list, in the same sheet, as the boat card on Home, and saves to My boat the same way: into the chosen setup, or as a first "My rods" setup. The lines then start over from the new rods.
 - Chosen over drawing the whole spread on Start a trip (board "Start a trip · edit your spread · three ways"): one rods editor in one place keeps Home, setup and the log in step.
+
+## The bird logo (Dec 2026)
+- The star logo is replaced by a tern drawn from the owner's own bird: TERN with a small lume tern leaving the top of the N (lockup P5b), and the tern alone as the icon mark (docs/BRAND.md). Chosen by the owner on the logo canvas after rounds of traced, smoothed and repositioned birds.
+- The water line under the word is gone; the owner asked for it removed.
+- The top bar's logo goes from 17px to 20px, because the new lockup is shorter than the stacked one and the tern needs the size to read.
+- All the icons were regenerated together.
 
 ## "Lore" becomes "Experience" (Nov 2026)
 - The owner doesn't like the word "lore". The evidence tag for captain and angler experience now shows as **Experience** everywhere an angler or the owner reads it: reason chips, the reason counts, the water column's evidence rows, the dashboard and admin. The stored key stays `lore`, so the rules, the engine and the agent prompt are unchanged and no migration is needed.
