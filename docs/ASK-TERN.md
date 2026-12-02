@@ -88,14 +88,14 @@ Build from the "Ask Tern" artboards. The ones that count, in the order they were
 | "Ask Tern · Y3 final" | The answer layout |
 | "Ask Tern · on Home, N1 + N3" | The two ways in |
 | "Ask Tern · pressed, asking, typing, open" | Interaction states |
-| "Ask Tern · the Home card, less of a form" | Three versions of the Home card (K1, K2, K3). The owner has not picked one yet |
+| "Ask Tern · the Home card, less of a form" | The Home card: K3, tied to the answer |
 
 Earlier artboards ("Three concepts", "refined", "R2", "X1 without the graph", "four ways in") are history. Do not build from them.
 
 ### Ways in
 
 - **Top bar (N1).** A search icon leads the top bar on every screen. The list icon leaves the top bar and moves inside the map. The search icon takes the lume color while Ask is open.
-- **Home card (N3).** Under "Run this today", a card titled "Ask about today" with three questions about that result and an "Or ask your own" field with the mic. Default questions: "Why spoons today?" (built from the top setup's lure type), "Where's the break?", "What's working here this week?".
+- **Home card.** An "Ask about today" card under Run this today, drawn as K3 (see "Home card (K3)" below).
 - Tapping a question opens the Ask sheet with the question filled in for the port on Home, and answers it.
 - Not building: the field under the port name and the floating "Ask Tern" pill.
 
@@ -133,15 +133,24 @@ Cards are numbered 1, 2, 3 as drawn. Other question types reuse the same card st
 - **Loading the answer.** The skeleton pattern, in the Y3 layout. If the answer takes longer than 6 seconds, show the cards as they arrive with the template answer.
 - A thumbs up and down on each answer, stored for review.
 
-### Home card version
+### Home card (K3)
 
-The latest artboard offers three versions and none is marked as chosen:
+The owner picked K3 from "Ask Tern · the Home card, less of a form". It replaces the plain N3 card.
 
-- **K1.** An icon on each question and a line saying what it looks up. A lume spark marks the card as Ask Tern, with the line "Ask Tern · answers from today's data".
-- **K2.** A faint glass gradient on the card. The two quick questions are tiles with icons; the third is a row.
-- **K3.** The first question is tied to the answer above it ("Why a Magnum spoon today?") with the lure's picture on a faint lume ground. The other two follow as rows.
+![Home card](ask-tern/home-card-390-night.png) ![Home card with both grids](ask-tern/home-card-grid-390-night.png)
 
-Build the plain N3 card first. Swap in the chosen version when the owner picks.
+The card sits after Run this today and before On the water now. It follows the rules in `docs/LOG-SCREENS.md`, section 1. The card has its own six-column sub grid, and so do the tinted "About this answer" row and the search field.
+
+From top to bottom:
+
+- **Head.** A lume spark in a 36px tile (column 1). "Ask about today" with "Ask Tern · answers from today's data" under it (columns 2 to 5). A search icon (column 6).
+- **About this answer.** The first question is about the result above it, built in code from the first setup's lure: "Why a Magnum spoon today?". It shows that lure's picture in column 1, "About this answer" and the question in columns 2 to 5, and a chevron in column 6, all on a faint lume ground. It calls `explain_recommendation`. With no lure picture, use the lure's drawn swatch.
+- **Two rows.** Each has its icon in column 1, the question and what it looks up in columns 2 to 5, and a chevron in column 6:
+  - "Where's the break today?": a sonar thermometer icon, with "Buoy and lake model" under it.
+  - "What's working here?": the fish icon, with "Reports and shared catches" under it.
+- **Or ask your own.** A field on the card's own grid: the search icon in column 1, the text from column 2 and the mic in column 6.
+
+Every question is about the port on screen. Tapping one opens the Ask sheet with that question filled in and answers it. Every row is at least 48px tall.
 
 ## 5. Privacy and limits
 
@@ -188,6 +197,5 @@ Add an "Ask" tab: questions per day, share answered by fast path, check failures
 
 ## Open questions for Evan
 
-1. **Home card version.** K1, K2 or K3 from the latest artboard?
-2. **Free or paid.** Free with the daily limit for now, then part of the season pass? Recommendation: free at launch, so you can see what people ask.
-3. **"Is it fishable" questions.** Report the forecast only, as written here, or also show a caution level? Recommendation: forecast only, plus any official marine alert.
+1. **Free or paid.** Free with the daily limit for now, then part of the season pass? Recommendation: free at launch, so you can see what people ask.
+2. **"Is it fishable" questions.** Report the forecast only, as written here, or also show a caution level? Recommendation: forecast only, plus any official marine alert.
