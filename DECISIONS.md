@@ -1392,6 +1392,7 @@ Built new: the spec's rod picker, spread builder and `profiles` table did not ex
 - **The list icon left the top bar.** The map already has Map and List tabs, so nothing was added inside it.
 - **Delete my log keeps Ask questions; Delete my account removes them.** The spec says "delete with the account". A question about the angler's own log stores a summary of what the log lookup found, so the owner may want those gone with the log too.
 - **The 6-second rule.** Each model call has an 8-second limit and falls back to the template, so the sheet never waits on the model past that. Cards are not streamed in as they arrive: the answer comes back in one piece.
+- **Why the model's plan was not used is kept on each row** (`plan.route`): ok, an error (with its message), a timeout, no calls, no plan (refused or cut off), or every call failing a lookup's schema (with each call and the schema's complaint). Errors are also logged. The admin Ask tab counts them. Added after the first live question was planned by the keyword router with no trace of why (2026-12-02).
 - **Recent questions** are kept on the phone only (`tern.ask.recent`, last five).
 
 ## Still open for later phases

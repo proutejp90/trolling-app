@@ -66,6 +66,28 @@ async function withTimeout<T>(ms: number, fn: (signal: AbortSignal) => Promise<T
   try { return await fn(ac.signal); } catch { return null; } finally { clearTimeout(t); }
 }
 
+/** Like withTimeout, but says what went wrong: the error's message, and whether the time ran out. */
+async function attempt<T>(ms: number, fn: (signal: AbortSignal) => Promise<T>): Promise<{ value: T } | { error: string; timedOut: boolean }> {
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), ms);
+  try { return { value: await fn(ac.signal) }; } catch (err) {
+    return { error: (err instanceof Error ? err.message : String(err)).slice(0, 300), timedOut: ac.signal.aborted };
+  } finally { clearTimeout(t); }
+}
+
+interface RouteOutcome {
+  status: "ok" | "empty" | "refused" | "all_dropped" | "error" | "timeout";
+  error?: string;
+  dropped: { lookup: string; args: Record<string, unknown>; problem: string }[];
+}
+/** Why a planned call was turned down, in a line for the admin's review. */
+function dropReason(c: PlanCall, signedIn: boolean): string {
+  if (!LOOKUP_NAMES.includes(c.lookup)) return `no lookup named ${String(c.lookup)}`;
+  if (!signedIn && PRIVATE_LOOKUPS.includes(c.lookup)) return "needs a sign-in";
+  const r = LOOKUP_INPUTS[c.lookup].safeParse(c.args);
+  return r.success ? "" : r.error.issues.map((i) => `${i.path.join(".") || "arguments"}: ${i.message}`).join("; ").slice(0, 300);
+}
+
 /** A short record of what each lookup returned, for review: counts and ranges, never rows. */
 function summarize(rs: readonly LookupResult[]): Record<string, unknown> {
   return Object.fromEntries(rs.map((r) => [r.lookup, r.lookup === "get_whats_working" ? { reports: r.data.reports, depth_ft: r.data.depth_ft, shared: Boolean(r.data.shared) }
@@ -131,12 +153,25 @@ export async function ask(raw: z.input<typeof askInput>, deps: AskDeps): Promise
   // ---- Plan: the model's, else the keyword router's; checked, capped, and private lookups only when signed in ----
   let plan: PlanCall[] = fast?.plan ?? [];
   let routedBy: "fast_path" | "model" | "keywords" = fast ? "fast_path" : "keywords";
+  // Why the model's plan was or was not used, kept on the row for review: an error, a timeout, no calls, or calls a lookup's schema turned down.
+  let route: RouteOutcome | null = null;
+  const usable = (calls: PlanCall[]) => calls.filter((c) => LOOKUP_NAMES.includes(c.lookup) && LOOKUP_INPUTS[c.lookup].safeParse(c.args).success && (signedIn || !PRIVATE_LOOKUPS.includes(c.lookup)));
   if (!fast && deps.route) {
-    const routed = await withTimeout(deps.timeoutMs ?? 8000, (signal) => deps.route!({ question: input.question, today: place.date, port: place.port, timeZone: input.time_zone, signedIn, signal }));
-    if (routed?.calls.length) { plan = routed.calls; routedBy = "model"; }
+    const routed = await attempt(deps.timeoutMs ?? 8000, (signal) => deps.route!({ question: input.question, today: place.date, port: place.port, timeZone: input.time_zone, signedIn, signal }));
+    if ("error" in routed) {
+      route = { status: routed.timedOut ? "timeout" : "error", error: routed.error, dropped: [] };
+      console.error("ask: the route failed", routed.error);
+    } else if (!routed.value?.calls.length) {
+      route = { status: routed.value ? "empty" : "refused", dropped: [] };
+    } else {
+      const kept = usable(routed.value.calls);
+      const dropped = routed.value.calls.filter((c) => !kept.includes(c)).map((c) => ({ lookup: String(c.lookup), args: c.args, problem: dropReason(c, signedIn) }));
+      route = { status: kept.length ? "ok" : "all_dropped", dropped };
+      if (kept.length) { plan = kept; routedBy = "model"; }
+    }
   }
   if (!plan.length) plan = keywordPlan(kind, input.question, place);
-  plan = plan.filter((c) => LOOKUP_NAMES.includes(c.lookup) && LOOKUP_INPUTS[c.lookup].safeParse(c.args).success && (signedIn || !PRIVATE_LOOKUPS.includes(c.lookup))).slice(0, lim.maxLookups);
+  plan = usable(plan).slice(0, lim.maxLookups);
   if (!plan.length) {
     return { ...base, id: null, answer: "Which port? Name it in the question, or pick one on Home.", emphasis: [], source_line: "", cards: [], missing: [], followups: portNames.slice(0, 3).map((p) => `What's working out of ${p}?`), footer: null, check: "template", fast: Boolean(fast), needs_port: true };
   }
@@ -181,7 +216,7 @@ export async function ask(raw: z.input<typeof askInput>, deps: AskDeps): Promise
         `insert into public.ask_queries (user_id, device_id, question, normalized, port_id, kind, plan, lookups_used, results_summary, answer, emphasis, cards, missing, followups, source_line, footer, fast_path, check_status, check_problems, model, latency_ms, created_at)
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22) returning id`,
         [deps.user?.id ?? null, deps.user ? null : input.device_id ?? null, input.question, normalized, at.port ? rules.ports.find((p) => p.name === at.port)?.id ?? null : null, kind,
-          JSON.stringify({ calls: plan, fast: Boolean(fast), routed_by: routedBy }), results.map((r) => r.lookup as LookupName), JSON.stringify(summarize(results)),
+          JSON.stringify({ calls: plan, fast: Boolean(fast), routed_by: routedBy, ...(route ? { route } : {}) }), results.map((r) => r.lookup as LookupName), JSON.stringify(summarize(results)),
           answer.answer, answer.emphasis, JSON.stringify(answer.cards), answer.missing, answer.followups, answer.source_line, answer.footer, Boolean(fast), check, problems, written ? deps.model ?? null : null, Date.now() - started, deps.now.toISOString()])).rows[0].id;
     } catch (err) { console.error("ask: could not store the question", err); }
   }
