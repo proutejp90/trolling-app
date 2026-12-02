@@ -116,7 +116,7 @@ describe("glass", () => {
       expect(vars(additions.slice(at), ALL), guard).toEqual(FLAT);
     }
     // Everything a theme sets for glass, the fallback sets back. (The sky colours and species squares are not glass.)
-    const themed = Object.keys(vars(additions, SELECTOR.day)).filter((k) => !k.startsWith("sky-") && !k.startsWith("fish-") && !k.startsWith("temp-")).sort();
+    const themed = Object.keys(vars(additions, SELECTOR.day)).filter((k) => !k.startsWith("sky-") && !k.startsWith("fish-") && !k.startsWith("temp-") && !k.startsWith("rate-")).sort();
     expect(Object.keys(FLAT).filter((k) => k !== "topbar-hairline").sort()).toEqual(themed);
   });
 });
@@ -125,6 +125,13 @@ const TEMP = {
   night: ["#3a63d6", "#3a9cf0", "#3ad6ff", "#9a9cf5", "#c070e0", "#d63aa8", "#ff5c8a"],
   day: ["#1b3a9a", "#1f62c4", "#0a7fa3", "#5e5ccc", "#8c45b5", "#b0287c", "#8c1060"],
   red: ["#4a120e", "#6e1f18", "#8f2a22", "#b23a2f", "#d65243", "#f57565", "#ffb3aa"],
+};
+
+/** Stats' box gradient, 0%, 20%, 33% and 50%+, then the words and their shadow. Red light has no blue. */
+const RATE = {
+  night: ["#17306b", "#1f5bb5", "#13805a", "#1b7f2a", "#ffffff", "#00000099"],
+  day: ["#1a3a80", "#2160c4", "#0f7a55", "#1a7a28", "#ffffff", "#00000080"],
+  red: ["#3d0f0b", "#7f231b", "#98322a", "#b03c30", "#ffe1dc", "#00000099"],
 };
 
 describe("where raw colours may live", () => {
@@ -138,6 +145,7 @@ describe("where raw colours may live", () => {
       "#47505b", "#3f5c00", "#00566f", "#963200", // text on Day glass
       "#9fb4ff", "#c9a6ff", "#ff9eb5", "#e0b070", "#a8c4b8", // species squares (docs/HOME-REFINE.md)
       ...TEMP.night, ...TEMP.day, ...TEMP.red, // the lake map's temperature ramp (docs/PORT-MAP-REPORTS.md, 3.3)
+      ...RATE.night, ...RATE.day, ...RATE.red, // Stats' depth by speed gradient (docs/LOG-SCREENS.md, section 4)
     ])].sort());
   });
 

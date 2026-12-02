@@ -23,6 +23,13 @@
   --fish-steelhead: #ff9eb5;
   --fish-brown-trout: #e0b070;
   --fish-lake-trout: #a8c4b8;
+  /* Stats' depth by speed boxes (docs/LOG-SCREENS.md, section 4): hit rate from 0% to 50% and above, white words with a soft shadow. */
+  --rate-0: #17306b;
+  --rate-20: #1f5bb5;
+  --rate-33: #13805a;
+  --rate-50: #1b7f2a;
+  --rate-ink: #ffffff;
+  --rate-shadow: #00000099;
   /* Sky: what the forecast's weather icons are drawn with. Describes the sky, never rates it. */
   --sky-sun: #ffd23f;
   --sky-moon: #b8c4ff;
@@ -99,6 +106,13 @@
   --fish-steelhead: #ff9eb5;
   --fish-brown-trout: #e0b070;
   --fish-lake-trout: #a8c4b8;
+  /* Stats' depth by speed boxes (docs/LOG-SCREENS.md, section 4): hit rate from 0% to 50% and above, white words with a soft shadow. */
+  --rate-0: #1a3a80;
+  --rate-20: #2160c4;
+  --rate-33: #0f7a55;
+  --rate-50: #1a7a28;
+  --rate-ink: #ffffff;
+  --rate-shadow: #00000080;
   --sky-sun: #9a6700;
   --sky-moon: #4552b0;
   --sky-cloud: var(--ink-2);
@@ -172,6 +186,13 @@
   --fish-steelhead: var(--ink);
   --fish-brown-trout: var(--ink);
   --fish-lake-trout: var(--ink);
+  /* Stats' depth by speed boxes (docs/LOG-SCREENS.md, section 4): hit rate from 0% to 50% and above, white words with a soft shadow. Red light has no blue: the ramp runs dark to bright red. */
+  --rate-0: #3d0f0b;
+  --rate-20: #7f231b;
+  --rate-33: #98322a;
+  --rate-50: #b03c30;
+  --rate-ink: #ffe1dc;
+  --rate-shadow: #00000099;
   --sky-sun: #ffb3aa;
   --sky-moon: #e05a4c;
   --sky-cloud: var(--ink-2);

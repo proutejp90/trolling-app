@@ -4,27 +4,22 @@ import { LoadingLines, ScreenTransition } from "@/components/ui/motion";
 import type { ReactNode } from "react";
 import { useHeldVoice } from "./voice";
 import { noteStartIntent, takeStartIntent } from "@/lib/start-intent";
-import { useCallback, useEffect, useId, useState } from "react";
-import { Bars } from "@/components/charts/bars";
-import { ChartFrame } from "@/components/charts/frame";
+import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { PanelBody } from "@/components/ui/panel";
-import { seasonColumns } from "@/lib/log-charts";
-import { Chip } from "@/components/ui/chip";
-import { List, ListRow, TrailValue } from "@/components/ui/list-row";
 import { MutedPanel, Panel, PanelHeader } from "@/components/ui/panel";
 import { reportStatus } from "@/lib/status";
-import { looksLikeEmail, signInError, tripCounts, tripDay } from "@/lib/sign-in";
+import { looksLikeEmail, signInError } from "@/lib/sign-in";
 import { cachedCatalog, fetchCatalog, type Catalog } from "@/lib/log-store";
-import { accessToken, storedUser, supabase } from "@/lib/supabase";
+import { storedUser, supabase } from "@/lib/supabase";
 import { useLog } from "@/lib/use-log";
 import { emptyLog } from "@/lib/trip";
 import Link from "next/link";
 import { AccountDeleted, ImproveQuestion, useChoices } from "./account";
-import { DataView, StatsView, TripView, useLogData } from "./history";
-import { ActiveTrip, NoteForm, StartTrip, TripSummary, type NoteAbout } from "./trip-screens";
+import { TripView, useLogData } from "./history";
+import { MyDataPage, NotesPage, PassesPage, ProbesPage, StatsPage, TripsPage, YourLog } from "./log-pages";
+import { ActiveTrip, StartTrip, TripSummary } from "./trip-screens";
+import { NoteSheet, syncWord, type NoteAbout } from "./trip-parts";
 
-interface TripSummary { id: string; port: string; started_at: string; ended_at: string | null; passes: number; hits: number }
 type Session = { state: "loading" } | { state: "unavailable" } | { state: "out" } | { state: "in"; id: string; email: string | null };
 
 const inputClass = "h-touch w-full rounded-md border border-border-strong bg-surface-2 px-3 text-body text-ink hover:border-border-strong";
@@ -119,7 +114,11 @@ function SignIn() {
   );
 }
 
-/** The signed-in angler's log: the trip under way if there is one, otherwise the trip list and a way to start. */
+type View =
+  | { kind: "home" } | { kind: "stats" } | { kind: "data" } | { kind: "trips" } | { kind: "passes" } | { kind: "probes" } | { kind: "notes" }
+  | { kind: "trip"; id: string; from: "home" | "data" | "trips" };
+
+/** The signed-in angler's log: the trip under way if there is one, otherwise Your log and its screens (docs/LOG-SCREENS.md). */
 function Log({ userId, email, onAccountDeleted }: { userId: string; email: string | null; onAccountDeleted: () => void }) {
   const log = useLog(userId);
   const choices = useChoices(userId);
@@ -132,9 +131,9 @@ function Log({ userId, email, onAccountDeleted }: { userId: string; email: strin
   useEffect(() => { if (takeStartIntent(window.localStorage, Date.now())) setStarting(true); }, []);
   const [noting, setNoting] = useState(false);
   const [noteSaved, setNoteSaved] = useState(false);
-  // History, stats and My data read the server's copy, refreshed each time the queue is sent.
-  const [view, setView] = useState<{ kind: "home" } | { kind: "stats" } | { kind: "data" } | { kind: "trip"; id: string; from: "home" | "data" }>({ kind: "home" });
-  const history = useLogData(log.sentAt);
+  // Your log and its screens read the server's copy, refreshed each time the queue is sent.
+  const [view, setView] = useState<View>({ kind: "home" });
+  const history = useLogData(log.sentAt + (logDeleted ? 0.5 : 0));
   // A new screen opens at its top, with its heading focused for a screen reader.
   const viewKey = view.kind === "trip" ? `trip:${view.id}` : view.kind;
   useEffect(() => { if (viewKey !== "home") { window.scrollTo(0, 0); [...document.querySelectorAll<HTMLElement>("main h2[tabindex]")].find((h) => !h.closest("[data-exiting]"))?.focus({ preventScroll: true }); } }, [viewKey, history.data === null]);
@@ -150,120 +149,71 @@ function Log({ userId, email, onAccountDeleted }: { userId: string; email: strin
   const trip = log.state.trip, bad = log.state.refused.length;
   // Each of the log's screens is its own: going into one slides in from the right, Back slides home in from the left.
   const screenId = trip?.ended_at ? "summary" : trip ? "trip" : view.kind !== "home" ? viewKey : starting ? "start" : "home";
-  const wrap = (node: ReactNode) => <ScreenTransition id={screenId} dir={screenId === "home" ? "back" : "forward"} className="flex flex-col gap-4">{node}</ScreenTransition>;
+  const wrap = (node: ReactNode) => <ScreenTransition id={screenId} dir={screenId === "home" ? "back" : "forward"} className="lg-page">{node}</ScreenTransition>;
   // Shown on every screen: "Synced" must never hide an entry the server turned away.
   const refused = bad ? <p role="alert" className="rounded-md bg-warn-soft p-3 text-warn">{bad === 1 ? "1 entry was" : `${bad} entries were`} not accepted by the server and not saved. Check this phone's date and time.</p> : null;
+  // The note sheet opens over Your log and over the Notes page: about a port, or a pattern on its own.
+  const noteOptions: NoteAbout[] = [...(catalog?.ports ?? []).map((port): NoteAbout => ({ key: `port:${port}`, label: port, about: { kind: "port", port }, pinnable: true })), { key: "pattern", label: "A pattern, on its own", about: { kind: "pattern" }, pinnable: false }];
+  const sheet = <NoteSheet open={noting} options={noteOptions} apply={log.apply} onClose={(saved) => { setNoting(false); setNoteSaved(saved); }} />;
+  const openNote = () => { setNoting(true); setNoteSaved(false); };
   if (trip?.ended_at) return wrap(<>{refused}<TripSummary state={log.state} apply={log.apply} sync={log.sync} waiting={log.waiting} /></>);
   if (trip) return wrap(<>{refused}<ActiveTrip trip={trip} catalog={catalog} apply={log.apply} sync={log.sync} waiting={log.waiting} /></>);
-  if (view.kind !== "home") {
-    if (!history.data) {
-      return wrap(
-        <>
-          <Button variant="quiet" className="self-start" onClick={() => setView({ kind: "home" })}>Back</Button>
-          {history.error ? <><p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">{history.error}</p><Button onClick={() => void history.load()}>Try again</Button></> : <LoadingLines label="Loading your log…" lines={5} />}
-        </>
-      );
-    }
-    const home = () => setView({ kind: "home" });
-    if (view.kind === "stats") return wrap(<>{refused}<StatsView data={history.data} onBack={home} /></>);
-    if (view.kind === "data") {
-      return wrap(
-        <>{refused}<DataView
-          data={history.data} apply={log.apply} patch={history.patch} onBack={home} onTrip={(id) => setView({ kind: "trip", id, from: "data" })}
-          account={{ userId, email, onAccountDeleted, onLogDeleted: () => { log.apply(() => emptyLog()); history.patch((d) => ({ ...d, trips: [], passes: [], probes: [], notes: [], personal: [], progress: [] })); setLogDeleted(true); home(); } }}
-        /></>
-      );
-    }
-    return wrap(<>{refused}<TripView data={history.data} tripId={view.id} apply={log.apply} patch={history.patch} onBack={() => setView(view.from === "data" ? { kind: "data" } : { kind: "home" })} /></>);
-  }
   if (starting) return wrap(<StartTrip catalog={catalog} apply={(step) => { log.apply(step); setStarting(false); }} onCancel={() => setStarting(false)} />);
-  return wrap(
+  const home = () => setView({ kind: "home" });
+  const data = () => setView({ kind: "data" });
+  if (!history.data) {
+    return wrap(
+      <>
+        {view.kind !== "home" ? <Button variant="quiet" className="self-start" onClick={home}>Back</Button> : <Button variant="primary" onClick={() => setStarting(true)}>Start a trip</Button>}
+        {refused}
+        {history.error ? <><p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">{history.error}</p><Button onClick={() => void history.load()}>Try again</Button></> : <LoadingLines label="Loading your log…" lines={5} />}
+        {view.kind === "home" ? <SignedIn email={email} /> : null}
+      </>
+    );
+  }
+  const loaded = history.data;
+  if (view.kind === "stats") return wrap(<>{refused}<StatsPage data={loaded} catalog={catalog} onBack={home} /></>);
+  if (view.kind === "data") {
+    return wrap(
+      <>{refused}<MyDataPage
+        data={loaded} onBack={home} onRecords={(r) => setView({ kind: r })}
+        account={{ userId, email, onAccountDeleted, onLogDeleted: () => { log.apply(() => emptyLog()); history.patch((d) => ({ ...d, trips: [], passes: [], probes: [], notes: [], personal: [], progress: [] })); setLogDeleted(true); home(); } }}
+      /></>
+    );
+  }
+  if (view.kind === "trips") return wrap(<>{refused}<TripsPage data={loaded} onBack={data} onTrip={(id) => setView({ kind: "trip", id, from: "trips" })} /></>);
+  if (view.kind === "passes") return wrap(<>{refused}<PassesPage data={loaded} catalog={catalog} apply={log.apply} patch={history.patch} onBack={data} /></>);
+  if (view.kind === "probes") return wrap(<>{refused}<ProbesPage data={loaded} apply={log.apply} patch={history.patch} onBack={data} /></>);
+  if (view.kind === "notes") return wrap(<>{refused}<NotesPage data={loaded} catalog={catalog} apply={log.apply} patch={history.patch} onBack={data} onAdd={openNote} />{noteSaved ? <p role="status" className="text-small text-ink-2">Note saved.</p> : null}{sheet}</>);
+  if (view.kind === "trip") return wrap(<>{refused}<TripView data={loaded} tripId={view.id} apply={log.apply} patch={history.patch} onBack={() => setView(view.from === "trips" ? { kind: "trips" } : view.from === "data" ? { kind: "data" } : { kind: "home" })} /></>);
+  const status = (
     <>
-      <Button variant="primary" onClick={() => setStarting(true)}>Start a trip</Button>
-      {/* The note form opens in place of its button (Disclosure); the button comes back when it closes. */}
-      {noting ? (
-        <div className="m-row-add"><div><NoteForm
-          options={[...(catalog?.ports ?? []).map((port): NoteAbout => ({ key: `port:${port}`, label: port, about: { kind: "port", port }, pinnable: true })), { key: "pattern", label: "A pattern, on its own", about: { kind: "pattern" }, pinnable: false }]}
-          apply={log.apply} onDone={(saved) => { setNoting(false); setNoteSaved(saved); }}
-        /></div></div>
-      ) : <Button className="m-value" onClick={() => { setNoting(true); setNoteSaved(false); }}>Add a note</Button>}
       {noteSaved ? <p role="status" className="text-small text-ink-2">Note saved.</p> : null}
       {log.waiting ? <p role="status" className="text-small text-ink-2">{log.waiting === 1 ? "1 entry is" : `${log.waiting} entries are`} saved on this phone and will sync when there is a signal.</p> : null}
       {refused}
       {logDeleted ? <p role="status" className="rounded-md bg-surface-2 p-3 text-ink">Your log is deleted. Your account and your choices are kept.</p> : null}
-      <div className="grid grid-cols-2 gap-2">
-        <Button onClick={() => setView({ kind: "stats" })}>Stats</Button>
-        <Button onClick={() => setView({ kind: "data" })}>My data</Button>
-      </div>
-      <Trips email={email} reloadKey={log.sentAt + (logDeleted ? 0.5 : 0)} onOpen={(id) => setView({ kind: "trip", id, from: "home" })} />
+    </>
+  );
+  return wrap(
+    <>
+      <YourLog
+        data={loaded} catalog={catalog} email={email} syncLine={syncWord(log.sync, log.waiting)} status={status}
+        onStart={() => setStarting(true)} onNote={openNote} onStats={() => setView({ kind: "stats" })} onData={data}
+        onTrip={(id) => setView({ kind: "trip", id, from: "home" })} onAllTrips={() => setView({ kind: "trips" })}
+        // Entries still on the phone are kept under this angler and sync after the next sign-in.
+        onSignOut={() => void supabase()?.auth.signOut()}
+      />
+      {sheet}
     </>
   );
 }
 
-function Trips({ email, reloadKey, onOpen }: { email: string | null; reloadKey: number; onOpen: (id: string) => void }) {
-  const [trips, setTrips] = useState<TripSummary[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const token = await accessToken();
-      const res = await fetch("/api/log/trips", { headers: { authorization: `Bearer ${token ?? ""}` } });
-      if (res.status === 401) { setError("Your sign-in ran out. Sign out and sign in again."); return; }
-      if (!res.ok) throw new Error(String(res.status));
-      setTrips(((await res.json()) as { trips: TripSummary[] }).trips);
-    } catch {
-      setError(navigator.onLine ? "Couldn't load your trips. Try again." : "You're offline. Your trips will load when you have a signal.");
-    }
-  }, []);
-  useEffect(() => { void load(); }, [load, reloadKey]);
-  const season = seasonColumns(trips ?? [], Intl.DateTimeFormat().resolvedOptions().timeZone);
-  const [picked, setPicked] = useState<string | null>(null);
-  const pickedTrip = trips?.find((t) => t.id === picked);
-
+/** Signed in as …, and Sign out, while Your log cannot load. */
+function SignedIn({ email }: { email: string | null }) {
   return (
-    <>
-      {trips !== null && !error ? (
-        <Panel>
-          <PanelHeader title="Season at a glance" level="h2" />
-          <PanelBody>
-            <ChartFrame
-              title="Passes and hits by trip" hint="Tap a column" source={`Your log · ${season.totals}`} empty={season.columns.length ? null : "No passes logged yet"}
-              table={{ caption: "Passes and hits by trip", head: ["Trip", "Passes", "Hits"], rows: season.columns.map((c) => [c.label, c.value, c.inner]) }}
-            >
-              <Bars label={`Passes and hits on each trip: ${season.totals}`} step={2} xLabels={season.columns.map((c) => c.shown)} items={season.columns} onPick={setPicked} />
-              <p className="flex flex-wrap gap-x-4 text-small text-ink-2">
-                <span className="flex items-center gap-1.5"><i aria-hidden="true" className="inline-block h-3 w-3 rounded-sm bg-viz-2" />Passes</span>
-                <span className="flex items-center gap-1.5"><i aria-hidden="true" className="inline-block h-3 w-1.5 rounded-sm bg-viz-5" />Hits</span>
-              </p>
-              {/* The first tap reads a column; this opens its trip. */}
-              {pickedTrip ? <Button onClick={() => onOpen(pickedTrip.id)}>Open the trip on {tripDay(pickedTrip.started_at)}</Button> : null}
-            </ChartFrame>
-          </PanelBody>
-        </Panel>
-      ) : null}
-      <Panel>
-        <PanelHeader title="Trips" level="h2" right={trips?.length ? <Chip>{trips.length}</Chip> : undefined} />
-        {error ? (
-          <div className="flex flex-col gap-3 p-4">
-            <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">{error}</p>
-            <Button onClick={() => void load()}>Try again</Button>
-          </div>
-        ) : trips === null ? <LoadingLines label="Loading trips…" className="p-4" lines={4} />
-          : trips.length === 0 ? <p className="p-4 text-ink-2">No trips logged yet.</p>
-          : (
-            <List stagger>
-              {trips.map((t) => (
-                <ListRow key={t.id} title={<span>{t.port}</span>} sub={<>{tripDay(t.started_at)} · {tripCounts(t.passes, t.hits)}</>} trail={<TrailValue value={t.hits} sub={t.hits === 1 ? "hit" : "hits"} />} onOpen={() => onOpen(t.id)} openLabel={`Trip at ${t.port}, ${tripDay(t.started_at)}, ${tripCounts(t.passes, t.hits)}`} />
-              ))}
-            </List>
-          )}
-      </Panel>
-      <div className="flex min-h-touch items-center justify-between gap-3">
-        <span className="truncate text-small text-ink-2">{email ? `Signed in as ${email}` : "Signed in"}</span>
-        {/* Entries still on the phone are kept under this angler and sync after the next sign-in. */}
-        <Button variant="quiet" onClick={() => void supabase()?.auth.signOut()}>Sign out</Button>
-      </div>
-    </>
+    <div className="flex min-h-touch items-center justify-between gap-3">
+      <span className="truncate text-small text-ink-2">{email ? `Signed in as ${email}` : "Signed in"}</span>
+      <Button variant="quiet" onClick={() => void supabase()?.auth.signOut()}>Sign out</Button>
+    </div>
   );
 }

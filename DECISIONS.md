@@ -1334,6 +1334,31 @@ The owner's answers to the spec's four open questions are its recommendations: F
 - **Saved labels.** The app says "Saved." as a status line under the control, not on the button; those lines fade in. The button-label check (hold 1.2s) has no button to live on yet.
 - **Screen changes are CSS only**: the new screen slides or fades in, and the old one leaves at once instead of fading out over --motion-fast. Keeping the leaving screen on the page (Framer Motion's `popLayout`) let it be read twice, focused and, once, stuck. Framer Motion is used by `Presence` only.
 
+## Your log screens (docs/LOG-SCREENS.md, 2026-12-02)
+
+Built to the owner's picks of 1 and 2 December. Section 8's open questions are settled by the owner (2026-12-02) as the placeholders, with one change: a 45-minute swap time (`SWAP_MINUTES` in `src/lib/log-screens.ts`) that does alert, today's range from today's recommendation for the port and hidden without one, the sheet's mic putting the cursor in the text box, ember at strength O2.
+
+- **The swap alert.** Past 45 minutes a rod's Down tile takes a warn edge and a warn ring and says "Time to swap" with an alarm-clock icon, and one alert line under the info bar names the rods due ("Port rigger is past 45 min. Time to swap."). Its words change only when the rods due change, so a screen reader hears each alert once. Changing or pulling the rod clears it. No sound and no vibration: haptics stay to the two moments the owner chose. New words for the owner: "Time to swap" and "N is/are past 45 min. Time to swap."
+- **One boat speed (section 10).** The set-line form asks for no speed. A pass takes the boat's speed when it goes down: the phone's GPS, or the probe's speed at the ball when the trip takes speed from the probe, each falling back to the other (`boatSpeed`). With neither, the form keeps the speed it opened with (the rod's last setup, today's recommended setup, or 2.4 mph), so `Setup.speed_mph` is always set.
+- **"Speed from the probe at the ball."** The spec words the no-range line for GPS only. With the trip on probe speed, the line names the probe. A new sentence for the owner to approve.
+- **Fast, on pace and slow** are read at the tenth of a mph the bar shows: above today's top is a little fast, below its bottom a little slow, inside or on an end is on pace.
+- **The colour name sits beside a dot in the finish's colour**, in ink. The spec puts the name in the finish's own colour; a dark finish on a dark card would fail AA, and section 1 keeps text in text tokens.
+- **Each rod's name in the Rods up card opens the form for that rod**; Set a rod opens it for the first. With only Set a rod there was no way to set the second rod before the first.
+- **Rods waiting on "landed or lost" stay in the water** (their card, with `HitPrompt`) until answered, and have no pad.
+- **The pinned bottom is fixed to the viewport**, with a spacer of its height at the end of the page and the same scroll padding, so the last card and anything scrolled to by keyboard clear it.
+- **Talk's left word, "Hey Tern: Off/On", turns hands-free on and off.** Turning it on runs the same check as the question it asked before; where the phone cannot listen on its own, the question comes back with its reason.
+- **Your log reads the whole log** (`/api/log/data`) instead of the trip list, so the last trip, the season and the squares come from the same rows as Stats and TripView. `/api/log/trips` stays for its tests and callers. Without a signal the page shows Start a trip and the offline line, as before.
+- **"Last trip" is the newest ended trip**, or the newest trip when none has ended. "All N trips" shows when there are more than six trips (the last one and five earlier).
+- **Where they were**: the break is the trip's latest probe reading with a break, else the latest break logged on a pass. A hit with no depth is left off the column.
+- **Stats counts from the log's passes**, in the personal results' bands (10 ft, 0.2 mph), for one port at a time. The same sums as `depthSpeedGrid` reads from the view; reading passes lets the card's lead count trips too. Hours on the season bar are time on the water (each ended trip, start to end), not the sum of every line's pass time.
+- **The box gradient is four theme colours** (`--rate-0`, `--rate-20`, `--rate-33`, `--rate-50`, in `waterline-additions.css`) mixed in OKLab between the stops, so a box's colour comes from its rate alone. They are darker than the mockup's so white words keep AA; Red light runs dark to bright red.
+- **Below the 20-pass floor**, the card is titled "At Port" and shows today's waiting sentence; the podium and the type bar still show, since each is counts with what it counts out of. Nothing says "best" below the floor.
+- **My data's switches**: Improve the app for everyone is a switch (yes and no), with its line and the privacy version seen under it. Sharing keeps its own card's words and confirms. The Privacy page row has no version on it; the version line moved under the Improve switch.
+- **The Delete card** keeps "Delete my account" (today's words) where the mockup says "Delete account", and adds "Export first if you want a copy. Neither can be undone." after today's sentence.
+- **Notes**: a lure note's picture is the lure's first drawn colour. Add a note hides while a note is open, so the screen keeps one lume button (Save changes).
+- **Passes**: "Earlier trips" shows five more trips each time.
+- **Ember marks added to the ember test**: the Pin switch's edge when on, and the 1px ring on a pinned note's icon (O2). The switch's track stays glass, so ember is never a fill bigger than its knob.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

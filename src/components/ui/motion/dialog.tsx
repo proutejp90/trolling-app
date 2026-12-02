@@ -79,9 +79,9 @@ export function Sheet({ open, onClose, children, className = "", ...rest }: Prop
   // A drag ends with a click; that click is not a tap on the scrim.
   const dragged = useRef(false);
   const onPointerDown = (e: ReactPointerEvent<HTMLDialogElement>) => {
-    // A press on a button inside the handle is left to the button; from 1024px the sheet is a centred card, with no pulling.
+    // A press on a control inside the handle (a button, a switch) is left to it; from 1024px the sheet is a centred card, with no pulling.
     const t = e.target as Element;
-    if (!t.closest("[data-sheet-handle]") || t.closest("button") || !ref.current || window.matchMedia("(min-width: 1024px)").matches) return;
+    if (!t.closest("[data-sheet-handle]") || t.closest("button, input, label, select, a") || !ref.current || window.matchMedia("(min-width: 1024px)").matches) return;
     drag.current = { y0: e.clientY, t0: e.timeStamp, y: e.clientY, t: e.timeStamp };
     ref.current.dataset.dragging = "";
     // Captured on the handle, so the click that ends a drag lands on the handle, not on the dialog (the scrim).

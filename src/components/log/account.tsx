@@ -118,6 +118,38 @@ export function ChoicesPanel({ userId }: { userId: string }) {
   );
 }
 
+/**
+ * Improve the app for everyone as a switch row in My data's Privacy and sharing card (docs/LOG-SCREENS.md, 5.6):
+ * the words in columns 1 to 5, the switch in column 6, Saved or the failed line under it.
+ */
+export function ChoicesSwitch({ userId }: { userId: string }) {
+  const { read, save } = useChoices(userId);
+  const [status, setStatus] = useState<"idle" | "saved" | "failed">("idle");
+  // The switch moves at once; it goes back if the answer could not be saved.
+  const [moved, setMoved] = useState<boolean | null>(null);
+  if (read.state === "loading") return <p className="lg-card-pad text-small text-ink-2">Loading your choices…</p>;
+  if (read.state === "unreachable") return <p className="lg-card-pad text-ink-2">Your choices load when you have a signal.</p>;
+  if (read.state !== "ready") return null;
+  const on = moved ?? read.choices.improve_app === "yes";
+  return (
+    <div className="lg-switch-row">
+      <label className="lg-grid">
+        <span className="lg-span-5 flex min-w-0 flex-col">
+          <span className="font-semibold text-ink">Improve the app for everyone</span>
+          <span className="text-small text-ink-2">{IMPROVE_QUESTION}</span>
+        </span>
+        <span className="lg-span-1 lg-row-end">
+          <input type="checkbox" role="switch" className="ai-switch" checked={on} aria-checked={on}
+            onChange={(e) => { const next = e.target.checked; setMoved(next); setStatus("idle"); void save(next ? "yes" : "no").then((ok) => { setMoved(null); setStatus(ok ? "saved" : "failed"); }); }} />
+        </span>
+      </label>
+      <p className="text-small text-ink-3">No stops any future use. Combined figures are rebuilt each night from the logs of anglers who said yes.{read.choices.privacy_version_seen ? ` You saw version ${read.choices.privacy_version_seen} of the privacy page${read.choices.privacy_version_seen !== PRIVACY_VERSION ? `; it is now ${PRIVACY_VERSION}` : ""}.` : ""}</p>
+      {status === "saved" ? <p role="status" className="text-small text-ink-2">Saved.</p> : null}
+      {status === "failed" ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">Couldn&apos;t save your answer. Try again.</p> : null}
+    </div>
+  );
+}
+
 type Deleting = "log" | "account";
 const WHAT: Record<Deleting, { button: string; title: string; lines: string[]; confirm: string }> = {
   log: {
@@ -167,14 +199,17 @@ export function DeletePanel({ email, userId, exportCsv, exporting, onLogDeleted,
   }
 
   return (
-    <Panel>
+    // The screen's only alert edge (docs/LOG-SCREENS.md, 5.7).
+    <Panel className="lg-delete">
       <PanelHeader title="Delete" level="h3" />
       <PanelBody className="flex flex-col gap-3">
         {open === null ? (
           <>
-            <p className="text-ink-2">Delete your log and keep your account, or delete your account and everything in it.</p>
-            <Button variant="danger" onClick={() => { setOpen("log"); setTyped(""); setError(null); }}>{WHAT.log.button}</Button>
-            <Button variant="danger" onClick={() => { setOpen("account"); setTyped(""); setError(null); }}>{WHAT.account.button}</Button>
+            <p className="text-ink-2">Delete your log and keep your account, or delete your account and everything in it. Export first if you want a copy. Neither can be undone.</p>
+            <div className="lg-grid">
+              <Button variant="danger" className="lg-span-3" onClick={() => { setOpen("log"); setTyped(""); setError(null); }}>{WHAT.log.button}</Button>
+              <Button variant="danger" className="lg-span-3" onClick={() => { setOpen("account"); setTyped(""); setError(null); }}>{WHAT.account.button}</Button>
+            </div>
           </>
         ) : (
           // The two buttons and the typed confirmation crossfade (Destructive confirm, inline: DECISIONS.md, Motion).

@@ -176,7 +176,8 @@ export function RecapCard({ tripId, ready, first = false }: { tripId: string; re
 }
 
 /** Trip recaps on or off, in My data. Off, no recap is written and nothing is sent to the AI. */
-export function RecapSetting() {
+/** `bare` sits it in a card of switches (My data) instead of its own panel. */
+export function RecapSetting({ bare = false }: { bare?: boolean } = {}) {
   const [on, setOn] = useState<boolean | null>(null);
   useEffect(() => {
     void (async () => {
@@ -187,7 +188,7 @@ export function RecapSetting() {
   }, []);
   if (on === null) return null;
   return (
-    <label className="ai-switch-row wl-panel wl-glass-panel" data-recap-setting>
+    <label className={bare ? "ai-switch-row lg-switch-row" : "ai-switch-row wl-panel wl-glass-panel"} data-recap-setting>
       <span className="flex min-w-0 flex-col">
         <span className="font-semibold text-ink">Trip recaps</span>
         <span className="text-small text-ink-2">A short summary written by AI when a trip ends, from your trip&apos;s numbers. Off, nothing is sent.</span>
