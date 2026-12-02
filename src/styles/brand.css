@@ -1,17 +1,13 @@
 /* Tern's logo (docs/BRAND.md, src/components/tern-logo.tsx). */
 .tern-logo {
-  display: inline-flex; flex-direction: column; align-items: center;
+  position: relative; display: inline-block; padding: 0.56em 0.56em 0 0;
   font: 800 1em/1 var(--font-ui); color: var(--ink); white-space: nowrap;
 }
-.tern-logo-star { display: block; width: 0.78em; height: 0.78em; fill: var(--on-glass-lume-text); }
-/* line-height .72 is the cap height, so the gaps above and below the word are true gaps. The negative margin drops the
-   trailing letter space, so the star and the line centre on the letters. */
-.tern-logo-word { display: block; margin: 0.3em -0.14em 0 0; line-height: 0.72; letter-spacing: 0.14em; }
-.tern-logo-line { display: flex; gap: 0.2em; align-self: stretch; margin-top: 0.3em; }
-.tern-logo-line > span { height: max(2px, 0.11em); border-radius: 2px; background: var(--ink); }
-.tern-logo-line > span:first-child { flex: 4.6; }
-.tern-logo-line > span:last-child { flex: 1; background: var(--on-glass-lume-text); }
+/* line-height .72 is the cap height. The negative margin drops the trailing letter space, so the tern sits off the N
+   itself. The padding holds room for the tern, which climbs 0.56em above and past the word (lockup P5b). */
+.tern-logo-word { display: block; margin-right: -0.14em; line-height: 0.72; letter-spacing: 0.14em; }
+.tern-logo-bird {
+  position: absolute; top: 0; right: 0; width: 1.05em; height: 0.39em;
+  fill: var(--on-glass-lume-text); transform: rotate(-12deg);
+}
 .tern-lume { fill: var(--on-glass-lume-text); }
-.tern-ink-line, .tern-lume-line { fill: none; stroke-width: 6; stroke-linecap: round; }
-.tern-ink-line { stroke: var(--ink); }
-.tern-lume-line { stroke: var(--on-glass-lume-text); }
