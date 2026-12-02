@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ask, askFeedback } from "../src/server/ask/ask";
+import { askOverview } from "../src/server/ask/admin";
 import { refreshConditions } from "../src/server/jobs/refresh";
 
 const url = process.env.DATABASE_URL;
@@ -108,5 +109,16 @@ describe.skipIf(!url)("Ask Tern", () => {
     expect(await askFeedback(db, { id: a.id!, feedback: "down", user_id: null, device_id: "device-ask-test-other" })).toBe(false);
     expect(await askFeedback(db, { id: a.id!, feedback: "down", user_id: null, device_id: `${device}-6` })).toBe(true);
     expect((await db.query("select feedback from public.ask_queries where id = $1", [a.id])).rows[0].feedback).toBe("down");
+  });
+
+  it("the admin tab's figures: per day, the fast path's share, and the questions that found no data with their notes", async () => {
+    await ask({ question: "Ludington", device_id: `${device}-7` }, deps());
+    const a = await ask({ question: "What's working out of Muskegon?", device_id: `${device}-7` }, deps());
+    await askFeedback(db, { id: a.id!, feedback: "down", user_id: null, device_id: `${device}-7` });
+    const o = await askOverview(db, now);
+    expect(o.days[0]).toMatchObject({ day: "2026-10-14" });
+    expect(o.fast_share).toBeGreaterThan(0);
+    expect(o.thumbs_down.find((x) => x.id === a.id)?.lookups).toContain("get_whats_working");
+    expect(o.no_data.find((x) => x.question === "what's working out of muskegon")?.missing).toContain("No reports from Muskegon in the last 21 days.");
   });
 });

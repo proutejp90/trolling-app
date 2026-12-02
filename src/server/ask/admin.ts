@@ -20,7 +20,7 @@ export async function askOverview(q: Queryable, now: Date): Promise<AskOverview>
              from public.ask_queries where created_at >= $1 group by 1 order by 1 desc`, [since]),
     q.query(`select id, question, check_problems, created_at from public.ask_queries where created_at >= $1 and cardinality(check_problems) > 0 order by created_at desc limit 50`, [since]),
     q.query(`select id, question, answer, lookups_used, created_at from public.ask_queries where created_at >= $1 and feedback = 'down' order by created_at desc limit 50`, [since]),
-    q.query(`select a.normalized as question, p.name as port, count(*)::int as times, (array_agg(a.missing order by a.created_at desc))[1] as missing
+    q.query(`select a.normalized as question, p.name as port, count(*)::int as times, (array_agg(array_to_json(a.missing) order by a.created_at desc))[1] as missing
              from public.ask_queries a left join public.ports p on p.id = a.port_id where a.created_at >= $1 and cardinality(a.missing) > 0
              group by a.normalized, p.name order by times desc, question limit 30`, [since]),
   ]);
