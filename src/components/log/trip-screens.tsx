@@ -3,6 +3,7 @@
 import { haptic, motionMs, PRESS, ScreenTransition } from "@/components/ui/motion";
 import { Check, CloudOff, CloudUpload, NotebookPen, Thermometer, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Chip } from "@/components/ui/chip";
 import { Button } from "@/components/ui/button";
 import { MutedPanel, Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
@@ -381,6 +382,7 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
     return () => { clearTimeout(a); clearTimeout(b); };
   }, [probeAt]);
   // The pinned bottom (Fish on pads and Talk) never covers the page: the page is padded by its height.
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   // A callback ref: the dock leaves the page while the probe form is open, and is watched again when it comes back.
   const [dockHeight, setDockHeight] = useState(0);
   const watching = useRef<ResizeObserver | null>(null);
@@ -457,9 +459,12 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
           editing={changing === index} onEdit={(open) => setChanging(open ? index : null)} />
       ))}
       <RodsUp trip={trip} catalog={catalog} apply={apply} setting={setting} onSet={setSetting} boatMph={speed} where={where} />
+      {/* Voice: hold Talk, or "Hey Tern" when hands-free is on. Tapping still does everything above. */}
+      <VoicePanel trip={trip} catalog={catalog} apply={apply} position={position} dock={<SyncWord sync={sync} waiting={waiting} />} slot={slot} />
       {/* Room for the pinned bottom, so nothing hides under it. */}
       <div aria-hidden="true" className="lg-dock-room" style={{ height: dockHeight }} />
-      <div ref={dock} className="lg-dock" data-dock>
+      {/* On the body, not in the page: the screen's slide-in animation would otherwise carry a fixed bar with the scroll. */}
+      {createPortal(<div ref={dock} className="lg-page lg-dock" data-dock>
         {pads.length ? (
           <div className="lg-pads">
             {/* Fish on is the screen's one primary action: a 96px pad a rod down, lume edge and lume words on a dark fill. */}
@@ -471,9 +476,9 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
             ))}
           </div>
         ) : null}
-        {/* Voice: hold Talk, or "Hey Tern" when hands-free is on. Tapping still does everything above. */}
-        <VoicePanel trip={trip} catalog={catalog} apply={apply} position={position} dock={<SyncWord sync={sync} waiting={waiting} />} />
-      </div>
+        {/* Talk's bar, its questions and what it understood land here from VoicePanel, below. */}
+        <div ref={setSlot} />
+      </div>, document.body)}
       <NoteSheet open={noting} options={noteOptions} apply={apply} onClose={(saved) => { setNoting(false); setNoteSaved(saved); }} />
     </ScreenTransition>
   );

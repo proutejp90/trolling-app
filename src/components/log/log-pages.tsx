@@ -155,12 +155,25 @@ function LastTrip({ data, total, catalog, onOpen }: { data: Loaded; total: TripT
 
 /** Where the fish were: depth down the side, the break as a dashed sonar line, each fish at its depth. */
 function WaterColumn({ fish, brk }: { fish: { id: string; depth: number; outcome: string; species: string | null; label: string }[]; brk: number | null }) {
-  const W = 320, H = 168, top = 10, bottom = H - 10;
+  const W = 360, H = 168, top = 10, bottom = H - 10;
   const deepest = Math.max(...fish.map((f) => f.depth), brk ?? 0);
   const max = Math.max(40, Math.ceil((deepest + 10) / 20) * 20);
   const y = (d: number) => top + (d / max) * (bottom - top);
   const ticks = Array.from({ length: max / 20 + 1 }, (_, i) => i * 20);
   const grad = `wc-${fish[0]!.id.replace(/[^a-zA-Z0-9]/g, "")}`;
+  // The same fish at the same depth is one mark with a count. Marks go in three columns, shallowest first, each in the
+  // first column whose last label is clear of it; with none clear, the label steps down under the last one.
+  const merged = new Map<string, { id: string; outcome: string; species: string | null; label: string; depth: number; count: number }>();
+  for (const f of fish) { const key = f.label; const m = merged.get(key); if (m) m.count++; else merged.set(key, { ...f, count: 1 }); }
+  const lastY = [-Infinity, -Infinity, -Infinity];
+  const marks = [...merged.values()].sort((a, b) => a.depth - b.depth).map((m) => {
+    const cy = y(m.depth);
+    let col = lastY.findIndex((ly) => cy - ly >= 15);
+    if (col < 0) col = lastY.indexOf(Math.min(...lastY));
+    const ly = Math.max(cy, lastY[col]! + 15);
+    lastY[col] = ly;
+    return { ...m, cy, ly, x: 62 + col * 102 };
+  });
   return (
     <svg className="lg-column" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Where they were: ${fish.map((f) => `${f.label} ft`).join(", ")}${brk !== null ? `. Break at ${brk} ft.` : "."}`}>
       <defs><linearGradient id={grad} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--zone-warm)" /><stop offset="1" stopColor="var(--zone-cold)" /></linearGradient></defs>
@@ -172,15 +185,12 @@ function WaterColumn({ fish, brk }: { fish: { id: string; depth: number; outcome
           <text x={W - 4} y={y(brk) - 4} textAnchor="end" fontSize="11" fill="var(--on-glass-sonar, var(--sonar))">Break {brk} ft</text>
         </g>
       ) : null}
-      {fish.map((f, i) => {
-        const x = 64 + (i % 3) * 84, cy = y(f.depth);
-        return (
-          <g key={f.id} data-fish={f.outcome}>
-            {f.outcome === "landed" ? <circle cx={x} cy={cy} r="6" fill={fishColor(f.species ?? "") ?? "var(--ink-2)"} /> : <line x1={x - 6} x2={x + 6} y1={cy} y2={cy} stroke="var(--ink-2)" strokeWidth="2.5" strokeLinecap="round" />}
-            <text x={x + 10} y={cy + 4} fontSize="12" fill="var(--ink)">{f.label}</text>
-          </g>
-        );
-      })}
+      {marks.map((m) => (
+        <g key={m.id} data-fish={m.outcome}>
+          {m.outcome === "landed" ? <circle cx={m.x} cy={m.cy} r="6" fill={fishColor(m.species ?? "") ?? "var(--ink-2)"} /> : <line x1={m.x - 6} x2={m.x + 6} y1={m.cy} y2={m.cy} stroke="var(--ink-2)" strokeWidth="2.5" strokeLinecap="round" />}
+          <text x={m.x + 10} y={m.ly + 4} fontSize="12" fill="var(--ink)">{m.label}{m.count > 1 ? ` ×${m.count}` : ""}</text>
+        </g>
+      ))}
     </svg>
   );
 }
@@ -299,11 +309,10 @@ function PortStats({ data, port, catalog }: { data: Loaded; port: string; catalo
                 ))}
               </div>
               <p className="lg-box-axis-title text-small text-ink-3">Depth, ft, down the side · speed, mph, across</p>
-              <div className="lg-legend" aria-hidden="true">
-                <span className="lg-legend-none"><i className="lg-box-empty" />No hits</span>
-                <span className="lg-legend-ramp"><i /><span><b>0%</b><b>25%</b><b>50%+</b></span></span>
+              <div className="lg-legend">
+                <span className="lg-legend-none" aria-hidden="true"><i className="lg-box-empty" />No hits</span>
+                <span className="lg-legend-ramp"><span className="lg-legend-title">Hit rate<span className="sr-only">: a box's colour, from 0% to 50% and above</span></span><i aria-hidden="true" /><span aria-hidden="true"><b>0%</b><b>25%</b><b>50%+</b></span></span>
               </div>
-              <p className="text-small text-ink-3"><span className="sr-only">Colour is the hit rate, from 0% to 50% and above. </span>Hit rate</p>
               {grid.bestLine ? <p className="text-ui">{grid.bestLine}</p> : null}
             </ChartFrame>
           ) : view.best ? <p className="text-ink-2">No passes with a depth and speed logged at {port}.</p>

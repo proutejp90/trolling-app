@@ -125,10 +125,12 @@ export function ChoicesPanel({ userId }: { userId: string }) {
 export function ChoicesSwitch({ userId }: { userId: string }) {
   const { read, save } = useChoices(userId);
   const [status, setStatus] = useState<"idle" | "saved" | "failed">("idle");
+  // The switch moves at once; it goes back if the answer could not be saved.
+  const [moved, setMoved] = useState<boolean | null>(null);
   if (read.state === "loading") return <p className="lg-card-pad text-small text-ink-2">Loading your choices…</p>;
   if (read.state === "unreachable") return <p className="lg-card-pad text-ink-2">Your choices load when you have a signal.</p>;
   if (read.state !== "ready") return null;
-  const on = read.choices.improve_app === "yes";
+  const on = moved ?? read.choices.improve_app === "yes";
   return (
     <div className="lg-switch-row">
       <label className="lg-grid">
@@ -138,7 +140,7 @@ export function ChoicesSwitch({ userId }: { userId: string }) {
         </span>
         <span className="lg-span-1 lg-row-end">
           <input type="checkbox" role="switch" className="ai-switch" checked={on} aria-checked={on}
-            onChange={(e) => { setStatus("idle"); void save(e.target.checked ? "yes" : "no").then((ok) => setStatus(ok ? "saved" : "failed")); }} />
+            onChange={(e) => { const next = e.target.checked; setMoved(next); setStatus("idle"); void save(next ? "yes" : "no").then((ok) => { setMoved(null); setStatus(ok ? "saved" : "failed"); }); }} />
         </span>
       </label>
       <p className="text-small text-ink-3">No stops any future use. Combined figures are rebuilt each night from the logs of anglers who said yes.{read.choices.privacy_version_seen ? ` You saw version ${read.choices.privacy_version_seen} of the privacy page${read.choices.privacy_version_seen !== PRIVACY_VERSION ? `; it is now ${PRIVACY_VERSION}` : ""}.` : ""}</p>

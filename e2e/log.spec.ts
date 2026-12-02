@@ -795,14 +795,14 @@ test.describe("history, stats and My data", () => {
     await expect(page.getByText("1 note. Pinned ones show with your setups.")).toBeVisible();
     const pinned = panel(page, "Pinned");
     await expect(pinned.getByText("Ludington · Oct 14")).toBeVisible();
-    await expect(pinned.getByText("Pinned", { exact: true })).toBeVisible();
+    await expect(pinned.locator(".lg-pin-tag")).toHaveText("Pinned");
     await pinned.getByRole("button", { name: /Ludington/ }).click();
     await pinned.getByLabel("Your note").fill("<b>North wind</b>, then fish.");
     expect(await page.locator(".wl-btn-primary:visible").allTextContents()).toEqual(["Save changes"]);
     await pinned.getByRole("button", { name: "Save changes" }).click();
     // The editor closes with a short slide; the note's row then shows the words as plain text.
     await expect(pinned.getByLabel("Your note")).toHaveCount(0);
-    await expect(pinned.getByText("<b>North wind</b>, then fish.")).toBeVisible();
+    await expect(pinned.locator(".lg-note-body")).toHaveText("<b>North wind</b>, then fish.");
     await expect.poll(async () => (await db.query("select body, pinned from public.notes where id = $1", [note.id])).rows[0]).toEqual({ body: "<b>North wind</b>, then fish.", pinned: true });
     await page.getByRole("button", { name: "My data" }).click();
 
@@ -1115,6 +1115,8 @@ test.describe("the log screens' grid", () => {
   });
   test.afterAll(async () => { await db.query("delete from auth.users where email = $1", [angler.email]); await db.end(); });
   test.beforeEach(async ({ page }) => {
+    // A trip the trip test started is taken away again, so every test reads the same season.
+    await db.query("delete from public.trips where user_id = $1 and id <> all($2::uuid[])", [angler.id, [t1.id, t2.id]]);
     await page.clock.setFixedTime(new Date(NOW));
     await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
     await signIn(page, angler);

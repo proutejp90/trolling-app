@@ -15,6 +15,7 @@
 
 /* ---- Cards, heads and labels ---- */
 .lg-card { display: flex; flex-direction: column; min-width: 0; background: var(--glass-panel, var(--surface-1)); border: var(--stroke-hairline) solid var(--glass-edge, var(--border)); }
+.lg-card.lg-grid { display: grid; }
 .lg-card-pad { padding: 12px; }
 .lg-card-grid { padding: 12px; }
 .lg-rule { border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
@@ -194,3 +195,6 @@ label.lg-switch-row { flex-direction: row; align-items: center; justify-content:
 .lg-pinned-ring > * { box-shadow: 0 0 0 1px var(--ember-edge); }
 .lg-pin-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ember-text); }
 .lg-page .lg-delete { border: var(--stroke-hairline) solid var(--alert); box-shadow: inset 3px 0 0 var(--alert); }
+.lg-legend-title { font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.lg-info .lg-info-cell + .lg-info-cell { position: relative; }
+.lg-info .lg-info-cell + .lg-info-cell::before { content: ""; position: absolute; left: -6px; top: 0; bottom: 0; border-left: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
