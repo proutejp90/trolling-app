@@ -126,6 +126,12 @@ export const thresholds: Threshold[] = [
   t("torpedo_max_ft", 50, "ft", "The deepest a torpedo or weighted braid rod is set when building the spread, until the owner supplies its defaults.", true),
   t("rod_limit_per_angler", 3, "rods", "The rod limit per angler shown beside people fishing. Michigan's Great Lakes waters allow 3 lines per angler; every port in the list is in Michigan.", true),
 
+  // Ask Tern (docs/ASK-TERN.md, 5 and 6)
+  t("ask_daily_limit_signed_in", 20, "questions", "Ask Tern questions a signed-in angler may ask a day. Fast-path searches (a port, lure or color on its own) do not count.", true),
+  t("ask_daily_limit_anonymous", 5, "questions", "Ask Tern questions a device that is not signed in may ask a day.", true),
+  t("ask_cache_minutes", 30, "min", "How long an Ask Tern answer is reused for the same question, port and hour. Never for an answer from the angler's log.", true),
+  t("ask_max_lookups", 4, "lookups", "The most lookups Ask Tern runs for one question.", true),
+
   // The forecast panel
   t("forecast_stale_hours", 3, "h", "A forecast fetched longer ago than this is marked stale on the forecast panel."),
   t("alerts_stale_minutes", 30, "min", "Alerts fetched longer ago than this are marked stale on the forecast panel."),

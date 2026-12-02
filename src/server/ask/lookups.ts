@@ -1,0 +1,298 @@
+/**
+ * The lookups Ask Tern may call (docs/ASK-TERN.md, 1), and nothing else. Each is a typed input and a typed result,
+ * built from the services the app already has: the recommendation (conditions, setups, rules), the DNR's report
+ * rows, shared catch reports, the angler's own log and the catalog. No new data source, no web, no writes.
+ */
+import { z } from "zod";
+import { REASONS, TYPE_NAME } from "@/lib/reasons";
+import type { DataPass } from "@/lib/log-stats";
+import { catchReport } from "../catches";
+import type { Queryable } from "../db";
+import { loadLogData } from "../log/data";
+import { recommend, type Recommendation } from "../recommend";
+import { loadReportRows, onePerReport } from "../reports/use";
+import { bundledRuleset, loadRuleset, type Ruleset } from "../ruleset";
+import { briefFacts } from "../summaries/facts";
+import { lurePhotos } from "../lure-photos";
+import { portIn, resolvePlaceTime, type PlaceTime } from "./place-time";
+import { summarizeWorking, type Working } from "./working";
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const port = z.string().min(1).max(80);
+const part = z.enum(["now", "first_light", "morning", "midday", "evening"]);
+const species = z.enum(["chinook", "coho", "steelhead", "brown_trout", "lake_trout", "salmon", "trout"]);
+const target = z.enum(["chinook", "brown_trout", "lake_trout"]);
+
+/** Each lookup's input. The model's plan is checked against these before anything runs. */
+export const LOOKUP_INPUTS = {
+  get_conditions: z.object({ port, date: isoDate, part_of_day: part.nullish() }).strict(),
+  get_whats_working: z.object({ port, species: species.nullish(), days: z.number().int().min(1).max(21).default(21) }).strict(),
+  get_recommendation: z.object({ port, date: isoDate, part_of_day: part.nullish(), species: target.nullish() }).strict(),
+  explain_recommendation: z.object({ recommendation_id: z.string().uuid().nullish(), port: port.nullish(), date: isoDate.nullish(), part_of_day: part.nullish(), species: target.nullish() }).strict()
+    .refine((x) => x.recommendation_id || (x.port && x.date), "Give the recommendation's id, or its port and date."),
+  get_my_log: z.object({
+    port: port.nullish(), month: z.object({ year: z.number().int().min(2000).max(2100), month: z.number().int().min(1).max(12) }).nullish(),
+    from: isoDate.nullish(), to: isoDate.nullish(), depth_min_ft: z.number().min(0).max(400).nullish(), depth_max_ft: z.number().min(0).max(400).nullish(),
+    lure_type: z.enum(["spoon", "flasher_fly", "meat_rig", "plug"]).nullish(), species: species.nullish(),
+  }).strict(),
+  get_season: z.object({ port, species: species.nullish(), month: z.number().int().min(1).max(12).nullish() }).strict(),
+  search_catalog: z.object({ text: z.string().min(1).max(120), lure_type: z.enum(["spoon", "plug", "fly", "meat_rig", "attractor"]).nullish(), colors: z.array(z.string().min(1).max(40)).max(4).nullish() }).strict(),
+  resolve_place_time: z.object({ text: z.string().min(1).max(300) }).strict(),
+} as const;
+export type LookupName = keyof typeof LOOKUP_INPUTS;
+export const LOOKUP_NAMES = Object.keys(LOOKUP_INPUTS) as LookupName[];
+/** Lookups that read the signed-in angler's own data. */
+export const PRIVATE_LOOKUPS: readonly LookupName[] = ["get_my_log"];
+
+/** One line each, for the model's tool list. */
+export const LOOKUP_HELP: Record<LookupName, string> = {
+  get_conditions: "Water and weather at a port on a date: surface temperature, break depth, wind, waves, sky, marine forecast text and alerts, each with its source and age.",
+  get_whats_working: "What DNR fishing reports and shared catches say about a port and its neighbors over the last days: lure depths, water depths, lures and colors with counts.",
+  get_recommendation: "The app's recommended setups for a port, date and fish: lures, colors, depths, speeds and confidence.",
+  explain_recommendation: "The reasons the app gave for a recommendation: the rules that chose it and why other lure types were dropped.",
+  get_my_log: "The signed-in angler's own logged passes, filtered by port, month or dates, depth band, lure type or species: what was run, hits and hours.",
+  get_season: "The season calendar's rating for a port, fish and month.",
+  search_catalog: "Lures and colors in the catalog matching words such as a maker, model or color.",
+  resolve_place_time: "The port, date and part of day a question is about, from its words.",
+};
+
+export interface ConditionsData {
+  port: string; date: string; day_kind: string; part_of_day: string | null;
+  surface: { temp_f: number; source: "measured" | "modeled"; station: string | null; age_minutes: number | null } | null;
+  break: { min_ft: number; max_ft: number; source: string } | null;
+  wind: { from: string | null; mph: { min: number; max: number }; source: "buoy" | "forecast" } | null;
+  waves: { ft: number; source: "buoy" | "forecast"; station: string | null; age_minutes: number | null } | null;
+  sky: string | null;
+  marine: { zone: string; text: string; issued_at: string | null } | null;
+  alerts: { event: string; headline: string; url: string }[];
+  more_url: string;
+  /** "Buoy 45024 · 40 min old", or how the readings were got. */
+  source: string;
+  missing: string[];
+}
+export interface RecommendationData {
+  port: string; date: string; status: string; recommendation_id: string | null; confidence: string; target: string;
+  depth_ft: { min: number; max: number } | null; speed_mph: { min: number; max: number } | null;
+  setups: { rank: number; lure_type: string; lure: string; finish: string; depth_ft: { min: number; max: number }; speed_mph: { min: number; max: number } }[];
+  questions: string[];
+}
+export interface ExplainData { port: string; date: string; first: string | null; reasons: { code: string; text: string }[]; dropped: { lure_type: string; reason: string }[] }
+export interface LogSummary {
+  signed_in: boolean; passes: number; hits: number; landed: number; hours: number;
+  depth_ft: { min: number; max: number } | null;
+  /** Hits' depths in 10 ft bands. */
+  bands: { from: number; to: number; passes: number; hits: number }[];
+  lures: { name: string; passes: number; hits: number }[];
+  ports: string[]; filters: string[]; missing: string[];
+}
+export interface CatalogHit { lure_id: string; lure: string; lure_type: string; finish_id: string | null; finish: string | null; photo: string | null }
+export type LookupResult =
+  | { lookup: "get_conditions"; input: z.infer<typeof LOOKUP_INPUTS.get_conditions>; data: ConditionsData }
+  | { lookup: "get_whats_working"; input: z.infer<typeof LOOKUP_INPUTS.get_whats_working>; data: Working }
+  | { lookup: "get_recommendation"; input: z.infer<typeof LOOKUP_INPUTS.get_recommendation>; data: RecommendationData }
+  | { lookup: "explain_recommendation"; input: z.infer<typeof LOOKUP_INPUTS.explain_recommendation>; data: ExplainData }
+  | { lookup: "get_my_log"; input: z.infer<typeof LOOKUP_INPUTS.get_my_log>; data: LogSummary }
+  | { lookup: "get_season"; input: z.infer<typeof LOOKUP_INPUTS.get_season>; data: { available: false; note: string } }
+  | { lookup: "search_catalog"; input: z.infer<typeof LOOKUP_INPUTS.search_catalog>; data: { hits: CatalogHit[] } }
+  | { lookup: "resolve_place_time"; input: z.infer<typeof LOOKUP_INPUTS.resolve_place_time>; data: PlaceTime };
+
+export interface LookupCtx {
+  db: Queryable | null; now: Date; user: { id: string } | null;
+  timeZone: string; current: string | null; home: string | null;
+}
+
+/** The recommendation behind three lookups, worked out once a question. */
+class Memo {
+  private recs = new Map<string, Promise<Recommendation>>();
+  private ruleset: Promise<Ruleset> | null = null;
+  constructor(private ctx: LookupCtx) {}
+  rec(port: string, date: string, part: string | null | undefined, species: string | null | undefined) {
+    const key = [port, date, part ?? "", species ?? ""].join("|");
+    let p = this.recs.get(key);
+    if (!p) {
+      p = recommend({ port, date, ...(part ? { time_window: part as "now" } : {}), ...(species ? { target: species as "chinook" } : {}), answers: {} }, { db: this.ctx.db, now: this.ctx.now, store: false, user: this.ctx.user });
+      this.recs.set(key, p);
+    }
+    return p;
+  }
+  rules() { return (this.ruleset ??= this.ctx.db ? loadRuleset(this.ctx.db) : Promise.resolve(bundledRuleset())); }
+}
+export const newMemo = (ctx: LookupCtx) => new Memo(ctx);
+
+const WINDOW: Record<string, [number, number]> = { first_light: [5, 9], morning: [6, 12], midday: [11, 15], evening: [16, 21] };
+const hourAt = (iso: string, tz: string) => Number(new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", hourCycle: "h23" }).format(new Date(iso)));
+const COMPASS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
+const compass = (deg: number) => COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8]!;
+
+async function conditions(i: z.infer<typeof LOOKUP_INPUTS.get_conditions>, memo: Memo, ctx: LookupCtx): Promise<ConditionsData> {
+  const rec = await memo.rec(i.port, i.date, i.part_of_day, null);
+  const c = rec.conditions, f = briefFacts(rec, { place: "home", surface: null, now: ctx.now, date: i.date });
+  const panel = c.forecast_panel, tz = panel.time_zone;
+  const inWindow = (iso: string) => {
+    const w = i.part_of_day && i.part_of_day !== "now" ? WINDOW[i.part_of_day] : null;
+    return iso.startsWith(i.date) || new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(iso)) === i.date ? (!w || (hourAt(iso, tz) >= w[0] && hourAt(iso, tz) < w[1])) : false;
+  };
+  const hours = panel.hours.filter((h) => inWindow(h.valid_at) && h.wind_speed_mph !== null);
+  const wind: ConditionsData["wind"] = f.wind_now
+    ? { from: f.wind_now.from, mph: { min: f.wind_now.speed_mph, max: f.wind_now.speed_mph }, source: "buoy" }
+    : hours.length ? { from: hours[0]!.wind_dir_deg !== null ? compass(hours[0]!.wind_dir_deg) : null, mph: { min: Math.round(Math.min(...hours.map((h) => h.wind_speed_mph!))), max: Math.round(Math.max(...hours.map((h) => h.wind_speed_mph!))) }, source: "forecast" } : null;
+  const fw = (panel.forecast_waves?.hours ?? []).filter((h) => inWindow(h.valid_at));
+  const waves: ConditionsData["waves"] = panel.observed_waves && c.is_today && (!i.part_of_day || i.part_of_day === "now")
+    ? { ft: Math.round(panel.observed_waves.height_ft * 10) / 10, source: "buoy", station: panel.observed_waves.station, age_minutes: panel.observed_waves.age_minutes }
+    : fw.length ? { ft: Math.round(Math.max(...fw.map((h) => h.height_ft)) * 10) / 10, source: "forecast", station: null, age_minutes: null } : null;
+  const station = c.surface_station ?? (c.temp_station ? { name: c.temp_station.name, distance_mi: c.temp_station.distance_mi, age_minutes: c.age_minutes ?? 0 } : null);
+  const source = station && c.is_today ? `${station.name} · ${station.age_minutes < 90 ? `${station.age_minutes} min` : `${Math.round(station.age_minutes / 60)} h`} old`
+    : f.break?.modeled || f.surface?.source === "modeled" ? "NOAA lake model" : "Forecast";
+  const missing: string[] = [];
+  if (!f.break) missing.push(`No temperature break for ${c.port.name} on this date: no buoy profile, probe reading or lake model run covers it.`);
+  if (!f.surface) missing.push("No surface temperature reading near this port.");
+  return {
+    port: c.port.name, date: i.date, day_kind: c.day_kind, part_of_day: i.part_of_day ?? null,
+    surface: f.surface ? { temp_f: f.surface.temp_f, source: f.surface.source, station: station?.name ?? null, age_minutes: station?.age_minutes ?? null } : null,
+    break: f.break ? { min_ft: f.break.min_ft, max_ft: f.break.max_ft, source: f.break.source_level === 0 ? "your probe" : f.break.source_level === 1 ? "buoy profile" : "NOAA lake model" } : null,
+    wind, waves, sky: f.sky,
+    marine: panel.marine ? { zone: panel.marine.zone, text: panel.marine.text, issued_at: panel.marine.issued_at } : null,
+    alerts: panel.alerts.map((a) => ({ event: a.event, headline: a.headline, url: a.url })),
+    more_url: panel.more_url, source, missing,
+  };
+}
+
+const SPECIES_ROWS: Record<string, string[]> = {
+  chinook: ["chinook", "salmon"], coho: ["coho", "salmon"], salmon: ["chinook", "coho", "salmon"], steelhead: ["steelhead", "trout"],
+  brown_trout: ["brown_trout", "trout"], lake_trout: ["lake_trout", "trout"], trout: ["brown_trout", "lake_trout", "steelhead", "trout"],
+};
+async function whatsWorking(i: z.infer<typeof LOOKUP_INPUTS.get_whats_working>, memo: Memo, ctx: LookupCtx): Promise<Working> {
+  const rules = await memo.rules();
+  const p = rules.ports.find((x) => x.name.toLowerCase() === i.port.toLowerCase());
+  if (!p) throw new Error(`unknown port ${i.port}`);
+  const floor = Number(rules.thresholds.find((t) => t.name === "min_reporters")?.value ?? 5);
+  const miles = Number(rules.thresholds.find((t) => t.name === "report_neighbor_miles")?.value ?? 30);
+  const sp = SPECIES_ROWS[i.species ?? "salmon"] ?? SPECIES_ROWS.salmon!;
+  const rows = ctx.db ? onePerReport(await loadReportRows(ctx.db, p, ctx.now, i.days, miles, { species: sp, shore: i.species === "brown_trout" || i.species === "trout" })) : [];
+  // Shared catches, behind the catch reports' floor: below it nothing of them is used.
+  let shared = null;
+  if (ctx.db) {
+    try {
+      const r = await catchReport(ctx.db, { port: p.name, nearby: true, userId: null, now: ctx.now });
+      shared = r.state === "few" ? { state: "few" as const, reporters: r.reporters } : { state: "report" as const, anglers: r.anglers, catches: r.catches, depth: r.depth, lure_types: r.lure_types, species: r.species, speeds: null };
+    } catch { shared = null; }
+  }
+  return summarizeWorking({ port: p.name, windowDays: i.days, rows, shared, floor, now: ctx.now });
+}
+
+async function recommendation(i: z.infer<typeof LOOKUP_INPUTS.get_recommendation>, memo: Memo): Promise<RecommendationData> {
+  const rec = await memo.rec(i.port, i.date, i.part_of_day, i.species);
+  const e = rec.engine;
+  return {
+    port: rec.conditions.port.name, date: i.date, status: rec.status, recommendation_id: rec.recommendation_id ?? null, confidence: rec.confidence, target: e.target,
+    depth_ft: e.depth_ft, speed_mph: e.spread_speed_mph,
+    setups: e.setups.map((s) => ({ rank: s.rank, lure_type: (TYPE_NAME as Record<string, string>)[s.lure_type] ?? s.lure_type, lure: s.lure_name, finish: s.finish_name, depth_ft: s.depth_ft, speed_mph: s.speed_mph })),
+    questions: rec.questions,
+  };
+}
+
+async function explain(i: z.infer<typeof LOOKUP_INPUTS.explain_recommendation>, memo: Memo, ctx: LookupCtx): Promise<ExplainData> {
+  let portName = i.port ?? null, date = i.date ?? null;
+  if (i.recommendation_id && ctx.db) {
+    const row = (await ctx.db.query("select p.name, r.requested_for::text as date from public.recommendations r join public.ports p on p.id = r.port_id where r.id = $1 and (r.user_id is null or r.user_id = $2)", [i.recommendation_id, ctx.user?.id ?? null])).rows[0];
+    if (row) { portName = row.name; date = row.date; }
+  }
+  if (!portName || !date) return { port: portName ?? "", date: date ?? "", first: null, reasons: [], dropped: [] };
+  const rec = await memo.rec(portName, date, i.part_of_day, i.species);
+  const first = rec.engine.setups[0];
+  return {
+    port: rec.conditions.port.name, date,
+    first: first ? `${first.lure_name}, ${first.finish_name}` : null,
+    reasons: first ? [...new Set(first.rule_codes)].filter((c) => REASONS[c]).map((code) => ({ code, text: REASONS[code]! })) : [],
+    dropped: rec.engine.dropped_types.map((d) => ({ lure_type: (TYPE_NAME as Record<string, string>)[d.lure_type] ?? d.lure_type, reason: d.reason })),
+  };
+}
+
+const monthOf = (iso: string) => ({ year: Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Detroit", year: "numeric" }).format(new Date(iso))), month: Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Detroit", month: "numeric" }).format(new Date(iso))) });
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** The angler's passes, filtered and summed. Only ever their own, and only signed in. */
+export function summarizeLog(passes: readonly DataPass[], i: z.infer<typeof LOOKUP_INPUTS.get_my_log>): LogSummary {
+  const filters: string[] = [];
+  if (i.port) filters.push(i.port);
+  if (i.month) filters.push(`${MONTH_NAMES[i.month.month - 1]} ${i.month.year}`);
+  if (i.from || i.to) filters.push(`${i.from ?? "the start"} to ${i.to ?? "today"}`);
+  if (i.depth_min_ft != null || i.depth_max_ft != null) filters.push(`${i.depth_min_ft ?? 0} to ${i.depth_max_ft ?? 400} ft`);
+  if (i.lure_type) filters.push((TYPE_NAME as Record<string, string>)[i.lure_type] ?? i.lure_type);
+  const keep = passes.filter((p) => (!i.port || p.port.toLowerCase() === i.port.toLowerCase())
+    && (!i.month || (monthOf(p.started_at).year === i.month.year && monthOf(p.started_at).month === i.month.month))
+    && (!i.from || p.started_at.slice(0, 10) >= i.from) && (!i.to || p.started_at.slice(0, 10) <= i.to)
+    && (i.depth_min_ft == null || (p.lure_depth_ft ?? -1) >= i.depth_min_ft) && (i.depth_max_ft == null || (p.lure_depth_ft ?? 9999) <= i.depth_max_ft)
+    && (!i.lure_type || p.lure_type === i.lure_type)
+    && (!i.species || (p.outcome === "landed" ? (SPECIES_ROWS[i.species] ?? [i.species]).includes(p.species ?? "") : true)));
+  const hit = (p: DataPass) => p.outcome !== "no_hit";
+  const hours = Math.round(keep.reduce((s, p) => s + Math.max(0, Date.parse(p.ended_at) - Date.parse(p.started_at)) / 3_600_000, 0) * 10) / 10;
+  const depths = keep.filter(hit).map((p) => p.lure_depth_ft).filter((d): d is number => d !== null);
+  const bands = new Map<number, { passes: number; hits: number }>();
+  for (const p of keep) if (p.lure_depth_ft !== null) { const b = Math.floor(p.lure_depth_ft / 10) * 10; const x = bands.get(b) ?? { passes: 0, hits: 0 }; x.passes++; if (hit(p)) x.hits++; bands.set(b, x); }
+  const lures = new Map<string, { passes: number; hits: number }>();
+  for (const p of keep) { const name = p.lure_name ?? p.lure_name_text ?? (TYPE_NAME as Record<string, string>)[p.lure_type] ?? p.lure_type; const x = lures.get(name) ?? { passes: 0, hits: 0 }; x.passes++; if (hit(p)) x.hits++; lures.set(name, x); }
+  return {
+    signed_in: true, passes: keep.length, hits: keep.filter(hit).length, landed: keep.filter((p) => p.outcome === "landed").length, hours,
+    depth_ft: depths.length ? { min: Math.min(...depths), max: Math.max(...depths) } : null,
+    bands: [...bands.entries()].sort((a, b) => a[0] - b[0]).map(([from, x]) => ({ from, to: from + 10, ...x })),
+    lures: [...lures.entries()].map(([name, x]) => ({ name, ...x })).sort((a, b) => b.hits - a.hits || b.passes - a.passes).slice(0, 5),
+    ports: [...new Set(keep.map((p) => p.port))], filters,
+    missing: keep.length ? [] : [`No passes in your log${filters.length ? ` for ${filters.join(", ")}` : ""}.`],
+  };
+}
+
+const TYPE_WORDS: Record<string, string> = { spoon: "spoon", spoons: "spoon", flasher: "attractor", flashers: "attractor", dodger: "attractor", dodgers: "attractor", fly: "fly", flies: "fly", plug: "plug", plugs: "plug", meat: "meat_rig" };
+const STOP = new Set(["a", "an", "the", "for", "with", "and", "of", "in", "show", "me", "find", "any", "lure", "lures", "color", "colors", "colour", "colours"]);
+/** Catalog lures and colors whose maker, model or color holds every word asked for. */
+export async function searchCatalog(i: z.infer<typeof LOOKUP_INPUTS.search_catalog>, rules: Ruleset, db: Queryable | null): Promise<{ hits: CatalogHit[] }> {
+  const words = i.text.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((w) => w && !STOP.has(w));
+  const type = i.lure_type ?? words.map((w) => TYPE_WORDS[w]).find(Boolean) ?? null;
+  const terms = [...words.filter((w) => !TYPE_WORDS[w]), ...(i.colors ?? []).flatMap((c) => c.toLowerCase().split(/\s+/))];
+  const hits: CatalogHit[] = [];
+  for (const l of rules.catalog.lures) {
+    if (l.active === false || (type && l.lure_type !== type)) continue;
+    const lureText = l.name.toLowerCase();
+    if (!terms.length) { hits.push({ lure_id: l.id, lure: l.name, lure_type: l.lure_type, finish_id: null, finish: null, photo: null }); continue; }
+    for (const f of l.finishes) {
+      if (f.active === false) continue;
+      const text = `${lureText} ${f.name.toLowerCase()} ${f.base_color.toLowerCase()} ${(f.finish_types ?? []).join(" ")}`;
+      if (terms.every((t) => text.includes(t.replace(/s$/, "")))) hits.push({ lure_id: l.id, lure: l.name, lure_type: l.lure_type, finish_id: f.id, finish: f.name, photo: null });
+    }
+    if (hits.length >= 24) break;
+  }
+  const top = hits.slice(0, 12);
+  if (db) {
+    try {
+      const photos = await lurePhotos(db, top.map((h) => h.finish_id).filter((x): x is string => Boolean(x)), false);
+      for (const h of top) h.photo = h.finish_id ? photos.get(h.finish_id)?.card ?? null : null;
+    } catch { /* drawn instead */ }
+  }
+  return { hits: top };
+}
+
+/** Runs one lookup that has passed its schema. A private lookup without a sign-in is never run. */
+export async function runLookup(name: LookupName, raw: unknown, ctx: LookupCtx, memo: Memo): Promise<LookupResult | null> {
+  if (PRIVATE_LOOKUPS.includes(name) && !ctx.user) return null;
+  const parsed = LOOKUP_INPUTS[name].safeParse(raw);
+  if (!parsed.success) return null;
+  switch (name) {
+    case "get_conditions": { const input = parsed.data as z.infer<typeof LOOKUP_INPUTS.get_conditions>; return { lookup: name, input, data: await conditions(input, memo, ctx) }; }
+    case "get_whats_working": { const input = parsed.data as z.infer<typeof LOOKUP_INPUTS.get_whats_working>; return { lookup: name, input, data: await whatsWorking(input, memo, ctx) }; }
+    case "get_recommendation": { const input = parsed.data as z.infer<typeof LOOKUP_INPUTS.get_recommendation>; return { lookup: name, input, data: await recommendation(input, memo) }; }
+    case "explain_recommendation": { const input = parsed.data as z.infer<typeof LOOKUP_INPUTS.explain_recommendation>; return { lookup: name, input, data: await explain(input, memo, ctx) }; }
+    case "get_my_log": {
+      const input = parsed.data as z.infer<typeof LOOKUP_INPUTS.get_my_log>;
+      const log = ctx.db ? await loadLogData(ctx.db, ctx.user!.id) : { passes: [] };
+      return { lookup: name, input, data: summarizeLog(log.passes, input) };
+    }
+    case "get_season": { const input = parsed.data as z.infer<typeof LOOKUP_INPUTS.get_season>; return { lookup: name, input, data: { available: false, note: "No calendar data yet." } }; }
+    case "search_catalog": { const input = parsed.data as z.infer<typeof LOOKUP_INPUTS.search_catalog>; return { lookup: name, input, data: await searchCatalog(input, await memo.rules(), ctx.db) }; }
+    case "resolve_place_time": {
+      const input = parsed.data as z.infer<typeof LOOKUP_INPUTS.resolve_place_time>;
+      const rules = await memo.rules();
+      return { lookup: name, input, data: resolvePlaceTime(input.text, { ports: rules.ports.map((p) => p.name), now: ctx.now, timeZone: ctx.timeZone, current: ctx.current, home: ctx.home }) };
+    }
+  }
+}
+
+export { portIn };

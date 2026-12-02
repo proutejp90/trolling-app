@@ -272,6 +272,29 @@ test.describe("admin", () => {
       if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/rule-audit.png` });
     } finally { await db.query("delete from public.rule_audit"); }
   });
+  test("the Ask tab lists questions per day, the fast path's share, thumbs down with their lookups and questions with no data", async ({ page }) => {
+    const port = (await db.query("select id from public.ports where name = 'Muskegon'")).rows[0].id;
+    await db.query("delete from public.ask_queries where device_id like 'device-admin-ask%'");
+    await db.query(`insert into public.ask_queries (device_id, question, normalized, port_id, kind, plan, lookups_used, answer, fast_path, check_status, check_problems, missing, feedback, created_at) values
+      ('device-admin-ask-1', 'Muskegon', 'muskegon', $1, 'working', '[]', '{get_whats_working}', 'Fish at 60 ft.', true, 'template', '{}', '{}', null, '2026-10-12T12:00:00Z'),
+      ('device-admin-ask-1', 'What''s working out of Muskegon?', 'what''s working out of muskegon', $1, 'working', '[]', '{get_whats_working,get_conditions}', 'No reports from Muskegon in the last 21 days.', false, 'template', '{}', '{"No reports from Muskegon in the last 21 days."}', 'down', '2026-10-12T13:00:00Z'),
+      ('device-admin-ask-1', 'Where''s the break off Muskegon?', 'where''s the break off muskegon', $1, 'conditions', '[]', '{get_conditions}', 'The break is unknown.', false, 'template', '{"states 140, which no lookup returned"}', '{}', null, '2026-10-12T13:30:00Z')`, [port]);
+    try {
+      await signIn(page, owner);
+      await page.goto("/admin");
+      await page.getByRole("navigation", { name: "Admin" }).getByRole("button", { name: /^Ask/ }).click();
+      // A day of its own, two days back, so questions other tests ask on the clock's day do not change its row.
+      await expect(page.locator("[data-admin-ask]")).toContainText(/Last 30 days: \d+ questions, \d+% answered by the fast path/);
+      const day = page.getByRole("list", { name: "Questions per day" }).getByRole("listitem").filter({ hasText: "2026-10-12" });
+      await expect(day).toContainText("3 questions");
+      await expect(day).toContainText("1 fast path");
+      await expect(day).toContainText("1 thumbs down");
+      await expect(page.getByRole("list", { name: "Thumbs down" })).toContainText("get_whats_working");
+      await expect(page.getByRole("list", { name: "Questions with no data" })).toContainText("No reports from Muskegon in the last 21 days.");
+      await expect(page.getByRole("list", { name: "Check failures" })).toContainText("states 140");
+      await expect(page.locator("body")).not.toContainText("device-admin-ask");
+    } finally { await db.query("delete from public.ask_queries where device_id like 'device-admin-ask%'"); }
+  });
   test("the lure queue lists lures anglers typed, most anglers first, and the owner approves, merges or rejects each", async ({ page }) => {
     await db.query("delete from public.catalog_submissions");
     await db.query(`insert into public.catalog_submissions (key, raw_name, lure_type, size_text, color_text, times_logged, anglers, built_at) values

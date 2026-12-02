@@ -80,3 +80,4 @@
 .adm-panel { animation: m-panel-in var(--motion-slow) var(--ease-enter) both; }
 .adm-backdrop { animation: m-fade var(--motion-slow) var(--ease-standard) both; }
 .adm-backdrop .mr-cmd { animation: m-rise var(--motion-slow) var(--ease-enter) both; }
+.adm-ask .adm-note { padding: var(--space-3) var(--space-6); }
