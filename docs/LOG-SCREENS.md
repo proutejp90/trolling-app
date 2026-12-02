@@ -222,7 +222,7 @@ None. Everything the mockups left open is settled in section 10.
 
 1. **One boat speed.** The trip keeps one boat speed, shown once in the info bar. Every line it logs takes that speed in `Setup.speed_mph`, which stays in the data. No rod card shows a speed of its own, even when a probe reads a different speed at the ball. The set-line form no longer asks for a speed.
 2. **Voice notes.** The mic on the note sheet takes voice notes: hold to talk, and the words become the note's text. No audio is kept.
-3. **The swap time** is 45 minutes: the build spec's `changeup_minutes` threshold (Spread builder), read from the thresholds table, not a new constant. The ring fills toward it; nothing alerts when it passes. The spread builder's change-up suggestion (a quiet rod while another has a hit) comes with Phase 3b.
+3. **The swap time** is 45 minutes: the build spec's `changeup_minutes` threshold (Spread builder), added to the thresholds seed (it is not there yet) and read from there, not a new constant. The ring fills toward it; nothing alerts when it passes. The spread builder's change-up suggestion (a quiet rod while another has a hit) comes with Phase 3b.
 4. **Today's speed range** comes from today's recommendation for this port, the same speed Home shows. With no recommendation for today, the band and the "fast/slow" words are hidden.
 5. **Ember on Notes** is O2: the pin marks plus a 1px ring on each pinned note's icon.
 6. **The new words** in section 7 are approved.
