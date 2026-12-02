@@ -1,6 +1,6 @@
 "use client";
 
-import { haptic, motionMs, PRESS, ScreenTransition } from "@/components/ui/motion";
+import { haptic, motionMs, PRESS, ScreenTransition, Sheet } from "@/components/ui/motion";
 import { AlarmClock, Check, CloudOff, CloudUpload, NotebookPen, Thermometer, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -23,7 +23,8 @@ import { swatchParts } from "@/lib/swatch";
 import { attractors, defaultSetup, LINE_NAMES, LURE_TYPES, luresFor, setupLine, SPECIES, takesAttractor, trollingSpeed, withType } from "@/lib/trip-view";
 import { useNow, usePosition, useWakeLock } from "@/lib/use-boat";
 import { useMyBoat } from "@/lib/my-boat";
-import { rodLineNames } from "@recommender/engine";
+import { rodLineNames, type RodRow } from "@recommender/engine";
+import { RodsList } from "@/components/boat/rods-list";
 import type { SyncState } from "@/lib/use-log";
 
 type Apply = (step: (s: LogState) => LogState) => void;
@@ -83,7 +84,7 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
   const [clarity, setClarity] = useState<Clarity | null>(null);
   const [speedSource, setSpeedSource] = useState<SpeedSource>("gps");
   // A saved boat setup (docs/SETUP-FLOW-SPEC.md): its rods are the lines, and the trip records which setup it used.
-  const { boat } = useMyBoat();
+  const { boat, save } = useMyBoat();
   const setups = boat?.setups ?? [];
   const [setupPick, setSetupPick] = useState<string | null>(null);
   const setupKey = (i: number) => setups[i]?.id ?? `device-${i}`;
@@ -96,6 +97,19 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
   const toggle = (name: string) => {
     const flip = (now: string[]) => (now.includes(name) ? now.filter((n) => n !== name) : names.filter((n) => n === name || now.includes(n)));
     if (chosenSetup) setSetupLines((m) => ({ ...m, [pick!]: flip(shown) })); else setLines(flip);
+  };
+  // Edit rods opens the same rods list as the boat card on Home, and saves to My boat the same way: into the chosen
+  // setup, or as a first "My rods" setup. The chosen setup's lines then start over from its new rods.
+  const [rodsOpen, setRodsOpen] = useState(false);
+  const saveRods = (rows: RodRow[]) => {
+    if (!boat) return;
+    const at = setups.findIndex((_, i) => setupKey(i) === pick);
+    void save(at >= 0
+      ? { ...boat, setups: boat.setups.map((x, i) => (i === at ? { ...x, rods: rows } : x)) }
+      : { ...boat, setups: rows.length ? [...boat.setups, { id: null, name: "My rods", is_default: !boat.setups.length, people_fishing: boat.people_fishing, rods: rows }] : boat.setups });
+    if (at >= 0 && pick) setSetupLines((m) => { const rest = { ...m }; delete rest[pick]; return rest; });
+    // A first setup becomes the default, so it is the one picked once My boat saves it.
+    else if (rows.length) setSetupPick(null);
   };
   // Today's recommendation for this port, if the phone has one: its setups can wait on the lines.
   const advice = useMemo(() => (port ? todaysRecFor(port) : null), [port]);
@@ -119,7 +133,10 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
             options={[...setups.map((x, i) => ({ value: setupKey(i), label: x.name })), { value: "none", label: "Pick lines one by one" }]} value={pick ?? "none"} onChange={setSetupPick} />
         ) : null}
         <fieldset className="flex flex-col gap-2" aria-label="Lines">
-          <span className="wl-label">Lines</span>
+          <div className="flex items-center justify-between gap-3">
+            <span className="wl-label">Lines</span>
+            <button type="button" className="wl-btn wl-glass-control shrink-0" aria-haspopup="dialog" onClick={() => setRodsOpen(true)} disabled={!boat}>{chosenSetup?.rods.length ? "Edit rods" : "Set up my rods"}</button>
+          </div>
           <p className="text-small text-ink-2">The lines you will run today. Each gets its own Fish on button.</p>
           <div className="wl-choices">
             {names.map((name) => <CheckTile key={name} checked={shown.includes(name)} onChange={() => toggle(name)}>{name}</CheckTile>)}
@@ -135,6 +152,13 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
           <Button variant="quiet" onClick={onCancel}>Cancel</Button>
         </div>
       </PanelBody>
+      <Sheet open={rodsOpen} onClose={() => setRodsOpen(false)} className="lg-sheet" aria-label="My rods">
+        <div className="lg-sheet-in">
+          <div className="lg-sheet-top" data-sheet-handle><span className="lg-grab" aria-hidden="true" /></div>
+          <RodsList rows={chosenSetup?.rods ?? []} onChange={saveRods} />
+          <button type="button" className="wl-btn wl-glass-control" onClick={() => setRodsOpen(false)}>Done</button>
+        </div>
+      </Sheet>
     </Panel>
   );
 }

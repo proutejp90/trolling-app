@@ -1407,5 +1407,9 @@ The owner asked for the species part of the result to be more visual and less in
 - Logo: the stacked lockup, a lume star over TERN over a water line with a lume end. The icon mark is the star over the water line (docs/BRAND.md). Chosen by the owner on the logo canvas after rounds of bird, abstract, star and compass marks.
 - Storage keys and window events keep their `fathom.` and `fathom:` names, so nobody loses a saved home port or setting. They are never shown.
 
+## Edit rods on Start a trip (Dec 2026)
+- The owner asked to change the rod spread from Start a trip. Beside "Lines" there is now an **Edit rods** button ("Set up my rods" when the chosen setup has none). It opens the same rods list, in the same sheet, as the boat card on Home, and saves to My boat the same way: into the chosen setup, or as a first "My rods" setup. The lines then start over from the new rods.
+- Chosen over drawing the whole spread on Start a trip (board "Start a trip · edit your spread · three ways"): one rods editor in one place keeps Home, setup and the log in step.
+
 ## "Lore" becomes "Experience" (Nov 2026)
 - The owner doesn't like the word "lore". The evidence tag for captain and angler experience now shows as **Experience** everywhere an angler or the owner reads it: reason chips, the reason counts, the water column's evidence rows, the dashboard and admin. The stored key stays `lore`, so the rules, the engine and the agent prompt are unchanged and no migration is needed.
