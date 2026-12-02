@@ -13,7 +13,7 @@ The owner picked these on the design canvas (Conditions Recommender: Data Viz De
 
 The mockups are drawn with a fabricated log: a 2026 season of 9 trips out of Ludington, Pentwater and Manistee. Every number in them is made up.
 
-Each screen keeps its current behaviour, data and words unless this spec says otherwise. Where a mockup shows something the app does not have yet, section 8 lists it as an open question with a placeholder.
+Each screen keeps its current behaviour, data and words unless this spec says otherwise. Where a mockup shows something the app does not have yet, sections 8 and 10 say how it is settled.
 
 ## 1. Rules that hold for all of them
 
@@ -47,7 +47,7 @@ This is `ActiveTrip` and `LineCard` in `src/components/log/trip-screens.tsx`. Fr
 3. **Probe and Note.** Two equal 48px buttons, three columns each. Probe has the sonar thermometer. Note opens the note sheet (section 6.2).
 4. **In the water.** Section label and "2 of 4 rods". One card per rod that is down:
    - The lure picture (44px, column 1), then the rod name (16px, 600) with the lure and colour under it. The colour name takes the finish's own colour where it has one.
-   - Two tiles, three columns each. **Depth:** the depth in feet, and in sonar how far it sits from the break ("5 ft under the break"), with a mini column showing the lure against the break. **Down:** minutes down and a ring filling toward the swap time, with "Swap at 45 min" under it (section 8, question 1).
+   - Two tiles, three columns each. **Depth:** the depth in feet, and in sonar how far it sits from the break ("5 ft under the break"), with a mini column showing the lure against the break. **Down:** minutes down and a ring filling toward the swap time, with "Swap at 45 min" under it (settled, section 10).
    - Change and Pull, no hit, three columns each.
    - The per-rod Speed field is gone from the card. Speed lives once, in the info bar: the boat runs one speed for every line, and the trip copies that boat speed onto each line it logs (settled, section 10).
    - Fish on opens `HitPrompt` inside the card, as today.
@@ -178,12 +178,9 @@ With no notes: "No notes yet." under Add a note.
 - My data: "Yours alone. No other angler sees it."; "After N passes at a port, your setups learn from your own log."; "Counts now"; "N to go"; "Records"; "Privacy and sharing"; "Export first if you want a copy. Neither can be undone."; "Tap a pass to edit it."
 - Notes: "N notes. Pinned ones show with your setups."; "Pinned"; "Recent"; "Show it with my setups at Port."; "Listening"
 
-## 8. Open questions (build with the placeholder, owner to settle)
+## 8. Open questions
 
-1. **The swap time.** The Down ring fills toward a swap at 45 minutes. The app has no swap time today. Placeholder: 45 minutes, in one constant, with no alert when it passes.
-2. **Today's speed range.** The info bar's band comes from today's recommendation for this port, the same speed Home shows. With no recommendation for today, the band and the "fast/slow" words are hidden.
-3. **Ember strength on Notes.** The spec uses O2 (pin marks and a ring on pinned icons). O1 (pin marks only) is the fallback if it reads as too much.
-4. **The new words** in section 7.
+1. **The new words** in section 7, for the owner to approve.
 
 ## 9. Acceptance
 
@@ -225,3 +222,6 @@ With no notes: "No notes yet." under Add a note.
 
 1. **One boat speed.** The trip keeps one boat speed, shown once in the info bar. Every line it logs takes that speed in `Setup.speed_mph`, which stays in the data. No rod card shows a speed of its own, even when a probe reads a different speed at the ball. The set-line form no longer asks for a speed.
 2. **Voice notes.** The mic on the note sheet takes voice notes: hold to talk, and the words become the note's text. No audio is kept.
+3. **The swap time** is 45 minutes, kept in one constant. The ring fills toward it; nothing alerts when it passes.
+4. **Today's speed range** comes from today's recommendation for this port, the same speed Home shows. With no recommendation for today, the band and the "fast/slow" words are hidden.
+5. **Ember on Notes** is O2: the pin marks plus a 1px ring on each pinned note's icon.
