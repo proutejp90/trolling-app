@@ -144,7 +144,7 @@ function Flow({ ports, rodLimit = 3, startAt = 1, done, mine }: { ports: PortOpt
           </select>
         </div>
       ) : step === 2 ? (
-        <RodsList rows={rows} onChange={setRows} people={people} onPeople={setPeople} rodLimit={rodLimit} heading="h2" />
+        <RodsList rows={rows} onChange={setRows} people={people} onPeople={setPeople} rodLimit={rodLimit} heading="h2" intro={false} />
       ) : step === 3 ? (
         <div className="flex flex-col gap-2">
           <TargetToggles value={prefs} onChange={setPrefs} />

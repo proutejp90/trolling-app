@@ -1359,6 +1359,27 @@ Built to the owner's picks of 1 and 2 December. Section 8's open questions are s
 - **Passes**: "Earlier trips" shows five more trips each time.
 - **Ember marks added to the ember test**: the Pin switch's edge when on, and the 1px ring on a pinned note's icon (O2). The switch's track stays glass, so ember is never a fill bigger than its knob.
 
+## First-time setup and My boat (docs/SETUP-FLOW-SPEC.md, 2026-12-02)
+
+Built new: the spec's rod picker, spread builder and `profiles` table did not exist in the code.
+
+- **`profiles` is a new table.** The home port already lived on `angler_choices.home_port`, which Home and the summaries read. The migration copies it into `profiles.default_port_id`, and from now on the server writes both together (setup, My boat, a port page's Make home port).
+- **The spread from the angler's rods is engine code** (`packages/engine/src/rods.ts`, `buildSpread`), run after the rules. One setup per rod; there are as many lines as rods, up to 12. Rods whose length sets their depth go first, each to the setup whose depth is nearest where it runs. These are lead core, copper and a flat line. Then the adjustable rods (downriggers, divers, slide divers, secret weapon rigs, torpedoes) take the remaining setups, deepest first, the deepest-reaching rod first. Each is set to the middle of its setup's depth, within its reach. A fixed rod outside its setup's depth says so ("Runs above the setup's depth.").
+- **How deep a length of line runs is threshold data, marked as owner estimates for the owner to confirm** (`leadcore_ft_per_color` 5, `copper_ft_per_100ft` 20, `flat_line_depth_ft` 5, `downrigger_max_ft` 150, `diver_max_ft` 80, `diver_magnum_extra_ft` 20, `torpedo_max_ft` 50). These are common rules of thumb at trolling speed, not measurements; speed and line weight are not modelled.
+- **Torpedo or weighted braid has no defaults** (owner to supply). Its weight and line out start unset, and an unset torpedo is set to the depth it needs, down to `torpedo_max_ft`.
+- **The default boat** is what the app did before: the rules' default line count (4) and the Lines question, with no rods named. Home's Boat card calls it "Default".
+- **The rod limit beside people fishing is 3 per angler**: Michigan's Great Lakes waters, and every port in the list is in Michigan. It is a threshold (`rod_limit_per_angler`), for the owner to confirm.
+- **Preferred targets choose the fish only when the angler has not picked one.** The server takes the first of the season's fish (in the season's order) that is switched on and has rules: salmon runs the Chinook and cold-water rules, and brown and lake trout run their own. Steelhead is kept as a preference but has no rules of its own yet, so it never changes the fish. With none of the season's fish switched on, the month's default is used, as before. The picker shows the fish the server used.
+- **A skipped step 1 opens Home on Grand Haven** without saving it as the home port.
+- **The setup travels in the sign-in link** (`/?setup=…`, the setup as base64url JSON), so opening the link on another device brings it along. Signed in, a device's setup is written only to an account that has none. An account that has one keeps it, and the angler is told in one line.
+- **"An existing account" is any sign-in.** A signed-in angler never sees the flow. The account's port and setup are put on the device, and Home opens on the account's home port.
+- **My boat is at `/boat`.** It is reached from the top bar's menu (any angler, signed in or not), from Your log's More menu, and from Home's Boat card ("reached from the menu and from the rod picker"). Setup names are typed in My boat; setup itself types nothing but the email.
+- **Starting a trip offers the saved setups.** The chosen setup's rods become the trip's lines ("Port rigger", "Starboard rigger", "Copper 300"). The trip stores the setup's id once the setup is on the account; a setup made before sign-in has no id to store.
+- **Left out for now:**
+  - Walleye rows: there are no walleye ports yet.
+  - "What gets measured": the app keeps no usage counts yet.
+- **e2e:** every existing test opens the app as an angler who was offered setup and passed it by (`e2e/seen-setup.ts`, Playwright's storage state). The setup tests start from a fresh device.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

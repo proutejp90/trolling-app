@@ -52,3 +52,4 @@
 .boat-spread li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 0; }
 .boat-spread li + li { border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
 .home-save-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.boat-spread li > .font-data { white-space: nowrap; }

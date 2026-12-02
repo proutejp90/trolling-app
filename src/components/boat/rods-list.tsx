@@ -85,8 +85,8 @@ function RodRowView({ label, count, full, open, onToggle, onCount, children }: {
  * "My rods" (docs/SETUP-FLOW-SPEC.md, step 2): one row a rod type, lead core and copper one row a length, divers one
  * row a combination of line, size and position. The same list in setup, My boat and on the recommendation screen.
  */
-export function RodsList({ rows, onChange, people, onPeople, rodLimit = 3, heading = "h3" }: {
-  rows: RodRow[]; onChange: (rows: RodRow[]) => void;
+export function RodsList({ rows, onChange, people, onPeople, rodLimit = 3, heading = "h3", intro = true }: {
+  rows: RodRow[]; onChange: (rows: RodRow[]) => void; /** The line under the heading; setup says it already. */ intro?: boolean;
   people?: number | null; onPeople?: (n: number) => void; rodLimit?: number; heading?: "h2" | "h3";
 }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -129,7 +129,7 @@ export function RodsList({ rows, onChange, people, onPeople, rodLimit = 3, headi
         <H id="my-rods" className="text-title-2">My rods</H>
         <span className="rods-total" aria-live="polite" data-rods-total>{total === 1 ? "1 rod" : `${total} rods`}</span>
       </div>
-      <p className="text-small text-ink-2">We build the spread from the rods you have.</p>
+      {intro ? <p className="text-small text-ink-2">We build the spread from the rods you have.</p> : null}
       {total === 0 ? <button type="button" className="wl-btn wl-glass-control w-full" onClick={() => onChange([...TYPICAL_BOAT])}>Use a typical boat</button> : null}
       <ul className="rods-types">
         {ROD_TYPES.map(block)}
