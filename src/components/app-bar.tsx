@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { List, Map as MapIcon, type LucideIcon } from "lucide-react";
+import { Map as MapIcon, type LucideIcon } from "lucide-react";
+import { AskButton } from "@/components/ask/ask-sheet";
 import { StatusLight } from "@/components/status-light";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { TernLogo } from "@/components/tern-logo";
@@ -17,9 +18,9 @@ export function AppBar({ title, link, logo = false }: { title: string; link: { h
         {logo ? <TernLogo className="text-[17px]" /> : <span className="truncate text-ui">{title}</span>}
         <span className="flex items-center gap-1">
           <StatusLight />
-          {/* The lake map and its list (docs/PORT-MAP-REPORTS.md, 1). */}
+          {/* Ask Tern leads (docs/ASK-TERN.md, Ways in N1); the list moved inside the map, which has its own Map and List tabs. */}
+          <AskButton />
           <Link href="/map" aria-label="Lake map" title="Lake map" className="appbar-icon"><MapIcon size={20} strokeWidth={2.5} aria-hidden /></Link>
-          <Link href="/map?view=list" aria-label="Lake list" title="Lake list" className="appbar-icon"><List size={20} strokeWidth={2.5} aria-hidden /></Link>
           <Link href={link.href} className="inline-flex h-touch items-center gap-2 rounded-md px-3 text-body font-medium text-ink-2 transition-colors duration-fast ease-standard hover:bg-surface-3 hover:text-ink">
             <Icon size={20} strokeWidth={2.5} aria-hidden /> <span className="appbar-word">{link.label}</span>
           </Link>

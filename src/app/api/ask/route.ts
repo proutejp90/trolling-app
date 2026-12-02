@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { agentConfigured, agentModel, callAskAnswer, callAskRoute } from "@/server/agent/client";
+import { agentConfigured, agentModel } from "@/server/agent/client";
+import { callAskAnswer, callAskRoute } from "@/server/ask/model";
 import { ask, askInput } from "@/server/ask/ask";
 import { userFrom } from "@/server/auth";
 import { db, hasDb } from "@/server/db";
