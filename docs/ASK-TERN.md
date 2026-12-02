@@ -97,7 +97,8 @@ Earlier artboards ("Three concepts", "refined", "R2", "X1 without the graph", "f
 - **Top bar (N1).** A search icon leads the top bar on every screen. The list icon leaves the top bar and moves inside the map. The search icon takes the lume color while Ask is open.
 - **Home card.** An "Ask about today" card under Run this today, drawn as K3 (see "Home card (K3)" below).
 - Tapping a question opens the Ask sheet with the question filled in for the port on Home, and answers it.
-- Not building: the field under the port name and the floating "Ask Tern" pill.
+- **Ask Tern button (N4).** A pill pinned to the foot of the phone screens. See "Ask Tern button (N4)" below.
+- Not building: the field under the port name.
 
 ### The sheet
 
@@ -132,6 +133,27 @@ Cards are numbered 1, 2, 3 as drawn. Other question types reuse the same card st
 - **Typing.** The page scrolls the field above the keyboard. The field takes a lume focus ring. The mic becomes a lume send arrow once there is text.
 - **Loading the answer.** The skeleton pattern, in the Y3 layout. If the answer takes longer than 6 seconds, show the cards as they arrive with the template answer.
 - A thumbs up and down on each answer, stored for review.
+
+### Ask Tern button (N4)
+
+The owner asked for the button at the bottom, from "Ask Tern · four ways in". It sits alongside the top bar icon and the Home card.
+
+![Ask Tern button](ask-tern/pill-390-night.png) ![Ask Tern button with both grids](ask-tern/pill-grid-390-night.png)
+
+(The pictures show the old star logo. The logo is now the tern, `docs/BRAND.md`.)
+
+- **Look.** A pill 56px tall, spanning columns 2 to 5 of the page grid, 24px above the bottom edge plus the phone's safe area. It is glass (`--glass-*`) with the card edge and a soft shadow, and it shows the spark icon and "Ask Tern" in ink, 16px bold. It is not lume, so each screen keeps its one lume button.
+- **Tap.** Opens the Ask sheet, the same as the top bar icon. The question is about the port on screen. While the sheet is open, the pill is hidden.
+- **Where it shows.** On every phone angler screen except:
+  - the trip on the water, where Talk takes that spot (`docs/LOG-SCREENS.md`)
+  - first-time setup
+  - any screen while a sheet or dialog is open
+  - Start a trip, where Start trip owns the foot of the screen.
+- **Not on desktop.** From 1024px wide, the top bar icon is the way in.
+- **Page room.** Each screen it shows on adds bottom padding (56 + 24 + 12px) so the last card can scroll clear of the pill.
+- **Scrolling.** It stays put while the page scrolls. It does not hide on scroll, so it is always in the same place.
+- **Motion.** It fades and rises in with the page (`docs/MOTION-SPEC.md`), and steps aside the same way when a sheet opens.
+- **Access.** It is a button named "Ask Tern" with `aria-haspopup="dialog"`, is reached by keyboard after the page's content, and shows the focus ring.
 
 ### Home card (K3)
 
@@ -178,6 +200,7 @@ Add an "Ask" tab: questions per day, share answered by fast path, check failures
 - Shared catches below the `min_anglers_stat` floor never appear, and the footer line says so.
 - Eval set of at least 40 questions across the seven example types, run against the replay fixtures, scored on: correct lookups chosen, correct port and date, answer passes the check, answer under 60 words.
 - Playwright: open the sheet, ask a conditions question, see an answer and at least one card; ask with the mic stubbed.
+- Playwright: the Ask Tern button shows on Home and the lake screens, is hidden on the trip, in setup and while the sheet is open, never covers the last card once scrolled to the end, and is at least 48px, at 390 and 360px.
 
 ## 9. Build order
 
@@ -197,5 +220,6 @@ Add an "Ask" tab: questions per day, share answered by fast path, check failures
 
 ## Open questions for Evan
 
-1. **Free or paid.** Free with the daily limit for now, then part of the season pass? Recommendation: free at launch, so you can see what people ask.
-2. **"Is it fishable" questions.** Report the forecast only, as written here, or also show a caution level? Recommendation: forecast only, plus any official marine alert.
+1. **Top bar icon with the button.** Keep the search icon in the top bar now that the button is at the foot of the screen? Recommendation: keep it on desktop, and on the phone drop it and put the list icon back.
+2. **Free or paid.** Free with the daily limit for now, then part of the season pass? Recommendation: free at launch, so you can see what people ask.
+3. **"Is it fishable" questions.** Report the forecast only, as written here, or also show a caution level? Recommendation: forecast only, plus any official marine alert.
