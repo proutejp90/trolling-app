@@ -230,7 +230,7 @@ function RodCard({ trip, line, index, now, catalog, apply, editing, onEdit, boat
               </span>
               {/* Past the swap time the words and an icon say so, not the colour alone. */}
               {swapDue(down.started_at, now)
-                ? <span className="lg-tile-sub lg-due"><AlarmClock size={14} strokeWidth={2.5} aria-hidden="true" />Time to swap</span>
+                ? <span className="lg-tile-sub lg-due"><AlarmClock size={14} strokeWidth={2.5} aria-hidden="true" />Consider changing baits</span>
                 : <span className="lg-tile-sub text-ink-3">Swap at {SWAP_MINUTES} min</span>}
             </div>
           </div>
