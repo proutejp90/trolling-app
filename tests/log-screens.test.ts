@@ -98,7 +98,8 @@ describe("Your log", () => {
     expect(s.landed).toEqual([{ species: "chinook", count: 2 }, { species: "coho", count: 1 }]);
     expect(s.rate).toBeCloseTo(4 / 7, 5);
     expect(s.sentence).toBe("4 hits from 7 passes over 3 trips. Most landed: chinook.");
-    expect(seasonBar(tripTotals({ trips: [trip("t9", "Ludington", "10-14")], passes: [pass("t9", "Ludington")], probes: [], notes: [] })).sentence).toBe("0 hits from 1 pass over 1 trip.");
+    const one: LogData = { trips: [trip("t9", "Ludington", "10-14")], passes: [pass("t9", "Ludington")], probes: [], notes: [] };
+    expect(seasonBar(tripTotals(one)).sentence).toBe("0 hits from 1 pass over 1 trip.");
   });
   it("puts the last trip's fish at their depths against its latest break, and sums them up only when all sit just under it", () => {
     const data = season();

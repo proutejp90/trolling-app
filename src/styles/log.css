@@ -1,0 +1,195 @@
+/* The log screens (docs/LOG-SCREENS.md): the trip, Your log, Stats, My data, Passes and Notes.
+ * A 6-column grid with 12px gutters, cards with their own 6 columns 12px in, 12px between blocks, and five corners:
+ * sheets 24 at the top, cards 16, tiles and inner cards 12, controls and chips 8, bars 2. Dots and rings are round. */
+
+.lg-page { --radius-sheet: 24px; --radius-card: 16px; --radius-tile: 12px; --radius-control: 8px; --radius-bar: 2px;
+  display: flex; flex-direction: column; gap: 12px; }
+.lg-page :is(.wl-panel, .wl-glass-panel, .lg-card) { border-radius: var(--radius-card); }
+.lg-page :is(.wl-glass-inner, .lg-tile, .lg-icon-tile, .lg-box, .lg-step-block) { border-radius: var(--radius-tile); }
+.lg-page :is(.wl-glass-control, .wl-chip, .wl-choice, .wl-btn, .wl-table-toggle, .lg-chip, .lg-segment, .lg-more, .lg-menu-item, .lg-pad, .lg-talk-side, input:not([type="checkbox"]), select, textarea) { border-radius: var(--radius-control); }
+
+/* ---- Grid ---- */
+.lg-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 12px; row-gap: 12px; align-items: center; }
+.lg-span-1 { grid-column: span 1; } .lg-span-2 { grid-column: span 2; } .lg-span-3 { grid-column: span 3; }
+.lg-span-4 { grid-column: span 4; } .lg-span-5 { grid-column: span 5; } .lg-span-6 { grid-column: span 6; }
+
+/* ---- Cards, heads and labels ---- */
+.lg-card { display: flex; flex-direction: column; min-width: 0; background: var(--glass-panel, var(--surface-1)); border: var(--stroke-hairline) solid var(--glass-edge, var(--border)); }
+.lg-card-pad { padding: 12px; }
+.lg-card-grid { padding: 12px; }
+.lg-rule { border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
+.lg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--touch); }
+.lg-kicker, .lg-label h3, .lg-label h4, .lg-label > span, .lg-info-label, .lg-cell-label { font-size: 13px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.lg-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.lg-label > span { letter-spacing: 0; text-transform: none; font-weight: 600; }
+.lg-label-card h3 { color: var(--ink); text-transform: none; letter-spacing: 0; font-size: 15px; line-height: 20px; }
+.lg-label-card > span { color: var(--ink-2); }
+.lg-sonar { color: var(--on-glass-sonar, var(--sonar)); }
+.lg-under { margin-top: -4px; }
+.lg-under[data-leaving] { opacity: 0; transition: opacity var(--motion-base) var(--ease-exit); }
+
+/* ---- The More menu ---- */
+.lg-more { display: inline-flex; align-items: center; justify-content: center; width: var(--touch); height: var(--touch); color: var(--ink); border: 0; cursor: pointer; }
+.lg-menu { position: absolute; right: 0; top: calc(100% + 4px); min-width: 220px; padding: 4px; display: flex; flex-direction: column; border-radius: var(--radius-tile); }
+.lg-menu-item { min-height: var(--touch); padding: 0 12px; text-align: left; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.lg-menu-item:hover { background: var(--surface-3); }
+.lg-menu-note { padding: 12px; font-size: 13px; line-height: 18px; color: var(--ink-2); overflow-wrap: anywhere; border-bottom: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
+
+/* ---- Cells: label over a value ---- */
+.lg-cell, .lg-info-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lg-cell-value, .lg-info-value { font-size: 15px; line-height: 20px; color: var(--ink-2); }
+.lg-cell-value b, .lg-info-value b { font-size: 22px; line-height: 26px; color: var(--ink); }
+.lg-info-value.lg-sonar b { color: inherit; }
+.lg-info-row, .lg-tile-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* ---- On the water ---- */
+.lg-info { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 12px; padding: 12px; }
+.lg-info .lg-info-label { font-size: 12px; letter-spacing: .04em; }
+.lg-track { position: relative; display: block; height: 6px; margin-top: 4px; border-radius: var(--radius-bar); background: var(--glass-track); }
+.lg-track-band { position: absolute; top: 0; bottom: 0; border-radius: var(--radius-bar); background: var(--lume); }
+.lg-track-tick { position: absolute; top: -3px; width: 2px; height: 12px; margin-left: -1px; border-radius: var(--radius-bar); background: var(--ink); }
+.lg-segs { display: flex; gap: 3px; margin-top: 4px; }
+.lg-segs i { flex: 1 1 0; height: 6px; border-radius: var(--radius-bar); background: var(--glass-track); }
+.lg-segs i.on { background: var(--lume); }
+.lg-mini { flex: none; }
+.lg-rod-head { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 12px; align-items: center; padding: 12px 12px 0; }
+.lg-rod-pic { grid-column: span 1; }
+.lg-rod-pic-none, .lg-pic-none { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--radius-tile); background: var(--surface-3); color: var(--ink-3); }
+.lg-pic-none { border-radius: var(--radius-control); }
+.lg-rod-name { grid-column: span 5; min-width: 0; }
+.lg-rod-lure { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.lg-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px var(--glass-edge, var(--border)); }
+.lg-rod-tiles, .lg-rod-actions { padding: 12px; }
+.lg-rod-actions { padding-top: 0; }
+.lg-tile { display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 88px; padding: 12px; background: var(--surface-1); }
+.lg-glass { background: var(--glass-panel, var(--surface-1)); border: var(--stroke-hairline) solid var(--glass-edge, var(--border)); }
+.lg-tile-value { font-size: 15px; color: var(--ink-2); }
+.lg-tile-value b { font-size: 26px; line-height: 30px; color: var(--ink); }
+.lg-tile-sub { font-size: 12px; line-height: 16px; font-weight: 600; }
+.lg-ring { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.lg-ring svg { position: absolute; inset: 0; }
+.lg-ring-in { position: relative; display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.lg-ring-in b { font-size: 18px; color: var(--ink); }
+.lg-ring-in small { font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+.lg-up { padding: 12px; gap: 12px; border-style: dashed; background: transparent; }
+.lg-up-names { display: flex; flex-wrap: wrap; gap: 8px; }
+.lg-chip { display: inline-flex; align-items: center; min-height: var(--touch); padding: 0 12px; border: var(--stroke-hairline) solid var(--glass-edge, var(--border-strong)); background: var(--surface-1); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.lg-chip-on { background: var(--surface-3); border-color: var(--ink-2); }
+
+/* The pinned bottom: Fish on pads, then Talk. */
+.lg-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-dock, 30); display: flex; flex-direction: column; gap: 12px; padding: 12px 12px calc(env(safe-area-inset-bottom, 0px) + 8px);
+  background: linear-gradient(to bottom, transparent, var(--bg) 24px); pointer-events: none; }
+.lg-dock > * { pointer-events: auto; max-width: 640px; width: 100%; margin: 0 auto; }
+.lg-pads { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.lg-pad { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 96px; padding: 8px; border: 2px solid var(--lume-edge, var(--lume)); background: var(--surface-1); color: var(--on-glass-lume-text, var(--lume-text)); font: inherit; cursor: pointer; }
+.lg-pad-word { font-size: 22px; line-height: 26px; font-weight: 800; letter-spacing: .06em; }
+.lg-pad-rod { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--ink-2); }
+.lg-voice { display: flex; flex-direction: column; gap: 8px; }
+.lg-talkbar { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 12px; min-height: 64px; padding: 8px 12px; margin-top: 28px; border-radius: var(--radius-card); background: var(--glass-panel, var(--surface-1)); border: var(--stroke-hairline) solid var(--glass-edge, var(--border)); }
+.lg-talk-side { justify-self: start; min-height: var(--touch); padding: 0 8px; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.lg-talk-side[aria-pressed="true"] { color: var(--ink); }
+.lg-talk-right { justify-self: end; display: flex; align-items: center; min-height: var(--touch); }
+.lg-talk-mid { display: flex; justify-content: center; }
+.lg-mic { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: -40px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.lg-mic-disc { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background: var(--surface-3); border: 2px solid var(--glass-edge, var(--border-strong)); box-shadow: var(--glass-shadow, none); }
+.lg-mic[aria-pressed="true"] .lg-mic-disc { background: var(--lume); color: var(--lume-ink); border-color: var(--lume-edge, var(--lume)); }
+.lg-mic-word { font-size: 12px; line-height: 14px; font-weight: 600; color: var(--ink-2); }
+.lg-sync { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; line-height: 16px; font-weight: 600; }
+
+/* ---- The note sheet ---- */
+dialog.lg-sheet { margin: auto auto 0; width: 100%; max-width: 640px; max-height: 92vh; padding: 0; border: 0; border-radius: var(--radius-sheet, 24px) var(--radius-sheet, 24px) 0 0; background: var(--surface-2); color: var(--ink); }
+dialog.lg-sheet::backdrop { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+.lg-sheet-in { --radius-control: 8px; display: flex; flex-direction: column; gap: 12px; padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 12px); }
+.lg-sheet-top { padding-top: 8px; touch-action: none; }
+.lg-grab { display: block; width: 40px; height: 4px; margin: 0 auto 8px; border-radius: var(--radius-bar, 2px); background: var(--ink-3); }
+.lg-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--touch); }
+.lg-pin { display: inline-flex; align-items: center; gap: 8px; min-height: var(--touch); font-weight: 600; cursor: pointer; }
+.lg-switch-ember:checked { border-color: var(--ember-edge); }
+.lg-switch-ember:checked::after { background: var(--ember-text); }
+.lg-note-text { width: 100%; min-height: calc(24px * 3 + 24px); padding: 12px; font-size: 17px; line-height: 24px; color: var(--ink); caret-color: var(--ember-text); border: var(--stroke-hairline) solid var(--border-strong); resize: vertical; border-radius: var(--radius-control); }
+.lg-about { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; padding: 0 12px; }
+.lg-sheet-actions { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.lg-sheet-actions .wl-btn-primary { min-height: 56px; }
+.lg-sheet-actions .wl-btn { border-radius: var(--radius-control); }
+@media (min-width: 1024px) { dialog.lg-sheet { margin: auto; border-radius: var(--radius-sheet, 24px); } }
+
+/* ---- Your log ---- */
+.lg-icon-btn { flex-direction: column; gap: 4px; min-height: 64px; padding: 8px 4px; font-size: 13px; }
+.lg-rows { margin: 0; padding: 0; list-style: none; }
+.lg-rows > li + li { border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
+.lg-row { min-height: 56px; padding: 8px 12px; }
+.lg-row-btn { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: none; }
+.lg-row-btn:hover { background: var(--surface-3); }
+.lg-row-title { display: flex; align-items: center; gap: 6px; font-size: 16px; line-height: 22px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.lg-row-sub { display: block; font-size: 13px; line-height: 18px; color: var(--ink-2); overflow-wrap: anywhere; }
+.lg-row-end { display: flex; align-items: center; justify-content: flex-end; gap: 4px; text-align: right; }
+.lg-row-icon { display: inline-flex; align-items: center; color: var(--ink-2); }
+.lg-square { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: var(--radius-bar); }
+.lg-squares { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
+.lg-squares .text-small { margin-left: 4px; }
+.lg-trip-card { min-height: 88px; padding: 12px; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.lg-trip-card .lg-row-end { flex-direction: column; align-items: flex-end; gap: 0; }
+.lg-column { display: block; width: 100%; height: auto; margin-top: 8px; }
+.lg-season .lg-cell { align-self: stretch; }
+.lg-minibars { display: flex; align-items: flex-end; gap: 2px; height: 24px; }
+.lg-minibars i { flex: 1 1 0; max-width: 8px; border-radius: var(--radius-bar); background: var(--lume); }
+.lg-split { display: flex; gap: 2px; height: 8px; margin-top: 16px; }
+.lg-split i { border-radius: var(--radius-bar); }
+.lg-split-none { flex: 1; background: var(--glass-track); }
+.lg-rate { position: relative; display: block; height: 8px; margin-top: 16px; border-radius: var(--radius-bar); background: var(--glass-track); }
+.lg-rate i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--radius-bar); background: var(--lume); }
+
+/* ---- Stats ---- */
+.lg-segments { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.lg-segment { flex: 1 0 auto; min-height: var(--touch); padding: 0 12px; border: var(--stroke-hairline) solid var(--glass-edge, var(--border-strong)); background: var(--surface-1); color: var(--ink-2); font: inherit; font-weight: 600; cursor: pointer; }
+.lg-segment-on { background: var(--surface-3); color: var(--ink); border-color: var(--ink-2); }
+.lg-boxes { display: grid; gap: 4px; }
+.lg-box-axis { display: flex; align-items: center; justify-content: center; font-size: 11px; line-height: 14px; color: var(--ink-3); font-family: var(--font-data, inherit); }
+.lg-box-depth { justify-content: flex-end; padding-right: 4px; }
+.lg-box { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 48px; background: var(--surface-1); color: var(--ink-3); }
+.lg-box b { font-size: 18px; line-height: 20px; }
+.lg-box small { font-size: 11px; line-height: 13px; }
+.lg-box-empty { background: transparent; border: var(--stroke-hairline) dashed var(--glass-hair, var(--border)); }
+.lg-box-hit { color: var(--rate-ink); text-shadow: 0 1px 2px var(--rate-shadow); }
+.lg-box-best { box-shadow: 0 0 0 2px var(--lume); }
+.lg-legend { display: flex; align-items: center; gap: 16px; font-size: 12px; color: var(--ink-3); }
+.lg-legend-none { display: inline-flex; align-items: center; gap: 6px; }
+.lg-legend-none i { display: inline-block; width: 14px; height: 14px; border-radius: var(--radius-bar); background: var(--surface-1); }
+.lg-legend-ramp { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.lg-legend-ramp > i { display: block; height: 8px; border-radius: var(--radius-bar); background: linear-gradient(to right, var(--rate-0), var(--rate-20) 40%, var(--rate-33) 66.7%, var(--rate-50)); }
+.lg-legend-ramp > span { display: flex; justify-content: space-between; }
+.lg-legend-ramp b { font-weight: 600; }
+.lg-podium { padding: 0 12px 12px; margin: 0; list-style: none; align-items: end; }
+.lg-step { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; text-align: center; }
+.lg-step-name { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.lg-step-block { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 72px; padding: 8px 4px; background: var(--surface-1); color: var(--ink-2); font-size: 12px; line-height: 14px; }
+.lg-step-block b { font-size: 22px; line-height: 26px; color: var(--ink); }
+.lg-step-1 .lg-step-block { min-height: 104px; background: var(--surface-3); }
+.lg-step-3 .lg-step-block { min-height: 56px; }
+.lg-glow { border-radius: var(--radius-control); box-shadow: 0 0 16px 2px color-mix(in srgb, var(--lume) 45%, transparent); }
+.lg-stack { display: flex; gap: 2px; height: 12px; margin: 4px 0; }
+.lg-stack i { border-radius: var(--radius-bar); }
+.lg-type-rows { margin: 0; padding: 0; list-style: none; }
+.lg-type-rows li { min-height: 40px; }
+.lg-type-name { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+
+/* ---- My data ---- */
+.lg-rings { align-items: start; }
+.lg-ring-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.lg-switches > * + * { border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
+.lg-switch-row { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+label.lg-switch-row { flex-direction: row; align-items: center; justify-content: space-between; border: 0; background: none; box-shadow: none; }
+.lg-switches .wl-panel, .lg-switches .wl-glass-panel { border: 0; background: none; box-shadow: none; border-radius: 0; }
+
+/* ---- Passes and Notes ---- */
+.lg-outcome { gap: 4px; }
+.lg-chip-out { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 8px; border-radius: var(--radius-control); background: var(--surface-1); font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.lg-chip-out.text-ink-3 { color: var(--ink-3); }
+.lg-chev-open { transform: rotate(90deg); }
+.lg-note { row-gap: 4px; align-items: start; }
+.lg-note .lg-row-end { align-self: center; }
+.lg-note-body { grid-column: 2 / span 5; font-size: 15px; line-height: 22px; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.lg-icon-tile { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: var(--surface-3); color: var(--ink-2); }
+.lg-note-icon { display: inline-flex; }
+.lg-pinned-ring > * { box-shadow: 0 0 0 1px var(--ember-edge); }
+.lg-pin-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ember-text); }

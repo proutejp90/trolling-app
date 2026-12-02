@@ -1,8 +1,8 @@
 "use client";
 
-import { haptic, ScreenTransition } from "@/components/ui/motion";
-import { Check, CloudOff, CloudUpload, Thermometer, TriangleAlert } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { haptic, motionMs, PRESS, ScreenTransition } from "@/components/ui/motion";
+import { Check, CloudOff, CloudUpload, NotebookPen, Thermometer, TriangleAlert } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Chip } from "@/components/ui/chip";
 import { Button } from "@/components/ui/button";
 import { MutedPanel, Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
@@ -12,10 +12,14 @@ import { LurePicture } from "@/components/ui/lure-picture";
 import { Stepper } from "@/components/ui/stepper";
 import { setupsForTrip, todaysRecFor } from "@/lib/last-rec";
 import type { Catalog } from "@/lib/log-store";
-import { addNote, addProbe, dismissHit, editTrip, endTrip, finishTrip, fishOn, presetLines, pull, resolveHit, setLine, startTrip, summary, undoHit, UNDO_SECONDS, type Clarity, type LineState, type LogState, type ProbeReading, type Setup, type SpeedSource, type TripState } from "@/lib/trip";
+import { addProbe, dismissHit, editTrip, endTrip, finishTrip, fishOn, presetLines, pull, resolveHit, setLine, startTrip, summary, undoHit, UNDO_SECONDS, type Clarity, type LineState, type LogState, type Position, type ProbeReading, type Setup, type SpeedSource, type TripState } from "@/lib/trip";
 import { RecapCard } from "./recap";
+export type { NoteAbout } from "./trip-parts";
 import { VoicePanel } from "./voice";
-import { attractors, defaultSetup, downFor, LINE_NAMES, LURE_TYPES, luresFor, setupLine, SPECIES, takesAttractor, trollingSpeed, withType } from "@/lib/trip-view";
+import { MiniColumn, MoreMenu, NoteSheet, Ring, SyncWord, syncWord, type NoteAbout } from "./trip-parts";
+import { boatSpeed, breakOffset, downMinutes, speedLine, speedTrack, SWAP_MINUTES, swapFraction, todaysSpeedRange, type Range } from "@/lib/log-screens";
+import { swatchParts } from "@/lib/swatch";
+import { attractors, defaultSetup, LINE_NAMES, LURE_TYPES, luresFor, setupLine, SPECIES, takesAttractor, trollingSpeed, withType } from "@/lib/trip-view";
 import { useNow, usePosition, useWakeLock } from "@/lib/use-boat";
 import type { SyncState } from "@/lib/use-log";
 
@@ -114,7 +118,11 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
   );
 }
 
-function SetLineForm({ line, start, catalog, phoneSpeed, onSave, onCancel }: { line: LineState; start: Setup; catalog: Catalog | null; phoneSpeed: number | null; onSave: (s: Setup) => void; onCancel: () => void }) {
+/**
+ * Today's set-line form (docs/LOG-SCREENS.md, 2.4 and 10.1). It asks for no speed: the boat runs one speed for every
+ * line, and the pass takes the boat's speed when it goes down. A rod with a last setup offers Reset at the top.
+ */
+function SetLineForm({ line, start, catalog, boatMph, onSave, onCancel }: { line: LineState; start: Setup; catalog: Catalog | null; boatMph: number | null; onSave: (s: Setup) => void; onCancel: () => void }) {
   const [setup, setSetup] = useState<Setup>(start);
   const set = (change: Partial<Setup>) => setSetup((s) => ({ ...s, ...change }));
   const lures = luresFor(catalog, setup.lure_type), lure = lures.find((l) => l.id === setup.lure_id);
@@ -122,9 +130,11 @@ function SetLineForm({ line, start, catalog, phoneSpeed, onSave, onCancel }: { l
   // Typing a lure the catalog lacks: the name is needed; size and colour are optional.
   const typing = setup.lure_name_text !== null && setup.lure_name_text !== undefined;
   const typedOk = !typing || Boolean(setup.lure_name_text?.trim());
-  const save = () => onSave(typing ? { ...setup, lure_name_text: setup.lure_name_text!.trim(), lure_size_text: setup.lure_size_text?.trim() || null, lure_color_text: setup.lure_color_text?.trim() || null } : setup);
+  const atBoat = (s: Setup): Setup => (boatMph !== null ? { ...s, speed_mph: boatMph } : s);
+  const save = () => onSave(atBoat(typing ? { ...setup, lure_name_text: setup.lure_name_text!.trim(), lure_size_text: setup.lure_size_text?.trim() || null, lure_color_text: setup.lure_color_text?.trim() || null } : setup));
   return (
-    <div className="flex flex-col gap-4 p-4">
+    <div className="flex flex-col gap-4 p-3">
+      {line.last && !line.current ? <Button onClick={() => onSave(atBoat(line.last!))}>Reset: {setupLine(line.last, catalog)}, {line.last.lure_depth_ft} ft</Button> : null}
       <Choice legend="Lure type" options={LURE_TYPES} value={setup.lure_type} onChange={(type) => setSetup((s) => withType(s, type))} />
       <Select
         label="Lure" value={typing ? OTHER : setup.lure_id} none="Not recorded" options={[...lures, { id: OTHER, name: "Not in the list: type it" }]}
@@ -147,8 +157,6 @@ function SetLineForm({ line, start, catalog, phoneSpeed, onSave, onCancel }: { l
         </>
       ) : null}
       <Stepper label="Depth" value={setup.lure_depth_ft} onChange={(v) => set({ lure_depth_ft: v })} step={5} min={0} max={400} unit="ft" />
-      <Stepper label="Speed" value={setup.speed_mph} onChange={(v) => set({ speed_mph: v })} step={0.1} min={0.5} max={6} unit="mph" digits={1} />
-      {phoneSpeed !== null && phoneSpeed !== setup.speed_mph ? <Button onClick={() => set({ speed_mph: phoneSpeed })}>Use phone speed, {phoneSpeed.toFixed(1)} mph</Button> : null}
       <Stepper label="Water depth" value={setup.water_depth_ft ?? null} onChange={(v) => set({ water_depth_ft: v })} step={10} min={10} max={1000} unit="ft" start={100} />
       <Stepper label="Break depth" value={setup.break_depth_ft ?? null} onChange={(v) => set({ break_depth_ft: v })} step={5} min={5} max={400} unit="ft" start={50} />
       <div className="flex flex-col gap-2">
@@ -164,10 +172,10 @@ function HitPrompt({ line, index, now, apply }: { line: LineState; index: number
   const hit = line.hit!;
   const left = UNDO_SECONDS - Math.floor((now - Date.parse(hit.at)) / 1000);
   return (
-    <div className="flex flex-col gap-3 border-b border-border p-4">
+    <div className="flex flex-col gap-3 p-3">
       <p role="status" className="text-ui">Fish on at {clock(hit.at)}.</p>
       <Select label="Species" value={species} onChange={(v) => setSpecies(v ?? species)} options={SPECIES.map((x) => ({ id: x.value, name: x.label }))} />
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-3">
         <Button onClick={() => { haptic("catch"); apply((s) => resolveHit(s, index, "landed", species)); }}>Landed</Button>
         <Button onClick={() => apply((s) => resolveHit(s, index, "lost", null))}>Lost</Button>
       </div>
@@ -178,53 +186,89 @@ function HitPrompt({ line, index, now, apply }: { line: LineState; index: number
   );
 }
 
-function LineCard({ trip, line, index, now, catalog, apply, position }: { trip: TripState; line: LineState; index: number; now: number; catalog: Catalog | null; apply: Apply; position: ReturnType<typeof usePosition> }) {
-  const [editing, setEditing] = useState(false);
-  const where = () => position.current?.where ?? null;
-  const phoneSpeed = trip.speed_source === "gps" ? trollingSpeed(position.current?.speed) : null;
-  const put = (setup: Setup) => { apply((s) => setLine(s, index, setup, stamp(), newId, where())); setEditing(false); };
-  const start = (): Setup => {
-    const base = defaultSetup(line.current ?? line.last, trip.lines.map((l) => l.current ?? l.last));
-    // A fresh line with no history starts at the speed the boat is making now.
-    return !line.current && !line.last && phoneSpeed !== null ? { ...base, speed_mph: phoneSpeed } : base;
-  };
+const lookOf = (setup: Setup, catalog: Catalog | null) => (setup.finish_id ? catalog?.lures.find((l) => l.id === setup.lure_id)?.finishes.find((f) => f.id === setup.finish_id)?.look ?? null : null);
+
+/** A rod that is down, or waiting on "landed or lost": its lure, a Depth and a Down tile, then Change and Pull. */
+function RodCard({ trip, line, index, now, catalog, apply, editing, onEdit, boatMph, where }: {
+  trip: TripState; line: LineState; index: number; now: number; catalog: Catalog | null; apply: Apply; editing: boolean; onEdit: (open: boolean) => void; boatMph: number | null; where: () => Position | null;
+}) {
   const down = line.current;
-  const downLook = down?.finish_id ? catalog?.lures.find((l) => l.id === down.lure_id)?.finishes.find((f) => f.id === down.finish_id)?.look ?? null : null;
+  const shown = down ?? line.hit?.pass ?? null;
+  const look = shown ? lookOf(shown, catalog) : null;
+  const brk = trip.probe?.break_depth_ft ?? null;
+  const put = (setup: Setup) => { apply((s) => setLine(s, index, setup, stamp(), newId, where())); onEdit(false); };
+  const max = shown ? Math.max(shown.lure_depth_ft, brk ?? 0) + 20 : 100;
   return (
-    <Panel>
-      <PanelHeader title={line.name} right={<span key={down ? "down" : "up"} className="m-value">{down ? <Chip tone="lume">Down {downFor(down.started_at, now)}</Chip> : <Chip>Up</Chip>}</span>} />
-      {/* Fish on opens its prompt in place (List add); the line's three states crossfade (Value refresh, no tint). */}
-      {line.hit ? <div className="m-row-add"><div><HitPrompt line={line} index={index} now={now} apply={apply} /></div></div> : null}
-      <div key={editing ? "edit" : down ? "down" : "up"} className="m-value">
-      {editing ? <SetLineForm line={line} start={start()} catalog={catalog} phoneSpeed={phoneSpeed} onSave={put} onCancel={() => setEditing(false)} />
-        : down ? (
-          <>
-            <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-              {/* The color in the water, drawn, when the angler picked one from the catalog. */}
-              {downLook ? <LurePicture picture={{ look: downLook, photo: null }} size={44} /> : null}
-              <p className="min-w-0 text-ui">{setupLine(down, catalog)}</p>
-            </div>
-            <FieldGrid>
-              <DataField label="Depth" value={down.lure_depth_ft} unit="ft down" />
-              <DataField label="Speed" value={down.speed_mph.toFixed(1)} unit="mph" />
-            </FieldGrid>
-            <div className="flex flex-col gap-3 border-t border-border p-4">
-              {/* Fish on is the screen's primary action, 72px tall: one per line down, and nothing else here is lume-filled. */}
-              <Button variant="primary" size="touch-xl" aria-label={`Fish on, ${line.name}`} onClick={() => apply((s) => fishOn(s, index, stamp(), where()))}>Fish on</Button>
-              <div className="grid grid-cols-2 gap-2">
-                <Button onClick={() => setEditing(true)}>Change</Button>
-                <Button onClick={() => apply((s) => pull(s, index, stamp()))}>Pull, no hit</Button>
-              </div>
-            </div>
-          </>
-        ) : (
-          <div className="flex flex-col gap-2 p-4">
-            {line.last ? <Button onClick={() => put(line.last!)}>Reset: {setupLine(line.last, catalog)}, {line.last.lure_depth_ft} ft</Button> : null}
-            <Button onClick={() => setEditing(true)}>{line.last ? "Set something else" : "Set line"}</Button>
-          </div>
-        )}
+    <section className="lg-card lg-rod" aria-labelledby={`rod-${index}`}>
+      <div className="lg-rod-head">
+        <span className="lg-rod-pic">{look ? <LurePicture picture={{ look, photo: null }} size={44} /> : <span className="lg-rod-pic-none" aria-hidden="true" />}</span>
+        <div className="lg-rod-name">
+          <h3 id={`rod-${index}`} className="text-body font-semibold">{line.name}</h3>
+          {shown ? <p className="lg-rod-lure text-small text-ink-2">{look ? <i className="lg-dot" style={{ background: swatchParts(look).body }} aria-hidden="true" /> : null}{setupLine(shown, catalog)}</p> : null}
+        </div>
       </div>
-    </Panel>
+      {line.hit ? <div className="m-row-add"><div><HitPrompt line={line} index={index} now={now} apply={apply} /></div></div> : null}
+      {editing && down ? (
+        <SetLineForm line={line} start={defaultSetup(down, trip.lines.map((l) => l.current ?? l.last))} catalog={catalog} boatMph={boatMph} onSave={put} onCancel={() => onEdit(false)} />
+      ) : down ? (
+        <>
+          <div className="lg-grid lg-rod-tiles">
+            <div className="lg-tile lg-span-3" data-tile="depth">
+              <span className="wl-label">Depth</span>
+              <span className="lg-tile-row">
+                <span className="lg-tile-value"><b className="font-data">{down.lure_depth_ft}</b> ft</span>
+                <MiniColumn depth={down.lure_depth_ft} brk={brk} max={max} />
+              </span>
+              {breakOffset(down.lure_depth_ft, brk) ? <span className="lg-tile-sub lg-sonar">{breakOffset(down.lure_depth_ft, brk)}</span> : null}
+            </div>
+            <div className="lg-tile lg-span-3" data-tile="down">
+              <span className="wl-label">Down</span>
+              <span className="lg-tile-row">
+                <span className="lg-tile-value"><b className="font-data">{downMinutes(down.started_at, now)}</b> min</span>
+                <Ring fraction={swapFraction(down.started_at, now)} size={36} />
+              </span>
+              <span className="lg-tile-sub text-ink-3">Swap at {SWAP_MINUTES} min</span>
+            </div>
+          </div>
+          <div className="lg-grid lg-rod-actions">
+            <Button className="lg-span-3" onClick={() => onEdit(true)}>Change</Button>
+            <Button className="lg-span-3" onClick={() => apply((s) => pull(s, index, stamp()))}>Pull, no hit</Button>
+          </div>
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+/** All the rods that are up, in one dashed card. Set a rod opens the set-line form for the first of them; a name opens it for that rod. */
+function RodsUp({ trip, catalog, apply, setting, onSet, boatMph, where }: {
+  trip: TripState; catalog: Catalog | null; apply: Apply; setting: number | null; onSet: (index: number | null) => void; boatMph: number | null; where: () => Position | null;
+}) {
+  const up = trip.lines.map((line, index) => ({ line, index })).filter(({ line }) => !line.current && !line.hit);
+  if (!up.length) return null;
+  const open = setting !== null ? up.find((u) => u.index === setting) ?? null : null;
+  if (open) {
+    const { line, index } = open;
+    const base = defaultSetup(line.last, trip.lines.map((l) => l.current ?? l.last));
+    return (
+      <section className="lg-card lg-rod" aria-labelledby={`rod-${index}`}>
+        <div className="lg-rod-head">
+          <span className="lg-rod-pic"><span className="lg-rod-pic-none" aria-hidden="true" /></span>
+          <div className="lg-rod-name"><h3 id={`rod-${index}`} className="text-body font-semibold">{line.name}</h3><p className="text-small text-ink-2">Up</p></div>
+        </div>
+        <SetLineForm line={line} start={base} catalog={catalog} boatMph={boatMph} onCancel={() => onSet(null)}
+          onSave={(setup) => { apply((s) => setLine(s, index, setup, stamp(), newId, where())); onSet(null); }} />
+      </section>
+    );
+  }
+  return (
+    <section className="lg-card lg-up" aria-label="Rods up">
+      <p className="lg-up-count text-ui">{up.length === 1 ? "1 rod up" : `${up.length} rods up`}</p>
+      <div className="lg-up-names">
+        {up.map(({ line, index }) => <button key={line.name} type="button" className="lg-chip" onClick={() => onSet(index)}>{line.name}</button>)}
+      </div>
+      <Button className="w-full" onClick={() => onSet(up[0]!.index)}>Set a rod</Button>
+    </section>
   );
 }
 
@@ -268,42 +312,46 @@ function ProbeForm({ trip, phoneSpeed, onSave, onCancel }: { trip: TripState; ph
   );
 }
 
-export interface NoteAbout { key: string; label: string; about: Parameters<typeof addNote>[1]["about"]; pinnable: boolean }
-
-/**
- * A note in the angler's own words, typed or dictated with the phone's keyboard. It sits beside
- * whatever else is on screen: nothing is closed, ended or pulled to write one.
- */
-export function NoteForm({ options, apply, onDone }: { options: NoteAbout[]; apply: Apply; onDone: (saved: boolean) => void }) {
-  const [body, setBody] = useState("");
-  const [key, setKey] = useState(options[0]!.key);
-  const [pinned, setPinned] = useState(false);
-  const field = useId();
-  const chosen = options.find((o) => o.key === key) ?? options[0]!;
-  const save = () => { apply((s) => addNote(s, { about: chosen.about, body, pinned: pinned && chosen.pinnable }, stamp(), newId)); onDone(true); };
-  return (
-    <Panel>
-      <PanelHeader title="Note" />
-      <div className="flex flex-col gap-4 p-4">
-        <div className="flex flex-col gap-1">
-          <label htmlFor={field} className="wl-label">Your note</label>
-          <textarea id={field} value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={4000} className="w-full rounded-md border border-border-strong bg-surface-2 p-3 text-body text-ink hover:border-border-strong" />
-          <p className="text-small text-ink-3">Type it, or use the microphone on the keyboard.</p>
-        </div>
-        <Select label="About" value={key} onChange={(v) => setKey(v ?? key)} options={options.map((o) => ({ id: o.key, name: o.label }))} />
-        {chosen.pinnable ? <CheckTile checked={pinned} onChange={() => setPinned(!pinned)}>Pin it: show it with my setups</CheckTile> : null}
-        <div className="flex flex-col gap-2">
-          <Button disabled={!body.trim()} onClick={save}>Save note</Button>
-          <Button variant="quiet" onClick={() => onDone(false)}>Cancel</Button>
-        </div>
-      </div>
-    </Panel>
-  );
-}
-
 /** "Break 62 ft, 10:14 AM" for the reading in use on this trip. */
 const probeLine = (p: NonNullable<TripState["probe"]>) =>
   `${p.break_depth_ft !== null ? `Break ${p.break_depth_ft} ft` : `${p.profile?.length ?? 0} temperatures`}${p.speed_at_ball_mph !== null ? `, ${p.speed_at_ball_mph.toFixed(1)} mph at the ball` : ""}, ${clock(p.taken_at)}`;
+/** How long a new probe reading's sentence stays under the info bar. */
+const PROBE_LINE_MS = 10_000;
+
+/** "1:12 out" since the trip started. */
+const outFor = (startedAt: string, now: number) => { const m = Math.max(0, Math.floor((now - Date.parse(startedAt)) / 60_000)); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} out`; };
+
+/** The info bar: the boat's one speed against today's range, rods down, and the break. */
+function InfoBar({ trip, speed, range }: { trip: TripState; speed: number | null; range: Range | null }) {
+  const track = speedTrack(speed, range);
+  const down = trip.lines.filter((l) => l.current).length;
+  const brk = trip.probe?.break_depth_ft ?? null;
+  return (
+    <div className="lg-info wl-glass-panel" data-info-bar>
+      <div className="lg-span-2 lg-info-cell" data-cell="speed">
+        <span className="lg-info-label">Speed · {trip.speed_source === "probe" ? "Probe" : "GPS"}</span>
+        <span className="lg-info-value"><b className="font-data">{speed === null ? "—" : speed.toFixed(1)}</b> mph</span>
+        {track ? (
+          <span className="lg-track" aria-hidden="true">
+            <span className="lg-track-band" style={{ left: `${track.from * 100}%`, width: `${(track.to - track.from) * 100}%` }} />
+            {track.tick !== null ? <span className="lg-track-tick" style={{ left: `${track.tick * 100}%` }} /> : null}
+          </span>
+        ) : null}
+      </div>
+      <div className="lg-span-2 lg-info-cell" data-cell="rods">
+        <span className="lg-info-label">Rods down</span>
+        <span className="lg-info-value"><b className="font-data">{down}/{trip.lines.length}</b></span>
+        <span className="lg-segs" aria-hidden="true">{trip.lines.map((l) => <i key={l.name} className={l.current ? "on" : undefined} />)}</span>
+      </div>
+      <div className="lg-span-2 lg-info-cell" data-cell="break">
+        <span className="lg-info-label">Break</span>
+        {brk !== null ? (
+          <span className="lg-info-row"><span className="lg-info-value lg-sonar"><b className="font-data">{brk}</b> ft</span><MiniColumn brk={brk} max={brk + 30} /></span>
+        ) : <span className="text-small text-ink-3">{trip.probe ? `${trip.probe.profile?.length ?? 0} temperatures` : "No probe yet"}</span>}
+      </div>
+    </div>
+  );
+}
 
 export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: TripState; catalog: Catalog | null; apply: Apply; sync: SyncState; waiting: number }) {
   const now = useNow(true);
@@ -314,7 +362,34 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
   const [probing, setProbing] = useState(false);
   const [noting, setNoting] = useState(false);
   const [noteSaved, setNoteSaved] = useState(false);
+  const [changing, setChanging] = useState<number | null>(null);
+  const [setting, setSetting] = useState<number | null>(null);
+  const where = () => position.current?.where ?? null;
   const down = trip.lines.filter((l) => l.current).length;
+  // The boat's one speed (section 10): the phone's GPS, or the probe at the ball when the trip says so.
+  const gps = trollingSpeed(position.current?.speed);
+  const speed = boatSpeed(trip.speed_source, gps, trip.probe);
+  const range = useMemo(() => todaysSpeedRange(todaysRecFor(trip.port)?.rec ?? null), [trip.port]);
+  // A new probe reading's sentence shows under the info bar, then fades after ten seconds.
+  const probeAt = trip.probe?.taken_at ?? null;
+  const [probeShown, setProbeShown] = useState<"on" | "leaving" | null>(null);
+  useEffect(() => {
+    if (!probeAt || Date.now() - Date.parse(probeAt) > PROBE_LINE_MS) return;
+    setProbeShown("on");
+    const a = setTimeout(() => setProbeShown("leaving"), PROBE_LINE_MS - motionMs("base"));
+    const b = setTimeout(() => setProbeShown(null), PROBE_LINE_MS);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, [probeAt]);
+  // The pinned bottom (Fish on pads and Talk) never covers the page: the page is padded by its height.
+  const dock = useRef<HTMLDivElement>(null);
+  const [dockHeight, setDockHeight] = useState(0);
+  useEffect(() => {
+    const el = dock.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setDockHeight(el.getBoundingClientRect().height));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   // What a note can be about, here: this trip, its port, any lure in the water, or nothing in particular.
   const lureIds = [...new Set(trip.lines.flatMap((l) => (l.current?.lure_id ? [l.current.lure_id] : [])))];
   const noteOptions: NoteAbout[] = [
@@ -328,63 +403,74 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
     return (
       <ScreenTransition id="probe" dir="forward" className="flex flex-col gap-4">
       <ProbeForm
-        trip={trip} phoneSpeed={trollingSpeed(position.current?.speed)} onCancel={() => setProbing(false)}
-        onSave={(reading) => { apply((s) => addProbe(s, reading, stamp(), newId, position.current?.where ?? null)); setProbing(false); }}
+        trip={trip} phoneSpeed={gps} onCancel={() => setProbing(false)}
+        onSave={(reading) => { apply((s) => addProbe(s, reading, stamp(), newId, where())); setProbing(false); }}
       />
       </ScreenTransition>
     );
   }
+  const inWater = trip.lines.map((line, index) => ({ line, index })).filter(({ line }) => line.current || line.hit);
+  const pads = trip.lines.map((line, index) => ({ line, index })).filter(({ line }) => line.current);
+  const clarity = trip.clarity ? `${CLARITIES.find((c) => c.value === trip.clarity)!.label} water` : "Clarity not set";
   return (
-    <ScreenTransition id="trip" dir="back" className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
+    <ScreenTransition id="trip" dir="back" className="lg-page lg-trip">
+      <div className="lg-head">
         <div className="min-w-0">
           <h2 className="truncate text-title-2">{trip.port}</h2>
-          <p className="text-small text-ink-2">Started {clock(trip.started_at)}</p>
+          <p className="text-small text-ink-2">{outFor(trip.started_at, now)} · {clarity} · {syncWord(sync, waiting)}</p>
         </div>
-        <SyncBadge sync={sync} waiting={waiting} />
+        <MoreMenu items={[{ key: "edit", label: "Edit trip", onSelect: () => { setEditing(true); setEnding(false); } }, { key: "end", label: "End trip", onSelect: () => { setEnding(true); setEditing(false); } }]} />
       </div>
       {sync === "not_stored" ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">This phone would not store the log. Keep this page open until it shows Synced.</p> : null}
-      {/* Voice: hold Talk, or "Hey Tern" when hands-free is on. Tapping still does everything below. */}
-      <VoicePanel trip={trip} catalog={catalog} apply={apply} position={position} />
-      {/* Probe is the other 72px control. It is a secondary button: on this screen only Fish on is lume-filled. */}
-      <Button size="touch-xl" onClick={() => setProbing(true)}><Thermometer aria-hidden="true" /> Probe</Button>
-      {/* The note form opens in place. Every line below stays as it is, Fish on included. */}
-      {noting ? <div className="m-row-add"><div><NoteForm options={noteOptions} apply={apply} onDone={(saved) => { setNoting(false); setNoteSaved(saved); }} /></div></div>
-        : <Button className="m-value" onClick={() => { setNoting(true); setNoteSaved(false); }}>Add a note</Button>}
-      {noteSaved ? <p role="status" className="text-small text-ink-2">Note saved.</p> : null}
-      {trip.probe ? (
-        <div key={trip.probe.taken_at} className="m-value"><Panel>
-          <PanelHeader title="Your probe" right={<Chip kind="source" tone="sonar">{clock(trip.probe.taken_at)}</Chip>} />
-          <FieldGrid>
-            <DataField label="Break" value={trip.probe.break_depth_ft} unit="ft" sub={trip.probe.break_depth_ft === null ? `${trip.probe.profile?.length ?? 0} temperatures` : undefined} />
-            <DataField label="At the ball" value={trip.probe.speed_at_ball_mph === null ? null : trip.probe.speed_at_ball_mph.toFixed(1)} unit="mph" sub={trip.probe.speed_at_ball_mph === null ? "Not entered" : undefined} />
-          </FieldGrid>
-          <p role="status" className="border-t border-border px-4 py-3 text-small text-ink-2">Your probe: {probeLine(trip.probe)}. New lines carry it, and your next setup uses it.</p>
-        </Panel></div>
+      {editing ? (
+        <section className="lg-card m-row-add" aria-labelledby="this-trip"><div className="flex flex-col gap-4 p-3">
+          <h3 id="this-trip" className="text-ui">This trip</h3>
+          <Choice legend="Water clarity" options={CLARITIES} value={trip.clarity} onChange={(clarity) => apply((s) => editTrip(s, { clarity }))} />
+          <Choice legend="Speed comes from" options={SPEED_SOURCES} value={trip.speed_source} onChange={(speed_source) => apply((s) => editTrip(s, { speed_source }))} />
+          <Button onClick={() => setEditing(false)}>Done</Button>
+        </div></section>
       ) : null}
-      {trip.lines.map((line, i) => <LineCard key={line.name} trip={trip} line={line} index={i} now={now} catalog={catalog} apply={apply} position={position} />)}
-      <Panel>
-        <PanelHeader title="This trip" />
-        {editing ? (
-          <div className="m-value flex flex-col gap-4 p-4">
-            <Choice legend="Water clarity" options={CLARITIES} value={trip.clarity} onChange={(clarity) => apply((s) => editTrip(s, { clarity }))} />
-            <Choice legend="Speed comes from" options={SPEED_SOURCES} value={trip.speed_source} onChange={(speed_source) => apply((s) => editTrip(s, { speed_source }))} />
-            <Button onClick={() => setEditing(false)}>Done</Button>
-          </div>
-        ) : (
-          <div className="m-value flex min-h-touch items-center justify-between gap-3 pl-4 pr-1">
-            <span className="text-ink-2">{trip.clarity ? `${CLARITIES.find((c) => c.value === trip.clarity)!.label} water` : "Clarity not set"} · {trip.speed_source === "probe" ? "probe speed" : "GPS speed"}</span>
-            <Button variant="quiet" onClick={() => setEditing(true)}>Edit</Button>
-          </div>
-        )}
-      </Panel>
       {ending ? (
-        <MutedPanel className="m-value flex flex-col gap-3">
+        <MutedPanel className="m-row-add flex flex-col gap-3">
           <p>End the trip?{down ? ` ${down === 1 ? "The line still down closes" : `The ${down} lines still down close`} with no hit.` : ""}</p>
           <Button variant="danger" onClick={() => apply((s) => endTrip(s, stamp()))}>End trip</Button>
           <Button variant="quiet" onClick={() => setEnding(false)}>Keep fishing</Button>
         </MutedPanel>
-      ) : <Button className="m-value" onClick={() => setEnding(true)}>End trip</Button>}
+      ) : null}
+      <InfoBar trip={trip} speed={speed} range={range} />
+      <p className="lg-under text-small text-ink-2">{speedLine(speed, range, trip.speed_source)}</p>
+      {trip.probe && probeShown ? (
+        <p role="status" className="lg-under text-small text-ink-2" data-leaving={probeShown === "leaving" ? "" : undefined}>Your probe: {probeLine(trip.probe)}. New lines carry it, and your next setup uses it.</p>
+      ) : null}
+      <div className="lg-grid">
+        <Button className="lg-span-3" onClick={() => setProbing(true)}><Thermometer aria-hidden="true" className="lg-sonar" /> Probe</Button>
+        <Button className="lg-span-3" onClick={() => { setNoting(true); setNoteSaved(false); }}><NotebookPen aria-hidden="true" /> Note</Button>
+      </div>
+      {noteSaved ? <p role="status" className="text-small text-ink-2">Note saved.</p> : null}
+      <div className="lg-label"><h3>In the water</h3><span>{down} of {trip.lines.length} rods</span></div>
+      {inWater.map(({ line, index }) => (
+        <RodCard key={line.name} trip={trip} line={line} index={index} now={now} catalog={catalog} apply={apply} boatMph={speed} where={where}
+          editing={changing === index} onEdit={(open) => setChanging(open ? index : null)} />
+      ))}
+      <RodsUp trip={trip} catalog={catalog} apply={apply} setting={setting} onSet={setSetting} boatMph={speed} where={where} />
+      {/* Room for the pinned bottom, so nothing hides under it. */}
+      <div aria-hidden="true" className="lg-dock-room" style={{ height: dockHeight }} />
+      <div ref={dock} className="lg-dock" data-dock>
+        {pads.length ? (
+          <div className="lg-pads">
+            {/* Fish on is the screen's one primary action: a 96px pad a rod down, lume edge and lume words on a dark fill. */}
+            {pads.map(({ line, index }) => (
+              <button key={line.name} type="button" className={`lg-pad ${PRESS}${pads.length === 1 ? " lg-span-6" : " lg-span-3"}`} aria-label={`Fish on, ${line.name}`}
+                onClick={() => apply((s) => fishOn(s, index, stamp(), where()))}>
+                <span className="lg-pad-word">FISH ON</span><span className="lg-pad-rod">{line.name}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {/* Voice: hold Talk, or "Hey Tern" when hands-free is on. Tapping still does everything above. */}
+        <VoicePanel trip={trip} catalog={catalog} apply={apply} position={position} dock={<SyncWord sync={sync} waiting={waiting} />} />
+      </div>
+      <NoteSheet open={noting} options={noteOptions} apply={apply} onClose={(saved) => { setNoting(false); setNoteSaved(saved); }} />
     </ScreenTransition>
   );
 }

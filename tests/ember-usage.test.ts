@@ -33,7 +33,12 @@ describe("ember is used only as small marks", () => {
   });
   it("as a fill it is only the three marks: the dot, the bar and the underline", () => {
     const fills = sources.flatMap(({ file, text }) => [...text.matchAll(/([^{}\n]*)\{[^{}]*(?:background|border|outline|box-shadow)[^;{}]*var\(--ember(?:-edge)?\)[^{}]*\}/g)].map((m) => `${file}: ${m[1]!.trim()}`));
-    expect(fills.sort()).toEqual(["src/styles/waterline-additions.css: .wl-ember-bar", "src/styles/waterline-additions.css: .wl-ember-dot", "src/styles/waterline-additions.css: .wl-ember-underline"]);
+    // The log screens add two marks the owner approved (docs/LOG-SCREENS.md, sections 1 and 6, strength O2): the Pin
+    // switch's edge when on, and the 1px ring on a pinned note's icon.
+    expect(fills.sort()).toEqual([
+      "src/styles/log.css: .lg-pinned-ring > *", "src/styles/log.css: .lg-switch-ember:checked",
+      "src/styles/waterline-additions.css: .wl-ember-bar", "src/styles/waterline-additions.css: .wl-ember-dot", "src/styles/waterline-additions.css: .wl-ember-underline",
+    ]);
     // In SVG it may be the fill of a small mark, and the words may be ember-text. Nothing strokes an outline in ember.
     expect(hits(/stroke="var\(--ember[\w-]*\)"/g)).toEqual([]);
   });
