@@ -88,7 +88,7 @@ export function YourLog({ data, catalog, email, syncLine, status, onStart, onNot
           <h2 className="text-title-2">{year()} season</h2>
           <p className="text-small text-ink-2">{plural(totals.length, "trip")} · {syncLine}</p>
         </div>
-        <MoreMenu items={[{ key: "who", label: email ? `Signed in as ${email}` : "Signed in", note: true }, { key: "out", label: "Sign out", onSelect: onSignOut }]} />
+        <MoreMenu items={[{ key: "who", label: email ? `Signed in as ${email}` : "Signed in", note: true }, { key: "boat", label: "My boat", onSelect: () => window.location.assign("/boat") }, { key: "out", label: "Sign out", onSelect: onSignOut }]} />
       </div>
       <Button variant="primary" onClick={onStart}>Start a trip</Button>
       <div className="lg-grid">

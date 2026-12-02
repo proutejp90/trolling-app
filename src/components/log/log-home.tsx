@@ -132,7 +132,8 @@ function Log({ userId, email, onAccountDeleted }: { userId: string; email: strin
   const [noting, setNoting] = useState(false);
   const [noteSaved, setNoteSaved] = useState(false);
   // Your log and its screens read the server's copy, refreshed each time the queue is sent.
-  const [view, setView] = useState<View>({ kind: "home" });
+  // My boat links to My data as /log#my-data.
+  const [view, setView] = useState<View>(() => (typeof window !== "undefined" && window.location.hash === "#my-data" ? { kind: "data" } : { kind: "home" }));
   const history = useLogData(log.sentAt + (logDeleted ? 0.5 : 0));
   // A new screen opens at its top, with its heading focused for a screen reader.
   const viewKey = view.kind === "trip" ? `trip:${view.id}` : view.kind;

@@ -40,3 +40,9 @@ async function syncHomePort(name: string | null) {
     await fetch("/api/account/choices", { method: "PUT", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify({ home_port: name }) });
   } catch { /* the phone keeps it */ }
 }
+
+/** Sets the home port on this phone only: the boat's default port, which the account already holds. */
+export function setHomePortHere(name: string) {
+  try { if (localStorage.getItem(KEY) === name) return; localStorage.setItem(KEY, name); } catch { return; }
+  window.dispatchEvent(new Event(EVENT));
+}

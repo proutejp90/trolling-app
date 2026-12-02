@@ -8,6 +8,7 @@ import { screens } from "./screens";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { SEEN_SETUP } from "./seen-setup";
 import pg from "pg";
 import { KEY_DIR } from "./global-setup";
 
@@ -511,7 +512,7 @@ test.describe("airplane mode", () => {
 
   /** A phone that has used the app once with a signal: signed in, a setup for Ludington on screen, and the app's own files kept. */
   async function phone(browser: import("@playwright/test").Browser) {
-    const context = await browser.newContext({ serviceWorkers: "allow", viewport: { width: 390, height: 844 } });
+    const context = await browser.newContext({ storageState: SEEN_SETUP, serviceWorkers: "allow", viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     await page.clock.setFixedTime(new Date(NOW));
     await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
@@ -752,7 +753,7 @@ test.describe("history, stats and My data", () => {
 
   test("an angler with no passes sees one plain line, and no empty axes", async ({ page }) => {
     await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
-    const fresh = await page.context().browser()!.newContext();
+    const fresh = await page.context().browser()!.newContext({ storageState: SEEN_SETUP });
     const other = await fresh.newPage();
     await other.clock.setFixedTime(new Date(NOW));
     await other.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));

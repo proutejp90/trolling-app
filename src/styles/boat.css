@@ -1,0 +1,55 @@
+/* First-time setup, My rods and My boat (docs/SETUP-FLOW-SPEC.md). Corners: cards 16, tiles 12, controls 8. */
+
+/* ---- My rods ---- */
+.rods { display: flex; flex-direction: column; gap: 12px; }
+.rods-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.rods-total { font-family: var(--font-data, inherit); font-size: 15px; font-weight: 600; color: var(--ink); }
+.rods-types, .rods-rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.rods-types { border-radius: var(--radius-tile, 12px); border: var(--stroke-hairline) solid var(--glass-edge, var(--border)); overflow: hidden; }
+.rods-type + .rods-type { border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
+.rods-row + .rods-row { border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
+.rods-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; padding: 4px 8px 4px 12px; }
+.rods-name { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: var(--touch); padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
+.rods-name-off { color: var(--ink-2); font-weight: 500; cursor: default; }
+.rods-name .m-chev[data-open] { transform: rotate(180deg); }
+.rods-counter { display: flex; align-items: center; gap: 4px; flex: none; }
+.rods-step { display: inline-flex; align-items: center; justify-content: center; width: var(--touch); height: var(--touch); border-radius: var(--radius-control, 8px); border: var(--stroke-hairline) solid var(--border-strong); background: var(--surface-3); color: var(--ink); cursor: pointer; }
+.rods-step:disabled { background: var(--surface-1); border-color: var(--border); color: var(--ink-3); cursor: not-allowed; }
+.rods-count { width: 28px; text-align: center; font-family: var(--font-data, inherit); font-size: 18px; font-weight: 600; color: var(--ink); }
+.rods-details { display: flex; flex-direction: column; gap: 12px; padding: 4px 12px 12px; }
+.rods-another, .rods-more { display: flex; align-items: center; gap: 6px; width: 100%; min-height: var(--touch); padding: 0 12px; border: 0; background: none; color: var(--lume-text); font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.rods-more { justify-content: space-between; color: var(--ink); }
+.rods-more .m-chev[data-open] { transform: rotate(180deg); }
+.rods-another:disabled { color: var(--ink-3); cursor: not-allowed; }
+.rods-add { display: flex; flex-direction: column; gap: 12px; padding: 12px; background: var(--surface-1); }
+.rods-add-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.rods-people { display: flex; flex-direction: column; gap: 4px; }
+
+/* ---- Setup ---- */
+.setup-progress { display: flex; flex-direction: column; gap: 6px; }
+.setup-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.setup-bar i { height: 4px; border-radius: 2px; background: var(--glass-track); }
+.setup-bar i.on { background: var(--lume); }
+.setup-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; }
+.setup-nav .wl-btn-primary { grid-column: 3; }
+.boat-select { min-height: var(--touch); width: 100%; padding: 0 12px; border-radius: var(--radius-control, 8px); border: var(--stroke-hairline) solid var(--border-strong); background: var(--surface-2); color: var(--ink); font: inherit; font-size: 16px; }
+.boat-targets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.boat-target[aria-pressed="true"] { border-color: var(--lume-edge); }
+.boat-target[aria-pressed="true"] .target-check { color: var(--on-glass-lume-text, var(--lume-text)); }
+
+/* ---- My boat ---- */
+.boat-card { display: flex; flex-direction: column; gap: 12px; padding: 16px 12px; border-radius: var(--radius-card, 16px); }
+.boat-setups { display: flex; flex-wrap: wrap; gap: 8px; }
+.boat-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.boat-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 12px; border-radius: var(--radius-tile, 12px); border: var(--stroke-hairline) solid var(--glass-edge, var(--border)); color: inherit; text-decoration: none; }
+.boat-page .lg-chip { display: inline-flex; align-items: center; gap: 4px; min-height: var(--touch); padding: 0 12px; border-radius: var(--radius-control, 8px); border: var(--stroke-hairline) solid var(--glass-edge, var(--border-strong)); background: var(--surface-1); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.boat-page .lg-chip-on { background: var(--surface-3); border-color: var(--ink-2); }
+
+/* ---- On Home ---- */
+.boat-home { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: var(--radius-card, 16px); }
+.boat-home-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.boat-spread { margin: 0; padding: 0; list-style: none; border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
+.boat-spread li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 0; }
+.boat-spread li + li { border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
+.home-save-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.boat-spread li > .font-data { white-space: nowrap; }

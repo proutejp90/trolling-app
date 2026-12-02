@@ -4,6 +4,7 @@
  * so Muskegon's buoy last reported 20 minutes ago. The device clock is pinned to the same moment.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { SEEN_SETUP } from "./seen-setup";
 import pg from "pg";
 import { screens } from "./screens";
 import { contrastOver, groundUnder, rgb, style, token } from "./look";
@@ -804,7 +805,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
   });
 
   test("a phone set to another time zone sees the port's time, and is told so", async ({ browser }) => {
-    const context = await browser.newContext({ timezoneId: "America/Los_Angeles", viewport: { width: 390, height: 844 } });
+    const context = await browser.newContext({ storageState: SEEN_SETUP, timezoneId: "America/Los_Angeles", viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     await toResult(page);
     await changeConditions(page);
@@ -812,7 +813,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
     await expect(row(page, "Time on the water")).toContainText("Shown in Ludington's time. This phone is set to another time zone.");
     await context.close();
     // A phone on the port's own time is told nothing of the kind.
-    const home = await browser.newContext({ timezoneId: "America/Detroit", viewport: { width: 390, height: 844 } });
+    const home = await browser.newContext({ storageState: SEEN_SETUP, timezoneId: "America/Detroit", viewport: { width: 390, height: 844 } });
     const local = await home.newPage();
     await toResult(local);
     await changeConditions(local);
@@ -1354,7 +1355,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
     for (const theme of ["day", "night", "red"] as const) {
       for (const [w, where] of [[390, "result"], [390, "conditions"], [1440, "result"]] as const) {
         await page.setViewportSize({ width: w, height: 900 });
-        await page.evaluate(() => localStorage.clear()).catch(() => {});
+        await page.evaluate((seen) => { localStorage.clear(); localStorage.setItem("tern.setup", seen); }, SEEN_SETUP.origins[0]!.localStorage[0]!.value).catch(() => {});
         if (where === "conditions") await themedConditions(page, theme); else await themedResult(page, theme);
         // Pixels are sampled under each word: wait until nothing is fading or sliding.
         await expect(page.locator("[data-exiting]")).toHaveCount(0);

@@ -9,7 +9,9 @@ import type { PersonalPass } from "@recommender/engine";
 import { tempBands, type TempBand } from "@/lib/temp-bands";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { evaluate, seasonFor, thresholdMap, type EngineContext, type EngineResult, type Season } from "@recommender/engine";
+import { buildSpread, evaluate, MAX_RODS, seasonFor, thresholdMap, totalRods, type EngineContext, type EngineResult, type RodRow, type Season, type SpreadLine } from "@recommender/engine";
+import { preferredTarget, rodInput } from "@/lib/boat";
+import { defaultTarget, type Target } from "@/lib/target";
 import { ICE_NOTICE, seasonLine } from "@/lib/year-round";
 import { seasonReading } from "./season";
 import { agentConfigured, agentModel, callModel } from "./agent/client";
@@ -45,6 +47,14 @@ export const recommendInput = z.object({
   clarity_answered_at: z.string().datetime().optional(),
   /** The fish the angler is after. Left out, Chinook; the phone pre-picks one by month (docs/TROUT-RULES.md). */
   target: z.enum(["chinook", "brown_trout", "lake_trout"]).optional(),
+  /**
+   * The angler's chosen boat setup (docs/SETUP-FLOW-SPEC.md): its rods, and its name. Given, the spread uses only
+   * these rods, one setup a rod. Left out, the default boat, as before.
+   */
+  rods: z.array(rodInput).max(20).optional(),
+  boat_name: z.string().trim().min(1).max(40).optional(),
+  /** The angler's preferred targets. With no target picked, the first the season offers is used. */
+  preferred_targets: z.array(z.enum(["salmon", "steelhead", "brown_trout", "lake_trout"])).max(4).optional(),
   answers: z.object({
     clarity: z.enum(["clear", "stained", "murky", "unknown"]).optional(),
     sky: z.enum(["bright", "overcast", "low_light"]).optional(),
@@ -83,6 +93,10 @@ export interface Recommendation {
   /** Only the questions the data could not answer. */
   questions: QuestionField[];
   engine: EngineResult;
+  /** The boat the spread is for: the angler's named setup, or the default boat ("Default", with no rods named). */
+  boat: { name: string; default: boolean; rods: number | null };
+  /** Each setup on one of the angler's rods, with the depth that rod runs it at. Null with the default boat. */
+  spread: SpreadLine[] | null;
   conditions: Conditions;
   /** 0 to 5: where the depth came from, after the angler's answers are counted. */
   temp_source_level: number | "1m";
@@ -142,7 +156,7 @@ async function pinnedNotes(q: Queryable, userId: string, port: { id: string; nam
 export function cacheKey(input: RecommendInput, now: Date, userId?: string | null): string {
   const a = input.answers ?? {};
   const answers = Object.fromEntries(Object.entries(a).sort(([x], [y]) => x.localeCompare(y)));
-  return createHash("sha256").update(JSON.stringify([input.port.toLowerCase(), input.date, input.time_window ?? input.time_of_day ?? null, answers, input.target ?? "chinook", now.toISOString().slice(0, 13), ...(userId ? [userId] : [])])).digest("hex").slice(0, 32);
+  return createHash("sha256").update(JSON.stringify([input.port.toLowerCase(), input.date, input.time_window ?? input.time_of_day ?? null, answers, input.target ?? "chinook", input.rods ?? null, input.preferred_targets ?? null, now.toISOString().slice(0, 13), ...(userId ? [userId] : [])])).digest("hex").slice(0, 32);
 }
 
 export class UnknownPortError extends Error {}
@@ -154,9 +168,6 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   if (!port) throw new UnknownPortError(`Unknown port: ${input.port}`);
   const a = { ...input.answers };
   const month = Number(input.date.slice(5, 7));
-  // A trout target runs that species' rules (docs/TROUT-RULES.md). Offshore or staging is a Chinook question, so it is not asked.
-  const target = input.target ?? "chinook";
-  const trout = target !== "chinook";
   // A remembered clarity answer is offered again only while it is recent. Water clears and muddies in days.
   if (a.clarity && input.remembered?.includes("clarity")) {
     const maxDays = Number(ruleset.thresholds.find((t) => t.name === "clarity_answer_max_age_days")?.value ?? 3);
@@ -180,6 +191,14 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   // Which rules apply is decided on the surface temperature: a station's average over the last days, then the lake model, then the calendar.
   const reading = await seasonReading(deps.db, port.id, conditions, deps.now, { days: limit("cold_season_avg_days", 7), minDays: limit("cold_season_min_days", 4), maxMiles: limit("station_max_miles", 25) });
   const season = seasonFor(input.date, reading.temp, thresholdMap(ruleset.thresholds));
+  // A trout target runs that species' rules (docs/TROUT-RULES.md). Offshore or staging is a Chinook question, so it is not asked.
+  // With no target picked, the angler's preferred targets choose among the season's fish; none offered, the season's own default.
+  const prefs = input.preferred_targets ?? [];
+  const target: Target = input.target ?? (prefs.length ? preferredTarget(season.targets, prefs) ?? defaultTarget(input.date) : "chinook");
+  const trout = target !== "chinook";
+  // The angler's rods: as many lines as rods, up to the most the engine plans.
+  const rods = (input.rods ?? []) as RodRow[];
+  const rodCount = totalRods(rods);
   // C01: in cold water the water fished is the model's near point, unless the angler chose another.
   const coldPoint = season.cold && !a.water_point && conditions.model !== null;
   if (coldPoint && deps.db && port.id && conditions.model!.point !== "near") conditions = await loadConditions(deps.db, port, input.date, window, deps.now, ruleset.thresholds, "near");
@@ -237,7 +256,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     ...(conditions.light_period ? { light_period: conditions.light_period } : {}),
     ...(conditions.hours_after_sunrise !== null ? { hours_after_sunrise: conditions.hours_after_sunrise } : {}),
     ...(a.mode && month === 8 ? { mode: a.mode } : modeFromWater ? { mode: modeFromWater } : {}),
-    ...(a.lines ? { lines_available: a.lines } : {}),
+    ...(rodCount ? { lines_available: Math.min(rodCount, MAX_RODS) } : a.lines ? { lines_available: a.lines } : {}),
     ...(reading.temp ? { season_temp: reading.temp } : {}),
     // The cold-water depth rule for late fall reads the depth of the water fished.
     ...(season.cold && modelPoint ? { water_depth_ft: modelPoint.water_depth_ft } : {}),
@@ -379,6 +398,8 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
       regulations: engine.season.cold || trout, alerts_first: engine.season.cold,
     },
     status, questions, engine, conditions, temp_source_level: level, temp_bands,
+    boat: rodCount ? { name: input.boat_name ?? "My rods", default: false, rods: rodCount } : { name: "Default", default: true, rods: null },
+    spread: rodCount && status === "ok" && engine.setups.length ? buildSpread(engine.setups, rods, thresholdMap(ruleset.thresholds)) : null,
     day: { is_today: conditions.is_today, kind: conditions.day_kind, time_window: conditions.time_window, days_to_trip: conditions.days_to_trip, updated_at: updated },
     prefilled, clock, probe: found,
     notes: deps.db && deps.user && port.id ? await pinnedNotes(deps.db, deps.user.id, { id: port.id, name: port.name }, engine) : [],

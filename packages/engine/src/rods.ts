@@ -1,0 +1,171 @@
+import type { Setup } from "./types";
+import { readThreshold, type ThresholdMap } from "./conditions";
+
+/**
+ * The angler's rods (docs/SETUP-FLOW-SPEC.md, step 2) and the spread built from them. A row is a rod type with
+ * its details and a count; the spread puts each of the rules' setups on one rod. Rods whose length sets their
+ * depth (lead core, copper, a flat line) run where they run; the rest are set to the setup's depth, within reach.
+ * How deep a length of line runs is threshold data the owner can change, not a number written here.
+ */
+export type RodType = "downrigger" | "diver" | "slide_diver" | "lead_core" | "copper" | "swr" | "torpedo" | "flat_line";
+export interface RodRow {
+  rod_type: RodType; count: number;
+  line_type?: "wire" | "braid" | null; diver_size?: "standard" | "magnum" | null; diver_position?: "low" | "high" | null; lead_ft?: number | null;
+  leadcore_colors?: number | null; copper_ft?: number | null; on_board?: boolean | null; runs_sliders?: boolean | null; has_probe?: boolean | null;
+  weight_oz?: number | null; line_out_ft?: number | null;
+}
+
+/** Shown first, then under More. Thumper rods and weighted steel are left out on purpose. */
+export const ROD_TYPES: readonly RodType[] = ["downrigger", "diver", "lead_core", "copper"];
+export const MORE_ROD_TYPES: readonly RodType[] = ["slide_diver", "swr", "torpedo", "flat_line"];
+export const LEADCORE_COLORS = [2, 3, 5, 7, 10] as const;
+export const SWR_COLORS = [2, 3, 5] as const;
+export const COPPER_FT = [100, 150, 200, 250, 300, 400, 450] as const;
+/** The most rods one spread holds: the most lines the engine plans. */
+export const MAX_RODS = 12;
+
+const TYPE_NAME: Record<RodType, string> = {
+  downrigger: "Downrigger", diver: "Diver", slide_diver: "Slide diver", lead_core: "Lead core", copper: "Copper", swr: "Secret weapon rig", torpedo: "Torpedo or weighted braid", flat_line: "Flat line",
+};
+export const rodTypeName = (t: RodType) => TYPE_NAME[t];
+
+/** A new row of one rod with every detail at its default. Torpedo has no defaults yet (owner to supply): its weight and line out stay empty. */
+export function rodWithDefaults(rod_type: RodType): RodRow {
+  switch (rod_type) {
+    case "downrigger": return { rod_type, count: 1, runs_sliders: false, has_probe: false };
+    case "diver": return { rod_type, count: 1, line_type: "wire", diver_size: "standard", diver_position: "low" };
+    case "slide_diver": return { rod_type, count: 1, line_type: "braid", diver_size: "standard", diver_position: "high", lead_ft: 20 };
+    case "lead_core": return { rod_type, count: 1, leadcore_colors: 10, on_board: true };
+    case "copper": return { rod_type, count: 1, copper_ft: 300, on_board: true };
+    case "swr": return { rod_type, count: 1, leadcore_colors: 3 };
+    case "torpedo": return { rod_type, count: 1, weight_oz: null, line_out_ft: null };
+    case "flat_line": return { rod_type, count: 1, on_board: false };
+  }
+}
+
+/** Which row a rod belongs to: lead core and copper by length, divers by line, size and position, the rest by type. */
+export function rodKey(r: RodRow): string {
+  switch (r.rod_type) {
+    case "diver": case "slide_diver": return `${r.rod_type}:${r.line_type}:${r.diver_size}:${r.diver_position}${r.rod_type === "slide_diver" ? `:${r.lead_ft}` : ""}`;
+    case "lead_core": case "swr": return `${r.rod_type}:${r.leadcore_colors}`;
+    case "copper": return `copper:${r.copper_ft}`;
+    default: return r.rod_type;
+  }
+}
+
+const diverWords = (r: RodRow) => `${r.diver_size === "magnum" ? "magnum " : ""}${r.diver_position ?? "low"} ${r.line_type ?? "wire"}`;
+/** "Downrigger", "Low wire diver", "Lead core, 3 color", "Copper, 300 ft". */
+export function rodLabel(r: RodRow): string {
+  switch (r.rod_type) {
+    case "diver": { const w = diverWords(r); return `${w[0]!.toUpperCase()}${w.slice(1)} diver`; }
+    case "slide_diver": return `Slide diver, ${diverWords(r)}, ${r.lead_ft ?? 20} ft lead`;
+    case "lead_core": return `Lead core, ${r.leadcore_colors} color`;
+    case "copper": return `Copper, ${r.copper_ft} ft`;
+    case "swr": return `Secret weapon rig, ${r.leadcore_colors} color`;
+    default: return TYPE_NAME[r.rod_type];
+  }
+}
+
+export const totalRods = (rows: readonly RodRow[]) => rows.reduce((s, r) => s + Math.max(0, r.count), 0);
+const ORDER: RodType[] = [...ROD_TYPES, ...MORE_ROD_TYPES];
+const sorted = (rows: RodRow[]) => rows.map((r, i) => ({ r, i })).sort((a, b) => ORDER.indexOf(a.r.rod_type) - ORDER.indexOf(b.r.rod_type) || a.i - b.i).map((x) => x.r);
+/** Merges rows that have become the same row, adding their counts, and drops rows at zero. */
+function tidy(rows: RodRow[]): RodRow[] {
+  const by = new Map<string, RodRow>();
+  for (const r of rows) {
+    if (r.count <= 0) continue;
+    const k = rodKey(r), had = by.get(k);
+    by.set(k, had ? { ...had, count: had.count + r.count } : r);
+  }
+  return sorted([...by.values()]);
+}
+/** Adds a rod: to its row if it has one, otherwise as a new row. */
+export const addRod = (rows: readonly RodRow[], rod: RodRow): RodRow[] => tidy([...rows, rod]);
+/** Sets a row's count. Zero takes the row away. */
+export const setRodCount = (rows: readonly RodRow[], key: string, count: number): RodRow[] => tidy(rows.map((r) => (rodKey(r) === key ? { ...r, count: Math.max(0, Math.round(count)) } : r)));
+/** Changes a row's details. If that makes it another row, the two become one. */
+export const updateRod = (rows: readonly RodRow[], key: string, change: Partial<RodRow>): RodRow[] => tidy(rows.map((r) => (rodKey(r) === key ? { ...r, ...change, rod_type: r.rod_type } : r)));
+
+/** "Use a typical boat": 2 downriggers, 2 low wire divers, 2 high braid divers, a 10-color lead core and a 300 ft copper. */
+export const TYPICAL_BOAT: readonly RodRow[] = [
+  { ...rodWithDefaults("downrigger"), count: 2 },
+  { ...rodWithDefaults("diver"), count: 2 },
+  { ...rodWithDefaults("diver"), count: 2, line_type: "braid", diver_position: "high" },
+  { ...rodWithDefaults("lead_core") },
+  { ...rodWithDefaults("copper") },
+];
+
+const SHORT: Record<RodType, (r: RodRow) => string> = {
+  downrigger: () => "rigger",
+  diver: (r) => (r.line_type === "wire" && r.diver_position !== "high" && r.diver_size !== "magnum" ? "diver" : `${diverWords(r)} diver`),
+  slide_diver: () => "slide diver", lead_core: (r) => `lead core ${r.leadcore_colors}`, copper: (r) => `copper ${r.copper_ft}`,
+  swr: (r) => `SWR ${r.leadcore_colors}`, torpedo: () => "torpedo", flat_line: () => "flat line",
+};
+const cap = (s: string) => `${s[0]!.toUpperCase()}${s.slice(1)}`;
+/** One name a rod, for a trip's lines: one rod is its name; two are port and starboard; more are numbered after those. */
+export function rodLineNames(rows: readonly RodRow[]): string[] {
+  return rows.flatMap((r) => {
+    const s = SHORT[r.rod_type](r);
+    if (r.count <= 1) return [cap(s)];
+    return Array.from({ length: r.count }, (_, i) => (i === 0 ? `Port ${s}` : i === 1 ? `Starboard ${s}` : `${cap(s)} #${i + 1}`));
+  });
+}
+
+export interface SpreadLine {
+  /** The rod's row, as the list names it. */
+  rod: string; rod_type: RodType;
+  /** The rules' setup this rod runs. */
+  setup_rank: number;
+  /** Where the lure runs, in feet. */
+  depth_ft: number;
+  /** True when the rod's length sets the depth, not the angler. */
+  fixed: boolean;
+  /** Said when a fixed rod runs outside its setup's depth. */
+  note: string | null;
+}
+
+/** How deep a rod's lure runs when its length sets it, and how deep the adjustable ones reach. */
+function reach(r: RodRow, t: ThresholdMap): { fixed: number } | { min: number; max: number } {
+  const n = (name: string, fallback: number) => readThreshold(t, name) ?? fallback;
+  const perColor = n("leadcore_ft_per_color", 5);
+  switch (r.rod_type) {
+    case "lead_core": return { fixed: Math.round((r.leadcore_colors ?? 10) * perColor) };
+    case "copper": return { fixed: Math.round(((r.copper_ft ?? 300) / 100) * n("copper_ft_per_100ft", 20)) };
+    case "flat_line": return { fixed: n("flat_line_depth_ft", 5) };
+    case "swr": { const lead = Math.round((r.leadcore_colors ?? 3) * perColor); return { min: lead, max: n("downrigger_max_ft", 150) + lead }; }
+    case "downrigger": return { min: 0, max: n("downrigger_max_ft", 150) };
+    case "diver": case "slide_diver": return { min: 0, max: n("diver_max_ft", 80) + (r.diver_size === "magnum" ? n("diver_magnum_extra_ft", 20) : 0) };
+    case "torpedo": return { min: 0, max: n("torpedo_max_ft", 50) };
+  }
+}
+
+/**
+ * Puts each setup on one rod. Fixed rods go first, each to the setup whose depth is nearest where it runs; then the
+ * adjustable rods, the one that reaches deepest first, take the remaining setups deepest first and are set to the
+ * middle of the setup's depth, within their reach. There is one line a setup: spare rods stay off.
+ */
+export function buildSpread(setups: readonly Setup[], rows: readonly RodRow[], t: ThresholdMap): SpreadLine[] {
+  const mid = (s: Setup) => (s.depth_ft.min + s.depth_ft.max) / 2;
+  const rods = rows.flatMap((r) => Array.from({ length: Math.max(0, r.count) }, () => ({ row: r, reach: reach(r, t) })));
+  const open = [...setups];
+  const lines = new Map<number, SpreadLine>();
+  rods.forEach((rod, i) => {
+    if (!("fixed" in rod.reach) || !open.length) return;
+    const depth = rod.reach.fixed;
+    const pick = open.reduce((a, b) => (Math.abs(mid(b) - depth) < Math.abs(mid(a) - depth) ? b : a));
+    open.splice(open.indexOf(pick), 1);
+    const note = depth < pick.depth_ft.min ? "Runs above the setup's depth." : depth > pick.depth_ft.max ? "Runs below the setup's depth." : null;
+    lines.set(i, { rod: rodLabel(rod.row), rod_type: rod.row.rod_type, setup_rank: pick.rank, depth_ft: depth, fixed: true, note });
+  });
+  const adjustable = rods.map((rod, i) => ({ ...rod, i })).filter((rod): rod is typeof rod & { reach: { min: number; max: number } } => !("fixed" in rod.reach))
+    .sort((a, b) => b.reach.max - a.reach.max || a.i - b.i);
+  const deepFirst = [...open].sort((a, b) => mid(b) - mid(a) || a.rank - b.rank);
+  adjustable.forEach((rod, k) => {
+    const s = deepFirst[k];
+    if (!s) return;
+    const depth = Math.min(rod.reach.max, Math.max(rod.reach.min, Math.round(mid(s))));
+    const note = depth < s.depth_ft.min ? "Runs above the setup's depth." : depth > s.depth_ft.max ? "Runs below the setup's depth." : null;
+    lines.set(rod.i, { rod: rodLabel(rod.row), rod_type: rod.row.rod_type, setup_rank: s.rank, depth_ft: depth, fixed: false, note });
+  });
+  return [...lines.entries()].sort((a, b) => a[0] - b[0]).map(([, l]) => l);
+}

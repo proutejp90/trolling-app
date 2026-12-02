@@ -6,3 +6,4 @@ export * from "./color-name";
 export * from "./color-words";
 export * from "./season";
 export { thresholdMap } from "./conditions";
+export * from "./rods";

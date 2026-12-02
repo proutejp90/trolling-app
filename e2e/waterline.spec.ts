@@ -1,5 +1,6 @@
 /** Waterline, Part A: three themes, the old theme names carried over, no stray colours, and fonts that work with no signal. */
 import { expect, test, type Page } from "@playwright/test";
+import { SEEN_SETUP } from "./seen-setup";
 
 const NOW = "2026-10-14T14:00:00Z";
 const theme = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme);
@@ -17,7 +18,7 @@ async function settled(page: Page) {
 test.describe("themes", () => {
   test("a browser that saved Meridian's light opens in Day, and dark opens in Night; the new name is saved", async ({ browser }) => {
     for (const [old, now] of [["light", "day"], ["dark", "night"]] as const) {
-      const context = await browser.newContext({ colorScheme: old === "light" ? "dark" : "light" }); // the saved choice wins over the phone's setting
+      const context = await browser.newContext({ storageState: SEEN_SETUP, colorScheme: old === "light" ? "dark" : "light" }); // the saved choice wins over the phone's setting
       const page = await context.newPage();
       await page.addInitScript((t) => { if (!sessionStorage.getItem("seeded")) { localStorage.setItem("theme", t); sessionStorage.setItem("seeded", "1"); } }, old);
       await page.goto("/");
@@ -29,7 +30,7 @@ test.describe("themes", () => {
 
   test("with nothing saved the phone's setting decides: dark gives Night, light gives Day", async ({ browser }) => {
     for (const [scheme, expected] of [["dark", "night"], ["light", "day"]] as const) {
-      const context = await browser.newContext({ colorScheme: scheme });
+      const context = await browser.newContext({ storageState: SEEN_SETUP, colorScheme: scheme });
       const page = await context.newPage();
       await page.goto("/");
       expect(await theme(page)).toBe(expected);
@@ -85,7 +86,7 @@ test.describe("themes", () => {
 });
 
 test("with the network off, the first screen draws in Barlow, not a fallback font", async ({ browser }) => {
-  const context = await browser.newContext({ serviceWorkers: "allow", viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ storageState: SEEN_SETUP, serviceWorkers: "allow", viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   await page.goto("/");
   // Once the service worker is in charge it is handed every font file the styles declare.
