@@ -28,7 +28,12 @@ export const callAskRoute: AskRouteCall = async ({ question, today, port, timeZo
     { signal },
   );
   if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens" || !response.parsed_output) return null;
-  const calls = response.parsed_output.calls.flatMap((c) => { try { return [{ lookup: c.lookup as PlanCall["lookup"], args: JSON.parse(c.args_json) as Record<string, unknown> }]; } catch { return []; } });
+  // Arguments that are not a JSON object are kept as written, so the schema turns them down and the row shows what the model sent.
+  const calls = response.parsed_output.calls.map((c) => {
+    let args: Record<string, unknown>;
+    try { const v: unknown = JSON.parse(c.args_json); args = v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : { unparsed: c.args_json }; } catch { args = { unparsed: c.args_json }; }
+    return { lookup: c.lookup as PlanCall["lookup"], args };
+  });
   return { calls };
 };
 

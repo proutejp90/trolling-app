@@ -9,6 +9,11 @@ import { LoadingLines } from "@/components/ui/motion";
 import type { AskOverview } from "@/server/ask/admin";
 import { call, day } from "./call";
 
+const ROUTE_WORD: Record<string, string> = {
+  ok: "Used the model's plan", empty: "The model planned no lookups", refused: "The model gave no plan (refused or cut off)",
+  all_dropped: "Every call the model planned failed a lookup's schema", error: "The routing call failed", timeout: "The routing call ran out of time",
+};
+
 export function AskTab() {
   const [data, setData] = useState<AskOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +65,18 @@ export function AskTab() {
           ))}
         </ul>
       ) : <p className="adm-note">None.</p>}
+
+      <div className="adm-group">The model&apos;s plans: used as given (ok), or why the keyword router stood in.</div>
+      {data.routes.length ? (
+        <ul className="adm-list" aria-label="Routing">
+          {data.routes.map((r) => (
+            <li key={r.status} className="mr-listrow">
+              <span className="mr-id">{r.times}×</span>
+              <span className="mr-title">{ROUTE_WORD[r.status] ?? r.status}{r.example ? <span className="adm-audit-observed">{r.example}</span> : null}</span>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="adm-note">No model plans yet.</p>}
 
       <div className="adm-group">Check failures: answers the model wrote that the check turned down. The angler saw a retry or the template.</div>
       {data.failures.length ? (

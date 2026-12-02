@@ -121,4 +121,26 @@ describe.skipIf(!url)("Ask Tern", () => {
     expect(o.thumbs_down.find((x) => x.id === a.id)?.lookups).toContain("get_whats_working");
     expect(o.no_data.find((x) => x.question === "what's working out of muskegon")?.missing).toContain("No reports from Muskegon in the last 21 days.");
   });
+
+  it("records why the model's plan was not used: an error, no calls, or calls the lookups' schemas turned down", async () => {
+    const plan = async (id: string | null) => (await db.query("select plan from public.ask_queries where id = $1", [id])).rows[0].plan;
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const thrown = await ask({ question: "How is the water off Holland?", device_id: `${device}-8` }, deps({ route: async () => { throw new Error("400 bad request: output_config"); } }));
+    expect((await plan(thrown.id)).route).toEqual({ status: "error", error: "400 bad request: output_config", dropped: [] });
+    expect(err).toHaveBeenCalledWith(expect.stringMatching(/ask: the route failed/), expect.anything());
+    err.mockRestore();
+    const empty = await ask({ question: "How is the water off Pentwater?", device_id: `${device}-8` }, deps({ route: async () => ({ calls: [] }) }));
+    expect((await plan(empty.id)).route).toEqual({ status: "empty", dropped: [] });
+    const bad = await ask({ question: "How is the water off Manistee?", device_id: `${device}-8` }, deps({ route: async () => ({ calls: [{ lookup: "get_conditions" as const, args: { port: "Manistee", date: "today" } }] }) }));
+    const r = (await plan(bad.id)).route;
+    expect(r.status).toBe("all_dropped");
+    expect(r.dropped[0]).toMatchObject({ lookup: "get_conditions", args: { port: "Manistee", date: "today" } });
+    expect(r.dropped[0].problem).toMatch(/date/);
+    expect((await plan(bad.id)).routed_by).toBe("keywords");
+    const good = await ask({ question: "How is the water off Leland?", device_id: `${device}-8` }, deps({ route: async () => ({ calls: [{ lookup: "get_conditions" as const, args: { port: "Leland", date: "2026-10-14" } }] }) }));
+    expect(await plan(good.id)).toMatchObject({ routed_by: "model", route: { status: "ok", dropped: [] } });
+    const routes = (await askOverview(db, now)).routes;
+    expect(routes.find((x) => x.status === "error")).toMatchObject({ example: "400 bad request: output_config" });
+    expect(routes.find((x) => x.status === "all_dropped")?.example).toMatch(/date/);
+  });
 });
