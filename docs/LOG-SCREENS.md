@@ -166,6 +166,7 @@ With no notes: "No notes yet." under Add a note.
 - The text box, 17/24, at least three lines, with the ember cursor. It takes the keyboard's own dictation as today.
 - **About.** The `NoteAbout` options as chips in one row that scrolls sideways: This trip, the port, each lure in the water, A pattern on its own. The chosen one is filled. The first option is chosen when the sheet opens, as today.
 - A mic button (two columns) and Save note (four columns, lume, 56px). Save is disabled until there is text.
+- **Voice notes.** Hold the mic and talk; let go to stop. The words land in the text box as you speak, using the same speech recognition as Talk (`recognizer` in `src/lib/voice/speech.ts`, on-device where the phone has it). The angler can fix the words before saving. While it listens, the mic button shows "Listening" with a small ember dot. The note is saved as text only: no audio is recorded or stored (`docs/VOICE-AND-RECAP.md`). Spoken words go straight into the note and never through the voice parser, so a note that says "fish on" logs nothing. Where the phone has no speech recognition, the mic button is hidden and the keyboard's own dictation still works.
 - Dragging the sheet down, tapping the dim, or Back closes it without saving. "Note saved." shows as today after a save.
 - With reduced motion, the sheet appears without sliding.
 
@@ -175,15 +176,14 @@ With no notes: "No notes yet." under Add a note.
 - Your log: "N season"; "Last trip"; "Where they were"; "All just under the break"; "What caught fish"; "Open this trip"; "N hits from N passes over N trips. Most landed: species."; "Earlier trips"; "N landed"; "No fish"; "All N trips".
 - Stats: "Your own log · N season"; "What has worked at Port"; "Depth by speed"; "Hit rate"; "No hits"; "Best: A–B ft at C–D mph · N hits in N passes"; "Top lures here"; "Hits by lure type"; "N hits here".
 - My data: "Yours alone. No other angler sees it."; "After N passes at a port, your setups learn from your own log."; "Counts now"; "N to go"; "Records"; "Privacy and sharing"; "Export first if you want a copy. Neither can be undone."; "Tap a pass to edit it."
-- Notes: "N notes. Pinned ones show with your setups."; "Pinned"; "Recent"; "Show it with my setups at Port."
+- Notes: "N notes. Pinned ones show with your setups."; "Pinned"; "Recent"; "Show it with my setups at Port."; "Listening"
 
 ## 8. Open questions (build with the placeholder, owner to settle)
 
 1. **The swap time.** The Down ring fills toward a swap at 45 minutes. The app has no swap time today. Placeholder: 45 minutes, in one constant, with no alert when it passes.
 2. **Today's speed range.** The info bar's band comes from today's recommendation for this port, the same speed Home shows. With no recommendation for today, the band and the "fast/slow" words are hidden.
-3. **The mic on the note sheet.** Placeholder: it focuses the text box so the keyboard's dictation is one tap away. The owner may want it to use the app's own Hold to talk capture instead.
-4. **Ember strength on Notes.** The spec uses O2 (pin marks and a ring on pinned icons). O1 (pin marks only) is the fallback if it reads as too much.
-5. **The new words** in section 7.
+3. **Ember strength on Notes.** The spec uses O2 (pin marks and a ring on pinned icons). O1 (pin marks only) is the fallback if it reads as too much.
+4. **The new words** in section 7.
 
 ## 9. Acceptance
 
@@ -212,6 +212,7 @@ With no notes: "No notes yet." under Add a note.
   - [ ] Ember appears only on pin marks, the cursor and the Pin switch.
   - [ ] The sheet opens from all three places, and Save is disabled with no text.
   - [ ] Pin shows only for subjects that can be pinned.
+  - [ ] Holding the mic fills the text box with what was said; nothing is logged from it, and the no-audio e2e checks still pass.
 - [ ] e2e in `e2e/log.spec.ts`:
   - [ ] every cell on these screens starts on a column edge;
   - [ ] corners are only 24, 16, 12, 8 and 2 (and round);
@@ -223,3 +224,4 @@ With no notes: "No notes yet." under Add a note.
 ## 10. Settled with the owner (2 December 2026)
 
 1. **One boat speed.** The trip keeps one boat speed, shown once in the info bar. Every line it logs takes that speed in `Setup.speed_mph`, which stays in the data. No rod card shows a speed of its own, even when a probe reads a different speed at the ball. The set-line form no longer asks for a speed.
+2. **Voice notes.** The mic on the note sheet takes voice notes: hold to talk, and the words become the note's text. No audio is kept.
