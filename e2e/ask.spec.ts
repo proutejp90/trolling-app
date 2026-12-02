@@ -12,7 +12,7 @@ const NOW = "2026-10-14T14:00:00Z";
 // Each run starts with no stored questions, so nothing is answered from an earlier run's cache or counted to its limit.
 test.beforeAll(async () => {
   const db = new pg.Client({ connectionString: process.env.DATABASE_URL }); await db.connect();
-  await db.query("delete from public.ask_queries");
+  await db.query("delete from public.ask_queries where device_id is null or device_id not like 'device-admin-ask%'");
   await db.end();
 });
 test.describe.configure({ mode: "serial" });

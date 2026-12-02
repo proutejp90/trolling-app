@@ -76,6 +76,5 @@ dialog.ask-sheet { max-height: 92vh; overflow-y: auto; }
 .ask-chip { grid-column: span 3; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--touch); padding: 0 12px; text-align: left; border-radius: var(--radius-control, 8px); border: 1px solid var(--border); background: var(--surface-2); color: var(--ink); font-weight: 600; font-size: 14px; }
 .ask-chip[data-wide] { grid-column: 1 / -1; }
 .ask-chip[data-asking] { border-color: var(--lume); }
-.ask-spin { flex: none; color: var(--lume-text); animation: ask-spin 0.9s linear infinite; }
+.ask-spin { flex: none; color: var(--lume-text); animation: ask-spin var(--motion-loop) linear infinite; }
 @keyframes ask-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .ask-spin { animation: none; } }

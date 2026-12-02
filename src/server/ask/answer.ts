@@ -18,11 +18,13 @@ export function classify(question: string): QuestionKind {
   const q = ` ${question.toLowerCase().replace(/[’']/g, "'")} `;
   if (/\b(for me|my log|my passes|my trips|did i|have i|i (caught|ran|had|fished|landed))\b/.test(q)) return "log";
   if (/^\s*why\b|\bwhy\b/.test(q)) return "why";
+  // Asking whether the catalog has a lure: "Do you have any UV blue spoons?", "Show me glow flies".
+  if (/\b(do you have|have you got|got any|show me|any)\b/.test(q) && /\b(spoons?|flies|fly|flashers?|plugs?|heads?|lures?|dodgers?|baits?)\b/.test(q) && !/\b(working|biting|catching|today|tomorrow)\b/.test(q)) return "lures";
   if (/\b(fishable|rough|choppy|go out|get out|waves?|swells?|small craft|marine forecast|calm enough)\b/.test(q)) return "fishable";
   if (/\b(break|thermocline|temperature|temp|water|surface|wind|weather|conditions|upwelling|cold)\b/.test(q)) return "conditions";
   if (/\b(working|biting|catching|caught|reports?|bite|hot|producing|taking|best)\b/.test(q)) return "working";
   if (/\b(setup|spread|run today|should i run|what to run|recommend)\b/.test(q)) return "setup";
-  if (question.trim().split(/\s+/).length <= 4 && !/[?]|\b(what|where|how|when|is|are)\b/.test(q)) return "lures";
+  if (question.trim().split(/\s+/).length <= 6 && !/[?]|\b(what|where|how|when|is|are)\b/.test(q)) return "lures";
   return "working";
 }
 

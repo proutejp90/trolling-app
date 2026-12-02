@@ -130,9 +130,10 @@ export async function ask(raw: z.input<typeof askInput>, deps: AskDeps): Promise
 
   // ---- Plan: the model's, else the keyword router's; checked, capped, and private lookups only when signed in ----
   let plan: PlanCall[] = fast?.plan ?? [];
+  let routedBy: "fast_path" | "model" | "keywords" = fast ? "fast_path" : "keywords";
   if (!fast && deps.route) {
     const routed = await withTimeout(deps.timeoutMs ?? 8000, (signal) => deps.route!({ question: input.question, today: place.date, port: place.port, timeZone: input.time_zone, signedIn, signal }));
-    if (routed?.calls.length) plan = routed.calls;
+    if (routed?.calls.length) { plan = routed.calls; routedBy = "model"; }
   }
   if (!plan.length) plan = keywordPlan(kind, input.question, place);
   plan = plan.filter((c) => LOOKUP_NAMES.includes(c.lookup) && LOOKUP_INPUTS[c.lookup].safeParse(c.args).success && (signedIn || !PRIVATE_LOOKUPS.includes(c.lookup))).slice(0, lim.maxLookups);
@@ -180,7 +181,7 @@ export async function ask(raw: z.input<typeof askInput>, deps: AskDeps): Promise
         `insert into public.ask_queries (user_id, device_id, question, normalized, port_id, kind, plan, lookups_used, results_summary, answer, emphasis, cards, missing, followups, source_line, footer, fast_path, check_status, check_problems, model, latency_ms, created_at)
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22) returning id`,
         [deps.user?.id ?? null, deps.user ? null : input.device_id ?? null, input.question, normalized, at.port ? rules.ports.find((p) => p.name === at.port)?.id ?? null : null, kind,
-          JSON.stringify({ calls: plan, fast: Boolean(fast), routed_by: fast ? "fast_path" : deps.route ? "model" : "keywords" }), results.map((r) => r.lookup as LookupName), JSON.stringify(summarize(results)),
+          JSON.stringify({ calls: plan, fast: Boolean(fast), routed_by: routedBy }), results.map((r) => r.lookup as LookupName), JSON.stringify(summarize(results)),
           answer.answer, answer.emphasis, JSON.stringify(answer.cards), answer.missing, answer.followups, answer.source_line, answer.footer, Boolean(fast), check, problems, written ? deps.model ?? null : null, Date.now() - started, deps.now.toISOString()])).rows[0].id;
     } catch (err) { console.error("ask: could not store the question", err); }
   }

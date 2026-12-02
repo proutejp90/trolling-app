@@ -253,7 +253,7 @@ export function AskHomeCard({ port, why }: { port: string; why: string }) {
       <div className="ask-home-qs">
         {qs.map((q, i) => (
           <button key={q} type="button" className="ask-chip" data-wide={i === 2 ? "" : undefined} data-asking={asking === q ? "" : undefined} onClick={() => go(q)}>
-            <span>{q}</span>{asking === q ? <Loader2 size={18} strokeWidth={2.5} aria-hidden className="ask-spin" /> : null}
+            <span>{q}</span>{asking === q ? <Loader2 size={18} strokeWidth={2.5} aria-hidden className="ask-spin m-loop" /> : null}
           </button>
         ))}
       </div>

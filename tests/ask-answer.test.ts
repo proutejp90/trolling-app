@@ -14,6 +14,9 @@ describe("which kind of question (the keyword router used without a model)", () 
     expect(classify("Is it fishable Saturday out of Muskegon?")).toBe("fishable");
     expect(classify("Why spoons over flies today?")).toBe("why");
     expect(classify("Green glow flashers")).toBe("lures");
+    expect(classify("Do you have any UV blue spoons?")).toBe("lures");
+    expect(classify("Meat rig heads in green")).toBe("lures");
+    expect(classify("What's working here this week?")).toBe("working");
   });
   it("plans at most four lookups, with the port and date the words name", () => {
     expect(keywordPlan("working", "What's working out of Ludington right now?", place)).toEqual([
