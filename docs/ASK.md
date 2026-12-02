@@ -83,11 +83,11 @@ Use the same model client, timeout handling and fallback pattern as `src/server/
 
 ## 4. Screens
 
-The rules in `docs/LOG-SCREENS.md`, section 1, hold here: six columns with 12px margins and gutters, every card on its own six, 12px between blocks, 48px targets, three themes at 390 and 360px. Lume marks what is working, sonar the water (the break), warn only a gap in the data.
+The rules in `docs/LOG-SCREENS.md`, section 1, hold here: six columns with 12px margins and gutters, every card on its own six, 12px between blocks, 48px targets, three themes at 390 and 360px. The search field is its own sub grid too (icon in column 1, text from column 2, mic or send in column 6), and so is the tinted "About this answer" row. Each picture below has a copy with both grids drawn on. Lume marks what is working, sonar the water (the break), warn only a gap in the data.
 
 ### 4.1 Where it opens
 
-![Home card](ask/home-card-390-night.png)
+![Home card](ask/home-card-390-night.png) ![Home card with both grids](ask/home-card-grid-390-night.png)
 
 - **Top bar (every angler screen).** A search icon goes first in `AppBar`'s icons. The Lake list icon leaves the bar to make room; the list stays one tap away inside the map (`/map?view=list`). While Ask is open the icon shows its active look (a faint lume fill and edge, the icon in lume).
 - **Home: "Ask about today"**, a card after Run this today and before On the water now (`docs/HOME-TOP.md`, section 1):
@@ -101,6 +101,10 @@ The rules in `docs/LOG-SCREENS.md`, section 1, hold here: six columns with 12px 
 
 ![Pressed](ask/state-pressed-390-night.png) ![Asking](ask/state-asking-390-night.png) ![Typing](ask/state-typing-390-night.png) ![Open](ask/state-open-390-night.png)
 
+With both grids (red: the page's six columns; blue: each card's own six):
+
+![Pressed, grids](ask/state-pressed-grid-390-night.png) ![Asking, grids](ask/state-asking-grid-390-night.png) ![Typing, grids](ask/state-typing-grid-390-night.png) ![Open, grids](ask/state-open-grid-390-night.png)
+
 - **Pressed:** the app's press (a slight scale and a darker veil, `docs/MOTION-SPEC.md`).
 - **Asking:** the tapped question takes a faint lume fill and edge with a small spinner while the sheet opens.
 - **Typing:** the page scrolls the field above the keyboard; the field takes a 2px lume focus ring; the mic becomes a lume send button once there is text.
@@ -108,7 +112,7 @@ The rules in `docs/LOG-SCREENS.md`, section 1, hold here: six columns with 12px 
 
 ### 4.3 The answer
 
-![The answer](ask/answer-390-night.png)
+![The answer](ask/answer-390-night.png) ![The answer with both grids](ask/answer-grid-390-night.png)
 
 1. **Sheet head.** "Ask Tern" and Close (column 6); the question field (full width, the mic in it 48px).
 2. **The answer, on the page**, not in a card: 23/31, 600. The `highlights` show in colour: what is working in lume, the break in sonar. Under it, the sources in one line ("From 4 DNR reports and buoy 45024.") in columns 1 to 4, and thumbs up and down in columns 5 and 6.
