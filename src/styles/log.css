@@ -198,7 +198,7 @@ label.lg-switch-row { flex-direction: row; align-items: center; justify-content:
 .lg-legend-title { font-size: 12px; font-weight: 600; color: var(--ink-3); }
 .lg-info .lg-info-cell + .lg-info-cell { position: relative; }
 .lg-info .lg-info-cell + .lg-info-cell::before { content: ""; position: absolute; left: -6px; top: 0; bottom: 0; border-left: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
-/* Past the swap time (owner, 2026-12-02): the Down tile takes a warn edge and says "Time to swap", and one alert line shows under the info bar. */
+/* Past the swap time (owner, 2026-12-02): the Down tile takes a warn edge and says "Consider changing baits", and one alert line shows under the info bar. */
 .lg-tile-due { box-shadow: inset 0 0 0 var(--stroke-hairline) var(--warn); }
 .lg-due { display: inline-flex; align-items: center; gap: 4px; color: var(--warn); }
 .lg-swap { display: flex; align-items: center; gap: 8px; min-height: var(--touch); padding: 8px 12px; border-radius: var(--radius-tile); background: var(--warn-soft); color: var(--warn); font-size: 15px; font-weight: 600; }

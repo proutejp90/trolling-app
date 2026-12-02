@@ -80,8 +80,8 @@ describe("a rod card", () => {
     ];
     expect(swapAlert(lines, at(30))).toBeNull();
     // The starboard rigger at 50 min; the port rigger, down 10 min later, is at 40.
-    expect(swapAlert(lines, at(50))).toBe("Starboard rigger is past 45 min. Time to swap.");
-    expect(swapAlert(lines, at(56))).toBe("Starboard rigger and Port rigger are past 45 min. Time to swap.");
+    expect(swapAlert(lines, at(50))).toBe("Starboard rigger is past 45 min. Consider changing baits.");
+    expect(swapAlert(lines, at(56))).toBe("Starboard rigger and Port rigger are past 45 min. Consider changing baits.");
   });
 });
 

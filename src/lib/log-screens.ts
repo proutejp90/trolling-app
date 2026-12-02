@@ -77,7 +77,7 @@ export function swapAlert(lines: readonly { name: string; current: { started_at:
   if (!due.length) return null;
   // The words change only when the rods due change, so a screen reader hears each alert once.
   const names = due.map((l) => l.name);
-  return names.length === 1 ? `${names[0]} is past ${SWAP_MINUTES} min. Time to swap.` : `${names.slice(0, -1).join(", ")} and ${names.at(-1)} are past ${SWAP_MINUTES} min. Time to swap.`;
+  return names.length === 1 ? `${names[0]} is past ${SWAP_MINUTES} min. Consider changing baits.` : `${names.slice(0, -1).join(", ")} and ${names.at(-1)} are past ${SWAP_MINUTES} min. Consider changing baits.`;
 }
 export const swapFraction = (startedAt: string, now: number) => Math.min(1, Math.max(0, (now - Date.parse(startedAt)) / (SWAP_MINUTES * 60_000)));
 
