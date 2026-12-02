@@ -7,7 +7,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { agentModel, thinkingFor } from "../agent/client";
 import type { AskAnswerCall, AskRouteCall } from "./ask";
 import type { PlanCall } from "./answer";
-import { ANSWER_SYSTEM, answerUser, answerWire, ROUTE_SYSTEM, routeUser, routeWire } from "./prompt";
+import { ANSWER_SYSTEM, answerUser, answerWire, argsFor, ROUTE_SYSTEM, routeUser, routeWire } from "./prompt";
 
 let client: Anthropic | null = null;
 
@@ -28,12 +28,8 @@ export const callAskRoute: AskRouteCall = async ({ question, today, port, timeZo
     { signal },
   );
   if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens" || !response.parsed_output) return null;
-  // Arguments that are not a JSON object are kept as written, so the schema turns them down and the row shows what the model sent.
-  const calls = response.parsed_output.calls.map((c) => {
-    let args: Record<string, unknown>;
-    try { const v: unknown = JSON.parse(c.args_json); args = v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : { unparsed: c.args_json }; } catch { args = { unparsed: c.args_json }; }
-    return { lookup: c.lookup as PlanCall["lookup"], args };
-  });
+  const year = Number(today.slice(0, 4)) || new Date().getFullYear();
+  const calls = response.parsed_output.calls.map((c) => ({ lookup: c.lookup as PlanCall["lookup"], args: argsFor(c.lookup, c.args, year) }));
   return { calls };
 };
 
