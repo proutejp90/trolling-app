@@ -7,12 +7,55 @@ import { z as z4 } from "zod/v4";
 import type { QuestionKind } from "./answer";
 import { LOOKUP_HELP, LOOKUP_NAMES, type LookupResult } from "./lookups";
 
-export const ASK_PROMPT_VERSION = "ask-1";
+export const ASK_PROMPT_VERSION = "ask-2";
 
-/** The route's output: up to four calls, each lookup's arguments as a JSON object written as text. */
-export const routeWire = z4.object({
-  calls: z4.array(z4.object({ lookup: z4.enum(LOOKUP_NAMES as [string, ...string[]]), args_json: z4.string() })).max(4),
+/**
+ * The route's arguments: one set of named fields, each null when it does not apply, filled by the model as structured
+ * output. (A JSON object written as a string came back empty from the model every time: 2026-12-02.) `argsFor` keeps
+ * the fields each lookup takes, and that lookup's own strict schema then checks them.
+ */
+const routeArgs = z4.object({
+  port: z4.string().nullable(),
+  date: z4.string().nullable(),
+  part_of_day: z4.enum(["now", "first_light", "morning", "midday", "evening"]).nullable(),
+  species: z4.string().nullable(),
+  days: z4.number().int().nullable(),
+  year: z4.number().int().nullable(),
+  month: z4.number().int().nullable(),
+  from: z4.string().nullable(),
+  to: z4.string().nullable(),
+  depth_min_ft: z4.number().nullable(),
+  depth_max_ft: z4.number().nullable(),
+  lure_type: z4.string().nullable(),
+  text: z4.string().nullable(),
+  colors: z4.array(z4.string()).nullable(),
 });
+export type RouteArgs = z4.infer<typeof routeArgs>;
+
+/** The route's output: up to four calls, each a lookup and its arguments. */
+export const routeWire = z4.object({
+  calls: z4.array(z4.object({ lookup: z4.enum(LOOKUP_NAMES as [string, ...string[]]), args: routeArgs })).max(4),
+});
+
+/** Which of the route's fields each lookup takes. */
+const TAKES: Record<string, (keyof RouteArgs)[]> = {
+  get_conditions: ["port", "date", "part_of_day"],
+  get_whats_working: ["port", "species", "days"],
+  get_recommendation: ["port", "date", "part_of_day", "species"],
+  explain_recommendation: ["port", "date", "part_of_day", "species"],
+  get_my_log: ["port", "from", "to", "depth_min_ft", "depth_max_ft", "lure_type", "species"],
+  get_season: ["port", "species", "month"],
+  search_catalog: ["text", "lure_type", "colors"],
+  resolve_place_time: ["text"],
+};
+
+/** The route's fields for one lookup: nulls dropped, and a month (with its year, or this year) made the log's month. Values are passed as sent, so the lookup's schema decides. */
+export function argsFor(lookup: string, a: RouteArgs, thisYear = new Date().getFullYear()): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const k of TAKES[lookup] ?? []) if (a[k] !== null && a[k] !== undefined) out[k] = a[k];
+  if (lookup === "get_my_log" && a.month !== null) out.month = { year: a.year ?? thisYear, month: a.month };
+  return out;
+}
 export const answerWire = z4.object({
   answer: z4.string(),
   emphasis: z4.array(z4.string()).max(4),
@@ -21,19 +64,19 @@ export const answerWire = z4.object({
 });
 
 const ARGS: Record<string, string> = {
-  get_conditions: '{"port": "Ludington", "date": "YYYY-MM-DD", "part_of_day": "now|first_light|morning|midday|evening" (optional)}',
-  get_whats_working: '{"port": "Ludington", "species": "chinook|coho|steelhead|brown_trout|lake_trout|salmon|trout" (optional), "days": 1-21 (optional, default 21)}',
-  get_recommendation: '{"port", "date", "part_of_day" (optional), "species": "chinook|brown_trout|lake_trout" (optional)}',
-  explain_recommendation: '{"port", "date", "part_of_day" (optional), "species" (optional)}',
-  get_my_log: '{"port" (optional), "month": {"year": 2026, "month": 8} (optional), "from"/"to": "YYYY-MM-DD" (optional), "depth_min_ft"/"depth_max_ft" (optional), "lure_type": "spoon|flasher_fly|meat_rig|plug" (optional), "species" (optional)}',
-  get_season: '{"port", "species" (optional), "month": 1-12 (optional)}',
-  search_catalog: '{"text": "green glow", "lure_type": "spoon|plug|fly|meat_rig|attractor" (optional), "colors": ["green"] (optional)}',
-  resolve_place_time: '{"text": "the question"}',
+  get_conditions: "port, date, part_of_day (optional)",
+  get_whats_working: "port, species (optional), days (optional, 1 to 21, default 21)",
+  get_recommendation: "port, date, part_of_day (optional), species (optional: chinook, brown_trout or lake_trout)",
+  explain_recommendation: "port, date, part_of_day (optional), species (optional)",
+  get_my_log: "port (optional), year and month (optional), from and to (optional), depth_min_ft and depth_max_ft (optional), lure_type (optional: spoon, flasher_fly, meat_rig, plug), species (optional)",
+  get_season: "port, species (optional), month (optional, 1 to 12)",
+  search_catalog: "text (the angler's words), lure_type (optional: spoon, plug, fly, meat_rig, attractor), colors (optional)",
+  resolve_place_time: "text (the question)",
 };
 
 export const ROUTE_SYSTEM = `You route questions from Lake Michigan trolling anglers to the app Tern's lookups. You do not answer them.
 
-Return up to four lookup calls that together hold what the answer needs. Use only these lookups, with these arguments:
+Return up to four lookup calls that together hold what the answer needs. Each call has a lookup and an args object. Fill the args each lookup takes, below, and set every other field to null. Port is a port's name as the angler would say it ("Grand Haven"); dates are YYYY-MM-DD; species is one of chinook, coho, steelhead, brown_trout, lake_trout, salmon, trout. Use only these lookups:
 ${LOOKUP_NAMES.map((n) => `- ${n}: ${LOOKUP_HELP[n]} Arguments: ${ARGS[n]}`).join("\n")}
 
 Rules:
