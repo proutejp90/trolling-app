@@ -24,6 +24,8 @@ const tripOp = z.object({
   started_at: when, ended_at: when.nullish(),
   lines: z.array(text(40)).max(12).default([]),
   clarity: clarity.nullish(), speed_source: speedSource.nullish(), notes: text(2000).nullish(),
+  /** The angler's boat setup the trip used (docs/SETUP-FLOW-SPEC.md). Kept only when it is theirs. */
+  setup_id: id.nullish(),
 }).strict().refine((t) => !t.ended_at || Date.parse(t.ended_at) >= Date.parse(t.started_at));
 
 const passOp = z.object({
@@ -195,12 +197,12 @@ async function saveTrip(q: Queryable, userId: string, t: TripOp): Promise<"saved
   const port = (await q.query("select id from public.ports where name = $1 and active", [t.port])).rows[0];
   if (!port) return "unknown_port";
   const { rowCount } = await q.query(
-    `insert into public.trips (id, user_id, port_id, started_at, ended_at, lines, clarity, speed_source, notes)
-     values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9)
+    `insert into public.trips (id, user_id, port_id, started_at, ended_at, lines, clarity, speed_source, notes, setup_id)
+     values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, (select s.id from public.boat_setups s where s.id = $10 and s.user_id = $2))
      on conflict (id) do update set port_id = excluded.port_id, started_at = excluded.started_at, ended_at = excluded.ended_at, lines = excluded.lines,
-       clarity = excluded.clarity, speed_source = excluded.speed_source, notes = excluded.notes
+       clarity = excluded.clarity, speed_source = excluded.speed_source, notes = excluded.notes, setup_id = excluded.setup_id
      where trips.user_id = $2`,
-    [t.id, userId, port.id, t.started_at, t.ended_at ?? null, JSON.stringify(t.lines), t.clarity ?? null, t.speed_source ?? null, t.notes ?? null]);
+    [t.id, userId, port.id, t.started_at, t.ended_at ?? null, JSON.stringify(t.lines), t.clarity ?? null, t.speed_source ?? null, t.notes ?? null, t.setup_id ?? null]);
   // No row changed: the id belongs to another angler's trip. The answer does not say so.
   return rowCount ? "saved" : "unknown_trip";
 }

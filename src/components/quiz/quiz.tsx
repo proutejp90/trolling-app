@@ -3,7 +3,12 @@
 import { Banner, Disclosure, LoadingLines, reducedNow, ScreenTransition, Stagger, type Direction } from "@/components/ui/motion";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { readHomePort } from "@/lib/home-port";
+import { readHomePort, useHomePort } from "@/lib/home-port";
+import { totalRods, type RodRow } from "@recommender/engine";
+import { defaultSetupOf, hasBoat } from "@/lib/boat";
+import { useMyBoat } from "@/lib/my-boat";
+import { SetupFlow } from "@/components/boat/setup-flow";
+import { BoatCard } from "@/components/boat/boat-card";
 import { portSlug } from "@/lib/lake-map";
 import { useRouter } from "next/navigation";
 import { defaultTarget, type Target } from "@/lib/target";
@@ -116,6 +121,16 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const [late, setLate] = useState<QuestionField[]>([]);
   const resetAsked = () => { askedNow.current = []; setAsked([]); setLate([]); };
 
+  // The angler's boat (docs/SETUP-FLOW-SPEC.md): kept on the device before sign-in, on the account after.
+  const mine = useMyBoat();
+  const [setupIdx, setSetupIdx] = useState<number | null>(null);
+  const [flow, setFlow] = useState<null | 1 | 4>(null);
+  const boat = mine.boat;
+  const chosenIdx = boat ? (setupIdx !== null && boat.setups[setupIdx] ? setupIdx : Math.max(0, boat.setups.findIndex((x) => x === defaultSetupOf(boat)))) : 0;
+  const chosen = boat?.setups[chosenIdx] ?? null;
+  const prefs = boat?.preferred_targets ?? [];
+  const [homePort] = useHomePort();
+
   const port = useMemo(() => listed.find((p) => p.name === portName) ?? null, [listed, portName]);
   const timeZone = port?.time_zone ?? "America/Detroit";
   const today = port ? todayAt(timeZone) : "";
@@ -185,6 +200,30 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     }).catch(finish);
   }, [listed, openPort]);
 
+  // First-time setup: offered once, to an angler with no account, no home port and no port used before. My boat's
+  // "Run setup again" asks for it by address. An account's home port, once read, opens Home on it.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("run-setup") === "1") {
+      url.searchParams.delete("run-setup");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      setFlow(1);
+    }
+  }, []);
+  useEffect(() => {
+    if (ready && !portName && mine.synced && !mine.signedIn && !mine.device?.offered && !hasBoat(mine.boat)) setFlow((f) => f ?? 1);
+  }, [ready, portName, mine.synced, mine.signedIn, mine.device?.offered, mine.boat]);
+  useEffect(() => {
+    if (ready && !portName && homePort && listed.some((p) => p.name === homePort)) openPort(homePort);
+  }, [ready, portName, homePort, listed, openPort]);
+  /** Rods changed on Home: into the chosen setup, or a first setup, "My rods", which becomes the default. */
+  const saveRods = (rows: RodRow[]) => {
+    if (!boat) return;
+    void mine.save(chosen
+      ? { ...boat, setups: boat.setups.map((x, i) => (i === chosenIdx ? { ...x, rods: rows } : x)) }
+      : { ...boat, setups: rows.length ? [{ id: null, name: "My rods", is_default: true, people_fishing: boat.people_fishing, rods: rows }] : [] });
+  };
+
   // Asked for only on a tap. The position is used once to sort the list and is not kept.
   const useMyLocation = () => {
     const off = () => { setLocating(false); setLocationNote("Location is off. Pick a port from the list."); };
@@ -205,16 +244,20 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
 
   const depthNumber = Number(depthValue);
   const depthGiven = depthKind !== "none" && depthValue !== "" && depthNumber >= 0 && depthNumber <= 400;
-  const target = date ? pickedTarget ?? defaultTarget(date) : "chinook";
-  const request = useMemo(() => (portName && date ? {
-    port: portName, date, target, ...(window_ ? { time_window: window_ } : {}),
+  // With preferred targets and no fish picked, the server picks among the season's; the picker shows what it picked.
+  const sentTarget = date ? pickedTarget ?? (prefs.length ? null : defaultTarget(date)) : "chinook";
+  const target = date ? pickedTarget ?? rec?.engine.target ?? defaultTarget(date) : "chinook";
+  const rods = chosen && totalRods(chosen.rods) ? chosen.rods : null;
+  const request = useMemo(() => (portName && date && boat ? {
+    port: portName, date, ...(sentTarget ? { target: sentTarget } : {}), ...(window_ ? { time_window: window_ } : {}),
+    ...(rods ? { rods, boat_name: chosen!.name } : {}), ...(prefs.length ? { preferred_targets: prefs } : {}),
     ...(remembered.length ? { remembered } : {}), ...(remembered.includes("clarity") && clarityAt ? { clarity_answered_at: clarityAt } : {}),
     answers: {
       ...(clarity ? { clarity } : {}), ...(sky ? { sky } : {}), ...(wind ? { wind } : {}), ...(mode ? { mode } : {}), ...(lines ? { lines } : {}), ...(waterPoint ? { water_point: waterPoint } : {}),
       ...(depthGiven && depthKind === "break" ? { break_depth_ft: depthNumber } : {}),
       ...(depthGiven && depthKind === "lure" ? { lure_depth_ft: depthNumber } : {}),
     },
-  } : null), [portName, date, target, isToday, window_, remembered, clarityAt, clarity, sky, wind, mode, lines, waterPoint, depthGiven, depthKind, depthNumber]);
+  } : null), [portName, date, sentTarget, boat === null, JSON.stringify(rods), chosen?.name, JSON.stringify(prefs), isToday, window_, remembered, clarityAt, clarity, sky, wind, mode, lines, waterPoint, depthGiven, depthKind, depthNumber]);
 
   // The conditions brief, and on the desktop the reports digest (docs/AI-SUMMARIES.md). Before a setup there are no rules to cite.
   const [showAi] = useShowSummaries();
@@ -420,6 +463,11 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     </div>
   );
 
+  // ---- First-time setup (docs/SETUP-FLOW-SPEC.md), and its step 4 again from "Save your setup" ----
+  if (flow !== null) {
+    return screen(<SetupFlow ports={ports} startAt={flow} done={(name) => { setFlow(null); if (name !== portName) openPort(name); }} />);
+  }
+
   // ---- Conditions in use: every value, where it came from, and a way to change it ----
   if (step === "questions" && rec) {
     const rows = rec.prefilled.filter((p) => !(p.field === "mode" && rec.engine.month !== 8));
@@ -610,10 +658,20 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const briefCard = (onDesk: boolean) => showAi && rec ? (
     <BriefCard brief={ai?.brief ?? null} loading={aiLoading} heading={briefHeading} timeZone={timeZone} onReadings={toReadings} onRule={rec.status === "ok" ? openWhy : undefined} desk={onDesk} />
   ) : null;
+  // The boat the setup is for, and "Save your setup" until the angler signs in or dismisses it (never a pop-up).
+  const boatCard = <BoatCard boat={boat} picked={chosenIdx} onPick={setSetupIdx} rec={rec} onRods={saveRods} />;
+  const saveLine = mine.synced && !mine.signedIn && mine.device?.offered && !mine.device.save_line_dismissed ? (
+    <div className="home-save-line" data-save-line>
+      <button type="button" className="home-link -ml-2 inline-flex items-center" onClick={() => setFlow(4)}>Save your setup</button>
+      <button type="button" className="home-link inline-flex items-center text-ink-3" aria-label="Dismiss Save your setup" onClick={mine.dismissSaveLine}>Dismiss</button>
+    </div>
+  ) : null;
   const deskControls = (
     <div className="flex flex-col gap-3">
       {dayControls}
       {targetPicker}
+      {saveLine}
+      {boatCard}
       {isToday ? <div className="sr-only">{statusText}</div> : statusText}
       {notices}
     </div>
@@ -680,6 +738,8 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
 
       {notices}
       {errorLine}
+      {saveLine}
+      {mine.told ? <p role="status" className="text-small text-ink-2">{mine.told}</p> : null}
       <p role="status" aria-live="polite" className="sr-only">{late.length ? `Added: ${late.map((f) => QUESTION_NAME[f]).join(", ")}` : ""}</p>
 
       {/* 3. Each active alert, one row each, above the answer. */}
@@ -701,6 +761,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           {rec ? <p className="p-4 text-ink-2 m-value">{`Answer ${rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.`}</p> : <LoadingLines label="Loading…" className="p-4" />}
         </AnswerShell>
       )}
+      {boatCard}
     </div>
   );
 }

@@ -22,6 +22,8 @@ import { boatSpeed, breakOffset, downMinutes, speedLine, speedTrack, SWAP_MINUTE
 import { swatchParts } from "@/lib/swatch";
 import { attractors, defaultSetup, LINE_NAMES, LURE_TYPES, luresFor, setupLine, SPECIES, takesAttractor, trollingSpeed, withType } from "@/lib/trip-view";
 import { useNow, usePosition, useWakeLock } from "@/lib/use-boat";
+import { useMyBoat } from "@/lib/my-boat";
+import { rodLineNames } from "@recommender/engine";
 import type { SyncState } from "@/lib/use-log";
 
 type Apply = (step: (s: LogState) => LogState) => void;
@@ -80,14 +82,28 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
   });
   const [clarity, setClarity] = useState<Clarity | null>(null);
   const [speedSource, setSpeedSource] = useState<SpeedSource>("gps");
-  const toggle = (name: string) => setLines((now) => (now.includes(name) ? now.filter((n) => n !== name) : LINE_NAMES.filter((n) => n === name || now.includes(n))));
+  // A saved boat setup (docs/SETUP-FLOW-SPEC.md): its rods are the lines, and the trip records which setup it used.
+  const { boat } = useMyBoat();
+  const setups = boat?.setups ?? [];
+  const [setupPick, setSetupPick] = useState<string | null>(null);
+  const setupKey = (i: number) => setups[i]?.id ?? `device-${i}`;
+  const defaultPick = setups.length ? setupKey(Math.max(0, setups.findIndex((x) => x.is_default))) : null;
+  const pick = setupPick ?? defaultPick;
+  const chosenSetup = setups.find((_, i) => setupKey(i) === pick) ?? null;
+  const names = chosenSetup ? rodLineNames(chosenSetup.rods) : LINE_NAMES;
+  const [setupLines, setSetupLines] = useState<Record<string, string[]>>({});
+  const shown = chosenSetup ? setupLines[pick!] ?? names : lines;
+  const toggle = (name: string) => {
+    const flip = (now: string[]) => (now.includes(name) ? now.filter((n) => n !== name) : names.filter((n) => n === name || now.includes(n)));
+    if (chosenSetup) setSetupLines((m) => ({ ...m, [pick!]: flip(shown) })); else setLines(flip);
+  };
   // Today's recommendation for this port, if the phone has one: its setups can wait on the lines.
   const advice = useMemo(() => (port ? todaysRecFor(port) : null), [port]);
   const [useAdvice, setUseAdvice] = useState(true);
   const begin = () => {
-    remember("log-lines", JSON.stringify(lines));
+    if (!chosenSetup) remember("log-lines", JSON.stringify(lines));
     apply((s) => {
-      const started = startTrip(s, { port, lines, clarity, speed_source: speedSource }, stamp(), newId);
+      const started = startTrip(s, { port, lines: shown, clarity, speed_source: speedSource, setup_id: chosenSetup?.id ?? null }, stamp(), newId);
       return advice && useAdvice ? presetLines(started, setupsForTrip(advice.rec)) : started;
     });
   };
@@ -98,11 +114,15 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
       <PanelHeader title="Start a trip" level="h2" />
       <PanelBody className="flex flex-col gap-5">
         <Select label="Port" value={port} onChange={(v) => setPort(v ?? port)} options={ports.map((p) => ({ id: p, name: p }))} />
+        {setups.length ? (
+          <Choice legend="Setup" hint="Your rods from My boat. Its rods are today's lines."
+            options={[...setups.map((x, i) => ({ value: setupKey(i), label: x.name })), { value: "none", label: "Pick lines one by one" }]} value={pick ?? "none"} onChange={setSetupPick} />
+        ) : null}
         <fieldset className="flex flex-col gap-2" aria-label="Lines">
           <span className="wl-label">Lines</span>
           <p className="text-small text-ink-2">The lines you will run today. Each gets its own Fish on button.</p>
           <div className="wl-choices">
-            {LINE_NAMES.map((name) => <CheckTile key={name} checked={lines.includes(name)} onChange={() => toggle(name)}>{name}</CheckTile>)}
+            {names.map((name) => <CheckTile key={name} checked={shown.includes(name)} onChange={() => toggle(name)}>{name}</CheckTile>)}
           </div>
         </fieldset>
         {advice ? (
@@ -111,7 +131,7 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
         <Choice legend="Water clarity" hint="Asked once per trip. You can change it later." options={CLARITIES} value={clarity} onChange={setClarity} />
         <Choice legend="Speed comes from" options={SPEED_SOURCES} value={speedSource} onChange={setSpeedSource} />
         <div className="flex flex-col gap-2">
-          <Button variant="primary" disabled={!lines.length} onClick={begin}>Start trip</Button>
+          <Button variant="primary" disabled={!shown.length} onClick={begin}>Start trip</Button>
           <Button variant="quiet" onClick={onCancel}>Cancel</Button>
         </div>
       </PanelBody>

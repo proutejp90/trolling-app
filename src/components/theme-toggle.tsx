@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Moon, Sun, Sunrise } from "lucide-react";
+import { Check, Moon, Ship, Sun, Sunrise } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useShowSummaries } from "@/components/quiz/summaries";
 import { motionMs, PopoverPanel, PRESS, usePopover, useReduceMotion } from "@/components/ui/motion";
@@ -80,6 +80,10 @@ export function ThemeToggle() {
             <span className="flex flex-col"><span>Reduce motion</span><span className="text-small text-ink-2">Things fade instead of sliding or growing.</span></span>
             <span aria-hidden="true" className={`ai-switch-mark ${reduce ? "on" : ""}`} />
           </button>
+          {/* The angler's boat: home port, rods and targets (docs/SETUP-FLOW-SPEC.md, My boat). */}
+          <a role="menuitem" href="/boat" className="flex h-touch w-full items-center justify-between gap-2 border-t border-border px-3 text-left text-ui text-ink hover:bg-surface-3">
+            <span className="flex items-center gap-2"><Ship size={20} strokeWidth={2.5} aria-hidden="true" />My boat</span>
+          </a>
         </PopoverPanel>
       ) : null}
     </div>

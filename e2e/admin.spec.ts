@@ -6,6 +6,7 @@ import { createSign, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { SEEN_SETUP } from "./seen-setup";
 import pg from "pg";
 import { KEY_DIR } from "./global-setup";
 
@@ -57,7 +58,7 @@ test.describe("admin", () => {
     await page.goto("/admin");
     await expect(page.getByRole("heading", { name: "Sign in first" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Go to sign-in" })).toHaveAttribute("href", "/log");
-    const other = await browser.newContext(), theirs = await other.newPage();
+    const other = await browser.newContext({ storageState: SEEN_SETUP }), theirs = await other.newPage();
     await theirs.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
     await signIn(theirs, angler);
     await theirs.goto("/admin");

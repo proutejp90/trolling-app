@@ -28,7 +28,7 @@ export interface Setup {
 export type EnteredBy = "tap" | "voice";
 export interface ActivePass extends Setup { id: string; started_at: string; lat: number | null; lon: number | null; probe?: (ProbeReading & { taken_at: string }) | null; entered_by?: EnteredBy }
 
-export interface TripOp { type: "trip"; id: string; port: string; started_at: string; ended_at: string | null; lines: string[]; clarity: Clarity | null; speed_source: SpeedSource | null }
+export interface TripOp { type: "trip"; id: string; port: string; started_at: string; ended_at: string | null; lines: string[]; clarity: Clarity | null; speed_source: SpeedSource | null; setup_id?: string }
 export interface PassOp extends Setup {
   type: "pass"; id: string; trip_id: string; line_name: string; started_at: string; ended_at: string;
   speed_source: SpeedSource | null; clarity: Clarity | null; lat: number | null; lon: number | null;
@@ -72,6 +72,8 @@ export interface LineState {
 export interface TripState {
   id: string; port: string; started_at: string; ended_at: string | null;
   clarity: Clarity | null; speed_source: SpeedSource | null;
+  /** The boat setup the trip started from (docs/SETUP-FLOW-SPEC.md), when one was picked. */
+  setup_id?: string;
   water_depth_ft: number | null; break_depth_ft: number | null;
   /** Running counts for the summary, kept here because synced entries leave the queue. */
   tally: { passes: number; hits: number; landed: number };
@@ -103,7 +105,7 @@ export interface PendingVoice { id: string; trip_id: string; text: string; spoke
 export const UNDO_SECONDS = 30;
 export const emptyLog = (): LogState => ({ trip: null, outbox: [], refused: [] });
 
-const tripOp = (t: TripState): TripOp => ({ type: "trip", id: t.id, port: t.port, started_at: t.started_at, ended_at: t.ended_at, lines: t.lines.map((l) => l.name), clarity: t.clarity, speed_source: t.speed_source });
+const tripOp = (t: TripState): TripOp => ({ type: "trip", id: t.id, port: t.port, started_at: t.started_at, ended_at: t.ended_at, lines: t.lines.map((l) => l.name), clarity: t.clarity, speed_source: t.speed_source, ...(t.setup_id ? { setup_id: t.setup_id } : {}) });
 const withLine = (t: TripState, index: number, line: LineState): TripState => ({ ...t, lines: t.lines.map((l, i) => (i === index ? line : l)) });
 const count = (t: TripState, passes: number, hits = 0, landed = 0): TripState => ({ ...t, tally: { passes: t.tally.passes + passes, hits: t.tally.hits + hits, landed: t.tally.landed + landed } });
 const setupOf = (p: Setup): Setup => ({
@@ -123,8 +125,9 @@ function entry(t: TripState, line: LineState, pass: ActivePass, endedAt: string,
   };
 }
 
-export function startTrip(s: LogState, input: { port: string; lines: string[]; clarity: Clarity | null; speed_source: SpeedSource | null }, at: string, newId: () => string): LogState {
+export function startTrip(s: LogState, input: { port: string; lines: string[]; clarity: Clarity | null; speed_source: SpeedSource | null; setup_id?: string | null }, at: string, newId: () => string): LogState {
   const trip: TripState = {
+    ...(input.setup_id ? { setup_id: input.setup_id } : {}),
     id: newId(), port: input.port, started_at: at, ended_at: null, clarity: input.clarity, speed_source: input.speed_source, water_depth_ft: null, break_depth_ft: null, tally: { passes: 0, hits: 0, landed: 0 },
     lines: input.lines.map((name) => ({ name, current: null, last: null, hit: null })),
   };

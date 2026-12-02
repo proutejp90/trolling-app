@@ -116,6 +116,16 @@ export const thresholds: Threshold[] = [
   t("model_check_max_miles", 5, "mi", "A buoy profile is compared with the lake model at a sample point within this distance.", true),
   t("model_agree_ft", 10, "ft", "A buoy or probe within this of the model's break depth raises model confidence to high.", true),
 
+  // The spread from the angler's rods (docs/SETUP-FLOW-SPEC.md, step 2): rules of thumb at trolling speed, for the owner to confirm
+  t("leadcore_ft_per_color", 5, "ft", "How deep each color of lead core takes the lure, at trolling speed. A 10-color full core runs at about 10 times this.", true),
+  t("copper_ft_per_100ft", 20, "ft", "How deep each 100 ft of copper takes the lure, at trolling speed.", true),
+  t("flat_line_depth_ft", 5, "ft", "Where a flat line runs.", true),
+  t("downrigger_max_ft", 150, "ft", "The deepest a downrigger is set when building the spread.", true),
+  t("diver_max_ft", 80, "ft", "The deepest a standard diver is set when building the spread.", true),
+  t("diver_magnum_extra_ft", 20, "ft", "How much deeper a magnum diver reaches than a standard one.", true),
+  t("torpedo_max_ft", 50, "ft", "The deepest a torpedo or weighted braid rod is set when building the spread, until the owner supplies its defaults.", true),
+  t("rod_limit_per_angler", 3, "rods", "The rod limit per angler shown beside people fishing. Michigan's Great Lakes waters allow 3 lines per angler; every port in the list is in Michigan.", true),
+
   // The forecast panel
   t("forecast_stale_hours", 3, "h", "A forecast fetched longer ago than this is marked stale on the forecast panel."),
   t("alerts_stale_minutes", 30, "min", "Alerts fetched longer ago than this are marked stale on the forecast panel."),

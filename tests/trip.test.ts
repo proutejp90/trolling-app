@@ -281,3 +281,16 @@ describe("notes", async () => {
     expect(addNote(empty, { about: { kind: "pattern" }, body: "   ", pinned: true }, at("09:00"), ids)).toBe(empty);
   });
 });
+
+describe("a trip started from a saved boat setup (docs/SETUP-FLOW-SPEC.md)", () => {
+  it("records which setup it used, and sends it with the trip", () => {
+    const s = startTrip(emptyLog(), { port: "Ludington", lines: ["Port rigger", "Starboard rigger", "Copper 300"], clarity: null, speed_source: "gps", setup_id: "6b1f0f8e-0000-4000-8000-000000000001" }, "2026-10-14T10:00:00.000Z", () => "t1");
+    expect(s.trip!.setup_id).toBe("6b1f0f8e-0000-4000-8000-000000000001");
+    expect(s.outbox[0]).toMatchObject({ type: "trip", setup_id: "6b1f0f8e-0000-4000-8000-000000000001", lines: ["Port rigger", "Starboard rigger", "Copper 300"] });
+    // Edited later, the trip keeps its setup.
+    expect(editTrip(s, { clarity: "clear" }).outbox.at(-1)).toMatchObject({ setup_id: "6b1f0f8e-0000-4000-8000-000000000001" });
+  });
+  it("without a setup, sends none", () => {
+    expect(begin().outbox[0]).not.toHaveProperty("setup_id");
+  });
+});

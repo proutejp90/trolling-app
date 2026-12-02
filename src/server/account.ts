@@ -37,6 +37,10 @@ export async function saveHomePort(q: Queryable, userId: string, port: string | 
   await q.query(
     `insert into public.angler_choices (user_id, home_port) values ($1, $2)
      on conflict (user_id) do update set home_port = excluded.home_port`, [userId, port]);
+  // The profile's default port is the same port (docs/SETUP-FLOW-SPEC.md, Data model).
+  await q.query(
+    `insert into public.profiles (user_id, default_port_id) values ($1, (select id from public.ports where name = $2))
+     on conflict (user_id) do update set default_port_id = excluded.default_port_id`, [userId, port]);
 }
 
 /**
