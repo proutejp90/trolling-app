@@ -30,7 +30,7 @@ Each screen keeps its current behaviour, data and words unless this spec says ot
   - Text uses the text tokens, never a data colour.
 - **Counts.** Every rate shows its counts ("4 of 9", "9 of 17"). Every chart has a table view with the same numbers (`ChartFrame`).
 - **Touch.** Every control is at least 48px. Fish on pads are 96px.
-- **Words.** All sentences that exist today keep their words. The new ones are listed in section 7 for the owner to approve.
+- **Words.** All sentences that exist today keep their words. The new ones are listed in section 7; the owner has approved them.
 - **Themes.** Build and check in Night, Day and Red light, at 390 and 360px. Red light has no blue: the Stats gradient and the sonar marks fall back to that theme's tokens.
 
 ## 2. On the water (the active trip)
@@ -170,7 +170,7 @@ With no notes: "No notes yet." under Add a note.
 - Dragging the sheet down, tapping the dim, or Back closes it without saving. "Note saved." shows as today after a save.
 - With reduced motion, the sheet appears without sliding.
 
-## 7. New words (for the owner to approve)
+## 7. New words (approved by the owner, 2 December 2026)
 
 - On the water: "Today's range A–B mph. You're a little fast." / "on pace" / "a little slow"; "Speed from the phone's GPS."; "Swap at N min"; "N ft under the break" / "over the break"; "N rods up"; "Set a rod"; "Hold to talk"; "No probe yet".
 - Your log: "N season"; "Last trip"; "Where they were"; "All just under the break"; "What caught fish"; "Open this trip"; "N hits from N passes over N trips. Most landed: species."; "Earlier trips"; "N landed"; "No fish"; "All N trips".
@@ -180,7 +180,7 @@ With no notes: "No notes yet." under Add a note.
 
 ## 8. Open questions
 
-1. **The new words** in section 7, for the owner to approve.
+None. Everything the mockups left open is settled in section 10.
 
 ## 9. Acceptance
 
@@ -225,3 +225,4 @@ With no notes: "No notes yet." under Add a note.
 3. **The swap time** is 45 minutes, kept in one constant. The ring fills toward it; nothing alerts when it passes.
 4. **Today's speed range** comes from today's recommendation for this port, the same speed Home shows. With no recommendation for today, the band and the "fast/slow" words are hidden.
 5. **Ember on Notes** is O2: the pin marks plus a 1px ring on each pinned note's icon.
+6. **The new words** in section 7 are approved.
