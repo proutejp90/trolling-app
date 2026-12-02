@@ -197,14 +197,17 @@ export function DeletePanel({ email, userId, exportCsv, exporting, onLogDeleted,
   }
 
   return (
-    <Panel>
+    // The screen's only alert edge (docs/LOG-SCREENS.md, 5.7).
+    <Panel className="lg-delete">
       <PanelHeader title="Delete" level="h3" />
       <PanelBody className="flex flex-col gap-3">
         {open === null ? (
           <>
-            <p className="text-ink-2">Delete your log and keep your account, or delete your account and everything in it.</p>
-            <Button variant="danger" onClick={() => { setOpen("log"); setTyped(""); setError(null); }}>{WHAT.log.button}</Button>
-            <Button variant="danger" onClick={() => { setOpen("account"); setTyped(""); setError(null); }}>{WHAT.account.button}</Button>
+            <p className="text-ink-2">Delete your log and keep your account, or delete your account and everything in it. Export first if you want a copy. Neither can be undone.</p>
+            <div className="lg-grid">
+              <Button variant="danger" className="lg-span-3" onClick={() => { setOpen("log"); setTyped(""); setError(null); }}>{WHAT.log.button}</Button>
+              <Button variant="danger" className="lg-span-3" onClick={() => { setOpen("account"); setTyped(""); setError(null); }}>{WHAT.account.button}</Button>
+            </div>
           </>
         ) : (
           // The two buttons and the typed confirmation crossfade (Destructive confirm, inline: DECISIONS.md, Motion).

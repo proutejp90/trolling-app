@@ -81,11 +81,11 @@ test.describe("voice logging", () => {
     await expect(page.getByRole("heading", { name: "Ludington" })).toBeVisible();
     for (const line of ["Port rigger", "Port diver"]) {
       const c = card(page, line);
-      await c.getByRole("button", { name: "Set line" }).click();
+      await page.getByRole("region", { name: "Rods up" }).getByRole("button", { name: line, exact: true }).click();
       await c.getByLabel("Lure", { exact: true }).selectOption({ label: "Magnum spoon" });
       await c.getByLabel("Finish").selectOption({ label: "Green glow" });
       await c.getByRole("button", { name: "Line down" }).click();
-      await expect(c.getByRole("button", { name: `Fish on, ${line}` })).toBeVisible();
+      await expect(page.getByRole("button", { name: `Fish on, ${line}` })).toBeVisible();
     }
     await synced(page);
   }
@@ -143,12 +143,12 @@ test.describe("voice logging", () => {
     await trip(page);
     await talk(page, "Raise the port rigger to 45");
     await expect(said(page)).toHaveText("Port rigger: 45 ft");
-    await expect(card(page, "Port rigger").getByText("45ft down", { exact: true })).toBeVisible();
+    await expect(card(page, "Port rigger").locator('[data-tile="depth"]')).toContainText("45 ft");
     await synced(page);
     expect(await passes()).toEqual([expect.objectContaining({ line_name: "Port rigger", outcome: "no_hit", entered_by: "tap" })]);
     await page.getByRole("button", { name: /^Undo \(\d+ s\)$/ }).click();
     await expect(said(page)).toHaveText("Undone");
-    await expect(card(page, "Port rigger").getByText("45ft down", { exact: true })).toHaveCount(0);
+    await expect(card(page, "Port rigger").locator('[data-tile="depth"]')).not.toContainText("45 ft");
     await synced(page);
     expect(await passes()).toEqual([]);
   });

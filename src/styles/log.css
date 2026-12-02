@@ -193,3 +193,4 @@ label.lg-switch-row { flex-direction: row; align-items: center; justify-content:
 .lg-note-icon { display: inline-flex; }
 .lg-pinned-ring > * { box-shadow: 0 0 0 1px var(--ember-edge); }
 .lg-pin-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ember-text); }
+.lg-page .lg-delete { border: var(--stroke-hairline) solid var(--alert); box-shadow: inset 3px 0 0 var(--alert); }

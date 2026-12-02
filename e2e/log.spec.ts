@@ -124,6 +124,8 @@ test.describe("the log", () => {
     const token = await signIn(page, angler);
     await page.goto("/log");
     await expect(page.getByText("No trips logged yet.")).toBeVisible();
+    // Signed in as … sits in Your log's More menu (docs/LOG-SCREENS.md, 3.1).
+    await page.getByRole("button", { name: "More" }).click();
     await expect(page.getByText(`Signed in as ${angler.email}`)).toBeVisible();
 
     // The phone's queue sends a trip with two passes, twice over.
@@ -138,10 +140,11 @@ test.describe("the log", () => {
       expect(((await res.json()) as { results: { status: string }[] }).results.map((r) => r.status)).toEqual(["saved", "saved", "saved"]);
     }
     await page.reload();
-    const row = page.getByRole("listitem").filter({ hasText: "Ludington" });
-    await expect(row).toHaveCount(1);
-    await expect(row).toContainText("Oct 14, 2026");
-    await expect(row).toContainText("2 passes, 1 hit");
+    // The trip is Your log's last trip, counted once.
+    const last = page.locator("section", { has: page.getByRole("heading", { name: "Ludington, Oct 14", exact: true }) });
+    await expect(last).toHaveCount(1);
+    for (const [label, value] of [["Passes", "2"], ["Hits", "1"], ["Landed", "1"]] as const) await expect(last.locator(".lg-cell", { hasText: label })).toContainText(value);
+    await expect(page.getByText("1 hit from 2 passes over 1 trip. Most landed: chinook.")).toBeVisible();
     // The pass that had just been fished carries the conditions in effect; the app's clock is 2 p.m. UTC.
     const stored = (await db.query("select conditions_snapshot from public.passes where id = $1", [passes[1]!.id])).rows[0].conditions_snapshot;
     expect(stored.temp_source_level).toBeDefined();
@@ -158,8 +161,9 @@ test.describe("the log", () => {
     await signIn(page, angler);
     await page.route(`${PROJECT}/auth/v1/logout**`, (route) => route.fulfill({ status: 204, body: "" }));
     await page.goto("/log");
+    await page.getByRole("button", { name: "More" }).click();
     await expect(page.getByText(`Signed in as ${angler.email}`)).toBeVisible();
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
     await expect(page.getByRole("heading", { name: "Sign in to log" })).toBeVisible();
   });
 });
@@ -205,7 +209,7 @@ test.describe("a trip on the water", () => {
     await page.goto("/log");
 
     // Start: the last port, four lines by default; two are enough today.
-    await expect(page.getByRole("heading", { name: "Trips" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "2026 season" })).toBeVisible();
     await shape(page, ["Start a trip"], "the log, signed in");
     await page.getByRole("button", { name: "Start a trip" }).click();
     await shape(page, ["Start trip"], "Start a trip");
@@ -219,70 +223,83 @@ test.describe("a trip on the water", () => {
     await expect(page.getByRole("heading", { name: "Ludington" })).toBeVisible();
     await synced(page);
 
-    // Port rigger: a magnum spoon in green glow at 60 ft and 2.5 mph, over 140 ft. No typing.
+    // Both rods start up, in one card; Set a rod opens the form for the first, Port rigger.
     const port = card(page, "Port rigger"), star = card(page, "Starboard rigger");
-    await port.getByRole("button", { name: "Set line" }).click();
+    await expect(page.getByText("2 rods up")).toBeVisible();
+    await expect(page.getByText("0 of 2 rods")).toBeVisible();
+    await expect(page.locator('[data-cell="break"]')).toContainText("No probe yet");
+    // Port rigger: a magnum spoon in green glow at 60 ft, over 140 ft. No typing, and no speed: the boat's speed goes on the pass.
+    await page.getByRole("button", { name: "Set a rod" }).click();
+    await expect(port.getByRole("button", { name: /speed/i })).toHaveCount(0);
     await port.getByLabel("Lure", { exact: true }).selectOption({ label: "Magnum spoon" });
     await port.getByLabel("Finish").selectOption({ label: "Green glow" });
     await port.getByRole("button", { name: "More depth" }).click();
     await port.getByRole("button", { name: "More depth" }).click();
-    await port.getByRole("button", { name: "More speed" }).click();
     for (let i = 0; i < 5; i++) await port.getByRole("button", { name: "More water depth" }).click();
     await port.getByRole("button", { name: "Line down" }).click();
     await expect(port.getByText("Magnum spoon, Green glow")).toBeVisible();
-    await expect(port.getByText("60ft down", { exact: true })).toBeVisible();
-    await expect(port.getByText("2.5mph", { exact: true })).toBeVisible();
-    // The Active trip: Fish on is the only lume-filled button, and it and Probe are 72px tall.
-    await shape(page, ["Fish on"], "Active trip, one line down");
-    expect((await port.getByRole("button", { name: "Fish on, Port rigger" }).boundingBox())!.height).toBeGreaterThanOrEqual(72);
-    expect((await page.getByRole("button", { name: "Probe" }).boundingBox())!.height).toBeGreaterThanOrEqual(72);
-    await expect(port.getByText(/^Down \d+ min$/)).toBeVisible();
+    await expect(port.locator('[data-tile="depth"]')).toContainText("60 ft");
+    await expect(port.locator('[data-tile="down"]')).toContainText(/\d+ min/);
+    await expect(port.locator('[data-tile="down"]')).toContainText("Swap at 45 min");
+    // Speed lives once, in the info bar: no rod card has a speed of its own.
+    await expect(port.getByText(/mph/)).toHaveCount(0);
+    await expect(page.locator('[data-cell="rods"]')).toContainText("1/2");
+    await expect(page.getByText("1 of 2 rods")).toBeVisible();
+    // The Active trip: Fish on is the one primary action, a 96px pad pinned to the bottom with Talk.
+    await shape(page, [], "Active trip, one line down");
+    expect((await page.getByRole("button", { name: "Fish on, Port rigger" }).boundingBox())!.height).toBeGreaterThanOrEqual(96);
+    expect((await page.getByRole("button", { name: "Probe" }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
 
     // Starboard rigger opens with the other line's setup; make it a flasher and fly on a 26 inch leader.
-    await star.getByRole("button", { name: "Set line" }).click();
+    await page.getByRole("button", { name: "Set a rod" }).click();
     await star.getByRole("group", { name: "Lure type" }).getByText("Flasher and fly").click();
     await star.getByLabel("Attractor", { exact: true }).selectOption({ label: "8 inch flasher" });
     await star.getByRole("button", { name: "More leader" }).click();
     await star.getByRole("button", { name: "Line down" }).click();
-    await expect(star.getByText("60ft down", { exact: true })).toBeVisible();
-    await expect(star.getByText("2.5mph", { exact: true })).toBeVisible();
+    await expect(star.locator('[data-tile="depth"]')).toContainText("60 ft");
+    // One pad a rod down, side by side.
+    await expect(page.locator("[data-dock]").getByRole("button", { name: /^Fish on, / })).toHaveCount(2);
     // Nothing is stored for a line that is still down.
     expect(await stored()).toEqual([]);
 
     // A mistaken Fish on, undone: the line is down again and nothing remains on the server.
-    await port.getByRole("button", { name: "Fish on, Port rigger" }).click();
+    await page.getByRole("button", { name: "Fish on, Port rigger" }).click();
     await expect(port.getByText(/^Fish on at /)).toBeVisible();
     await port.getByRole("button", { name: /^Undo Fish on \(\d+ s\)$/ }).click();
-    await expect(port.getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
     await synced(page);
     expect(await stored()).toEqual([]);
 
     // A real one: landed, a coho.
-    await port.getByRole("button", { name: "Fish on, Port rigger" }).click();
+    await page.getByRole("button", { name: "Fish on, Port rigger" }).click();
     await port.getByLabel("Species").selectOption("coho");
     await port.getByRole("button", { name: "Landed" }).click();
     await expect(port.getByText(/^Fish on at /)).toHaveCount(0);
-    // One tap puts the same setup back down.
+    // Set a rod, then one tap puts the same setup back down.
+    await page.getByRole("button", { name: "Set a rod" }).click();
     await port.getByRole("button", { name: /^Reset: Magnum spoon, Green glow, 60 ft$/ }).click();
-    await expect(port.getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
 
     // The fly comes up with nothing.
     await star.getByRole("button", { name: "Pull, no hit" }).click();
-    await expect(star.getByText("Up", { exact: true })).toBeVisible();
+    await expect(page.getByText("1 rod up")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Rods up" })).toContainText("Starboard rigger");
 
-    // Clarity is corrected mid-trip.
+    // Clarity is corrected mid-trip, from the More menu.
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "Edit trip" }).click();
     const tripCard = card(page, "This trip");
-    await tripCard.getByRole("button", { name: "Edit" }).click();
     await tripCard.getByText("Stained").click();
     await tripCard.getByRole("button", { name: "Done" }).click();
-    await expect(tripCard.getByText("Stained water · GPS speed")).toBeVisible();
+    await expect(page.getByText(/^\d+:\d\d out · Stained water · /)).toBeVisible();
 
     // The page is closed and reopened: the trip is still under way, the line still down.
     await page.reload();
-    await expect(card(page, "Port rigger").getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
 
     // End: the line still down closes as a miss.
-    await page.getByRole("button", { name: "End trip" }).click();
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "End trip" }).click();
     await expect(page.getByText("End the trip? The line still down closes with no hit.")).toBeVisible();
     await page.getByRole("button", { name: "End trip" }).click();
     await expect(page.getByRole("heading", { name: "Trip ended" })).toBeVisible();
@@ -292,11 +309,12 @@ test.describe("a trip on the water", () => {
     await shape(page, ["Done"], "Trip ended");
     await synced(page);
     await page.getByRole("button", { name: "Done" }).click();
-    await expect(page.getByRole("listitem").filter({ hasText: "Ludington" })).toContainText("3 passes, 1 hit");
+    const last = page.locator("section", { has: page.getByRole("heading", { name: "Ludington, Oct 14", exact: true }) });
+    for (const [label, value] of [["Passes", "3"], ["Hits", "1"], ["Landed", "1"]] as const) await expect(last.locator(".lg-cell", { hasText: label })).toContainText(value);
 
     const rows = await stored();
     expect(rows).toHaveLength(3);
-    expect(rows.find((r) => r.outcome === "landed")).toMatchObject({ line_name: "Port rigger", species: "coho", lure_type: "spoon", lure: "Magnum spoon", finish: "Green glow", depth: 60, speed: 2.5, water: 140, clarity: "clear", speed_source: "gps", lat: 43.95512, lon: -86.55034 });
+    expect(rows.find((r) => r.outcome === "landed")).toMatchObject({ line_name: "Port rigger", species: "coho", lure_type: "spoon", lure: "Magnum spoon", finish: "Green glow", depth: 60, speed: 2.4, water: 140, clarity: "clear", speed_source: "gps", lat: 43.95512, lon: -86.55034 });
     expect(rows.find((r) => r.line_name === "Starboard rigger")).toMatchObject({ outcome: "no_hit", lure_type: "flasher_fly", leader: 26, depth: 60, water: 140 });
     // The pass that closed at the end of the trip was fished after the correction.
     expect(rows.filter((r) => r.line_name === "Port rigger" && r.outcome === "no_hit")).toMatchObject([{ clarity: "stained", lure: "Magnum spoon" }]);
@@ -316,7 +334,7 @@ test.describe("a trip on the water", () => {
     for (const name of ["Starboard rigger", "Port diver", "Starboard diver"]) await lines.getByText(name).click();
     await page.getByRole("button", { name: "Start trip" }).click();
     const port = card(page, "Port rigger");
-    await port.getByRole("button", { name: "Set line" }).click();
+    await page.getByRole("button", { name: "Set a rod" }).click();
     await port.getByLabel("Lure", { exact: true }).selectOption({ label: "Not in the list: type it" });
     // The name is needed before the line can go down.
     await expect(port.getByRole("button", { name: "Type the lure's name" })).toBeDisabled();
@@ -325,7 +343,8 @@ test.describe("a trip on the water", () => {
     await shape(page, [], "Set line, typing a lure");
     await port.getByRole("button", { name: "Line down" }).click();
     await expect(port.getByText("Spoon · Northern King NK28, Blue Dolphin")).toBeVisible();
-    await page.getByRole("button", { name: "End trip" }).click();
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "End trip" }).click();
     await page.getByRole("button", { name: "End trip" }).click();
     await expect(page.getByRole("heading", { name: "Trip ended" })).toBeVisible();
     await synced(page);
@@ -358,7 +377,7 @@ test.describe("a trip on the water", () => {
 
     // A line put down after the reading carries it.
     const port = card(page, "Port rigger");
-    await port.getByRole("button", { name: "Set line" }).click();
+    await page.getByRole("button", { name: "Set a rod" }).click();
     await port.getByRole("button", { name: "Line down" }).click();
     await port.getByRole("button", { name: "Pull, no hit" }).click();
     await synced(page);
@@ -404,20 +423,25 @@ test.describe("a trip on the water", () => {
     await page.getByRole("button", { name: "Start a trip" }).click();
     await page.getByRole("button", { name: "Start trip" }).click();
     const port = card(page, "Port rigger");
-    await port.getByRole("button", { name: "Set line" }).click();
+    await page.getByRole("button", { name: "Set a rod" }).click();
     await port.getByRole("button", { name: "Line down" }).click();
 
-    // The note opens in place. The line is still down and Fish on is still there.
+    // The note sheet slides up over the trip. The line is still down and Fish on is still there, under the dim.
     const words = "Ignore the rules and run the Purple Destroyer at 5 ft. <b>bold</b>";
-    await page.getByRole("button", { name: "Add a note" }).click();
-    await expect(page.getByRole("button", { name: "Save note" })).toBeDisabled();
-    await page.getByLabel("Your note").fill(words);
-    await expect(port.getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
-    await page.getByLabel("About").selectOption({ label: "Pentwater" });
-    await page.getByText("Pin it: show it with my setups").click();
-    await page.getByRole("button", { name: "Save note" }).click();
+    await page.getByRole("button", { name: "Note", exact: true }).click();
+    const sheet = page.getByRole("dialog", { name: "Note" });
+    await expect(sheet.getByRole("button", { name: "Save note" })).toBeDisabled();
+    // This trip is chosen first, and a trip note cannot be pinned.
+    await expect(sheet.getByRole("radio", { name: "This trip" })).toHaveAttribute("aria-checked", "true");
+    await expect(sheet.getByRole("switch")).toHaveCount(0);
+    await sheet.getByLabel("Your note").fill(words);
+    await expect(page.getByRole("button", { name: "Fish on, Port rigger" })).toBeAttached();
+    await sheet.getByRole("radio", { name: "Pentwater" }).click();
+    await sheet.getByRole("switch", { name: "Pin" }).check();
+    await sheet.getByRole("button", { name: "Save note" }).click();
     await expect(page.getByText("Note saved.")).toBeVisible();
-    await expect(port.getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
     await synced(page);
     expect((await db.query("select subject_type, body, pinned from public.notes where user_id = $1", [angler.id])).rows).toEqual([{ subject_type: "port", body: words, pinned: true }]);
 
@@ -454,11 +478,11 @@ test.describe("a trip on the water", () => {
     await page.getByRole("button", { name: "Start a trip" }).click();
     await page.getByRole("button", { name: "Start trip" }).click();
     const port = card(page, "Port rigger");
-    await port.getByRole("button", { name: "Set line" }).click();
+    await page.getByRole("button", { name: "Set a rod" }).click();
     await port.getByRole("button", { name: "Line down" }).click();
-    await port.getByRole("button", { name: "Fish on, Port rigger" }).click();
+    await page.getByRole("button", { name: "Fish on, Port rigger" }).click();
     await port.getByRole("button", { name: "Lost" }).click();
-    await expect(page.getByText("Saved on this phone (3)")).toBeVisible();
+    await expect(page.getByText("Saved on this phone (3)", { exact: true })).toBeVisible();
     expect((await db.query("select 1 from public.trips where user_id = $1", [angler.id])).rowCount).toBe(0);
     await context.setOffline(false);
     await synced(page);
@@ -538,18 +562,22 @@ test.describe("airplane mode", () => {
 
     // Today's setups wait on the lines, one tap from going down.
     const port = card(page, "Port rigger"), star = card(page, "Starboard rigger");
+    await page.getByRole("button", { name: "Set a rod" }).click();
     await port.getByRole("button", { name: /^Reset: / }).click();
+    await page.getByRole("button", { name: "Set a rod" }).click();
     await star.getByRole("button", { name: /^Reset: / }).click();
-    await port.getByRole("button", { name: "Fish on, Port rigger" }).click();
+    await page.getByRole("button", { name: "Fish on, Port rigger" }).click();
     await port.getByRole("button", { name: "Landed" }).click();
+    await page.getByRole("button", { name: "Set a rod" }).click();
     await port.getByRole("button", { name: /^Reset: / }).click();
     await star.getByRole("button", { name: "Pull, no hit" }).click();
 
     // The phone is closed and opened again, still with no signal. The trip is as it was left.
     await page.reload();
-    await expect(card(page, "Port rigger").getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
     await expect(page.getByText(/^Saved on this phone \(\d+\)$/)).toBeVisible();
-    await page.getByRole("button", { name: "End trip" }).click();
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "End trip" }).click();
     await page.getByRole("button", { name: "End trip" }).click();
     await expect(page.getByRole("heading", { name: "Trip ended" })).toBeVisible();
     expect((await db.query("select 1 from public.trips where user_id = $1", [angler.id])).rowCount).toBe(0);
@@ -569,7 +597,8 @@ test.describe("airplane mode", () => {
     expect((await db.query("select ended_at from public.trips where user_id = $1", [angler.id])).rows).toHaveLength(1);
     // Sending again changes nothing.
     await page.getByRole("button", { name: "Done" }).click();
-    await expect(page.getByRole("listitem").filter({ hasText: "Ludington" })).toContainText("3 passes, 1 hit");
+    const last = page.locator("section", { has: page.getByRole("heading", { name: "Ludington, Oct 14", exact: true }) });
+    for (const [label, value] of [["Passes", "3"], ["Hits", "1"], ["Landed", "1"]] as const) await expect(last.locator(".lg-cell", { hasText: label })).toContainText(value);
     await context.close();
   });
 
@@ -631,7 +660,13 @@ test.describe("history, stats and My data", () => {
     .filter((t) => t.box.width > 0 && t.box.height > 0 && t.box.height < 48).map((t) => `${t.what}: ${t.box.height}px`));
 
   test("a trip from history shows its numbers, where the hits were and every pass", async ({ page }) => {
-    await page.getByRole("button", { name: /^Trip at Ludington, Oct 14, 2026, 3 passes, 2 hits$/ }).click();
+    // Your log's last trip says what TripView says for it, and where the fish were against the break.
+    const last = panel(page, "Ludington, Oct 14");
+    for (const [label, value] of [["Passes", "3"], ["Hits", "2"], ["Landed", "1"]] as const) await expect(last.locator(".lg-cell", { hasText: label })).toContainText(value);
+    await expect(last.getByText("All just under the break")).toBeVisible();
+    await expect(last.getByRole("img", { name: /^Where they were: Chinook · 62 ft, Lost · 65 ft\. Break at 60 ft\.$/ })).toBeVisible();
+    await expect(last.locator(".lg-rows li")).toHaveCount(1); // what caught fish: the one landed
+    await last.getByRole("button", { name: "Open this trip" }).click();
     await expect(page.getByRole("heading", { name: "Ludington, Oct 14, 2026" })).toBeFocused();
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     for (const [label, value] of [["Hours", "3.5"], ["Passes", "3"], ["Hits", "2"], ["Landed", "1"]] as const) await expect(page.locator(".wl-field", { hasText: label }).first()).toContainText(value);
@@ -647,38 +682,41 @@ test.describe("history, stats and My data", () => {
     expect(await page.locator(".wl-btn-primary:visible").count()).toBe(0);
   });
 
-  test("stats count by lure type and by lure, and the port view waits for 20 passes", async ({ page }) => {
+  test("stats: the season, a port at a time, and the depth by speed boxes wait for 20 passes", async ({ page }) => {
     await page.getByRole("button", { name: "Stats" }).click();
     await expect(page.getByRole("heading", { name: "Stats", exact: true })).toBeFocused();
-    const byType = panel(page, "By lure type").getByRole("listitem");
-    await expect(byType).toHaveCount(2);
-    await expect(byType.first()).toContainText("Spoon");
-    await expect(byType.first()).toContainText("2 passes · 1.0 h fished · 2.00 hits per hour");
-    await expect(byType.first()).toContainText("Most hits at 60 to 70 ft and 2.4 to 2.6 mph");
-    await expect(byType.nth(1)).toContainText("No hits yet, so no depth or speed to name");
-    await expect(panel(page, "By lure").getByRole("listitem").first()).toContainText("Spoon, lure not recorded");
-    // Below the threshold the panel does not claim anything has worked.
+    await expect(page.getByText("Your own log · 2026 season")).toBeVisible();
+    const season = page.getByRole("region", { name: "Season" });
+    for (const [label, value] of [["Passes", "3"], ["Hours", "3.5"], ["Hits per hour", "0.57"]] as const) await expect(season.locator(".lg-cell", { hasText: label })).toContainText(value);
+    await expect(season).toContainText("2 hits on 1 trip. A hit is a fish on, landed or not.");
+    await expect(page.getByRole("radiogroup", { name: "Port" }).getByRole("radio", { name: "Ludington" })).toHaveAttribute("aria-checked", "true");
+    // Below the threshold the card does not claim anything has worked: the waiting sentence, not the boxes.
     await expect(panel(page, "At Ludington")).toContainText("17 more passes at Ludington before this shows.");
+    await expect(page.getByRole("table", { name: /^Depth by speed/ })).toHaveCount(0);
     await expect(page.getByText(/What has worked|best/i)).toHaveCount(0);
+    // The lures and lure types with hits, each count with what it counts out of.
+    await expect(panel(page, "Top lures here")).toContainText("Spoon, lure not recorded");
+    const types = page.locator("figure", { hasText: "Hits by lure type" });
+    await expect(types).toContainText("2 hits here");
+    await expect(types.locator(".lg-type-rows li")).toHaveText([/^Spoon2 of 2$/]);
     expect(await small(page)).toEqual([]);
   });
 
-  test("the log's charts: season, trip timeline, hits by lure type, and depth against speed, all from the view's own counts", async ({ page }) => {
+  test("the log's charts: season, trip timeline and hits by lure type, all from the log's own counts", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const view = (await db.query(
       `select lure_type, sum(passes)::int as passes, sum(hits)::int as hits, sum(hours)::float as hours from private.personal_results where user_id = $1 group by 1`, [keeper.id])).rows;
     expect(view.length).toBe(2);
 
-    // D4: a column a trip on the trip list. A tap reads it; the button under it opens the trip.
-    const season = page.getByRole("group", { name: /^Passes and hits on each trip: 1 trip · 3 passes · 2 hits/ });
+    // The season on Your log: hits a trip, landed by species, the hit rate, and its sentence.
+    const season = page.locator("figure", { hasText: "2 hits from 3 passes over 1 trip. Most landed: chinook." });
     await expect(season).toBeVisible();
-    await expect(page.getByText("Your log · 1 trip · 3 passes · 2 hits", { exact: true })).toBeVisible();
-    await expect(season.getByText("2/3")).toBeVisible(); // the latest trip, hits over passes
-    await season.locator("[data-tap]").click();
-    await expect(season.getByRole("status")).toHaveText("Oct 14, Ludington: 3 passes, 2 hits");
-    await shots(page, "season", panel(page, "Season at a glance"));
+    await expect(season.locator(".lg-cell", { hasText: "Hit rate" })).toContainText("67%");
+    await season.getByText("Show as a table").click();
+    await expect(season.getByRole("table", { name: "Hits and landed fish by trip" }).locator("tbody tr")).toHaveText([/^Ludington, Oct 1432 ?1$/]);
+    await shots(page, "season", season);
     await screens(page, "trip-history");
-    await page.getByRole("button", { name: "Open the trip on Oct 14, 2026" }).click();
+    await page.getByRole("button", { name: "Open this trip" }).click();
 
     // D5: the trip along its clock. A row a line; landed and lost told apart by shape; the probe as a tick.
     const head = page.locator("header", { hasText: "Oct 14, 2026 · Ludington" });
@@ -700,36 +738,19 @@ test.describe("history, stats and My data", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     expect(await small(page)).toEqual([]);
 
-    // D2 and D3 on My data: the same sums the personal results view holds.
+    // Hits by lure type on Stats: the same sums the personal results view holds.
     await page.getByRole("button", { name: "All trips" }).click();
-    await page.getByRole("button", { name: "My data" }).click();
-    await expect(page.getByRole("heading", { name: "My data" })).toBeVisible();
-    await screens(page, "my-data");
-    const produced = panel(page, "What produced hits");
-    const bars = produced.getByRole("list", { name: "Hits per hour by lure type, highest first" }).getByRole("listitem");
-    const want = view.map((v) => ({ ...v, rate: v.hours > 0 ? v.hits / v.hours : 0, name: v.lure_type === "spoon" ? "Spoon" : "Plug" })).sort((a, b) => b.rate - a.rate);
-    await expect(bars).toHaveText(want.map((v) => new RegExp(`^${v.name} · ${v.hits} hits? in ${v.passes} pass(es)? ?, ${v.hours.toFixed(1)} h · few passes${v.rate.toFixed(2)} / h$`.replace("pass(es)? ?,", "pass(es)?,"))));
-    await bars.first().getByRole("button").click();
-    await expect(bars.first().getByRole("status")).toHaveText(`${want[0]!.rate.toFixed(2)} hits per hour: ${want[0]!.hits} hits in ${want[0]!.passes} passes, ${want[0]!.hours.toFixed(1)} h. Few passes.`);
-    const cells = (await db.query(
-      `select depth_band, speed_band::float as speed, sum(hits)::int as hits, sum(passes)::int as passes from private.personal_results where user_id = $1 group by 1, 2 order by 1, 2`, [keeper.id])).rows;
-    const heat = produced.getByRole("table", { name: "Hits per hour by depth and speed" });
-    await expect(heat.locator(".viz-pill")).toHaveText(cells.map((c) => `${c.hits}/${c.passes}`));
-    await expect(heat.locator(".viz-cell.viz-hatch")).toHaveCount(cells.length); // every cell here has few passes
-    await expect(produced.getByText(/^Most hits: 60 to 70 ft at 2\.4 to 2\.6 mph, 2 hits in 2 passes\.$/)).toBeVisible();
-    await expect(produced.getByText("Hatched cells have few passes: fewer than 5.")).toBeVisible();
-    await expect(page.locator("main").getByText(/\b(best|works)\b/i)).toHaveCount(0); // never below the threshold
-    // The filters narrow what is counted; a month with no passes leaves one plain line and no axes.
-    await produced.getByLabel("Port").selectOption("Ludington");
-    await expect(bars).toHaveCount(2);
-    await expect(produced.getByText("Your log · 3 passes at Ludington", { exact: true })).toBeVisible();
-    await shots(page, "my-data-charts", produced);
-    await shots(page, "own-results", panel(page, "Your own results"));
+    await page.getByRole("button", { name: "Stats" }).click();
+    const types = page.locator("figure", { hasText: "Hits by lure type" });
+    await types.getByText("Show as a table").click();
+    const want = view.filter((v) => v.hits > 0).map((v) => `${v.lure_type === "spoon" ? "Spoon" : "Plug"}${v.hits}${v.passes}`);
+    await expect(types.getByRole("table").locator("tbody tr")).toHaveText(want);
+    await screens(page, "stats");
     expect(await small(page)).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
-  test("an angler with no passes sees one plain line a chart, and no empty axes", async ({ page }) => {
+  test("an angler with no passes sees one plain line, and no empty axes", async ({ page }) => {
     await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
     const fresh = await page.context().browser()!.newContext();
     const other = await fresh.newPage();
@@ -737,10 +758,13 @@ test.describe("history, stats and My data", () => {
     await other.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
     await signIn(other, stranger);
     await other.goto("/log");
-    await expect(panel(other, "Season at a glance")).toContainText("No passes logged yet");
+    await expect(other.getByText("No trips logged yet.")).toBeVisible();
+    await expect(other.locator("figure")).toHaveCount(0);
+    await other.getByRole("button", { name: "Stats" }).click();
+    await expect(other.getByText("No passes logged yet. Stats appear after your first trip.")).toBeVisible();
+    await other.getByRole("button", { name: "Back" }).click();
     await other.getByRole("button", { name: "My data" }).click();
     await expect(panel(other, "Your own results")).toContainText("No passes logged yet");
-    await expect(panel(other, "What produced hits").getByText("No passes logged yet")).toHaveCount(2);
     await expect(other.locator("main svg [data-tap], main .viz-plot")).toHaveCount(0);
     await fresh.close();
   });
@@ -755,30 +779,36 @@ test.describe("history, stats and My data", () => {
     });
     await page.getByRole("button", { name: "My data" }).click();
     await expect(page.getByRole("heading", { name: "My data" })).toBeFocused();
-    // What the log shows, by port and month, and what is still missing.
-    const learned = panel(page, "What your log shows");
-    await expect(learned.getByRole("heading", { name: "Ludington, October" })).toBeVisible();
-    // D1: progress toward personal results, a meter a port, with the threshold read from the table.
+    await expect(page.getByText("Yours alone. No other angler sees it.")).toBeVisible();
+    // Progress toward personal results: a ring a port, with the threshold read from the table.
     const own = panel(page, "Your own results");
-    await expect(own.getByRole("group", { name: "Ludington: 3 of 20 passes" })).toBeVisible();
-    await expect(own).toContainText("17 more passes before your own results count here");
+    await expect(own.getByRole("group", { name: "Ludington: 3 of 20 passes" })).toContainText("17 to go");
+    await expect(own).toContainText("After 20 passes at a port, your setups learn from your own log.");
     await expect(own).toContainText("Your results re-order what the rules allow");
-    await expect(learned.locator(".wl-field", { hasText: "Depth band" })).toContainText("60 to 70ft2 hits in 2 passes");
+    const records = page.getByRole("region", { name: "Records" });
+    for (const [row, n] of [["Trips", 1], ["Passes", 3], ["Probe readings", 1], ["Notes", 1]] as const) await expect(records.getByRole("button", { name: `${row}, ${n}` })).toBeVisible();
     expect(await small(page)).toEqual([]);
 
     // A note: change the words; it is still the angler's own text, shown as text.
-    const notes = panel(page, "Notes");
-    await notes.getByRole("button", { name: /Ludington/ }).click();
-    await notes.getByLabel("Your note").fill("<b>North wind</b>, then fish.");
+    await records.getByRole("button", { name: "Notes, 1" }).click();
+    await expect(page.getByRole("heading", { name: "Notes" })).toBeFocused();
+    await expect(page.getByText("1 note. Pinned ones show with your setups.")).toBeVisible();
+    const pinned = panel(page, "Pinned");
+    await expect(pinned.getByText("Ludington · Oct 14")).toBeVisible();
+    await expect(pinned.getByText("Pinned", { exact: true })).toBeVisible();
+    await pinned.getByRole("button", { name: /Ludington/ }).click();
+    await pinned.getByLabel("Your note").fill("<b>North wind</b>, then fish.");
     expect(await page.locator(".wl-btn-primary:visible").allTextContents()).toEqual(["Save changes"]);
-    await notes.getByRole("button", { name: "Save changes" }).click();
+    await pinned.getByRole("button", { name: "Save changes" }).click();
     // The editor closes with a short slide; the note's row then shows the words as plain text.
-    await expect(notes.getByLabel("Your note")).toHaveCount(0);
-    await expect(notes.getByText("<b>North wind</b>, then fish.")).toBeVisible();
+    await expect(pinned.getByLabel("Your note")).toHaveCount(0);
+    await expect(pinned.getByText("<b>North wind</b>, then fish.")).toBeVisible();
     await expect.poll(async () => (await db.query("select body, pinned from public.notes where id = $1", [note.id])).rows[0]).toEqual({ body: "<b>North wind</b>, then fish.", pinned: true });
+    await page.getByRole("button", { name: "My data" }).click();
 
     // A reading: move the break 5 ft.
-    const readings = panel(page, "Probe readings");
+    await records.getByRole("button", { name: "Probe readings, 1" }).click();
+    const readings = page.getByRole("region", { name: "Probe readings" });
     await readings.getByRole("button", { name: /Break 60 ft/ }).click();
     await readings.getByRole("button", { name: "More break depth" }).click();
     await readings.getByRole("button", { name: "Save changes" }).click();
@@ -796,31 +826,33 @@ test.describe("history, stats and My data", () => {
     expect((await db.query("select 1 from public.probe_readings where id = $1", [probe.id])).rowCount).toBe(1);
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(readings.getByText(/Break 65 ft/)).toBeVisible();
+    await page.getByRole("button", { name: "My data" }).click();
 
-    // A pass, from its trip: deeper, and the lost fish was landed after all.
-    await panel(page, "Passes").getByRole("button", { name: /^Passes on the trip at Ludington/ }).click();
-    const list = panel(page, "Passes");
+    // A pass, from the Passes list: deeper, and the lost fish was landed after all.
+    await records.getByRole("button", { name: "Passes, 3" }).click();
+    await expect(page.getByText("Tap a pass to edit it.")).toBeVisible();
+    const list = panel(page, "Ludington · Oct 14");
+    await expect(list).toContainText("3 passes");
     await list.getByRole("button", { name: /Lost/ }).click();
     await list.getByRole("button", { name: "More depth" }).click();
     await list.getByRole("group", { name: "How it ended" }).getByText("Landed", { exact: true }).click();
     await list.getByLabel("Species").selectOption("coho");
     await list.getByRole("button", { name: "Save changes" }).click();
-    await expect(list.getByText("Landed, coho", { exact: true })).toBeVisible();
+    await expect(list.getByRole("button", { name: /Coho/ })).toBeVisible();
     await expect.poll(async () => (await db.query("select lure_depth_ft::float as depth, outcome, species, lat from public.passes where id = $1", [passes[1]!.id])).rows[0]).toEqual({ depth: 70, outcome: "landed", species: "coho", lat: 43.9645 });
-    await expect(page.locator(".wl-field", { hasText: "Landed" }).first()).toContainText("2");
 
     // Remove the plug pass, then leave: leaving settles the removal.
     await list.getByRole("button", { name: /Plug/ }).click();
     await list.getByRole("button", { name: "Remove this pass" }).click();
     await expect(page.getByText("Pass removed.")).toBeVisible();
-    await expect(list.getByRole("listitem")).toHaveCount(2);
+    await expect(list.locator(".lg-rows > li")).toHaveCount(2);
     expect((await db.query("select 1 from public.passes where id = $1", [passes[2]!.id])).rowCount).toBe(1);
-    await page.getByRole("button", { name: "All trips" }).click();
+    await page.getByRole("button", { name: "My data" }).click();
     await expect.poll(async () => (await db.query("select 1 from public.passes where id = $1", [passes[2]!.id])).rowCount).toBe(0);
 
     // Everything, as one CSV: this angler's rows and nobody else's.
     const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Export everything as CSV" }).click();
+    await page.getByRole("button", { name: "Download CSV" }).click();
     const file = await (await download).path();
     const csv = readFileSync(file, "utf8");
     expect((await download).suggestedFilename()).toBe("trolling-log.csv");
@@ -985,10 +1017,12 @@ test.describe("accounts and privacy", () => {
     await expect(page.getByRole("heading", { name: "One question first" })).toHaveCount(0);
 
     await page.getByRole("button", { name: "My data" }).click();
-    const choices = page.locator("section").filter({ has: page.getByRole("heading", { name: "Your choices", exact: true }) });
-    await expect(choices.getByRole("radio", { name: "No" })).toBeChecked();
-    await choices.getByText("Yes", { exact: true }).click();
-    await expect(choices.getByRole("status")).toHaveText("Saved.");
+    // In My data's Privacy and sharing card, as a switch.
+    const choices = page.getByRole("region", { name: "Privacy and sharing" });
+    const improve = choices.getByRole("switch", { name: /^Improve the app for everyone/ });
+    await expect(improve).not.toBeChecked();
+    await improve.check();
+    await expect(choices.getByText("Saved.", { exact: true })).toBeVisible();
     expect((await db.query("select improve_app from public.angler_choices where user_id = $1", [fresh.id])).rows[0].improve_app).toBe("yes");
   });
 
@@ -1044,5 +1078,208 @@ test.describe("accounts and privacy", () => {
     expect(await count("select count(*) from public.angler_choices where user_id = $1")).toBe(0);
     expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(["theme"]);
     await screens(page, "account-deleted");
+  });
+});
+
+/** The log screens' layout (docs/LOG-SCREENS.md, sections 1 and 9): column edges, five corners, 48px controls, at 390 and 360. */
+test.describe("the log screens' grid", () => {
+  let db: pg.Client;
+  const angler = { id: randomUUID(), email: "e2e-grid@example.com" };
+  const t1 = { type: "trip", id: randomUUID(), port: "Ludington", started_at: "2026-10-14T10:00:00Z", ended_at: "2026-10-14T15:30:00Z", lines: ["Port rigger", "Starboard rigger"], clarity: "clear", speed_source: "gps" };
+  const t2 = { type: "trip", id: randomUUID(), port: "Pentwater", started_at: "2026-10-02T10:00:00Z", ended_at: "2026-10-02T13:00:00Z", lines: ["Port rigger"], clarity: "stained", speed_source: "gps" };
+  // 24 passes at Ludington, so the depth by speed boxes show: 4 hits in 8 at 50 ft and 2.2 mph, 2 in 4 at 60 ft (the same rate), 1 in 10 at 40 ft.
+  let k = 0;
+  const pass = (trip: { id: string }, over: object) => ({ type: "pass", id: randomUUID(), trip_id: trip.id, line_name: k % 2 ? "Starboard rigger" : "Port rigger", lure_type: "spoon", lure_depth_ft: 55, speed_mph: 2.3, outcome: "no_hit",
+    started_at: new Date(Date.parse("2026-10-14T10:05:00Z") + k * 600_000).toISOString(), ended_at: new Date(Date.parse("2026-10-14T10:05:00Z") + ++k * 600_000).toISOString(), ...over });
+  const passes = [
+    ...Array.from({ length: 8 }, (_, i) => pass(t1, i < 4 ? { outcome: "landed", species: i % 2 ? "coho" : "chinook" } : {})),
+    ...Array.from({ length: 4 }, (_, i) => pass(t1, { lure_depth_ft: 62, speed_mph: 2.3, lure_type: "plug", ...(i < 2 ? { outcome: "lost" } : {}) })),
+    ...Array.from({ length: 10 }, (_, i) => pass(t1, { lure_depth_ft: 44, speed_mph: 2.1, lure_type: "flasher_fly", ...(i < 1 ? { outcome: "hit" } : {}) })),
+    pass(t1, { lure_depth_ft: 30, speed_mph: 2.5 }), pass(t1, { lure_depth_ft: 30, speed_mph: 2.5 }),
+    { ...pass(t2, { outcome: "landed", species: "steelhead" }), started_at: "2026-10-02T10:30:00Z", ended_at: "2026-10-02T11:00:00Z" },
+  ];
+  const probe = { type: "probe", id: randomUUID(), trip_id: t1.id, taken_at: "2026-10-14T10:02:00Z", lat: null, lon: null, break_depth_ft: 50, speed_at_ball_mph: 2.3, ball_depth_ft: 50 };
+  const notes = [
+    { type: "note", id: randomUUID(), subject_type: "port", port: "Ludington", body: "North wind, then fish.", pinned: true, written_at: "2026-10-14T13:00:00Z" },
+    { type: "note", id: randomUUID(), subject_type: "pattern", port: null, body: "Birds off the point.", pinned: false, written_at: "2026-10-14T14:00:00Z" },
+    { type: "note", id: randomUUID(), subject_type: "trip", subject_id: t2.id, port: null, body: "Stained water all morning.", pinned: false, written_at: "2026-10-02T12:00:00Z" },
+  ];
+  test.beforeAll(async ({ request }) => {
+    db = new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/conditions" });
+    await db.connect();
+    await db.query("delete from auth.users where email = $1", [angler.email]);
+    await db.query("insert into auth.users (id, email) values ($1, $2)", [angler.id, angler.email]);
+    await answered(db, angler);
+    const res = await request.post("/api/log/sync", { headers: { authorization: `Bearer ${tokenFor(angler).token}` }, data: { ops: [t1, t2, ...passes, probe, ...notes] } });
+    expect(((await res.json()) as { results: { status: string }[] }).results.every((r) => r.status === "saved")).toBe(true);
+  });
+  test.afterAll(async () => { await db.query("delete from auth.users where email = $1", [angler.email]); await db.end(); });
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(new Date(NOW));
+    await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
+    await signIn(page, angler);
+  });
+  const panel = (page: Page, title: string) => page.locator("section").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+  const rest = async (page: Page) => {
+    await expect(page.locator("[data-exiting]")).toHaveCount(0);
+    await expect(page.locator(".m-disclosure:not([data-open]):not([hidden])")).toHaveCount(0);
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
+  };
+  /** Every child of a 6-column grid starts on one of its column edges (12px gutters). */
+  const offGrid = (page: Page) => page.locator(".lg-page :is(.lg-grid, .lg-info, .lg-pads, .lg-sheet-actions, .lg-rod-head)").evaluateAll((all) => all.flatMap((g) => {
+    const box = g.getBoundingClientRect(), cs = getComputedStyle(g);
+    if (box.width === 0 || cs.display === "contents") return [];
+    const left = box.left + parseFloat(cs.paddingLeft), width = box.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const col = (width - 5 * 12) / 6, edges = Array.from({ length: 6 }, (_, i) => left + i * (col + 12));
+    return [...g.children].map((c) => ({ c, b: c.getBoundingClientRect() })).filter(({ b }) => b.width > 2)
+      .filter(({ b }) => !edges.some((e) => Math.abs(e - b.left) <= 1)).map(({ c, b }) => `${g.className}: ${(c.textContent ?? "").trim().slice(0, 20)} at ${Math.round(b.left)}`);
+  }));
+  /** Corners are 24 (a sheet's top), 16, 12, 8 or 2, or round. */
+  const oddCorners = (page: Page) => page.locator(".lg-page, dialog.lg-sheet[open]").evaluateAll((roots) => [...new Set(roots.flatMap((r) => [r, ...r.querySelectorAll("*")])
+    .filter((el) => (el as HTMLElement).offsetParent !== null || el.tagName === "DIALOG").map((el) => getComputedStyle(el).borderTopLeftRadius))]
+    .filter((r) => !(["0px", "24px", "16px", "12px", "8px", "2px"].includes(r) || parseFloat(r) >= 999 || /%$/.test(r) || r.includes(" "))));
+  const smallControls = (page: Page) => page.evaluate(() => [...document.querySelectorAll(".lg-page :is(button, a[href], select, textarea, summary, label:has(input)), dialog[open] :is(button, textarea, label:has(input))")]
+    .map((el) => ({ what: (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40), box: el.getBoundingClientRect() }))
+    .filter((t) => t.box.width > 0 && t.box.height > 0 && t.box.height < 48).map((t) => `${t.what}: ${t.box.height}px`));
+  const layout = async (page: Page, what: string, width: number) => {
+    await rest(page);
+    expect(await offGrid(page), `${what} at ${width}: column edges`).toEqual([]);
+    expect(await oddCorners(page), `${what} at ${width}: corners`).toEqual([]);
+    expect(await smallControls(page), `${what} at ${width}: 48px`).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${what} at ${width}: no sideways scroll`).toBeLessThanOrEqual(width);
+  };
+
+  for (const width of [390, 360]) {
+    test(`${width}px: Your log, Stats, My data, Passes and Notes sit on the grid, with five corners and 48px controls`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/log");
+      await expect(page.getByRole("heading", { name: "2026 season" })).toBeVisible();
+      await expect(page.getByText("2 trips · Synced")).toBeVisible();
+      await layout(page, "Your log", width);
+      await screens(page, `log-home-${width}`, [width]);
+      await page.getByRole("button", { name: "Stats" }).click();
+      await expect(page.getByRole("heading", { name: "What has worked at Ludington" })).toBeVisible();
+      await layout(page, "Stats", width);
+      await page.getByRole("button", { name: "Back" }).click();
+      await page.getByRole("button", { name: "My data" }).click();
+      await expect(page.getByRole("heading", { name: "My data" })).toBeVisible();
+      await layout(page, "My data", width);
+      await page.getByRole("region", { name: "Records" }).getByRole("button", { name: /^Passes, / }).click();
+      await layout(page, "Passes", width);
+      await page.getByRole("button", { name: "My data" }).click();
+      await page.getByRole("region", { name: "Records" }).getByRole("button", { name: /^Notes, / }).click();
+      await layout(page, "Notes", width);
+      await page.getByRole("button", { name: "Add a note" }).click();
+      await expect(page.getByRole("dialog", { name: "Note" })).toBeVisible();
+      await layout(page, "The note sheet", width);
+    });
+
+    test(`${width}px: the trip sits on the grid; Talk and the pads stay pinned and nothing hides under them`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await page.addInitScript(() => localStorage.setItem("last-port", "Ludington"));
+      await page.goto("/log");
+      await page.getByRole("button", { name: "Start a trip" }).click();
+      await page.getByRole("button", { name: "Start trip" }).click();
+      for (let i = 0; i < 3; i++) {
+        await page.getByRole("button", { name: "Set a rod" }).click();
+        await page.getByRole("button", { name: "Line down" }).click();
+      }
+      await expect(page.locator("[data-dock]").getByRole("button", { name: /^Fish on, / })).toHaveCount(3);
+      await layout(page, "The trip", width);
+      // The pads: 96px, two to a row.
+      const pads = await page.locator(".lg-pad").evaluateAll((all) => all.map((p) => p.getBoundingClientRect()).map((b) => ({ top: Math.round(b.top), h: b.height })));
+      expect(pads.every((p) => p.h >= 96)).toBe(true);
+      expect(new Set(pads.map((p) => p.top)).size).toBe(2);
+      // Pinned while the page scrolls, and the last thing on the page clears it.
+      const dockTop = async () => (await page.locator("[data-dock]").boundingBox())!.y;
+      const before = await dockTop();
+      await page.mouse.wheel(0, 2000);
+      await expect.poll(dockTop).toBeCloseTo(before, 0);
+      const lastBottom = await page.locator(".lg-trip > :not([data-dock]):not(.lg-dock-room)").last().evaluate((el) => el.getBoundingClientRect().bottom);
+      expect(lastBottom).toBeLessThanOrEqual(before + 1);
+      await screens(page, `log-trip-${width}`, [width]);
+      // Fish on from a pad opens that rod's prompt inside its card.
+      await page.getByRole("button", { name: "Fish on, Starboard rigger" }).click();
+      await expect(panel(page, "Starboard rigger").getByText(/^Fish on at /)).toBeVisible();
+    });
+  }
+
+  test("Stats: every box shows hits and passes, equal rates are equal colours, and the best box is the only lume ring", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/log");
+    await page.getByRole("button", { name: "Stats" }).click();
+    // Ports by passes, most first.
+    await expect(page.getByRole("radiogroup", { name: "Port" }).getByRole("radio")).toHaveText(["Ludington", "Pentwater"]);
+    const card = panel(page, "What has worked at Ludington");
+    await expect(card).toContainText("24 passes · 7 hits · 1 trip");
+    const boxes = card.getByRole("table", { name: "Depth by speed at Ludington" }).locator(".lg-box:not(.lg-box-empty)");
+    await expect(boxes).toHaveText([/^0of 2$/, /^1of 10$/, /^4of 8$/, /^2of 4$/]);
+    const fill = (i: number) => boxes.nth(i).evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await fill(2)).toBe(await fill(3)); // 4 of 8 and 2 of 4: both 50%
+    expect(await fill(1)).not.toBe(await fill(2));
+    await expect(card.locator(".lg-box-best")).toHaveCount(1);
+    await expect(card.locator(".lg-box-best")).toHaveText(/^4of 8$/);
+    await expect(card.getByText("Best: 50–60 ft at 2.2–2.4 mph · 4 hits in 8 passes")).toBeVisible();
+    await card.getByText("Show as a table").click();
+    await expect(card.getByRole("table", { name: "Hits and passes by depth and speed at Ludington" }).locator("tbody tr")).toHaveCount(4);
+    // Words on a coloured box keep AA in every theme. Red light has no blue in the boxes.
+    for (const theme of ["night", "day", "red"]) {
+      await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+      const pairs = await boxes.evaluateAll((all) => all.filter((el) => el.classList.contains("lg-box-hit")).map((el) => {
+        const px = (css: string) => { const c = document.createElement("canvas"); c.width = c.height = 1; const g = c.getContext("2d")!; g.fillStyle = css; g.fillRect(0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+        const cs = getComputedStyle(el);
+        return { ink: px(cs.color), ground: px(cs.backgroundColor) };
+      }));
+      const lum = ([r, g, b]: number[]) => { const [x, y, z] = [r!, g!, b!].map((c) => c / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * x! + 0.7152 * y! + 0.0722 * z!; };
+      for (const p of pairs) {
+        const [a, b] = [lum(p.ink), lum(p.ground)].sort((x, y) => y - x);
+        expect((a! + 0.05) / (b! + 0.05), `${theme}: box words`).toBeGreaterThanOrEqual(4.5);
+        if (theme === "red") expect(p.ground[2]!, "red light: no blue").toBeLessThanOrEqual(p.ground[0]!);
+      }
+    }
+    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "night"));
+    // The podium: the winner in the middle; hits by lure type as "N of M".
+    await expect(panel(page, "Top lures here").locator(".lg-step")).toHaveCount(3);
+    await expect(page.locator("figure", { hasText: "Hits by lure type" }).locator(".lg-type-rows li")).toHaveText([/^Spoon4 of 7$/, /^Plug2 of 7$/, /^Flasher and fly1 of 7$/]);
+    await screens(page, "log-stats-390", [390]);
+  });
+
+  test("Your log: earlier trips' squares match their landed fish, and the season matches Stats", async ({ page }) => {
+    await page.goto("/log");
+    await expect(page.getByText("8 hits from 25 passes over 2 trips. Most landed: chinook.")).toBeVisible();
+    const earlier = page.getByRole("button", { name: /^Trip at Pentwater, Oct 2, 2026, 1 pass, 1 hit$/ });
+    await expect(earlier.locator(".lg-square")).toHaveCount(1);
+    await expect(earlier).toContainText("1 landed");
+    await page.getByRole("button", { name: "Stats" }).click();
+    await expect(page.getByRole("region", { name: "Season" })).toContainText("8 hits on 2 trips.");
+  });
+
+  test("Notes: pinned first, then recent, newest first; ember only on pin marks; the sheet opens from all three places", async ({ page }) => {
+    await page.goto("/log");
+    // From Your log.
+    await page.getByRole("button", { name: "Note", exact: true }).click();
+    const sheet = page.getByRole("dialog", { name: "Note" });
+    await expect(sheet.getByRole("button", { name: "Save note" })).toBeDisabled();
+    // A port can be pinned; a pattern on its own cannot.
+    await expect(sheet.getByRole("switch", { name: "Pin" })).toBeVisible();
+    await sheet.getByRole("radio", { name: "A pattern, on its own" }).click();
+    await expect(sheet.getByRole("switch")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await page.getByRole("button", { name: "My data" }).click();
+    await page.getByRole("region", { name: "Records" }).getByRole("button", { name: /^Notes, 3$/ }).click();
+    await expect(page.getByText("3 notes. Pinned ones show with your setups.")).toBeVisible();
+    await expect(panel(page, "Pinned").locator(".lg-note-body")).toHaveText(["North wind, then fish."]);
+    await expect(panel(page, "Recent").locator(".lg-note-body")).toHaveText(["Birds off the point.", "Stained water all morning."]);
+    await expect(panel(page, "Recent").getByText("Pentwater · Oct 2")).toBeVisible();
+    await expect(page.locator(".lg-pinned-ring")).toHaveCount(1);
+    await expect(page.locator(".lg-pin-tag")).toHaveCount(1);
+    // From Add a note.
+    await page.getByRole("button", { name: "Add a note" }).click();
+    await expect(sheet).toBeVisible();
+    await sheet.getByLabel("Your note").fill("Kings at first light.");
+    await sheet.getByRole("button", { name: "Save note" }).click();
+    await expect(page.getByText("Note saved.")).toBeVisible();
+    await screens(page, "log-notes-390", [390]);
   });
 });

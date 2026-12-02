@@ -71,8 +71,9 @@ test.describe("trip recap", () => {
     await page.getByRole("button", { name: "Start trip" }).click();
     await expect(page.getByText("Synced", { exact: true })).toBeVisible();
     await context.setOffline(true);
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "End trip" }).click();
     await page.getByRole("button", { name: "End trip" }).click();
-    await page.getByRole("button", { name: /^End trip/ }).last().click().catch(() => {});
     await expect(page.getByRole("heading", { name: "Trip ended" })).toBeVisible();
     await expect(page.locator("[data-recap]")).toHaveCount(0);
     expect(asked).toEqual([]);
@@ -92,8 +93,9 @@ test.describe("trip recap", () => {
     await page.getByRole("group", { name: "Water clarity" }).getByText("Clear", { exact: true }).click();
     await page.getByRole("button", { name: "Start trip" }).click();
     await expect(page.getByText("Synced", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "End trip" }).click();
     await page.getByRole("button", { name: "End trip" }).click();
-    await page.getByRole("button", { name: /^End trip/ }).last().click().catch(() => {});
     await expect(page.getByRole("heading", { name: "Trip ended" })).toBeVisible();
     await expect(page.locator("[data-recap-loading]")).toHaveCount(0, { timeout: 15_000 });
     await expect(page.locator("[data-recap]")).toHaveCount(0);
@@ -105,7 +107,7 @@ test.describe("trip recap", () => {
     await db.query(`insert into public.passes (trip_id, line_name, started_at, ended_at, lure_type, lure_depth_ft, speed_mph, outcome, hit_at) values ($1, 'Port rigger', '2026-10-14T11:00:00Z', '2026-10-14T11:40:00Z', 'spoon', 60, 2.5, 'landed', '2026-10-14T11:40:00Z')`, [trip]);
     await db.query("insert into public.trip_recaps (trip_id, fields, facts, prompt_version, model, passed_checks) values ($1, $2, $3, 'test', 'test-model', true)", [trip, JSON.stringify(fields), JSON.stringify(facts)]);
     await page.goto("/log");
-    await page.getByRole("button", { name: /^Trip at Ludington, Oct 14, 2026/ }).click();
+    await page.getByRole("button", { name: "Open this trip" }).click();
     const card = page.locator("[data-recap]");
     await expect(card.locator("[data-recap-headline]")).toHaveText("Green glow on the port side");
     await expect(card).toContainText("Written by AI from this trip's log");

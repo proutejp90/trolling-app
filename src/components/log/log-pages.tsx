@@ -570,7 +570,8 @@ export function NotesPage({ data, catalog, apply, patch, onBack, onAdd }: { data
   return (
     <>
       <PageHead title="Notes" sub={`${plural(notes.length, "note")}. Pinned ones show with your setups.`} onBack={onBack} backLabel="My data" />
-      <Button variant="primary" onClick={onAdd}>Add a note</Button>
+      {/* One lume button on the screen: while a note is open, its Save changes is the one. */}
+      {editing ? null : <Button variant="primary" onClick={onAdd}>Add a note</Button>}
       {undo.bar}
       {!notes.length ? <p className="text-ink-2">No notes yet.</p> : null}
       {pinned.length ? <section aria-labelledby="pinned" className="flex flex-col gap-3"><Label id="pinned" count={pinned.length}>Pinned</Label><div className="lg-card"><ul className="lg-rows">{pinned.map(row)}</ul></div></section> : null}

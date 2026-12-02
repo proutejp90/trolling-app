@@ -2,7 +2,7 @@
 
 import { haptic, motionMs, PRESS, ScreenTransition } from "@/components/ui/motion";
 import { Check, CloudOff, CloudUpload, NotebookPen, Thermometer, TriangleAlert } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Chip } from "@/components/ui/chip";
 import { Button } from "@/components/ui/button";
 import { MutedPanel, Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
@@ -381,15 +381,19 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
     return () => { clearTimeout(a); clearTimeout(b); };
   }, [probeAt]);
   // The pinned bottom (Fish on pads and Talk) never covers the page: the page is padded by its height.
-  const dock = useRef<HTMLDivElement>(null);
+  // A callback ref: the dock leaves the page while the probe form is open, and is watched again when it comes back.
   const [dockHeight, setDockHeight] = useState(0);
-  useEffect(() => {
-    const el = dock.current;
+  const watching = useRef<ResizeObserver | null>(null);
+  const dock = useCallback((el: HTMLDivElement | null) => {
+    watching.current?.disconnect();
+    watching.current = null;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => setDockHeight(el.getBoundingClientRect().height));
+    // Scrolling to a control (a keyboard's Tab, a screen reader) keeps it clear of the pinned bottom too.
+    const ro = new ResizeObserver(() => { const h = el.getBoundingClientRect().height; setDockHeight(h); document.documentElement.style.scrollPaddingBottom = `${h + 12}px`; });
     ro.observe(el);
-    return () => ro.disconnect();
+    watching.current = ro;
   }, []);
+  useEffect(() => () => { watching.current?.disconnect(); document.documentElement.style.removeProperty("scroll-padding-bottom"); }, []);
   // What a note can be about, here: this trip, its port, any lure in the water, or nothing in particular.
   const lureIds = [...new Set(trip.lines.flatMap((l) => (l.current?.lure_id ? [l.current.lure_id] : [])))];
   const noteOptions: NoteAbout[] = [
