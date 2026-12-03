@@ -15,8 +15,8 @@ export function AppBar({ title, link, logo = false }: { title: string; link: { h
   return (
     <>
     <header className="wl-topbar">
-      <div className="mx-auto flex h-topbar max-w-md items-center justify-between gap-3 pl-4 pr-1">
-        {logo ? <WaypointLogo className="text-[20px]" /> : <span className="truncate text-ui">{title}</span>}
+      <div className="mx-auto flex h-topbar max-w-md items-center justify-between gap-2 pl-4 pr-1">
+        {logo ? <WaypointLogo className="appbar-logo" /> : <span className="truncate text-ui">{title}</span>}
         <span className="flex items-center gap-1">
           <StatusLight />
           {/* Ask Waypoint (docs/ASK-TERN.md, Ways in): the search icon from 1024px; on the phone the Ask Waypoint button at the

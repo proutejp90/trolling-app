@@ -14,7 +14,7 @@ The app is called **Waypoint** (it was Tern, and before that Fathom). The owner 
 - The mark box is two cap heights, the gap is half a cap height, and the mark is centred on the capitals.
 - Leave clear space of one cap height on every side.
 - Smallest: a 12px cap height.
-- In code: `WaypointLogo` in `src/components/waypoint-logo.tsx`, styled in `src/styles/brand.css`. It sizes from the font size: cap height 0.7em, so 20px in the top bar gives a 14px cap height and a 28px tall lockup. Its accessible name is "Waypoint".
+- In code: `WaypointLogo` in `src/components/waypoint-logo.tsx`, styled in `src/styles/brand.css`. It sizes from the font size: cap height 0.7em, so 20px in the top bar gives a 14px cap height and a 28px tall lockup. Below 400px wide the top bar uses 17.5px (a 12.25px cap height) so the bar fits a 360px phone. Its accessible name is "Waypoint".
 
 ## Colour
 - The ring and ticks are lume (`--on-glass-lume-text`, dark green on Day). The star and the word are the text colour (`--ink`). Both follow Night, Day and Red light.

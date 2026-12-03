@@ -4,3 +4,9 @@
 .wp-logo-word { height: 0.7em; width: 4.5450em; flex: none; fill: var(--ink); }
 .wp-ring { fill: none; stroke: var(--on-glass-lume-text); }
 .wp-star { fill: var(--ink); }
+/* In the top bar: a 14px cap height (20px type), and 12.25px below 400px wide so the bar fits a 360px phone with its
+   four 48px buttons. Never below the 12px minimum (docs/BRAND.md). */
+.appbar-logo { font-size: 20px; }
+@media (max-width: 399.98px) { .appbar-logo { font-size: 17.5px; } }
+/* An empty status light takes no room in the bar, so it adds no gap; it stays in the page for screen readers. */
+.wl-topbar [role="status"]:empty { position: absolute; }
