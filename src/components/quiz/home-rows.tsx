@@ -28,12 +28,12 @@ export function OpenRow({ icon, title, summary, open, onToggle, children, id, da
   const body = useId();
   return (
     <div className="h1c-item" id={id} data-row={data}>
-      <h3 className="m-0">
+      <h2 className="m-0">
         <button type="button" className={`h1c-row ${icon ? "" : "h1c-row-plain"}`} aria-expanded={open} aria-controls={body} onClick={onToggle}>
           <Words icon={icon} title={title} summary={summary} />
           <ChevronDown aria-hidden="true" size={20} strokeWidth={2.5} className={`h1c-chev m-chev ${open ? "rotate-180" : ""}`} data-chevron="down" />
         </button>
-      </h3>
+      </h2>
       <Disclosure open={open} keep id={body}><div className="h1c-row-body">{children}</div></Disclosure>
     </div>
   );

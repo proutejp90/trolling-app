@@ -4,6 +4,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { HOME_HIDDEN } from "./hidden";
+import { answerHome } from "./answer-home";
 
 const NOW = "2026-10-14T14:00:00Z";
 const THEMES = ["night", "day", "red"] as const;
@@ -13,15 +14,10 @@ async function home(page: Page, width = 375, theme: (typeof THEMES)[number] = "n
   await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
   await page.clock.setFixedTime(new Date(NOW));
   await page.goto("/");
-  await page.getByLabel("Port").selectOption("Muskegon");
+  await page.getByLabel("Port", { exact: true }).selectOption("Muskegon");
   await page.getByRole("button", { name: "Get setup" }).click();
   await expect(page.getByText(/Today, now\./)).toBeAttached();
-  for (const [legend, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]] as const) {
-    const g = page.getByRole("group", { name: legend, exact: true });
-    if (await g.count()) await g.getByText(option, { exact: true }).click();
-  }
-  if (await page.getByLabel("Break depth, in feet").count()) await page.getByLabel("Break depth, in feet").fill("60");
-  await expect(page.locator("[data-answer-speed]")).toBeVisible();
+  await answerHome(page);
   await expect(page.locator(".m-disclosure:not([data-open]):not([hidden])")).toHaveCount(0);
   // Filling in the break depth leaves the page scrolled to its foot; start each check from the top.
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -39,12 +35,13 @@ const openAll = async (page: Page) => {
 test("1, 2: freshness says when the app checked and when the readings are from; no Targets line; the rules named once", async ({ page }) => {
   await home(page);
   await expect(page.getByText(/^Today, now\. Checked \d+:\d\d [AP]M\.( Readings from \d+:\d\d [AP]M\.)?$/)).toBeAttached();
-  await expect(page.locator("[data-fresh]")).toHaveText(/^(Stale · )?Checked \d+:\d\d [AP]M$/);
+  // The trip card's date line carries the update time (docs/HOME-H1C.md, 2).
+  await expect(page.locator("[data-fresh]")).toHaveText(/^Today, \w{3} \w{3} \d+ · (Stale · )?\d+:\d\d [AP]M$/);
   await expect(page.getByText(/updated/i)).toHaveCount(0);
-  await expect(page.locator(".home-top").getByText("Targets", { exact: true })).toHaveCount(0);
-  const rules = await page.locator(".home-top").getByText(/ rules( · |$)/).count();
+  await expect(page.locator("[data-trip-card]").getByText("Targets", { exact: true })).toHaveCount(0);
+  const rules = await page.locator(".home-top").getByText(/ rules( · |$)/).filter({ visible: true }).count();
   expect(rules).toBe(1);
-  await expect(page.locator("[data-season-more] summary")).toHaveText("Season notes");
+  await expect(page.getByRole("button", { name: /^Season notes/ })).toBeVisible();
 });
 
 test("3, 10: Lure details says the spread's speed in one line when every lure type runs the same, and spells Colors", async ({ page }) => {
@@ -102,11 +99,11 @@ test("5: the Ask Waypoint button tucks away while scrolling down and comes back 
   expect(last.y + last.height).toBeLessThanOrEqual((await pill.boundingBox())!.y + 1);
 });
 
-test("7: the boat card is one row with its button", async ({ page }) => {
+test("7: the spread line under Start a trip is one row with its button", async ({ page }) => {
   await home(page);
   const card = page.locator("[data-boat-card]");
-  await expect(card.locator("[data-boat-name]")).toHaveText(/^Default · \d+ lines$/);
-  await expect(card.getByRole("button", { name: "Set up my rods" })).toBeVisible();
+  await expect(card.locator("[data-boat-name]")).toHaveText(/^(Your default spread · \d+ lines|No rods set up yet)$/);
+  await expect(card.getByRole("button", { name: /^(Edit rods|Set up my rods)$/ })).toBeVisible();
   await expect(card.getByRole("link", { name: "My boat" })).toHaveCount(0);
   expect((await card.boundingBox())!.height).toBeLessThanOrEqual(64);
 });

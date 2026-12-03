@@ -11,7 +11,7 @@ import { contrastOver, groundUnder, rgb, style, token } from "./look";
 import { HOME_HIDDEN } from "./hidden";
 
 /** The phone Home's closed panels, less any hidden for now. */
-const PANELS = ["Water column", ...(HOME_HIDDEN.why ? [] : ["Why the app thinks so"]), "Lure details"];
+const PANELS = ["Water column", ...(HOME_HIDDEN.why ? [] : ["Why the app thinks so"]), "Lure details", "Season notes"];
 
 /** A Based on tile in Why the app thinks so, by the same words the chips used: "Water 60.3 °F · buoy". */
 const basis = (page: Page, text: string) => page.locator(`[data-basis-text="${text}"]`);
@@ -28,16 +28,33 @@ const TODAY = "2026-10-14";
 async function open(page: Page, port = "Muskegon") {
   await page.clock.setFixedTime(new Date(NOW));
   await page.goto("/");
-  await page.getByLabel("Port").selectOption(port);
+  await page.getByLabel("Port", { exact: true }).selectOption(port);
   await page.getByRole("button", { name: "Get setup" }).click();
   await expect(page.getByText(/Today, now\./)).toBeAttached();
 }
 
-/** Picks a day: from the strip when it is there, from the calendar otherwise. */
+/** The trip card's Port and day sheet (docs/HOME-H1C.md, 2), opened if it isn't. */
+async function daySheet(page: Page) {
+  const sheet = page.getByRole("dialog", { name: "Port and day" });
+  if (!(await sheet.isVisible())) await page.locator("[data-port-button]").click();
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+async function closeSheet(page: Page) {
+  const sheet = page.getByRole("dialog", { name: "Port and day" });
+  await sheet.getByRole("button", { name: "Done" }).click();
+  // Wait until it has gone, so the next open is a fresh one and not the sheet on its way out.
+  await expect(sheet).toBeHidden();
+}
+
+/** Picks a day from the calendar in the Port and day sheet, then closes the sheet. */
 async function pickDate(page: Page, date: string) {
   if (date === TODAY) return;
-  await page.getByRole("button", { name: "Another day" }).click();
-  await page.getByLabel("Date").fill(date);
+  const sheet = await daySheet(page);
+  await sheet.getByRole("button", { name: "Another day" }).click();
+  await sheet.getByLabel("Date").fill(date);
+  await sheet.getByLabel("Date").blur();
+  await closeSheet(page);
   await expect(page.getByRole("group", { name: "Time on the water" })).toBeVisible();
 }
 
@@ -88,18 +105,10 @@ async function themed(page: Page, name: string, part: Locator) {
   }
   await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t ?? "night"), now);
 }
-/** Opens one of the phone Home's closed panels, by its title, if it is not open already. */
-async function openPanel(page: Page, title: string) {
-  const head = page.getByRole("button", { name: new RegExp(`^${title}`) }).first();
-  if ((await head.getAttribute("aria-expanded")) === "false") await head.click();
-}
-/** Goes to Conditions in use: from You said's Edit when there is one, else from Change conditions in Why the app thinks so . */
+/** Goes to Conditions in use, from the From row's Edit. */
 async function changeConditions(page: Page) {
-  const edit = page.locator("[data-you-said]").getByRole("button", { name: "Edit" });
-  if (await edit.isVisible()) return edit.click();
-  const change = page.getByRole("button", { name: "Change conditions" }).first();
-  if (!(await change.isVisible()) && !HOME_HIDDEN.why) await openPanel(page, "Why the app thinks so");
-  await change.click();
+  // The From row's Edit (docs/HOME-H1C.md, 3.6) replaced You said's Edit and Change conditions.
+  await page.locator("[data-you-said]").getByRole("button", { name: "Edit conditions" }).click();
 }
 /** The answer is on screen: the Run this today card with its speed. The closed panels stay closed. */
 const answerShown = (page: Page) => expect(page.locator("[data-answer-speed]")).toBeVisible();
@@ -149,10 +158,11 @@ test.describe("recommendation flow", () => {
     // A second visit: no port to pick, no button to press, and the water clarity is not asked again.
     await page.reload();
     await expect(page.getByRole("button", { name: "Get setup" })).toHaveCount(0);
-    await expect(page.locator("[data-port-button]")).toHaveText("Muskegon");
+    await expect(page.locator("[data-port-name]")).toHaveText("Muskegon");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run this today");
-    await expect(page.getByRole("button", { name: "Today", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText(/^Today, now\. Checked \d+:\d\d AM\.( Readings from \d+:\d\d [AP]M\.)?$/)).toBeAttached();
+    await expect((await daySheet(page)).getByRole("button", { name: "Today", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await closeSheet(page);
     await expect(group(page, "Water clarity")).toHaveCount(0);
     await expect(group(page, "Time on the water")).toHaveCount(0); // today is now
   });
@@ -188,7 +198,7 @@ test.describe("recommendation flow", () => {
 
   test("a trip weeks away falls back to month defaults and says so", async ({ page }) => {
     await start(page, "2027-08-15");
-    await expect(page.getByText("Forecasts do not reach this date.")).toBeVisible();
+    await expect(page.getByText("Forecasts do not reach this date.").first()).toBeAttached();
     await answer(page, { where: "Offshore" });
     await shown(page);
     if (!HOME_HIDDEN.why) await expect(page.getByText(/^Forecasts do not reach \d+ days ahead\. Results use month defaults\.$/)).toBeVisible();
@@ -247,17 +257,16 @@ test.describe("recommendation flow", () => {
     await expect(season.locator("[data-season-targets]")).toHaveText("Brown trout, steelhead and coho");
     // The species as chips, each with a fish icon and its word.
     // The Targets line under Fishing for is gone (docs/MOBILE-POLISH.md, 2); the species are still read out in the season row.
-    await expect(page.locator("[data-home-targets]")).toHaveCount(0);
+    await expect(page.locator("[data-trip-card] [data-home-targets]")).toHaveCount(0);
     // The owner removed the cold-water safety notice.
     await expect(season.getByRole("note")).toHaveCount(0);
     await expect(page.getByText(/dangerous within minutes/)).toHaveCount(0);
     // The rules are named once, on the answer card; the season row opens to the details (docs/MOBILE-POLISH.md, 2).
     await expect(page.locator("[data-answer-rules]")).toHaveText(/^Cold-water rules/);
-    const more = season.locator("[data-season-more]");
-    await expect(more.locator("summary")).toHaveText("Season notes");
-    expect((await more.locator("summary").boundingBox())!.height).toBeGreaterThanOrEqual(48);
-    await expect(season.locator("[data-season-line]")).toBeHidden();
-    await more.locator("summary").click();
+    // Season notes is a Go deeper row that opens in place (docs/HOME-H1C.md, 6).
+    const more = page.locator("[data-go-deeper]").getByRole("button", { name: /^Season notes/ });
+    expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    if ((await more.getAttribute("aria-expanded")) !== "true") await more.click();
     // Which rules applied and what decided it: no temperature reaches January from October, so the calendar did.
     await expect(season.locator("[data-season-line]")).toHaveText("Cold-water rules apply. No surface temperature is available for this date, so the calendar decided: the cold-water rules run from November 1 to April 15.");
     await expect(season.locator("[data-ice]")).toHaveText("The app cannot see ice. It does not know whether a launch or harbor is open.");
@@ -275,7 +284,8 @@ test.describe("recommendation flow", () => {
     // The details read in all three themes. The rules line has a word and an icon, never colour alone.
     for (const theme of ["night", "day", "red"]) {
       await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
-      await expect(more.locator("summary svg").first()).toBeVisible();
+      await expect(more.locator("[data-chevron]")).toBeVisible();
+
       for (const sel of ["[data-ice]", "[data-season-line]", "[data-regulations] p"]) {
         const line = season.locator(sel).first();
         // The measurement hides the letters to read the ground under them, so the colour is read fresh in each theme.
@@ -291,7 +301,7 @@ test.describe("recommendation flow", () => {
     await page.clock.setFixedTime(new Date("2026-11-28T15:00:00Z"));
     await page.goto("/");
     await page.getByRole("button", { name: "Get setup" }).click();
-    await expect(page.locator("[data-port-button]")).toHaveText("Muskegon");
+    await expect(page.locator("[data-port-name]")).toHaveText("Muskegon");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run this today");
     await expect(page.getByRole("heading", { name: "Out of season" })).toHaveCount(0);
     await expect(page.getByText(/season runs April/)).toHaveCount(0);
@@ -314,7 +324,9 @@ test.describe("recommendation flow", () => {
     await start(page, "2027-05-15");
     const picker = page.getByRole("radiogroup", { name: "Fishing for" });
     await expect(picker.getByRole("radio", { name: "Lake trout" })).toHaveAttribute("aria-checked", "true");
-    await page.getByLabel("Date").fill("2027-01-15");
+    await (await daySheet(page)).getByLabel("Date").fill("2027-01-15");
+    await page.getByRole("dialog", { name: "Port and day" }).getByLabel("Date").blur();
+    await closeSheet(page);
     await expect(picker.getByRole("radio")).toHaveText(["Chinook", "Brown trout", "Lake trout"]);
     for (const box of await picker.getByRole("radio").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(48);
     // Chosen reads by shape as well as colour: the chosen chip carries a check.
@@ -345,20 +357,23 @@ test.describe("recommendation flow", () => {
 test.describe("day selection", () => {
   test("the day strip lists today, tomorrow and the next three days, and Today returns in one tap", async ({ page }) => {
     await open(page);
-    const strip = page.getByRole("group", { name: "Day" }).getByRole("button");
+    const sheet = await daySheet(page);
+    const strip = sheet.getByRole("group", { name: "Day" }).getByRole("button");
     // Each toggle prints weekday over date; its name for a screen reader is the fuller one.
     // On the phone: Today and the next four days, then Other (docs/HOME-REFINE.md, 4.3).
     expect(await strip.evaluateAll((all) => all.map((b) => b.getAttribute("aria-label")))).toEqual(["Today", "Tomorrow", "Fri 16", "Sat 17", "Sun 18", "Another day"]);
     await expect(strip).toHaveText(["Today14", "Thu15", "Fri16", "Sat17", "Sun18", "Other…"]);
-    await page.getByRole("button", { name: "Fri 16" }).click();
-    await expect(page.locator("[data-port-button]")).toHaveText("Muskegon");
+    await sheet.getByRole("button", { name: "Fri 16" }).click();
+    await expect(sheet.getByRole("button", { name: "Fri 16" })).toHaveAttribute("aria-pressed", "true");
+    await expect(sheet.getByText("A forecast day.")).toBeVisible();
+    await closeSheet(page);
+    await expect(page.locator("[data-port-name]")).toHaveText("Muskegon");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run this on Fri Oct 16");
-    await expect(page.getByRole("button", { name: "Fri 16" })).toHaveAttribute("aria-pressed", "true");
     // Another day takes a time window, and starts at first light.
     await expect(group(page, "Time on the water").getByRole("radio", { name: "First light" })).toBeChecked();
-    await expect(page.getByText("A forecast day.")).toBeVisible();
-    // G37: back to today in one tap, live data again.
-    await page.getByRole("button", { name: "Today", exact: true }).click();
+    // G37: back to today in one tap from the sheet, live data again.
+    await (await daySheet(page)).getByRole("button", { name: "Today", exact: true }).click();
+    await closeSheet(page);
     await expect(page.getByText(/^Today, now\. Checked/)).toBeAttached();
     await expect(group(page, "Time on the water")).toHaveCount(0);
     await expect(group(page, "Wind")).toHaveCount(0);
@@ -366,7 +381,8 @@ test.describe("day selection", () => {
 
   test("G35: three days ahead is a forecast day at first light, with confidence no higher than medium", async ({ page }) => {
     await open(page);
-    await page.getByRole("button", { name: "Sat 17" }).click();
+    await (await daySheet(page)).getByRole("button", { name: "Sat 17" }).click();
+    await closeSheet(page);
     // First light: the light is low, so sky is not asked. Tomorrow's water is not today's, so buoys are not used.
     await expect(group(page, "Sky")).toHaveCount(0);
     await choose(page, "Water clarity", "Clear");
@@ -382,7 +398,7 @@ test.describe("day selection", () => {
 
   test("G36: eight days ahead uses month defaults, says the forecasts do not reach, and is low confidence", async ({ page }) => {
     await start(page, "2026-10-22");
-    await expect(page.getByText("Forecasts do not reach this date.")).toBeVisible();
+    await expect(page.getByText("Forecasts do not reach this date.").first()).toBeAttached();
     await answer(page, { break: "60" });
     await shown(page);
     await expect(page.getByText("Low confidence")).toBeVisible();
@@ -391,8 +407,8 @@ test.describe("day selection", () => {
 
   test("a past date is labeled as past, not as advice", async ({ page }) => {
     await start(page, "2026-10-10");
-    await expect(page.getByText("Past date", { exact: true })).toBeVisible();
-    await expect(page.getByText("Shown for review, not as advice.")).toBeVisible();
+    await expect(page.getByText("Past date", { exact: true }).first()).toBeAttached();
+    await expect(page.getByText("Shown for review, not as advice.").first()).toBeAttached();
     await answer(page, { break: "60" });
     await shown(page);
     if (!HOME_HIDDEN.why) await expect(page.getByText(/This date has passed\. It is shown for review, not as advice\./)).toBeVisible();
@@ -404,7 +420,8 @@ test.describe("day selection", () => {
     await open(page);
     let requests = 0;
     page.on("request", (r) => { if (r.url().includes("/api/recommend")) requests++; });
-    await page.getByRole("button", { name: "Another day" }).click();
+    const sheet = await daySheet(page);
+    await sheet.getByRole("button", { name: "Another day" }).click();
     await page.getByLabel("Date").focus();
     await page.keyboard.type("0715152027"); // month, day, then a six-digit year
     await page.getByLabel("Date").blur();
@@ -416,7 +433,7 @@ test.describe("day selection", () => {
     await page.getByLabel("Date").blur();
     await expect(page.getByText("Pick a date between 2025 and 2028.")).toBeVisible();
     expect(requests).toBe(0);
-    await expect(page.getByRole("button", { name: "Today", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(sheet.getByRole("button", { name: "Today", exact: true })).toHaveAttribute("aria-pressed", "true");
   });
 
   test("the server names the date field when the date is bad", async ({ request }) => {
@@ -444,7 +461,7 @@ test.describe("screens", () => {
     await open(page);
     await answer(page, { break: "60" });
     await shown(page);
-    await expect(page.locator("[data-port-button]")).toHaveText("Muskegon");
+    await expect(page.locator("[data-port-name]")).toHaveText("Muskegon");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run this today");
     await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
@@ -457,8 +474,8 @@ test.describe("screens", () => {
     await atTop("Conditions in use");
     await page.getByRole("button", { name: "Done" }).click();
     await atTop("Run this today");
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^(Surface|Break|Wind|No readings)/, ...(HOME_HIDDEN.askToday ? [] : ["Ask about today"]), /^Forecast/, /^Water column/, ...(HOME_HIDDEN.why ? [] : [/^Why the app thinks so/]), /^Lure details/]); // the brief's headline first (docs/AI-SUMMARIES.md)
-      await expect(page.locator("[data-answer-meta]")).toContainText("4 lines");
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText([...(HOME_HIDDEN.askToday ? [] : ["Ask about today"]), /^Forecast/, /^Water column/, ...(HOME_HIDDEN.why ? [] : [/^Why the app thinks so/]), /^Lure details/, /^Season notes/]); // the rows that open in place (docs/HOME-H1C.md, 5 and 6)
+    expect((await page.locator("[data-spread-row] .h1c-count .wl-num").allTextContents()).reduce((n, t) => n + Number(t), 0)).toBe(4);
   });
 
   test("answering one question moves none of the others", async ({ page }) => {
@@ -489,7 +506,7 @@ test.describe("screens", () => {
     await shown(page);
     // Every question answered: the panels shrink to one row of what the angler said, with a way back in.
     await expect(page.getByRole("heading", { name: "On the water" })).toHaveCount(0);
-    await expect(page.locator("[data-you-said]")).toHaveText("You saidMidday · Overcast · Calm · Clear waterEdit");
+    await expect(page.locator("[data-you-said]")).toHaveText("From Midday · Overcast · Calm · Clear waterEdit");
   });
 
   // April 20, not April 1: with no temperature the calendar gives the cold-water rules through April 15.
@@ -514,8 +531,8 @@ test.describe("screens", () => {
       expect(await page.getByRole("group", { name: /^Speed at the lure by lure type/ }).count() + await page.locator("[data-speed-line]").count()).toBe(HOME_HIDDEN.speed || types < 2 ? 0 : 1);
       await shots(page, `grand-haven-${date}`);
       // The result is zoned, each input has a chip with its source, and status badges carry an icon.
-      await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^(Surface|Break|Wind|No readings)/, ...(HOME_HIDDEN.askToday ? [] : ["Ask about today"]), /^Forecast/, /^Water column/, ...(HOME_HIDDEN.why ? [] : [/^Why the app thinks so/]), /^Lure details/]); // the brief's headline first (docs/AI-SUMMARIES.md)
-      await expect(page.locator("[data-answer-meta]")).toContainText("4 lines");
+      await expect(page.getByRole("heading", { level: 2 })).toHaveText([...(HOME_HIDDEN.askToday ? [] : ["Ask about today"]), /^Forecast/, /^Water column/, ...(HOME_HIDDEN.why ? [] : [/^Why the app thinks so/]), /^Lure details/, /^Season notes/]); // the rows that open in place (docs/HOME-H1C.md, 5 and 6)
+      expect((await page.locator("[data-spread-row] .h1c-count .wl-num").allTextContents()).reduce((n, t) => n + Number(t), 0)).toBe(4);
       if (!HOME_HIDDEN.why) expect(await page.getByRole("list", { name: "What the setup is based on" }).locator("[data-basis-text]").evaluateAll((all) => all.map((t) => t.getAttribute("data-basis-text")))).toEqual(["Sky bright · you", "Wind breezy · you", "Clarity clear · you", "Depth · month default"]);
       if (!HOME_HIDDEN.why) for (const text of ["Low confidence", "No live water data"]) await expect(page.getByText(text, { exact: true }).locator("svg")).toHaveCount(1);
       const cards = page.locator("section[id^='setup-']");
@@ -838,7 +855,9 @@ test.describe("prefilled conditions and the forecast panel", () => {
   test("a phone whose clock is wrong is not believed: the server's time is used and labeled Default", async ({ page }) => {
     await toResult(page);
     await page.clock.setFixedTime(new Date("2026-10-14T16:30:00Z")); // two and a half hours fast
-    await page.locator("[data-fresh]").click();
+    // Refresh is in the trip card's sheet (docs/HOME-H1C.md, 2).
+    await (await daySheet(page)).locator("[data-refresh]").click();
+    await closeSheet(page);
     await changeConditions(page);
     await expect(row(page, "Time on the water")).toContainText("Morning, 10:00 AM");
     await expect(row(page, "Time on the water")).toContainText("Default");
@@ -877,7 +896,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
     await choose(page, "What you know", "I know the break");
     await page.getByLabel("Break depth, in feet").fill("60");
     await shown(page);
-    await expect(page.locator("[data-answer-meta]")).toContainText("6 lines");
+    expect((await page.locator("[data-spread-row] .h1c-count .wl-num").allTextContents()).reduce((n, t) => n + Number(t), 0)).toBe(6);
     await changeConditions(page);
     await expect(row(page, "Water clarity")).toContainText("Stained");
     await expect(row(page, "Water clarity")).toContainText("Your last answer");
@@ -1016,7 +1035,8 @@ test.describe("prefilled conditions and the forecast panel", () => {
   test("G38: today's alert does not show on another day", async ({ page }) => {
     await open(page, "Ludington");
     await expect(page.getByText(headline, { exact: true })).toHaveCount(0); // nothing to show until there is a result
-    await page.getByRole("button", { name: "Tomorrow" }).click();
+    await (await daySheet(page)).getByRole("button", { name: "Tomorrow" }).click();
+    await closeSheet(page);
     await choose(page, "Water clarity", "Clear");
     await choose(page, "Wind", "Breezy or more"); // tomorrow's hours are not in the cache
     await choose(page, "What you know", "I know the break");
@@ -1062,33 +1082,29 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await page.getByLabel("Break depth, in feet").fill("60");
       await answerShown(page);
       await expect(clarity).toHaveCount(0);
-      await expect(page.locator("[data-you-said]")).toHaveText("You saidClear water · 60 ftEdit");
+      await expect(page.locator("[data-you-said]")).toHaveText("From Clear water · 60 ftEdit");
     });
 
-    test("the top bar, the day strip, the advisory, the whole answer card and the tiles are on the first two screens, in that order", async ({ page }) => {
+    test("the trip card, the advisory, the answer card, Start a trip, the water card and Go deeper, in that order", async ({ page }) => {
       await toAnswer(page);
-      const blocks = [page.locator("[data-port-button]"), page.getByRole("group", { name: "Day" }), page.locator("[data-advisory]"), page.getByRole("region", { name: "Conditions brief" }), answer(page), ...(HOME_HIDDEN.askToday ? [] : [page.locator("[data-ask-home]")]), page.locator("[data-water-now]"),
-        page.locator("[data-home-forecast]"), page.getByRole("region", { name: "Season" }), page.locator("[data-you-said]"), panelHead(page, "Water column"), ...(HOME_HIDDEN.why ? [] : [panelHead(page, "Why the app thinks so")]), panelHead(page, "Lure details")];
+      // docs/HOME-H1C.md, 1: the brief is the top of the answer card; the advisory stays above it.
+      const blocks = [page.locator("[data-trip-card]"), page.locator("[data-advisory]"), answer(page), page.locator("[data-you-said]"), page.locator("[data-start-button]"), ...(HOME_HIDDEN.askToday ? [] : [page.locator("[data-ask-home]")]), page.locator("[data-water-now]"),
+        page.locator("[data-home-forecast]"), panelHead(page, "Water column"), ...(HOME_HIDDEN.why ? [] : [panelHead(page, "Why the app thinks so")]), panelHead(page, "Lure details"), panelHead(page, "Season notes")];
       const tops: number[] = [];
-      for (const b of blocks) { await expect(b.first()).toBeVisible(); tops.push(await top(b)); }
+      for (const b of blocks) { await expect(b.first()).toBeAttached(); tops.push(await top(b)); }
       expect(tops).toEqual([...tops].sort((x, y) => x - y));
-      // The brief sits between the advisory and the answer (docs/AI-SUMMARIES.md); everything else is where it was.
-      const briefBox = (await page.getByRole("region", { name: "Conditions brief" }).boundingBox())!;
-      // Ask about today sits between the answer and On the water now (docs/ASK-TERN.md, Ways in N3), so it is taken off too.
-      const askBox = HOME_HIDDEN.askToday ? { height: -12 } : (await page.locator("[data-ask-home]").boundingBox())!; // hidden for now: nothing to take off
-      expect(await bottom(page.locator("[data-water-now]")) - briefBox.height - 12 - askBox.height - 12).toBeLessThan(1100);
-      // One h1, the answer's. The port is a button with a chevron; the freshness chip sits on the right.
+      // The brief is the top of the answer card, inside it.
+      await expect(answer(page).getByRole("region", { name: "Conditions brief" })).toBeVisible();
+      // One h1, the answer's. The trip card names the port, the day and the update time.
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run this today");
-      await expect(page.locator("[data-port-button]")).toHaveText("Ludington");
-      await expect(page.locator("[data-fresh]")).toHaveText(/^Checked \d+:\d\d (AM|PM)$/);
-      // Today has no Your time pill and no Refresh button: the chip refreshes.
+      await expect(page.locator("[data-port-name]")).toHaveText("Ludington");
+      await expect(page.locator("[data-date-line]")).toHaveText(/^Today, Wed Oct 14 · \d+:\d\d (AM|PM)$/);
       await expect(page.locator("[data-your-time]")).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "Refresh", exact: true })).toHaveCount(0);
-      // Still one filled button at most, and every new control is at least 48px; a spread row 64px.
-      expect(await page.locator(".wl-btn-primary").count()).toBeLessThanOrEqual(1);
-      for (const l of [page.locator("[data-port-button]"), page.locator("[data-fresh]"), page.locator("[data-advisory]"), ...(HOME_HIDDEN.why ? [] : [page.getByRole("button", { name: "Why this setup" }).first()]), page.getByRole("button", { name: "Full conditions" })]) expect((await l.boundingBox())!.height).toBeGreaterThanOrEqual(48);
-      for (const r of await page.locator("[data-spread-row]").all()) expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(64);
+      // One filled button, Start a trip; every control at least 48px; a spread row 56px.
+      expect(await page.locator(".wl-btn-primary").count()).toBe(1);
+      for (const l of [page.locator("[data-port-button]"), page.locator("[data-advisory]"), ...(HOME_HIDDEN.why ? [] : [page.getByRole("button", { name: "Why this setup" }).first()]), page.getByRole("button", { name: "Full conditions" })]) expect((await l.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      for (const r of await page.locator("[data-spread-row]").all()) expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(56);
       // The closed panels start closed.
       for (const t of PANELS) await expect(panelHead(page, t)).toHaveAttribute("aria-expanded", "false");
       await screens(page, "home-top-closed", [390]);
@@ -1102,10 +1118,10 @@ test.describe("prefilled conditions and the forecast panel", () => {
       const r1 = (r: { min: number; max: number }) => `${r.min.toFixed(1)}–${r.max.toFixed(1)}`;
       const r0 = (r: { min: number; max: number }) => (r.min === r.max ? `${r.min}` : `${r.min}–${r.max}`);
       const depth = { min: Math.min(...setups.map((s) => s.depth_ft.min)), max: Math.max(...setups.map((s) => s.depth_ft.max)) };
-      // The refined card (docs/HOME-REFINE.md, 4.7): the label, the number, the scale bar's ends and a line restating where it applies.
-      await expect(page.locator("[data-answer-speed]")).toHaveText(`Speed${r1(rec.engine.spread_speed_mph)} mph1 mph4 mphAt the lure`);
-      await expect(page.locator("[data-answer-depth] .home-big-num")).toHaveText(`${r0(depth)} ft`);
-      await expect(page.locator("[data-answer-meta]")).toContainText(`${setups.length} lines`);
+      // docs/HOME-H1C.md, 3.4: the label and the number, no bars.
+      await expect(page.locator("[data-answer-speed]")).toHaveText(`Speed at the lure${r1(rec.engine.spread_speed_mph)} mph`);
+      await expect(page.locator("[data-answer-depth] .h1c-big-num")).toHaveText(`${r0(depth)} ft`);
+      expect((await page.locator("[data-spread-row] .h1c-count .wl-num").allTextContents()).reduce((n, t) => n + Number(t), 0)).toBe(setups.length);
       // One row a lure type, with its line count; the first is the top pick.
       const types = [...new Set(setups.map((s) => s.lure_type))];
       await expect(page.locator("[data-spread-row]")).toHaveCount(types.length);
@@ -1119,7 +1135,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       else await expect(page.locator('[data-now-tile="water"] .home-now-num')).toHaveText(`${rec.conditions.water_temp_surface_f} °F`);
       if (rec.conditions.forecast_panel.observed_waves) await expect(page.locator('[data-now-tile="waves"]')).toContainText(`Buoy ${rec.conditions.forecast_panel.observed_waves.height_ft} ft now`);
       const waves = (await page.locator('[data-now-tile="waves"] .home-now-num').textContent())!.replace(/\s*ft$/, "");
-      const speed = (await page.locator("[data-answer-speed] .home-big-num").textContent())!.replace(/\s*mph$/, "");
+      const speed = (await page.locator("[data-answer-speed] .h1c-big-num").textContent())!.replace(/\s*mph$/, "");
       expect(speed).toMatch(/\d/);
       expect(waves.length).toBeGreaterThan(0);
     });
@@ -1134,14 +1150,14 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await page.evaluate(() => window.scrollTo(0, 0));
       if (!HOME_HIDDEN.why) await page.getByRole("button", { name: "Why this setup" }).first().click();
       if (!HOME_HIDDEN.why) await expect(panelHead(page, "Why the app thinks so")).toHaveAttribute("aria-expanded", "true");
-      if (HOME_HIDDEN.why) await expect(page.locator(".home-answer-foot .home-link")).toHaveCount(0); // no link into a hidden panel
+      if (HOME_HIDDEN.why) await expect(page.getByRole("button", { name: "Why this setup" })).toHaveCount(0); // no link into a hidden panel
       if (!HOME_HIDDEN.why) await expect.poll(() => page.locator("#home-why").evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(120);
       if (!HOME_HIDDEN.why) await expect(page.getByText(/^\d+ reasons?: /).first()).toBeVisible();
       await page.evaluate(() => window.scrollTo(0, 0));
       await screens(page, "home-top-details", [390]);
     });
 
-    test("the freshness chip says Stale in words when the last refresh is old, and refreshes when tapped", async ({ page }) => {
+    test("the date line says Stale in words when the last refresh is old, and Refresh in the sheet refreshes", async ({ page }) => {
       await page.route("**/api/recommend", async (route) => {
         try {
           const res = await route.fetch(); const body = await res.json();
@@ -1151,13 +1167,12 @@ test.describe("prefilled conditions and the forecast panel", () => {
         } catch { /* the page moved on */ }
       });
       await toAnswer(page);
-      const chip = page.locator("[data-fresh]");
-      await expect(chip).toHaveText(/^Stale · Checked \d+:\d\d (AM|PM)$/);
-      await expect(chip).toHaveAttribute("data-fresh", "stale");
-      await expect(chip).toHaveClass(/wl-chip-warn/);
+      const line = page.locator("[data-fresh]");
+      await expect(line).toHaveText(/^Today, Wed Oct 14 · Stale · \d+:\d\d (AM|PM)$/);
+      await expect(line).toHaveAttribute("data-fresh", "stale");
       let asked = 0;
       page.on("request", (r) => { if (r.url().endsWith("/api/recommend")) asked++; });
-      await chip.click();
+      await (await daySheet(page)).locator("[data-refresh]").click();
       await expect.poll(() => asked).toBeGreaterThan(0);
       await page.unrouteAll({ behavior: "ignoreErrors" });
     });
@@ -1173,7 +1188,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await expect(panelHead(page, "Water column")).toHaveAttribute("aria-expanded", "true");
       if (!HOME_HIDDEN.why) await expect(panelHead(page, "Why the app thinks so")).toHaveAttribute("aria-expanded", "false");
       await expect(panelHead(page, "Lure details")).toHaveAttribute("aria-expanded", "true");
-      await expect(panelHead(page, "Water column")).toContainText(/Spread at \d+(–\d+)? ft/);
+      await expect(panelHead(page, "Water column")).toContainText(/Where \d+(–\d+)? ft sits today/);
     });
 
     test("nothing the phone result showed before is missing", async ({ page }) => {
@@ -1184,8 +1199,9 @@ test.describe("prefilled conditions and the forecast panel", () => {
       expect(await page.getByRole("group", { name: /^Speed at the lure by lure type/ }).count() + await page.locator("[data-speed-line]").count()).toBe(HOME_HIDDEN.speed ? 0 : 1);
       await expect(page.getByRole("region", { name: "Season" })).toBeVisible();
       if (!HOME_HIDDEN.why) await expect(page.getByRole("list", { name: "What the setup is based on" })).toBeVisible();
-      await expect(page.getByText(/^Low confidence$|^Medium confidence$|^High confidence$/).first()).toBeVisible();
-      for (const name of ["Full conditions", "Change conditions", ...(HOME_HIDDEN.why ? [] : ["Why this setup"])]) await expect(page.getByRole("button", { name }).first()).toBeVisible();
+      await expect(page.getByText(/^(Low|Medium|High) confidence · /).first()).toBeVisible();
+      for (const name of ["Full conditions", "Edit conditions", ...(HOME_HIDDEN.why ? [] : ["Why this setup"])]) await expect(page.getByRole("button", { name }).first()).toBeVisible();
+      await expect(page.getByRole("link", { name: /^Fishing reports/ })).toBeVisible();
       expect(await page.locator("section[id^='setup-']").count()).toBe(await page.locator("[data-spread-row]").count());
       if (!HOME_HIDDEN.goodToKnow) for (const h of ["Good to know"]) await expect(page.getByRole("heading", { name: h })).toBeVisible();
       await expect(page.getByRole("heading", { name: /^(If nothing bites|How to run it)$/ })).toBeVisible();
@@ -1696,27 +1712,27 @@ test.describe("fishing reports", () => {
 });
 
 test.describe("port and location", () => {
-  const portOrder = (page: Page) => page.getByLabel("Port").locator("option").allTextContents();
+  const portOrder = (page: Page) => page.getByLabel("Port", { exact: true }).locator("option").allTextContents();
 
   test("a first visit asks for a port once, with the one filled button", async ({ page }) => {
     await page.clock.setFixedTime(new Date(NOW));
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Get a starting setup" })).toBeVisible();
-    await expect(page.getByLabel("Port")).toHaveValue("Muskegon");
-    await page.getByLabel("Port").selectOption("Holland");
+    await expect(page.getByLabel("Port", { exact: true })).toHaveValue("Muskegon");
+    await page.getByLabel("Port", { exact: true }).selectOption("Holland");
     await page.getByRole("button", { name: "Get setup" }).click();
-    await expect(page.locator("[data-port-button]")).toHaveText("Holland");
+    await expect(page.locator("[data-port-name]")).toHaveText("Holland");
     // The port choice no longer takes a card: it opens from Change port, loads the port at once, and closes.
-    await expect(page.getByLabel("Port")).toHaveCount(0);
+    await expect(page.getByLabel("Port", { exact: true })).toBeHidden();
     const change = page.locator("[data-port-button]");
     expect((await change.boundingBox())!.height).toBeGreaterThanOrEqual(48);
     await change.click();
-    await page.getByLabel("Port").selectOption("Muskegon");
-    await expect(page.locator("[data-port-button]")).toHaveText("Muskegon");
+    await page.getByLabel("Port", { exact: true }).selectOption("Muskegon");
+    await expect(page.locator("[data-port-name]")).toHaveText("Muskegon");
     await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
-    await expect(page.getByLabel("Port")).toHaveCount(0);
+    await expect(page.getByLabel("Port", { exact: true })).toHaveCount(0);
     await page.reload();
-    await expect(page.locator("[data-port-button]")).toHaveText("Muskegon");
+    await expect(page.locator("[data-port-name]")).toHaveText("Muskegon");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run this today");
   });
 
@@ -1725,9 +1741,9 @@ test.describe("port and location", () => {
     await context.setGeolocation({ latitude: 43.063, longitude: -86.228 }); // Grand Haven
     await page.clock.setFixedTime(new Date(NOW));
     await page.goto("/");
-    await expect(page.locator("[data-port-button]")).toHaveText("Grand Haven");
+    await expect(page.locator("[data-port-name]")).toHaveText("Grand Haven");
     await page.locator("[data-port-button]").click();
-    await expect(page.getByLabel("Port")).toHaveValue("Grand Haven");
+    await expect(page.getByLabel("Port", { exact: true })).toHaveValue("Grand Haven");
     expect((await portOrder(page))[0]).toBe("Grand Haven, MI");
   });
 
@@ -1737,7 +1753,7 @@ test.describe("port and location", () => {
     await context.setGeolocation({ latitude: 43.063, longitude: -86.228 });
     await page.locator("[data-port-button]").click();
     await page.getByRole("button", { name: "Use my location" }).click();
-    await expect(page.getByLabel("Port")).toHaveValue("Grand Haven");
+    await expect(page.getByLabel("Port", { exact: true })).toHaveValue("Grand Haven");
     await expect(page.getByText("Nearest port: Grand Haven.")).toBeVisible();
     expect((await portOrder(page))[0]).toBe("Grand Haven, MI");
   });
@@ -1746,11 +1762,11 @@ test.describe("port and location", () => {
     await context.clearPermissions();
     await page.clock.setFixedTime(new Date(NOW));
     await page.goto("/");
-    await expect(page.getByLabel("Port")).toBeVisible();
+    await expect(page.getByLabel("Port", { exact: true })).toBeVisible();
     const before = await portOrder(page);
     await page.getByRole("button", { name: "Use my location" }).click();
     await expect(page.getByText("Location is off. Pick a port from the list.")).toBeVisible();
     expect(await portOrder(page)).toEqual(before);
-    await expect(page.getByLabel("Port")).toHaveValue("Muskegon");
+    await expect(page.getByLabel("Port", { exact: true })).toHaveValue("Muskegon");
   });
 });

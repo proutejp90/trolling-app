@@ -22,7 +22,7 @@ async function home(page: Page, port = "Muskegon") {
   await page.setViewportSize({ width: 390, height: 900 });
   await page.clock.setFixedTime(new Date(NOW));
   await page.goto("/");
-  await page.getByLabel("Port").selectOption(port);
+  await page.getByLabel("Port", { exact: true }).selectOption(port);
   await page.getByRole("button", { name: "Get setup" }).click();
   await expect(page.getByText(/Today, now\./)).toBeAttached();
   // The fixture day asks for what the forecast cannot tell; answered as in home-refine.spec.ts, the setup shows.

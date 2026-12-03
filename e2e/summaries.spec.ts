@@ -12,7 +12,7 @@ const NOW = "2026-10-14T14:00:00Z";
 async function open(page: Page, port = "Muskegon") {
   await page.clock.setFixedTime(new Date(NOW));
   await page.goto("/");
-  await page.getByLabel("Port").selectOption(port);
+  await page.getByLabel("Port", { exact: true }).selectOption(port);
   await page.getByRole("button", { name: "Get setup" }).click();
   await expect(page.getByText(/Today, now\./)).toBeAttached();
 }
@@ -56,7 +56,9 @@ test.describe("AI summaries", () => {
     await expect(card).toBeVisible();
     await expect(card.getByText("From the readings", { exact: true })).toBeVisible();
     await expect(card.getByText("AI summary", { exact: true })).toHaveCount(0);
-    await expect(card.getByRole("heading", { level: 2 })).toHaveText(/^Surface \d+ °F\./);
+    // The headline leads the brief's text; More shows the rest (docs/HOME-H1C.md, 3.1).
+    await expect(card.locator("[data-brief-text] strong")).toHaveText(/^Surface \d+ °F\./);
+    await card.getByRole("button", { name: "More" }).click();
     await expect(card.getByText("The AI summary isn't available, so this line is filled in straight from the readings.")).toBeVisible();
     await expect(card.getByRole("button", { name: /This summary/ })).toHaveCount(0);
     await expect(card.getByRole("button", { name: "See the readings" })).toBeVisible();
@@ -65,7 +67,8 @@ test.describe("AI summaries", () => {
     await expect(page.getByRole("region", { name: "The readings" }).locator(".ai-tile")).toHaveCount(3);
     // The answer stays below the brief.
     const order = await page.evaluate(() => [...document.querySelectorAll("[aria-label='Conditions brief'], [data-answer], .home-top section")].map((el) => el.getAttribute("aria-label")).filter(Boolean));
-    expect(order[0]).toBe("Conditions brief");
+    // Only the trip card comes before it (docs/HOME-H1C.md, 1).
+    expect(order.slice(0, 2)).toEqual(["Your trip", "Conditions brief"]);
   });
 
   test("an AI brief on the setup: badge, headline, What changed, For the spread with a rule chip that opens Why, and thumbs", async ({ page }) => {
@@ -74,7 +77,8 @@ test.describe("AI summaries", () => {
     await answerAll(page);
     const card = brief(page);
     await expect(card.getByText("AI summary", { exact: true })).toBeVisible();
-    await expect(card.getByRole("heading", { level: 2, name: "North wind is cooling the shallows" })).toBeVisible();
+    await expect(card.locator("[data-brief-text] strong")).toHaveText("North wind is cooling the shallows");
+    await card.getByRole("button", { name: "More" }).click();
     await expect(card.getByText("What changed")).toBeVisible();
     await expect(card.getByText("For the spread")).toBeVisible();
     await expect(card.getByText(/^Summary written by AI from the readings below · \d+:\d\d [AP]M$/)).toBeVisible();
@@ -132,6 +136,7 @@ test.describe("AI summaries", () => {
     await page.route("**/api/summaries", (route) => route.fulfill({ json: { brief: { ...AGENT_BRIEF, fishing_meaning: null, old_hours: 7, brief: "These readings are 7 hours old. Surface was 58 °F." }, digest: null } }));
     await open(page);
     const card = brief(page);
+    await card.getByRole("button", { name: "More" }).click();
     await expect(card.getByText(/^Readings from \d+:\d\d [AP]M$/)).toBeVisible();
     await expect(card.locator(".wl-chip-warn svg")).toHaveCount(1);
     await expect(card.getByText(/· readings from \d+:\d\d [AP]M$/)).toBeVisible();
@@ -144,6 +149,6 @@ test.describe("AI summaries", () => {
     await expect(card.getByText("Today on the lake")).toBeVisible();
     await expect(card.getByText("Pick your home port to see what the lake is doing there today.")).toBeVisible();
     await card.getByRole("button", { name: "Choose a port" }).click();
-    await expect(page.getByLabel("Port")).toBeFocused();
+    await expect(page.getByLabel("Port", { exact: true })).toBeFocused();
   });
 });

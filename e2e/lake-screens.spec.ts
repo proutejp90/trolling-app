@@ -119,7 +119,7 @@ test.describe("lake screens", () => {
     await screens(page, "lake-list", [390]);
     // Home opens on the home port now.
     await page.goto("/");
-    await expect(page.locator("[data-port-button]")).toHaveText("Holland");
+    await expect(page.locator("[data-port-name]")).toHaveText("Holland");
     await page.goto("/map");
     await page.locator('[data-port="Muskegon"]').click();
     await page.locator("[data-port-sheet]").getByRole("link", { name: "Open port" }).click();
@@ -151,7 +151,7 @@ test.describe("lake screens", () => {
     expect(await oddCorners(page)).toEqual([]);
     await screens(page, "port-today", [390]);
     await page.getByRole("link", { name: "Get a setup for Muskegon" }).click();
-    await expect(page.locator("[data-port-button]")).toHaveText("Muskegon");
+    await expect(page.locator("[data-port-name]")).toHaveText("Muskegon");
   });
 
   test("the Stations tab lists water, wind and farther stations, each with its trend and what it is used for; a row opens its card", async ({ page }) => {
@@ -198,7 +198,7 @@ test.describe("lake screens", () => {
 
   test("Home's port menu links to the port page; the app bar's list and map buttons are 48px and fit at 360px", async ({ page }) => {
     await go(page, "/", 360);
-    await page.getByLabel("Port").selectOption("Ludington");
+    await page.getByLabel("Port", { exact: true }).selectOption("Ludington");
     await page.getByRole("button", { name: "Get setup" }).click();
     await page.locator("[data-port-button]").click();
     await expect(page.getByRole("link", { name: "Port page for Ludington" })).toHaveAttribute("href", "/port/ludington");

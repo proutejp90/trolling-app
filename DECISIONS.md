@@ -1451,6 +1451,7 @@ Built from docs/HOME-H1C.md. The choices that doc left open, and the ones made w
 - **Questions still open sit above the answer card**, as before; the brief is inside the card's top, so while questions are open the brief sits below them. Alerts stay above the answer card.
 - The logo link (section 8) was already built in #139.
 - The old Home styles for the halves, scale bars, meta chips, spread rows, You said, the port button and the fresh chip are removed from `home.css`.
+- **Follow-up (the e2e pass):** that cleanup also removed the corner rule for `.home-top` (cards 16, controls 8), which the port, reports, catches and lake screens share; it is back. The Fishing for buttons are 48px tall (they were 44). The port select is named "Port" by `aria-label`, so its name no longer includes every option. With no setups, the line under Start a trip reads "No rods set up yet" as the spec says, where the old boat row read "Default · 4 lines"; the default spread still runs. The top bar shows icons alone below 520px (was 420px): with the status word, Log and the logo link, the words need about 500px and spilled 14px at 430.
 
 ## Still open for later phases
 

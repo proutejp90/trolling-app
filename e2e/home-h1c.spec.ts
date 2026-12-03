@@ -4,22 +4,24 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { HOME_HIDDEN } from "./hidden";
+import { answerHome } from "./answer-home";
 
 const NOW = "2026-10-14T14:00:00Z";
+
+/** Answers whatever questions are open, then waits for the answer card. */
+async function answerAll(page: Page) {
+  await answerHome(page);
+}
 
 async function home(page: Page, width = 390, theme = "night") {
   await page.setViewportSize({ width, height: 844 });
   await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
   await page.clock.setFixedTime(new Date(NOW));
   await page.goto("/");
-  await page.getByLabel("Port").selectOption("Muskegon");
+  await page.getByLabel("Port", { exact: true }).selectOption("Muskegon");
   await page.getByRole("button", { name: "Get setup" }).click();
-  for (const [legend, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]] as const) {
-    const g = page.getByRole("group", { name: legend, exact: true });
-    if (await g.count()) await g.getByText(option, { exact: true }).click();
-  }
-  if (await page.getByLabel("Break depth, in feet").count()) await page.getByLabel("Break depth, in feet").fill("60");
-  await expect(page.locator("[data-answer-speed]")).toBeVisible();
+  await expect(page.getByText(/Today, now\./)).toBeAttached();
+  await answerAll(page);
   await expect(page.locator("[data-you-said]")).toBeVisible();
   await expect(page.locator(".m-disclosure:not([data-open]):not([hidden])")).toHaveCount(0);
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
@@ -50,7 +52,7 @@ test("the trip card opens the port and day sheet; picking a day there changes th
   await page.locator("[data-port-button]").click();
   const sheet = page.getByRole("dialog", { name: "Port and day" });
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByLabel("Port")).toHaveValue("Muskegon");
+  await expect(sheet.getByLabel("Port", { exact: true })).toHaveValue("Muskegon");
   await sheet.getByRole("group", { name: "Day" }).getByRole("button", { name: "Tomorrow" }).click();
   await sheet.getByRole("button", { name: "Done" }).click();
   await expect(page.locator("[data-date-line]")).toHaveText(/^Thu, Oct 15/);
@@ -91,7 +93,7 @@ test("confidence is a line with its icon and word; speed and depth have no bars;
   const line = page.locator("[data-confidence]");
   await expect(line).toHaveText(/^(High|Medium|Low) confidence · \S/);
   await expect(line.locator("svg")).toHaveCount(1);
-  await expect(page.locator("[data-answer] .wl-chip")).toHaveCount(0);
+  await expect(page.locator("[data-answer] .wl-chip:not(.ai-badge)")).toHaveCount(0);
   await expect(page.locator("[data-answer-speed] .wl-label")).toHaveText("Speed at the lure");
   await expect(page.locator("[data-answer-depth] .wl-label")).toHaveText("Depth");
   await expect(page.locator("[data-answer] [data-scale]")).toHaveCount(0);
@@ -136,12 +138,14 @@ test("on another day Start a trip is gone and Back to today picks today", async 
   await page.locator("[data-port-button]").click();
   await page.getByRole("dialog", { name: "Port and day" }).getByRole("button", { name: "Tomorrow" }).click();
   await page.getByRole("dialog", { name: "Port and day" }).getByRole("button", { name: "Done" }).click();
+  await answerAll(page);
   await expect(page.locator("[data-start-button]")).toHaveCount(0);
   const back = page.getByRole("button", { name: "Back to today" });
   await expect(back).toBeVisible();
   expect(await back.evaluate((el) => el.classList.contains("wl-btn-primary"))).toBe(false);
   await back.click();
   await expect(page.locator("[data-date-line]")).toHaveText(/^Today/);
+  await answerAll(page);
   await expect(page.locator("[data-start-button]")).toBeVisible();
 });
 
@@ -169,6 +173,8 @@ test("the water card holds the tiles, the readings note and the Forecast row; Go
   await deeper.getByRole("button", { name: /^Season notes/ }).click();
   await expect(deeper.locator("[data-row='season'] [data-season-targets]")).toBeAttached();
   await page.reload();
+  await expect(page.getByText(/Today, now\./)).toBeAttached();
+  await answerAll(page);
   await expect(page.locator("[data-go-deeper]").getByRole("button", { name: /^Season notes/ })).toHaveAttribute("aria-expanded", "true");
 });
 

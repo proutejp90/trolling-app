@@ -521,7 +521,7 @@ test.describe("airplane mode", () => {
     await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
     await signIn(page, angler);
     await page.goto("/");
-    await page.getByLabel("Port").selectOption("Ludington");
+    await page.getByLabel("Port", { exact: true }).selectOption("Ludington");
     await page.getByRole("button", { name: "Get setup" }).click();
     // Answer whatever is asked. Which questions come up depends on what the cache holds for the port.
     const answers: [string, string][] = [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]];
@@ -907,7 +907,7 @@ test.describe("personal results on the result screen", () => {
     await page.clock.setFixedTime(new Date(NOW));
     await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
     await page.goto("/");
-    await page.getByLabel("Port").selectOption("Muskegon");
+    await page.getByLabel("Port", { exact: true }).selectOption("Muskegon");
     await page.getByRole("button", { name: "Get setup" }).click();
     await page.getByRole("group", { name: "Water clarity", exact: true }).getByText("Clear", { exact: true }).click();
     await page.getByRole("group", { name: "Sky", exact: true }).getByText("Bright", { exact: true }).click();
