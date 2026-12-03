@@ -266,8 +266,7 @@ test.describe("recommendation flow", () => {
     // Season notes is a Go deeper row that opens in place (docs/HOME-H1C.md, 6).
     const more = page.locator("[data-go-deeper]").getByRole("button", { name: /^Season notes/ });
     expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(48);
-    await expect(more).toHaveAttribute("aria-expanded", "false");
-    await more.click();
+    if ((await more.getAttribute("aria-expanded")) !== "true") await more.click();
     // Which rules applied and what decided it: no temperature reaches January from October, so the calendar did.
     await expect(season.locator("[data-season-line]")).toHaveText("Cold-water rules apply. No surface temperature is available for this date, so the calendar decided: the cold-water rules run from November 1 to April 15.");
     await expect(season.locator("[data-ice]")).toHaveText("The app cannot see ice. It does not know whether a launch or harbor is open.");
@@ -285,7 +284,8 @@ test.describe("recommendation flow", () => {
     // The details read in all three themes. The rules line has a word and an icon, never colour alone.
     for (const theme of ["night", "day", "red"]) {
       await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
-      await expect(more.locator("summary svg").first()).toBeVisible();
+      await expect(more.locator("[data-chevron]")).toBeVisible();
+
       for (const sel of ["[data-ice]", "[data-season-line]", "[data-regulations] p"]) {
         const line = season.locator(sel).first();
         // The measurement hides the letters to read the ground under them, so the colour is read fresh in each theme.

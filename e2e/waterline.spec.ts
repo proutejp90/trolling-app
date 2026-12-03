@@ -1,7 +1,6 @@
 /** Waterline, Part A: three themes, the old theme names carried over, no stray colours, and fonts that work with no signal. */
 import { expect, test, type Page } from "@playwright/test";
 import { SEEN_SETUP } from "./seen-setup";
-import { HOME_HIDDEN } from "./hidden";
 
 const NOW = "2026-10-14T14:00:00Z";
 const theme = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme);
@@ -158,12 +157,10 @@ test.describe("touch targets", () => {
     }).toPass({ timeout: 15_000 });
     expect((await targets(page)).length).toBeGreaterThan(20);
     expect(await tooSmall(page), "the result").toEqual([]);
-    // The setup is already on screen, so nothing here is the step forward.
-    await shape(page, null, "the result");
-    // Change conditions sits in Why the app thinks so, a closed panel on the phone Home.
-    const why = page.getByRole("button", { name: /^Why the app thinks so/ });
-    if (!HOME_HIDDEN.why && (await why.getAttribute("aria-expanded")) === "false") await why.click();
-    await page.getByRole("button", { name: "Change conditions" }).click();
+    // The setup is on screen; the one step forward is Start a trip (docs/HOME-H1C.md, 4).
+    await shape(page, "Start a trip", "the result");
+    // The From row's Edit opens Conditions in use (docs/HOME-H1C.md, 3.6).
+    await page.locator("[data-you-said]").getByRole("button", { name: "Edit conditions" }).click();
     await page.getByRole("button", { name: "Change sky" }).click();
     expect(await tooSmall(page), "Conditions in use").toEqual([]);
     await shape(page, "Done", "Conditions in use");

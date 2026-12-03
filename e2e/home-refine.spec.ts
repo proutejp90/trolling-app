@@ -99,6 +99,8 @@ test("colour carries meaning only: no toned chips, ink numbers, one lume fill; s
 });
 
 test.describe("the Forecast on Home", () => {
+  // One worker for both widths: each worker's afterAll removes the hours the other may still be reading.
+  test.describe.configure({ mode: "serial" });
   let db: pg.Client;
   // A day of forecast hours for Muskegon, so the hour strip has cards; removed afterwards.
   test.beforeAll(async () => {
