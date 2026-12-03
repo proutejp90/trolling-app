@@ -132,7 +132,10 @@ test("from 1024px the top bar's search icon is the way in and there is no Ask Wa
 
 test("the last card scrolls clear of the Ask Waypoint button", async ({ page }) => {
   await page.goto("/map?view=list");
+  // Let the list fill before going to its foot, or the page grows under the scroll.
+  await page.waitForLoadState("networkidle");
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.waitForTimeout(300);
   const pill = (await page.locator(".ask-pill").boundingBox())!;
   const last = page.locator("main > *").last();
   const lastBox = (await last.boundingBox())!;

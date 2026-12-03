@@ -11,7 +11,8 @@ export async function answerHome(page: Page) {
     for (const [legend, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]] as const) {
       const choice = page.getByRole("group", { name: legend, exact: true }).getByRole("radio", { name: option, exact: true });
       // A question folds away once answered, so a check can land on a radio that is already leaving.
-      if ((await choice.count()) && !(await choice.isChecked())) await choice.check({ force: true, timeout: 2000 }).catch(() => null);
+      // Tap the option's words, as an angler would: a forced check on the hidden input can land beside it.
+      if ((await choice.count()) && !(await choice.isChecked())) await page.getByRole("group", { name: legend, exact: true }).getByText(option, { exact: true }).click({ timeout: 2000 }).catch(() => null);
     }
     const depth = page.getByLabel("Break depth, in feet");
     if ((await depth.count()) && !(await depth.inputValue())) { await depth.fill("60"); await depth.blur(); }

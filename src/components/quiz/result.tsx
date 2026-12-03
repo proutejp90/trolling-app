@@ -28,7 +28,7 @@ import { HOME_HIDDEN } from "./home-hidden";
 import { BasisTiles, EvidenceStack, GoodToKnow, ReasonGroups, SetupWhy, TipDeck } from "./home-details";
 import { SeasonBody } from "./season-note";
 import { ForecastRow } from "./forecast-panel";
-import { LinkRow, OpenRow, SectionLabel } from "./home-rows";
+import { LinkRow, OpenRow, SectionLabel, BoatRow } from "./home-rows";
 import { AnswerBody, AnswerShell, WaterCard } from "./home-answer";
 import { useSections } from "@/lib/use-sections";
 import { storedUser } from "@/lib/supabase";
@@ -183,15 +183,15 @@ export function columnFor(rec: Recommendation) {
   return { column, source, point, mixed };
 }
 
-export function Result({ rec, explanation, writing, modeAnswered, onConditions, date = "", isToday = true, brief = null, from = null, startTrip = null, checked = null, readingsFrom = null }: {
+export function Result({ rec, explanation, writing, modeAnswered, onConditions, date = "", isToday = true, brief = null, from = null, startTrip = null, checked = null, readingsFrom = null, boatLine = null }: {
   rec: Recommendation; explanation: Explanation; writing: boolean; modeAnswered: boolean;
   onConditions: () => void;
   /** The trip date and whether it is today; the brief at the top of the answer card, the From row at its foot, and Start a trip under it. */
-  date?: string; isToday?: boolean; brief?: ReactNode; from?: ReactNode; startTrip?: ReactNode;
+  date?: string; isToday?: boolean; brief?: ReactNode; from?: ReactNode; startTrip?: ReactNode; /** My boat row's summary; no row without it. */ boatLine?: string | null;
   /** When the app checked and when the readings are from, in the port's time: the water card's note. */
   checked?: string | null; readingsFrom?: string | null;
 }) {
-  return <PhoneResult {...{ rec, explanation, writing, modeAnswered, onConditions, date, isToday, brief, from, startTrip, checked, readingsFrom }} />;
+  return <PhoneResult {...{ rec, explanation, writing, modeAnswered, onConditions, date, isToday, brief, from, startTrip, checked, readingsFrom, boatLine }} />;
 }
 
 type PanelKey = "column" | "why" | "details";
@@ -207,9 +207,9 @@ const scrollTo = (id: string, afterOpen = false) => {
  * The phone result (docs/HOME-H1C.md): the answer card, Start a trip, the water card, then Go deeper's list.
  * Nothing the result showed before is gone; most of it is in the list's rows.
  */
-function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, date, isToday, brief, from, startTrip, checked, readingsFrom }: {
+function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, date, isToday, brief, from, startTrip, checked, readingsFrom, boatLine }: {
   rec: Recommendation; explanation: Explanation; writing: boolean; modeAnswered: boolean; onConditions: () => void; date: string; isToday: boolean;
-  brief: ReactNode; from: ReactNode; startTrip: ReactNode; checked: string | null; readingsFrom: string | null;
+  brief: ReactNode; from: ReactNode; startTrip: ReactNode; checked: string | null; readingsFrom: string | null; boatLine: string | null;
 }) {
   const result: EngineResult = rec.engine;
   const c = rec.conditions;
@@ -375,6 +375,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
               <div className="p-3"><SeasonBody rec={rec} /></div>
             </OpenRow>
           ) : null}
+          {boatLine ? <BoatRow summary={boatLine} /> : null}
         </div>
       </section>
     </div>

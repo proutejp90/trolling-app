@@ -5,7 +5,7 @@
  * a row that goes to another screen has a right chevron.
  */
 import Link from "next/link";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Ship } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import { Disclosure } from "@/components/ui/motion";
 
@@ -54,4 +54,19 @@ export function LinkRow({ icon, title, summary, href, data }: { icon?: ReactNode
 /** A 36px section label outside a card, with an optional action on the right. */
 export function SectionLabel({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return <div className="h1c-label"><span className="wl-label">{children}</span>{action}</div>;
+}
+
+/** Go deeper's My boat row: the rods and setups the spread is built from, on its own screen, any day. */
+export function BoatRow({ summary }: { summary: string }) {
+  return <LinkRow icon={<Ship size={20} strokeWidth={2.5} />} title="My boat" summary={summary} href="/boat" data="boat" />;
+}
+
+/** Go deeper with only the My boat row, for Home before there is a setup to go deeper into. */
+export function GoDeeperBoat({ summary }: { summary: string }) {
+  return (
+    <section aria-label="Go deeper" className="h1c-section" data-go-deeper>
+      <SectionLabel>Go deeper</SectionLabel>
+      <div className="wl-panel wl-glass-panel h1c-list"><BoatRow summary={summary} /></div>
+    </section>
+  );
 }
