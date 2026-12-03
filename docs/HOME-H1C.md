@@ -60,17 +60,18 @@ One glass card, 12px side padding, two parts split by a `--glass-hair` line.
 - A segmented control across all six columns: one `radiogroup` with a segment per target the season offers (Chinook, Brown trout, Lake trout today), equal widths, 44px segments in a 4px-padded track. The values and behaviour are `TargetPicker`'s; only the look changes.
 - Unselected: `ink-2` text and the target's colour swatch (8px square).
 - Selected: a light fill (`rgba(255,255,255,.14)` with a 1px inset edge, as a Waterline addition) and `ink` text, with a check in `ember-text` in place of the swatch. **Never lume**: lime belongs to Start a trip.
+- There are always three targets today (`TARGETS`). At 360px the three fit with names in full. If a fourth is ever added, the track scrolls sideways with a fade at the right edge, like the day strip; names are never cut.
 - The season's rules line (`TargetsLine`) moves into Season notes (section 6).
 
 ## 3. The answer card
 
 One `.wl-glass-panel`, 12px padding, a slightly brighter edge than the other cards. Top to bottom:
 
-1. **Today at Muskegon** (the brief, from `BriefCard`): the heading as a `label` on the left ("Today at Muskegon", or "Thursday at Muskegon"), and on the right the source tag it shows today ("AI summary" with the sparkle, or "From the readings"). Under it, the brief's text in `body` (16/22). Then a `--glass-hair` line. While the brief loads, its existing loading line shows here. The brief's rule chips stay hidden with Why.
+1. **Today at Muskegon** (the brief, from `BriefCard`): the heading as a `label` on the left ("Today at Muskegon", or "Thursday at Muskegon"), and on the right the source tag it shows today ("AI summary" with the sparkle, or "From the readings"). Under it, the brief's text in `body` (16/22), cut at **three lines** with an ellipsis. When it is longer, **More** in `lume-text` (48px target) shows the rest in place, and **Less** folds it back; the choice isn't remembered. Then a `--glass-hair` line. While the brief loads, its existing loading line shows here. The brief's rule chips stay hidden with Why.
 2. **Run this today** as the page's `h1` (26px, bold, 12px above). On a day that isn't today it reads "Run this on Thu, Oct 15", as now.
 3. **Confidence** as one line under the title, in `small` and `ink-2`, with the confidence icon: "Low confidence · no live readings yet". The word comes from `CONFIDENCE`; the short reason after the dot comes from the explanation's confidence reason, cut to its first clause. No chip, no amber fill.
 4. **Speed and depth**, 12px below, three columns each:
-   - "Speed" as a `label`, then `spread_speed_mph` as a range in `data` (30px), `lume-text`, unit "mph" at 13px.
+   - "Speed at the lure" as a `label` (never just "Speed": anglers read speed off GPS at the boat, which differs), then `spread_speed_mph` as a range in `data` (30px), `lume-text`, unit "mph" at 13px.
    - "Depth" as a `label`, then the spread's depth range, 30px, `sonar`, unit "ft".
    - Both `nowrap`. No bars, no scale and no tinted tiles. The ranges and the scale stay in Water column.
 5. **The spread**, 12px below: one 56px row per lure type, split by full-width `--glass-hair` lines:
@@ -86,6 +87,7 @@ One `.wl-glass-panel`, 12px padding, a slightly brighter edge than the other car
 - Under it, a 48px line with 12px text inset:
   - Left, in `small` and `ink-2`: "Your default spread · 4 lines" (the default setup's line count). With no setups: "No rods set up yet".
   - Right: **Edit rods** in `lume-text`, opening the same rods sheet as Start a trip's Edit rods (docs/START-TRIP.md). With no setups it reads **Set up my rods**.
+- **Only for today.** A trip can only start today, so Start a trip and its line show only when the day picked is today. On any other day the slot holds a quiet secondary button (glass, not lume), **Back to today**, which picks today. That day's screen then has no lume button, which is fine: there's nothing to start.
 - Before an answer, Home's lume button is still Get setup, and Start a trip does not show.
 
 ## 5. On the water now
@@ -93,8 +95,9 @@ One `.wl-glass-panel`, 12px padding, a slightly brighter edge than the other car
 - The section label row (36px): "On the water now" as a `label` in `ink-2`, 12px in, and **Full conditions** on the right, 12px in (opens Conditions, as now).
 - One glass card, 12px padding:
   - Wind, Waves and Water as three tiles, two columns each, 80px tall: the `label`, the value in `data` (24px), and the source or "No reading" in `small`, `ink-3`. Same values and rules as `WaterNow` today.
+  - **When all three have no reading**, the tiles don't show. One 48px line takes their place, with the readings note in it: a clock icon and "No buoy readings yet · checked 10:02 AM" in `small`, `ink-2`. When one or two have readings, all three tiles show.
   - Under them, the readings note in `small`, `ink-3`, 12px above and below: what the "no readings" card says today, cut to one or two lines ("Muskegon's buoy hasn't reported for this time. Checked 10:02 AM."). With fresh readings, the note says only when they're from.
-  - **Forecast** as a 56px row after a line: "Forecast" (16px, bold), the existing summary line under it, and a chevron in column 6. The row opens and closes the existing forecast in place, remembered like today's toggle.
+  - **Forecast** as a 56px row after a line: "Forecast" (16px, bold), the existing summary line under it, and a down chevron in column 6. The row opens and closes the existing forecast in place, remembered like today's toggle.
 
 ## 6. Go deeper
 
@@ -104,7 +107,7 @@ One `.wl-glass-panel`, 12px padding, a slightly brighter edge than the other car
   2. **Lure details**: "Colors, lures and how to run them". Opens the existing panel in place.
   3. **Fishing reports**: "What's working near Muskegon". Goes to the reports screen, as the button does today.
   4. **Season notes**: the season's short line ("Chinook rules and what's open"). Opens `SeasonNote` in place, with the targets line.
-- A row that opens in place turns its chevron down and keeps its open state in the existing `home-*-open` keys.
+- **Two kinds of row, two chevrons.** A row that opens in place has a down chevron, which turns up when open; its open state is kept in the existing `home-*-open` keys. A row that goes to another screen (Fishing reports) has a right chevron. The Forecast row in the water card opens in place, so it has the down chevron too.
 
 ## 7. The grid
 
@@ -128,7 +131,7 @@ The Waypoint logo in the top bar is a link to Home (`/`) on every screen that sh
 
 ## 10. New words
 
-"Home port", "Go deeper", "Your default spread · 4 lines", "No rods set up yet", "From …", "Low confidence · no live readings yet" (the pattern: confidence word, then its short reason), "Waypoint, Home" (the logo link's name).
+"Home port", "Go deeper", "Your default spread · 4 lines", "No rods set up yet", "From …", "Low confidence · no live readings yet" (the pattern: confidence word, then its short reason), "Waypoint, Home" (the logo link's name), "Speed at the lure", "Back to today", "More" / "Less" (the brief), "No buoy readings yet · checked 10:02 AM".
 
 ## 11. Acceptance
 
@@ -139,11 +142,14 @@ The Waypoint logo in the top bar is a link to Home (`/`) on every screen that sh
 - [ ] The pin and Home port tag are ember only when the port is the home port.
 - [ ] The brief opens the answer card with its source tag; no separate brief card remains.
 - [ ] Confidence is a line with its icon and word, not a chip.
-- [ ] Speed and depth show without bars; the spread rows open Lure details.
+- [ ] Speed and depth show without bars, labelled "Speed at the lure" and "Depth"; the spread rows open Lure details.
+- [ ] The brief cuts at three lines, with More and Less when it is longer.
 - [ ] From … with Edit replaces You said and Change conditions.
 - [ ] Start a trip is the only lume button after an answer, and opens the log at Start a trip, also after a sign-in.
+- [ ] On a day that isn't today, Start a trip is gone and Back to today (glass) picks today.
 - [ ] Edit rods opens the rods sheet; with no setups the words read "No rods set up yet" and "Set up my rods".
-- [ ] The water card holds the three tiles, the readings note and the Forecast row.
+- [ ] The water card holds the three tiles, the readings note and the Forecast row; with no readings at all, one line replaces the tiles.
+- [ ] Rows that open in place have a down chevron; Fishing reports has a right chevron.
 - [ ] Go deeper holds Water column, Lure details, Fishing reports and Season notes; open states are remembered.
 - [ ] Every block and row sits on the page and card grids (a layout test checks left edges at 390px and 360px).
 - [ ] The logo links to Home, with a 48px target and the name "Waypoint, Home".
@@ -152,6 +158,8 @@ The Waypoint logo in the top bar is a link to Home (`/`) on every screen that sh
 - [ ] `HOME_HIDDEN` sections stay hidden.
 
 ## 12. Open questions
+
+- **A GPS speed.** Anglers steer by GPS speed at the boat, and the app has no figure for the difference at the lure (no current data). Later, a line under Speed at the lure could say "About 2.4 mph on GPS" once the app knows the current. Not in this step.
 
 - **What the trip card opens.** A sheet with the port and day is the placeholder. The alternative is opening in place, under the row.
 - **The time on the date line.** It shows the last update time. If there is no update yet today, it shows nothing after the day.
