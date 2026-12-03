@@ -19,7 +19,7 @@ import { List, ListRow } from "@/components/ui/list-row";
 import { ChartFrame } from "@/components/charts/frame";
 import { RangeBars } from "@/components/charts/range-bars";
 import { WaterColumnChart } from "@/components/charts/water-column";
-import { profileBreak, speedRows, waterColumn, type ProfileSource } from "@/lib/water-column";
+import { profileBreak, speedView, waterColumn, type ProfileSource } from "@/lib/water-column";
 import { LureZoom } from "@/components/ui/lure-zoom";
 import { zoomSpread } from "@/lib/lure-zoom";
 import { basisRows, capBadges, conditionChips, dataAge } from "@/lib/chips";
@@ -231,7 +231,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
   }
   const lines = result.setups.length;
   const { column: col, point } = columnFor(rec);
-  const speeds = speedRows(result.setups);
+  const speedLook = speedView(result.setups, result.spread_speed_mph ?? null);
   const isOpen = (type: string, i: number) => openType[type] ?? i === 0;
   const toLure = (type: string) => { const opened = show("details"); scrollTo(`setup-${type}`, opened); };
   const toWhy = () => { const opened = show("why"); scrollTo("home-why", opened); };
@@ -308,18 +308,20 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
         </Collapsible>
       </div>
 
-      <Collapsible title="Lure details" summary="Colours, lures and how to run them" open={details.open.open} onToggle={() => details.toggle("open")}>
+      <Collapsible title="Lure details" summary="Colors, lures and how to run them" open={details.open.open} onToggle={() => details.toggle("open")}>
         <div className="flex flex-col gap-6 p-3" data-panel="details">
-          {speeds ? (
+          {/* One line when every lure type runs the same speed; the chart only when they differ (docs/MOBILE-POLISH.md, 3). */}
+          {speedLook?.kind === "line" ? <p className="home-speed-line" data-speed-line>{speedLook.text}</p> : null}
+          {speedLook?.kind === "chart" ? (
             <Panel>
               <PanelBody>
                 <ChartFrame
                   title="Speed by lure type" source="At the lure, from the rules for this spread."
-                  table={{ caption: "Speed at the lure by lure type", head: ["Lure type", "From", "To"], rows: [...speeds.map((r) => [r.label, `${r.min.toFixed(1)} mph`, `${r.max.toFixed(1)} mph`]), ...(result.spread_speed_mph ? [["Whole spread", `${result.spread_speed_mph.min.toFixed(1)} mph`, `${result.spread_speed_mph.max.toFixed(1)} mph`]] : [])] }}
+                  table={{ caption: "Speed at the lure by lure type", head: ["Lure type", "From", "To"], rows: [...speedLook.rows.map((r) => [r.label, `${r.min.toFixed(1)} mph`, `${r.max.toFixed(1)} mph`]), ...(result.spread_speed_mph ? [["Whole spread", `${result.spread_speed_mph.min.toFixed(1)} mph`, `${result.spread_speed_mph.max.toFixed(1)} mph`]] : [])] }}
                 >
                   <RangeBars
                     label="Speed at the lure by lure type" unit="mph" band={result.spread_speed_mph} bandLabel={result.spread_speed_mph ? `Whole spread ${span(result.spread_speed_mph, 1).replace(" to ", "–")} mph` : undefined}
-                    rows={speeds.map((r) => ({ ...r, tap: `${r.label}: ${r.min.toFixed(1)} to ${r.max.toFixed(1)} mph at the lure` }))}
+                    rows={speedLook.rows.map((r) => ({ ...r, tap: `${r.label}: ${r.min.toFixed(1)} to ${r.max.toFixed(1)} mph at the lure` }))}
                   />
                 </ChartFrame>
               </PanelBody>

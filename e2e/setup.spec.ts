@@ -59,7 +59,7 @@ test.describe("first-time setup", () => {
     await page.getByRole("button", { name: "Not now" }).click();
     await expect(flow(page)).toHaveCount(0);
     await expect(page.locator("[data-port-button]")).toHaveText("Grand Haven");
-    await expect(page.locator("[data-boat-name]")).toHaveText(/^Default · 4 lines, no rods named$/);
+    await expect(page.locator("[data-boat-name]")).toHaveText(/^Default · 4 lines$/);
     // Setup is offered once: reopening the app goes straight to Home, with the quiet line to save the setup.
     await page.reload();
     await expect(page.locator("[data-port-button]")).toHaveText("Grand Haven");

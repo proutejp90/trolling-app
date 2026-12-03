@@ -125,7 +125,7 @@ export function Forecast({ c }: { c: Conditions }) {
             <SkyKey />
           </div>
           <details className="border-t border-border px-4">
-            <summary className="wl-table-toggle wl-glass-control flex min-h-touch cursor-pointer items-center text-ink-2">Show as a table</summary>
+            <summary className="wl-table-toggle flex min-h-touch cursor-pointer items-center">Show as a table</summary>
             <div className="-mx-4 overflow-x-auto"><ForecastTable rows={rows} waves={Boolean(p.forecast_waves)} /></div>
           </details>
         </>

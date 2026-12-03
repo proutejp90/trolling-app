@@ -122,12 +122,10 @@ test("colour carries meaning only: neutral tiles and chips, ink numbers; the spe
   }
 });
 
-test("the Targets line sits under Fishing for, a square and a name a species; the scale bars are hidden from screen readers and sit where the numbers put them", async ({ page }) => {
+test("no Targets line under Fishing for; the scale bars are hidden from screen readers and sit where the numbers put them", async ({ page }) => {
   await home(page, "night", 390);
-  const picker = (await page.locator("[data-target-picker]").boundingBox())!, line = (await page.locator("[data-home-targets]").boundingBox())!;
-  expect(line.y).toBeGreaterThan(picker.y + picker.height - 1);
-  await expect(page.locator("[data-home-targets] li")).toHaveText(["Chinook"]);
-  await expect(page.locator("[data-home-targets] li .fish-square")).toHaveCount(1);
+  // The selected Fishing for button already says the fish (docs/MOBILE-POLISH.md, 2).
+  await expect(page.locator("[data-home-targets]")).toHaveCount(0);
   // The sentence for screen readers is still in the season row.
   await expect(page.getByRole("region", { name: "Season" }).locator("[data-season-targets]")).toHaveText("Chinook");
   // The scale bars are hidden from screen readers; the range and the line say it all.

@@ -104,7 +104,9 @@ export interface Recommendation {
   temp_bands: TempBand[] | null;
   /** Where each input came from, for the result screen. */
   /** Which day this is and what kind of data it has. */
-  day: { is_today: boolean; kind: DayKind; time_window: TimeOfDay | null; days_to_trip: number; updated_at: string | null };
+  day: { is_today: boolean; kind: DayKind; time_window: TimeOfDay | null; days_to_trip: number; updated_at: string | null;
+    /** When the app last checked its sources (the cache refresh), and when the readings shown were taken (docs/MOBILE-POLISH.md, 1). */
+    checked_at: string | null; readings_at: string | null };
   /** Every condition in use, with its source. */
   prefilled: Prefilled[];
   /** The signed-in angler's newest probe reading and whether it set the depth. Null for anyone else, and when there is none. */
@@ -400,7 +402,8 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     status, questions, engine, conditions, temp_source_level: level, temp_bands,
     boat: rodCount ? { name: input.boat_name ?? "My rods", default: false, rods: rodCount } : { name: "Default", default: true, rods: null },
     spread: rodCount && status === "ok" && engine.setups.length ? buildSpread(engine.setups, rods, thresholdMap(ruleset.thresholds)) : null,
-    day: { is_today: conditions.is_today, kind: conditions.day_kind, time_window: conditions.time_window, days_to_trip: conditions.days_to_trip, updated_at: updated },
+    day: { is_today: conditions.is_today, kind: conditions.day_kind, time_window: conditions.time_window, days_to_trip: conditions.days_to_trip, updated_at: updated,
+      checked_at: conditions.forecast_panel.fetched_at ?? updated, readings_at: conditions.observations_at },
     prefilled, clock, probe: found,
     notes: deps.db && deps.user && port.id ? await pinnedNotes(deps.db, deps.user.id, { id: port.id, name: port.name }, engine) : [],
     sources: {

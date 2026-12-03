@@ -39,15 +39,15 @@ function DepthChart({ point, label }: { point: Pick<Point, "profile" | "water_de
         <>
           <rect x={left} y={y(point.break_ft.min)} width={W - left - right} height={Math.max(2, y(point.break_ft.max) - y(point.break_ft.min))} fill="var(--surface-3)" />
           {/* Above the break the water is warm, so the line is on the right and the label sits clear of it on the left. */}
-          <text x={left + 6} y={y(point.break_ft.min) - 4} fontSize="11" fill="var(--ink-2)">{point.break_ft.min === point.break_ft.max ? `Break ${point.break_ft.min} ft` : `Break ${point.break_ft.min} to ${point.break_ft.max} ft`}</text>
+          <text x={left + 6} y={y(point.break_ft.min) - 4} fontSize="12" fill="var(--ink-2)">{point.break_ft.min === point.break_ft.max ? `Break ${point.break_ft.min} ft` : `Break ${point.break_ft.min} to ${point.break_ft.max} ft`}</text>
         </>
       ) : null}
       {/* Recessive frame: the surface line, depth ticks and the temperature range. */}
       <line x1={left} y1={top} x2={W - right} y2={top} stroke="var(--glass-hair)" />
       <line x1={left} y1={top} x2={left} y2={H - bottom} stroke="var(--glass-hair)" />
-      {depthTicks.map((d) => <text key={d} x={left - 6} y={y(d) + 4} textAnchor="end" fontSize="11" fill="var(--ink-3)">{d} ft</text>)}
-      <text x={left} y={top - 8} fontSize="11" fill="var(--ink-3)">{lo} °F</text>
-      <text x={W - right} y={top - 8} textAnchor="end" fontSize="11" fill="var(--ink-3)">{hi} °F</text>
+      {depthTicks.map((d) => <text key={d} x={left - 6} y={y(d) + 4} textAnchor="end" fontSize="12" fill="var(--ink-3)">{d} ft</text>)}
+      <text x={left} y={top - 8} fontSize="12" fill="var(--ink-3)">{lo} °F</text>
+      <text x={W - right} y={top - 8} textAnchor="end" fontSize="12" fill="var(--ink-3)">{hi} °F</text>
       <path d={line} fill="none" stroke="var(--lume)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       {point.profile.map((p) => (
         <g key={p.depth_ft}>
@@ -97,7 +97,7 @@ export function ModelProfile({ model, now, timeZone, bare }: { model: ModelView;
         <p className="text-small text-ink-3">The model resolves about {point.layer_ft} ft here, so the break is a range.</p>
         <div className="mt-2"><DepthChart point={point} label={`Modeled water temperature by depth, ${POINT_NAME[point.label].toLowerCase()} point, over ${point.water_depth_ft} feet of water`} /></div>
         <details className="mt-2">
-          <summary className="wl-table-toggle wl-glass-control flex min-h-touch cursor-pointer items-center text-ink-2">Show as a table</summary>
+          <summary className="wl-table-toggle flex min-h-touch cursor-pointer items-center">Show as a table</summary>
           <table className="w-full text-small tabular-nums text-ink-2">
             <caption className="sr-only">Modeled temperature by depth</caption>
             <tbody>
@@ -139,7 +139,7 @@ export function MeasuredProfile({ source, who, minutesAgo, profile, breakFt, not
           <>
             <div className="mt-2"><DepthChart point={{ profile: points, water_depth_ft: Math.ceil((deepest + 10) / 10) * 10, break_ft: at !== null ? { min: at, max: at } : null }} label={`${who}: water temperature by depth, ${points.length} readings down to ${deepest} feet`} /></div>
             <details className="mt-2">
-              <summary className="wl-table-toggle wl-glass-control flex min-h-touch cursor-pointer items-center text-ink-2">Show as a table</summary>
+              <summary className="wl-table-toggle flex min-h-touch cursor-pointer items-center">Show as a table</summary>
               <table className="w-full text-small tabular-nums text-ink-2">
                 <caption className="sr-only">Measured temperature by depth</caption>
                 <tbody>

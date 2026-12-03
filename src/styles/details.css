@@ -41,7 +41,7 @@
 /* A tag inside a sentence: drawn chip-sized so the lines keep their spacing, with its 48px tap area kept by an invisible ring. */
 .hd-tag-small.wl-chip-btn { position: relative; min-height: 0; padding: 0; vertical-align: 1px; display: inline-flex; }
 .hd-tag-small.wl-chip-btn::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 48px); height: 48px; transform: translate(-50%, -50%); }
-.hd-tag-small .wl-chip { font-size: 11px; }
+.hd-tag-small .wl-chip { font-size: 12px; }
 
 .hd-actions { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--hd-gap); }
 .hd-actions > * { grid-column: span 3; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-control, 8px); text-align: center; }

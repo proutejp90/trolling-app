@@ -77,13 +77,13 @@ export function LureZoom({ picture, name, lure, marks = [], kicker, size = 44, s
           <div className="lure-zoom-body">
             <p className="text-ink">{item.lure}</p>
             {colours.length ? (
-              <ul className="lure-zoom-colours" aria-label="Colours">
+              <ul className="lure-zoom-colours" aria-label="Colors">
                 {colours.map((c) => <li key={c.label} className="lure-zoom-colour"><span className="lure-zoom-sw" style={{ background: c.color }} aria-hidden="true" />{c.label}</li>)}
               </ul>
-            ) : <p className="text-small text-ink-2">Colour not confirmed yet.</p>}
+            ) : <p className="text-small text-ink-2">Color not confirmed yet.</p>}
             {item.marks?.length ? <span className="flex flex-wrap gap-2">{item.marks.map((m) => <Chip key={m} kind="source">{m}</Chip>)}</span> : null}
             <div className="lure-zoom-foot">
-              <p className="text-small text-ink-2">{photo ? photo.credit ?? "Photo: the app's own." : "Drawn from the colour's record. It shows the colours, not the exact pattern."}</p>
+              <p className="text-small text-ink-2">{photo ? photo.credit ?? "Photo: the app's own." : "Drawn from the color's record. It shows the colors, not the exact pattern."}</p>
               <p className="lure-zoom-hint text-small text-ink-3" aria-hidden="true">{many ? "Swipe sideways for the next lure" : "Swipe down to close"}</p>
             </div>
           </div>

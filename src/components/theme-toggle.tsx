@@ -19,7 +19,7 @@ type Theme = (typeof THEMES)[number]["id"];
  */
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme | null>(null);
-  const { open, setOpen, root, trigger, mounted, shown } = usePopover();
+  const { open, setOpen, root, trigger, mounted, shown } = usePopover({ closeOnScroll: true });
   const [showAi, setShowAi] = useShowSummaries();
   const [reduce, setReduce] = useReduceMotion();
   const menu = useId();

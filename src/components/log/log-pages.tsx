@@ -178,11 +178,11 @@ function WaterColumn({ fish, brk }: { fish: { id: string; depth: number; outcome
     <svg className="lg-column" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Where they were: ${fish.map((f) => `${f.label} ft`).join(", ")}${brk !== null ? `. Break at ${brk} ft.` : "."}`}>
       <defs><linearGradient id={grad} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--zone-warm)" /><stop offset="1" stopColor="var(--zone-cold)" /></linearGradient></defs>
       <rect x="40" y={top} width="4" height={bottom - top} rx="2" fill={`url(#${grad})`} />
-      {ticks.map((d) => <text key={d} x="32" y={y(d) + 4} textAnchor="end" fontSize="11" fill="var(--ink-3)">{d}</text>)}
+      {ticks.map((d) => <text key={d} x="32" y={y(d) + 4} textAnchor="end" fontSize="12" fill="var(--ink-3)">{d}</text>)}
       {brk !== null ? (
         <g>
           <line x1="48" x2={W - 4} y1={y(brk)} y2={y(brk)} stroke="var(--sonar)" strokeWidth="1.5" strokeDasharray="5 4" />
-          <text x={W - 4} y={y(brk) - 4} textAnchor="end" fontSize="11" fill="var(--on-glass-sonar, var(--sonar))">Break {brk} ft</text>
+          <text x={W - 4} y={y(brk) - 4} textAnchor="end" fontSize="12" fill="var(--on-glass-sonar, var(--sonar))">Break {brk} ft</text>
         </g>
       ) : null}
       {marks.map((m) => (
