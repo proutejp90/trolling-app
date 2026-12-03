@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { applyVoice, correctVoice, doubts, matchLure, undoVoice } from "../src/lib/voice/apply";
-import { emptyLog, fishOn, setLine, startTrip, type LogState, type PassOp, type ProbeOp, type NoteOp, type Setup } from "../src/lib/trip";
+import { emptyLog, fishOn, removeLines, setLine, startTrip, type LogState, type PassOp, type ProbeOp, type NoteOp, type Setup } from "../src/lib/trip";
 import type { Catalog } from "../src/lib/log-store";
 
 const catalog: Catalog = {
@@ -158,5 +158,14 @@ describe("said with no signal", () => {
     const r = applyHeld(held, "v-2", { actions: [], unsure: [], rest: "something about the birds" }, { newId, catalog });
     expect(r.state.outbox.at(-2)).toMatchObject({ type: "note", subject_type: "trip", subject_id: held.trip!.id, body: "something about the birds", written_at: T1 });
     expect(r.state.outbox.at(-1)).toMatchObject({ type: "voice", id: "v-2", status: "kept_as_note" });
+  });
+});
+
+describe("a rod turned off with Edit rods (docs/TRIP-EDIT-RODS.md)", () => {
+  it("is not a line voice acts on", () => {
+    const s = removeLines(trip(), ["Port diver"], T1);
+    const r = applyVoice(s, entry("Port diver 60 feet spoon"), { actions: [{ intent: "pull_line", line: "Port diver" }], unsure: [], rest: null }, ctx());
+    expect(r.problems).toEqual(["Say which line."]);
+    expect(r.state.trip!.lines[2]!.off).toBe(true);
   });
 });

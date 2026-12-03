@@ -202,3 +202,37 @@ label.lg-switch-row { flex-direction: row; align-items: center; justify-content:
 .lg-tile-due { box-shadow: inset 0 0 0 var(--stroke-hairline) var(--warn); }
 .lg-due { display: inline-flex; align-items: center; gap: 4px; color: var(--warn); }
 .lg-swap { display: flex; align-items: center; gap: 8px; min-height: var(--touch); padding: 8px 12px; border-radius: var(--radius-tile); background: var(--warn-soft); color: var(--warn); font-size: 15px; font-weight: 600; }
+
+/* ---- Edit rods mid-trip (docs/TRIP-EDIT-RODS.md) ---- */
+/* The sheet floats 12px in from the phone's edges, with 24px corners, in glass over the dimmed trip. */
+dialog.lg-sheet-float { width: calc(100% - 24px); margin: auto 12px 12px; border-radius: var(--radius-sheet, 24px); background: var(--glass-panel, var(--surface-2)), var(--surface-2); border: var(--stroke-hairline) solid var(--glass-edge, var(--border)); box-shadow: var(--glass-shadow, none); }
+@media (min-width: 664px) { dialog.lg-sheet-float { margin: auto auto 12px; } }
+@media (min-width: 1024px) { dialog.lg-sheet-float { margin: auto; } }
+.er-in { padding-bottom: 12px; }
+.er-head { row-gap: 0; align-items: start; min-height: var(--touch); }
+.er-head h2 { font-size: 22px; line-height: 28px; font-weight: 700; }
+.er-count { color: var(--ink-2); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.er-yours { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.er-cancel { justify-self: end; min-height: var(--touch); padding: 0 4px; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; }
+.er-bar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.er-bar i { height: 4px; border-radius: var(--radius-bar, 2px); background: var(--glass-hair, var(--border)); }
+.er-bar i.on { background: var(--lume); }
+.er-list { list-style: none; margin: 0; padding: 0 12px; border-radius: var(--radius-card); }
+.er-row { min-height: 56px; }
+.er-row + .er-row { border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); margin: 0 -12px; padding: 0 12px; }
+.er-tile { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-tile); background: var(--surface-3); }
+.er-name { font-size: 16px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.er-status { display: flex; align-items: center; gap: 4px; }
+.er-switch { justify-self: end; display: inline-flex; align-items: center; justify-content: center; min-width: var(--touch); min-height: var(--touch); cursor: pointer; }
+.er-switch .ai-switch { width: 52px; height: 32px; }
+.er-switch .ai-switch::after { width: 24px; height: 24px; }
+.er-switch .ai-switch:disabled { opacity: .5; cursor: not-allowed; }
+.er-boat { display: flex; align-items: center; gap: 4px; min-height: var(--touch); flex-wrap: wrap; }
+.er-boat-link { display: inline-flex; align-items: center; gap: 4px; min-height: var(--touch); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.er-done { min-height: 56px; width: 100%; border-radius: var(--radius-control); }
+.er-menu-item { display: inline-flex; align-items: center; gap: 8px; }
+.er-new { border-color: color-mix(in srgb, var(--lume) 35%, transparent); }
+.er-new-pic { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--radius-tile); background: var(--lume-soft); color: var(--lume-text); }
+.er-new-name { font-size: 18px; line-height: 24px; font-weight: 700; }
+.er-quiet { display: flex; align-items: center; gap: 8px; min-height: var(--touch); padding: 0 12px; color: var(--ink); border-radius: var(--radius-control); }
+.er-quiet svg { flex: none; color: var(--lume-text); }

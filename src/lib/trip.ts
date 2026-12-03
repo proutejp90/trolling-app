@@ -68,6 +68,10 @@ export interface LineState {
   last: Setup | null;
   /** A hit waiting for "landed or lost", with the pass as it was so the hit can be undone. */
   hit: { at: string; pass: ActivePass; entry: PassOp } | null;
+  /** Turned off mid-trip with Edit rods (docs/TRIP-EDIT-RODS.md). It stays on the trip, so its passes and its name are kept, but no screen shows it. */
+  off?: boolean;
+  /** When Edit rods last turned it on, for the "Just down" sort. */
+  added_at?: string;
 }
 export interface TripState {
   id: string; port: string; started_at: string; ended_at: string | null;
@@ -145,6 +149,51 @@ export function presetLines(s: LogState, setups: Setup[]): LogState {
   const lines = t.lines.map((l) => (l.current || l.last || next >= setups.length ? l : { ...l, last: setupOf(setups[next++]!) }));
   return { ...s, trip: { ...t, lines } };
 }
+
+/**
+ * Edit rods' Done, rods turned on (docs/TRIP-EDIT-RODS.md, section 5). A rod new to the trip joins up, with its starting
+ * setup waiting as its last; one turned off earlier comes back on its own line and keeps its last setup, taking the one
+ * passed in only when it has none. The trip is re-sent so the server's list of the day's rods follows.
+ */
+export function addLines(s: LogState, adds: { name: string; start: Setup | null }[], at: string): LogState {
+  const t = s.trip;
+  if (!t || t.ended_at) return s;
+  let lines = t.lines, changed = false;
+  for (const { name, start } of adds) {
+    const i = lines.findIndex((l) => l.name === name);
+    if (i >= 0 && !lines[i]!.off) continue;
+    changed = true;
+    lines = i >= 0
+      ? lines.map((l, k) => (k === i ? { ...l, off: false, added_at: at, last: l.last ?? (start ? setupOf(start) : null) } : l))
+      : [...lines, { name, current: null, last: start ? setupOf(start) : null, hit: null, added_at: at }];
+  }
+  if (!changed) return s;
+  const next = { ...t, lines };
+  return { ...s, trip: next, outbox: [...s.outbox, tripOp(next)] };
+}
+
+/**
+ * Edit rods' Done, rods turned off. A rod that is down comes up with no hit at `at`, as Pull no hit does, then is marked
+ * off. A rod with a hit waiting for landed or lost is refused and left as it is. Its passes stay in the log.
+ */
+export function removeLines(s: LogState, names: string[], at: string): LogState {
+  let t = s.trip;
+  if (!t || t.ended_at) return s;
+  let outbox = s.outbox, changed = false;
+  for (const name of names) {
+    const i = t.lines.findIndex((l) => l.name === name);
+    const line = t.lines[i];
+    if (!line || line.off || line.hit) continue;
+    changed = true;
+    if (line.current) { outbox = [...outbox, entry(t, line, line.current, at, "no_hit")]; t = count(t, 1); }
+    t = withLine(t, i, { ...line, current: null, off: true });
+  }
+  if (!changed) return s;
+  return { ...s, trip: t, outbox: [...outbox, tripOp(t)] };
+}
+
+/** The rods on the trip now, with their place in `lines` (every step takes that index). */
+export const linesOn = (t: TripState) => t.lines.map((line, index) => ({ line, index })).filter(({ line }) => !line.off);
 
 /** Clarity and where speed is read from are asked once per trip and can be changed at any time. Later passes carry the new answer. */
 export function editTrip(s: LogState, change: { clarity?: Clarity | null; speed_source?: SpeedSource | null }): LogState {

@@ -34,7 +34,7 @@ async function askModel(trip: TripState, text: string, catalog: Catalog | null):
   try {
     const res = await fetch("/api/voice/parse", {
       method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-      body: JSON.stringify({ trip_id: trip.id, text, lines: trip.lines.map((l) => l.name), in_water: trip.lines.filter((l) => l.current).map((l) => ({ line: l.name, lure: setupLine(l.current!, catalog).slice(0, 120) })) }),
+      body: JSON.stringify({ trip_id: trip.id, text, lines: trip.lines.filter((l) => !l.off).map((l) => l.name), in_water: trip.lines.filter((l) => l.current).map((l) => ({ line: l.name, lure: setupLine(l.current!, catalog).slice(0, 120) })) }),
     });
     // The trip has not reached the server yet: read it once it has.
     if (res.status === 404) return "later";
@@ -82,7 +82,7 @@ export function VoicePanel({ trip, catalog, apply, position, dock, slot }: { tri
   }, [result]);
 
   const where = () => position.current?.where ?? null;
-  const ctx = { linesNames: trip.lines.map((l) => l.name), down: trip.lines.filter((l) => l.current).map((l) => l.name) };
+  const ctx = { linesNames: trip.lines.filter((l) => !l.off).map((l) => l.name), down: trip.lines.filter((l) => l.current).map((l) => l.name) };
 
   const commit = useCallback((parsed: Parsed, entry: VoiceEntry) => {
     let out: Applied | null = null;

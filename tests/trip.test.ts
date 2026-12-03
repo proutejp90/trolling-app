@@ -1,6 +1,6 @@
 /** The trip on the phone: what each tap does to the lines and which entries it queues for the server. */
 import { describe, expect, it } from "vitest";
-import { ackOps, editTrip, emptyLog, endTrip, finishTrip, fishOn, pull, resolveHit, setLine, startTrip, summary, undoHit, UNDO_SECONDS, type LogState, type Setup } from "../src/lib/trip";
+import { ackOps, addLines, editTrip, emptyLog, endTrip, finishTrip, fishOn, pull, removeLines, resolveHit, setLine, startTrip, summary, undoHit, UNDO_SECONDS, type LogState, type Setup } from "../src/lib/trip";
 import { syncInput, validOp } from "../src/server/log/sync";
 
 let n = 0;
@@ -292,5 +292,76 @@ describe("a trip started from a saved boat setup (docs/SETUP-FLOW-SPEC.md)", () 
   });
   it("without a setup, sends none", () => {
     expect(begin().outbox[0]).not.toHaveProperty("setup_id");
+  });
+});
+
+describe("editing rods mid-trip (docs/TRIP-EDIT-RODS.md)", () => {
+  const fly: Setup = { ...spoon, lure_type: "flasher_fly", leader_in: 24, lure_depth_ft: 80 };
+  const trips = (s: LogState) => s.outbox.filter((o) => o.type === "trip");
+
+  it("a rod turned on joins the trip up, with its starting setup waiting; the trip is re-sent with every rod", () => {
+    const s = addLines(begin(), [{ name: "Port copper", start: fly }], at("11:00"));
+    expect(s.trip!.lines.map((l) => l.name)).toEqual(["Port rigger", "Starboard diver", "Port copper"]);
+    expect(s.trip!.lines[2]).toMatchObject({ name: "Port copper", current: null, hit: null, last: { lure_type: "flasher_fly", lure_depth_ft: 80 } });
+    expect(s.trip!.lines[2]!.off).toBeFalsy();
+    expect(passes(s)).toHaveLength(0);
+    expect(trips(s).at(-1)).toMatchObject({ lines: ["Port rigger", "Starboard diver", "Port copper"] });
+  });
+
+  it("a rod already on the trip is not added twice, and adding nothing queues nothing", () => {
+    const s = begin();
+    expect(addLines(s, [{ name: "Port rigger", start: fly }], at("11:00"))).toBe(s);
+    expect(addLines(s, [], at("11:00"))).toBe(s);
+  });
+
+  it("a rod turned off while down comes up with no hit at that time, then leaves the screens; the trip still lists it", () => {
+    let s = setLine(begin(), 1, spoon, at("10:05"), ids);
+    const id = s.trip!.lines[1]!.current!.id;
+    s = removeLines(s, ["Starboard diver"], at("10:40"));
+    expect(passes(s)).toHaveLength(1);
+    expect(passes(s)[0]).toMatchObject({ id, line_name: "Starboard diver", ended_at: at("10:40"), outcome: "no_hit" });
+    expect(s.trip!.lines[1]).toMatchObject({ off: true, current: null });
+    expect(s.trip!.tally.passes).toBe(1);
+    expect(trips(s).at(-1)).toMatchObject({ lines: ["Port rigger", "Starboard diver"] });
+    expect(summary(s).passes).toBe(1);
+  });
+
+  it("a rod that is up turns off with no entry but the trip's", () => {
+    const s = removeLines(begin(), ["Port rigger"], at("10:40"));
+    expect(passes(s)).toHaveLength(0);
+    expect(s.trip!.lines[0]!.off).toBe(true);
+    expect(types(s)).toEqual(["trip", "trip"]);
+  });
+
+  it("a rod with a hit waiting for landed or lost is refused and left as it is", () => {
+    const s = fishOn(setLine(begin(), 0, spoon, at("10:05"), ids), 0, at("10:20"));
+    expect(removeLines(s, ["Port rigger"], at("10:21"))).toBe(s);
+    // The others in the same call still go.
+    const both = removeLines(s, ["Port rigger", "Starboard diver"], at("10:21"));
+    expect(both.trip!.lines.map((l) => Boolean(l.off))).toEqual([false, true]);
+    expect(both.trip!.lines[0]!.hit).not.toBeNull();
+  });
+
+  it("a rod turned off and on again comes back on the same line with its last setup, not a second line", () => {
+    let s = setLine(begin(), 0, spoon, at("10:05"), ids);
+    s = removeLines(s, ["Port rigger"], at("10:30"));
+    s = addLines(s, [{ name: "Port rigger", start: fly }], at("11:00"));
+    expect(s.trip!.lines).toHaveLength(2);
+    expect(s.trip!.lines[0]).toMatchObject({ name: "Port rigger", current: null, last: { lure_type: "spoon", lure_depth_ft: 60 } });
+    expect(s.trip!.lines[0]!.off).toBeFalsy();
+    // One with no last setup takes the one passed in.
+    s = removeLines(s, ["Starboard diver"], at("11:05"));
+    s = addLines(s, [{ name: "Starboard diver", start: fly }], at("11:10"));
+    expect(s.trip!.lines[1]!.last).toMatchObject({ lure_type: "flasher_fly" });
+  });
+
+  it("nothing changes on an ended trip, and what is queued is in the shape the server takes", () => {
+    const ended = endTrip(begin(), at("12:00"));
+    expect(addLines(ended, [{ name: "Port copper", start: null }], at("12:01"))).toBe(ended);
+    expect(removeLines(ended, ["Port rigger"], at("12:01"))).toBe(ended);
+    let s = setLine(begin(), 0, spoon, at("10:05"), ids);
+    s = addLines(removeLines(s, ["Port rigger"], at("10:30")), [{ name: "Port copper", start: null }], at("10:31"));
+    expect(s.trip!.lines[2]!.last).toBeNull();
+    for (const op of s.outbox) expect(validOp(op)).toBe(true);
   });
 });
