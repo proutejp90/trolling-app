@@ -1424,6 +1424,11 @@ The owner asked for the species part of the result to be more visual and less in
 - Logo: the stacked lockup, a lume star over TERN over a water line with a lume end. The icon mark is the star over the water line (docs/BRAND.md). Chosen by the owner on the logo canvas after rounds of bird, abstract, star and compass marks.
 - Storage keys and window events keep their `fathom.` and `fathom:` names, so nobody loses a saved home port or setting. They are never shown.
 
+## The Ask Tern button (Dec 2026)
+- The owner asked for the Ask Tern button at the foot of the phone screens (N4, "Ask Tern · four ways in"). It is glass, not lume, so each screen keeps its one lume button.
+- On the phone it replaces the top bar's search icon, and the Lake list icon returns to the bar. From 1024px the bar's search icon stays and there is no button.
+- Hidden on the trip (Talk sits there), Start a trip, first-time setup and while the Ask sheet is open. Rendered on the page body so a page transition can't move it.
+
 ## Edit rods on Start a trip (Dec 2026)
 - The owner asked to change the rod spread from Start a trip. Beside "Lines" there is now an **Edit rods** button ("Set up my rods" when the chosen setup has none). It opens the same rods list, in the same sheet, as the boat card on Home, and saves to My boat the same way: into the chosen setup, or as a first "My rods" setup. The lines then start over from the new rods.
 - Chosen over drawing the whole spread on Start a trip (board "Start a trip · edit your spread · three ways"): one rods editor in one place keeps Home, setup and the log in step.

@@ -1,5 +1,6 @@
 "use client";
 
+import { useHideAskPill } from "@/components/ask/ask-sheet";
 import { haptic, motionMs, PRESS, ScreenTransition, Sheet } from "@/components/ui/motion";
 import { AlarmClock, Check, CloudOff, CloudUpload, NotebookPen, Thermometer, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -72,6 +73,7 @@ function TextField({ label, value, max, onChange }: { label: string; value: stri
 }
 
 export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | null; apply: Apply; onCancel: () => void }) {
+  useHideAskPill();
   const ports = catalog?.ports ?? [];
   // The port list can arrive after this form opens, so the default is worked out on every render, not once.
   const [pickedPort, setPort] = useState<string | null>(null);
@@ -402,6 +404,7 @@ function InfoBar({ trip, speed, range }: { trip: TripState; speed: number | null
 }
 
 export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: TripState; catalog: Catalog | null; apply: Apply; sync: SyncState; waiting: number }) {
+  useHideAskPill();
   const now = useNow(true);
   const position = usePosition(true);
   useWakeLock(true);

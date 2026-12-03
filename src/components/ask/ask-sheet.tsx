@@ -7,11 +7,12 @@
 import { ChevronRight, Mic, Search, Sparkles, ThumbsDown, ThumbsUp, TriangleAlert, X, ArrowUp, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { AskAnswer } from "@/server/ask/ask";
 import type { AskCard } from "@/server/ask/answer";
 import { Sheet } from "@/components/ui/motion";
 import { deviceId } from "@/components/quiz/summaries";
-import { askPort, emphasize, onOpenAsk, recentQuestions, rememberQuestion } from "@/lib/ask";
+import { askPillHidden, askPort, emphasize, hideAskPill, onAskPill, onOpenAsk, openAsk, recentQuestions, rememberQuestion } from "@/lib/ask";
 import { readHomePort } from "@/lib/home-port";
 import { recognizer, speechSupported, type Recognizer } from "@/lib/voice/speech";
 
@@ -27,11 +28,14 @@ function useSpeech() {
   return ok;
 }
 
-/** The search icon that leads the top bar, and the sheet. Lume while the sheet is open. */
+/** The search icon in the top bar, and the sheet. Lume while the sheet is open. On the phone the icon is hidden and
+ * the Ask Tern button at the foot of the screen opens the sheet instead; the sheet still lives here. */
 export function AskButton() {
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState<string | null>(null);
   useEffect(() => onOpenAsk((o) => { setOpen(true); setAsking(o.question ?? null); }), []);
+  // The Ask Tern button steps aside while the sheet is open.
+  useEffect(() => (open ? hideAskPill() : undefined), [open]);
   return (
     <>
       <button type="button" aria-label="Ask Tern" title="Ask Tern" aria-expanded={open} data-ask-open={open ? "" : undefined} className="appbar-icon ask-icon" onClick={() => { setAsking(null); setOpen(true); }}>
@@ -39,6 +43,30 @@ export function AskButton() {
       </button>
       <AskSheet open={open} first={asking} onClose={() => setOpen(false)} />
     </>
+  );
+}
+
+/** A screen that owns the foot of the page hides the Ask Tern button while it is mounted. */
+export function useHideAskPill() { useEffect(() => hideAskPill(), []); }
+
+/** The Ask Tern button pinned to the foot of the phone screens (docs/ASK-TERN.md, Ask Tern button (N4)). Glass, not
+ * lume, so each screen keeps its one lume button. Hidden from 1024px, where the top bar icon is the way in. */
+export function AskPill() {
+  const [hidden, setHidden] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); const sync = () => setHidden(askPillHidden()); sync(); return onAskPill(sync); }, []);
+  useEffect(() => {
+    const el = document.documentElement;
+    if (hidden || !mounted) delete el.dataset.askPill; else el.dataset.askPill = "";
+    return () => { delete el.dataset.askPill; };
+  }, [hidden, mounted]);
+  if (hidden || !mounted) return null;
+  // On the body, so a page transition's transform can't become the button's containing block.
+  return createPortal(
+    <button type="button" className="ask-pill" aria-haspopup="dialog" onClick={() => openAsk()}>
+      <Sparkles size={18} strokeWidth={2.5} aria-hidden /> Ask Tern
+    </button>,
+    document.body,
   );
 }
 

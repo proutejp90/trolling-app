@@ -33,13 +33,19 @@ async function home(page: Page, port = "Muskegon") {
   await expect(page.locator("[data-answer-speed]")).toBeVisible();
 }
 
-test("the top bar's search icon opens the sheet; a conditions question gets an answer, a source and a card", async ({ page }) => {
+test("the Ask Tern button at the foot of the screen opens the sheet; a conditions question gets an answer, a source and a card", async ({ page }) => {
   await home(page);
-  const icon = page.locator(".wl-topbar").getByRole("button", { name: "Ask Tern" });
-  await icon.click();
+  // On the phone the button is the way in; the bar's search icon is hidden (docs/ASK-TERN.md, Ask Tern button (N4)).
+  await expect(page.locator(".wl-topbar").getByRole("button", { name: "Ask Tern" })).toBeHidden();
+  const pill = page.locator(".ask-pill");
+  await expect(pill).toBeVisible();
+  const box = (await pill.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(48);
+  expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height - 24 + 1);
+  await pill.click();
   const sheet = page.getByRole("dialog", { name: "Ask Tern" });
   await expect(sheet).toBeVisible();
-  await expect(icon).toHaveAttribute("aria-expanded", "true");
+  await expect(pill).toHaveCount(0);
   // The empty state: four examples.
   await expect(sheet.locator(".ask-try")).toHaveCount(4);
   await screens(page, "ask-empty", [390]);
@@ -61,10 +67,10 @@ test("the top bar's search icon opens the sheet; a conditions question gets an a
   expect((await sent).status()).toBe(200);
   await expect(answer.getByRole("button", { name: "Good answer" })).toHaveAttribute("aria-pressed", "true");
 
-  // Closing returns the icon to its own colour, and the question is remembered.
+  // Closing brings the button back, and the question is remembered.
   await sheet.getByRole("button", { name: "Close" }).click();
-  await expect(icon).toHaveAttribute("aria-expanded", "false");
-  await icon.click();
+  await expect(pill).toBeVisible();
+  await pill.click();
   await expect(sheet.locator(".ask-recent")).toContainText("Where's the break off Muskegon today?");
 });
 
@@ -98,7 +104,7 @@ test("asks with the mic: the spoken question is sent as text, and no audio is re
     (window as unknown as { MediaRecorder: unknown }).MediaRecorder = class { constructor() { (w.__recorders as number)++; } };
   });
   await home(page);
-  await page.locator(".wl-topbar").getByRole("button", { name: "Ask Tern" }).click();
+  await page.locator(".ask-pill").click();
   const sheet = page.getByRole("dialog", { name: "Ask Tern" });
   await sheet.getByRole("button", { name: "Ask by voice" }).click();
   const asked = page.waitForRequest((r) => r.url().endsWith("/api/ask") && r.method() === "POST");
@@ -107,4 +113,24 @@ test("asks with the mic: the spoken question is sent as text, and no audio is re
   await expect(sheet.getByLabel("Your question")).toHaveValue("How's the water off Muskegon?");
   await expect(sheet.locator("[data-ask-card='conditions']")).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { __recorders: number }).__recorders)).toBe(0);
+});
+
+test("from 1024px the top bar's search icon is the way in and there is no Ask Tern button", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/map");
+  await expect(page.locator(".ask-pill")).toBeHidden();
+  const icon = page.locator(".wl-topbar").getByRole("button", { name: "Ask Tern" });
+  await expect(icon).toBeVisible();
+  await icon.click();
+  await expect(page.getByRole("dialog", { name: "Ask Tern" })).toBeVisible();
+  await expect(icon).toHaveAttribute("aria-expanded", "true");
+});
+
+test("the last card scrolls clear of the Ask Tern button", async ({ page }) => {
+  await page.goto("/map?view=list");
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const pill = (await page.locator(".ask-pill").boundingBox())!;
+  const last = page.locator("main > *").last();
+  const lastBox = (await last.boundingBox())!;
+  expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(pill.y + 1);
 });

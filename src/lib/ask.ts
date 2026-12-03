@@ -17,6 +17,17 @@ export function onOpenAsk(fn: (o: AskOpen) => void): () => void {
   return () => window.removeEventListener(OPEN, h);
 }
 
+/** Screens that own the foot of the page (the trip, Start a trip, first-time setup) hide the Ask Tern button while
+ * they are up (docs/ASK-TERN.md, Ask Tern button). A count, so two such screens at once still hide it. */
+const PILL = "tern:ask-pill";
+let pillHiders = 0;
+export function hideAskPill(): () => void {
+  pillHiders += 1; window.dispatchEvent(new Event(PILL));
+  return () => { pillHiders = Math.max(0, pillHiders - 1); window.dispatchEvent(new Event(PILL)); };
+}
+export const askPillHidden = () => pillHiders > 0;
+export function onAskPill(fn: () => void): () => void { window.addEventListener(PILL, fn); return () => window.removeEventListener(PILL, fn); }
+
 /** Home sets the port it shows; the sheet sends it when the question names none. */
 export const setAskPort = (name: string | null) => { portOnScreen = name; };
 export const askPort = () => portOnScreen;

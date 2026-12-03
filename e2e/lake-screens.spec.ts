@@ -73,7 +73,7 @@ test.describe("lake screens", () => {
       expect(await oddCorners(page)).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       // Every tappable thing outside the drawing is 48px; the map's ports are also in the list.
-      for (const b of await page.locator(".wl-topbar a, .wl-topbar button, main [role='tab'], [data-port-sheet] a, [data-port-sheet] button").all()) expect((await b.boundingBox())!.height, (await b.getAttribute("aria-label")) ?? (await b.textContent()) ?? "").toBeGreaterThanOrEqual(48);
+      for (const b of await page.locator(".wl-topbar a:visible, .wl-topbar button:visible, main [role='tab'], [data-port-sheet] a, [data-port-sheet] button").all()) expect((await b.boundingBox())!.height, (await b.getAttribute("aria-label")) ?? (await b.textContent()) ?? "").toBeGreaterThanOrEqual(48);
       expect(outside).toEqual([]);
       if (width === 390) await screens(page, "lake-map", [390]);
     });
@@ -196,15 +196,17 @@ test.describe("lake screens", () => {
     await screens(page, "reports", [390]);
   });
 
-  test("Home's port menu links to the port page; the app bar's Ask and map buttons are 48px and fit at 360px", async ({ page }) => {
+  test("Home's port menu links to the port page; the app bar's list and map buttons are 48px and fit at 360px", async ({ page }) => {
     await go(page, "/", 360);
     await page.getByLabel("Port").selectOption("Ludington");
     await page.getByRole("button", { name: "Get setup" }).click();
     await page.locator("[data-port-button]").click();
     await expect(page.getByRole("link", { name: "Port page for Ludington" })).toHaveAttribute("href", "/port/ludington");
-    // The list left the top bar for the map's own List tab (docs/ASK-TERN.md, Ways in).
-    await expect(page.locator(".wl-topbar").getByRole("link", { name: "Lake list" })).toHaveCount(0);
-    for (const [role, name] of [["button", "Ask Tern"], ["link", "Lake map"]] as const) {
+    // On the phone the Ask Tern button at the foot of the screen replaces the bar's search icon, and the Lake list
+    // icon is back in the bar (docs/ASK-TERN.md, Ask Tern button (N4)).
+    await expect(page.locator(".wl-topbar").getByRole("button", { name: "Ask Tern" })).toBeHidden();
+    await expect(page.locator(".ask-pill")).toBeVisible();
+    for (const [role, name] of [["link", "Lake list"], ["link", "Lake map"]] as const) {
       const link = page.locator(".wl-topbar").getByRole(role, { name });
       await expect(link).toBeVisible();
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(48);
