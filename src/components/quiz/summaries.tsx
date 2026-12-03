@@ -170,6 +170,55 @@ export function BriefCard({ brief, loading, heading, timeZone, onReadings, onRul
   );
 }
 
+/**
+ * The brief at the top of the answer card (docs/HOME-H1C.md, 3.1): the heading as a label and the source tag, then
+ * the text cut at three lines. More (always offered) shows the rest in place (what changed, what it means for the spread, the AI
+ * label, the readings link and the thumbs); Less folds it back. The choice isn't remembered.
+ */
+export function BriefBlock({ brief, loading, heading, timeZone, onReadings, readingsFrom = null }: {
+  brief: Brief | null; loading: boolean; heading: string; timeZone: string; onReadings: () => void; readingsFrom?: string | null;
+}) {
+  const [saved, setSaved] = useState<boolean | null>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => { setSaved(null); setMore(false); }, [brief?.id, brief?.headline]);
+  const shown = useLoadingShown(!brief && loading);
+  if (!brief) {
+    if (!loading || !shown) return null;
+    return (
+      <section className="home-brief" aria-label="Conditions brief" aria-busy="true" data-skeleton>
+        <div className="home-brief-head"><span className="wl-label">{heading}</span></div>
+        <p role="status" className="sr-only">Writing the summary…</p>
+        <div className="flex flex-col gap-2"><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-4/5" /></div>
+      </section>
+    );
+  }
+  const ai = brief.source === "agent";
+  const when = brief.label_time ? (brief.label_kind === "model_run" ? ` · model run ${time(brief.label_time, timeZone)}` : brief.old_hours ? ` · readings from ${time(brief.label_time, timeZone)}` : ` · ${time(brief.label_time, timeZone)}`) : "";
+  return (
+    <section className="home-brief" aria-label="Conditions brief" data-brief={brief.source}>
+      <div className="home-brief-head"><span className="wl-label">{heading}</span><AiBadge ai={ai} /></div>
+      <p className={`home-brief-text ${more ? "" : "home-brief-cut"}`} data-brief-text>
+        <strong className="text-ink">{brief.headline}</strong>{brief.brief ? <> {brief.brief}</> : null}
+      </p>
+      {more ? (
+        <div className="flex flex-col gap-2" data-brief-more>
+          {brief.what_changed ? <p className="text-small"><span className="wl-label block">What changed</span>{brief.what_changed}</p> : null}
+          {brief.fishing_meaning ? <p className="text-small"><span className="wl-label block">For the spread</span>{brief.fishing_meaning.text}</p> : null}
+          {brief.old_hours ? <span className="self-start"><Chip tone="warn" icon={Clock}>{readingsFrom ? `Readings from ${readingsFrom}` : `Readings ${brief.old_hours} h old`}</Chip></span> : null}
+          <p className="text-small text-ink-2">{ai ? `Summary written by AI from the readings below${when}` : "The AI summary isn't available, so this line is filled in straight from the readings."}</p>
+          <div className="flex items-center justify-between gap-2">
+            <button type="button" className="home-link -ml-2" onClick={onReadings}>See the readings</button>
+            {ai && brief.id ? <Thumbs summaryId={brief.id} onSaved={setSaved} /> : null}
+          </div>
+        </div>
+      ) : null}
+      {saved !== null ? <p role="status" className="text-small text-ink-2">{saved ? "Thanks. Your answer was saved with this summary." : "Your answer could not be saved. Try again later."}</p> : <p role="status" className="sr-only" />}
+      {/* Always offered: the rest always holds at least the AI label and the way to the readings. */}
+      <button type="button" className="home-link home-brief-more -ml-2 self-start" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Less" : "More"}</button>
+    </section>
+  );
+}
+
 const tagWord = (tag: string) => (tag === "science" ? "Science" : tag === "reports" ? "Reports" : "Experience");
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const shortDate = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;

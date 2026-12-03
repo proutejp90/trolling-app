@@ -8,12 +8,14 @@ import { totalRods, type RodRow } from "@recommender/engine";
 import { defaultSetupOf, hasBoat } from "@/lib/boat";
 import { useMyBoat } from "@/lib/my-boat";
 import { SetupFlow } from "@/components/boat/setup-flow";
-import { BoatCard } from "@/components/boat/boat-card";
+import { StartTripBlock } from "@/components/boat/boat-card";
 import { portSlug } from "@/lib/lake-map";
 import { defaultTarget, type Target } from "@/lib/target";
 import { TargetPicker } from "./target-picker";
-import { BriefCard, ReadingTiles, useShowSummaries, useSummaries } from "./summaries";
-import { ArrowLeft, ChevronDown, CircleCheck, Clock, LocateFixed, Minus, Plus } from "lucide-react";
+import { BriefBlock, ReadingTiles, useShowSummaries, useSummaries } from "./summaries";
+import { TripCard } from "./trip-card";
+import { tripDateLine } from "@/lib/home-h1c";
+import { ArrowLeft, CircleCheck, Clock, LocateFixed, Minus, Plus } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Prefilled, QuestionField, Recommendation } from "@/server/recommend";
 import type { Explanation } from "@/server/agent/schema";
@@ -26,7 +28,7 @@ import { monthName } from "@/lib/format";
 import { addDays, checkDate, dayStrip, nearestFirst, todayAt, type PortOption } from "@/lib/home";
 import { youSaid } from "@/lib/home-view";
 import { freshness } from "@/lib/home-top";
-import { AdvisoryRow, AnswerShell } from "./home-answer";
+import { AdvisoryRow, AnswerShell, FromRow } from "./home-answer";
 import { timeRange, timeWindow } from "@/lib/forecast-view";
 import { readLastRec, saveLastRec } from "@/lib/last-rec";
 import { accessToken } from "@/lib/supabase";
@@ -34,7 +36,6 @@ import { isStale } from "@/lib/chips";
 import { reportStatus } from "@/lib/status";
 import { ConditionsView } from "./conditions-view";
 import { Result } from "./result";
-import { HOME_HIDDEN } from "./home-hidden";
 
 type Step = "home" | "questions" | "conditions";
 type Window = "first_light" | "morning" | "midday" | "evening";
@@ -636,63 +637,58 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   // The data's freshness, in the top bar. Tapping it does what Refresh did.
   const fresh = rec ? freshness({ checked_at: rec.day.checked_at, readings_at: rec.day.readings_at, now: rec.conditions.now, stale_hours: rec.conditions.limits.stale_hours, is_today: rec.day.is_today }, timeZone) : null;
   const alerts = rec ? rec.conditions.forecast_panel.alerts : [];
-  const freshChip = fresh ? (
-    <button type="button" className={`wl-chip home-fresh ${fresh.stale ? "wl-chip-warn" : "wl-glass-control"}`} data-fresh={fresh.stale ? "stale" : "fresh"} disabled={busy} onClick={() => void ask()} aria-label={`Refresh. ${fresh.stale ? "Stale. " : ""}${fresh.text.replace("Stale · ", "")}`}>
-      <Clock aria-hidden="true" size={14} strokeWidth={2.5} /><span key={fresh.text} className="m-value">{fresh.text}</span>
-    </button>
-  ) : null;
+  const stale = Boolean(fresh?.stale);
+  const dateLine = tripDateLine({ date, today, updatedAt: rec?.day.checked_at ?? null, stale }, timeZone);
+  const isHome = (boat?.default_port ?? homePort) === portName;
   const targetPicker = <TargetPicker value={target} onChange={setTarget} />;
   const reduced = reducedNow;
   const toReadings = () => document.querySelector("[data-ai-readings], [data-water-now]")?.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
-  const openWhy = () => window.dispatchEvent(new Event("fathom:open-why"));
   const briefHeading = `${isToday ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })} at ${portName}`;
-  const briefCard = () => showAi && rec ? (
-    <BriefCard brief={ai?.brief ?? null} loading={aiLoading} heading={briefHeading} timeZone={timeZone} onReadings={toReadings} onRule={rec.status === "ok" && !HOME_HIDDEN.why ? openWhy : undefined} readingsFrom={readingsFrom} />
-  ) : null;
-  // The boat the setup is for, and "Save your setup" until the angler signs in or dismisses it (never a pop-up).
-  const boatCard = <BoatCard boat={boat} picked={chosenIdx} onPick={setSetupIdx} rec={rec} onRods={saveRods} />;
+  const brief = showAi && rec ? <BriefBlock brief={ai?.brief ?? null} loading={aiLoading} heading={briefHeading} timeZone={timeZone} onReadings={toReadings} readingsFrom={readingsFrom} /> : null;
   const saveLine = mine.synced && !mine.signedIn && mine.device?.offered && !mine.device.save_line_dismissed ? (
     <div className="home-save-line" data-save-line>
       <button type="button" className="home-link -ml-2 inline-flex items-center" onClick={() => setFlow(4)}>Save your setup</button>
       <button type="button" className="home-link inline-flex items-center text-ink-3" aria-label="Dismiss Save your setup" onClick={mine.dismissSaveLine}>Dismiss</button>
     </div>
   ) : null;
-  const result = () => (rec && rec.status === "ok" ? (
-    <Result
-      rec={rec} explanation={agentWords ?? rec.explanation} writing={explaining && !agentWords}
-      modeAnswered={mode !== null && rec.engine.month === 8}
-      onConditions={() => setStep("conditions")} onEdit={() => { setEditing(null); setStep("questions"); }}
-      date={date} isToday={isToday}
-      youSaid={said ? (
-        <div className="home-said wl-glass-inner rounded-lg m-value" data-you-said>
-          <p className="min-w-0"><span className="wl-label block">You said</span><span className="text-ink">{said}</span></p>
-          <button type="button" className="home-edit shrink-0" onClick={edit}>Edit</button>
-        </div>
-      ) : null}
-    />
-  ) : null);
-  return screen(
-    <div className="home-top">
-      {/* 1. Where, and how fresh the data is. The port name opens the port choice. */}
-      <div className="home-bar">
-        <button type="button" className="home-port" aria-expanded={portOpen} onClick={() => setPortOpen(!portOpen)} data-port-button>
-          {portName}<ChevronDown aria-hidden="true" size={20} strokeWidth={2.5} className={`m-chev ${portOpen ? "rotate-180" : ""}`} />
-        </button>
-        {freshChip}
-      </div>
-      <Disclosure open={portOpen}><Panel><PanelBody>{portField(portName, pickPort)}</PanelBody></Panel></Disclosure>
-
-      {/* 2. The day. On another day, the angler's hours and what kind of day it is follow. */}
+  // The sheet the trip card opens (docs/HOME-H1C.md, 2): the port, the day, and on another day the angler's hours.
+  const tripSheet = (
+    <>
+      {portField(portName, pickPort)}
       <div className="home-strip" data-strip>{dayControls}</div>
-      {targetPicker}
       {!isToday ? (
         <div className="flex flex-col gap-2">
-          <button type="button" className="wl-chip wl-glass-control home-pill self-start" data-your-time onClick={() => { setEditing("time_window"); setStep("questions"); }}>
+          <button type="button" className="wl-chip wl-glass-control home-pill self-start" data-your-time onClick={() => { setPortOpen(false); setEditing("time_window"); setStep("questions"); }}>
             <span className="wl-ember-dot" aria-hidden="true" />Your time · {timeWord}
           </button>
           {statusText}
         </div>
       ) : <div className="sr-only">{statusText}</div>}
+      {fresh ? (
+        <button type="button" className="wl-btn wl-glass-control" data-refresh disabled={busy} onClick={() => void ask()}>
+          <Clock aria-hidden="true" size={18} strokeWidth={2.5} />Refresh<span className="text-ink-2"> · {fresh.text}</span>
+        </button>
+      ) : null}
+    </>
+  );
+  const startTrip = (
+    <StartTripBlock boat={boat} picked={chosenIdx} onPick={setSetupIdx} rec={rec} onRods={saveRods} isToday={isToday} onToday={() => { setOtherDate(false); pickDate(today); }} />
+  );
+  const from = rec && !allPanels ? <FromRow said={said} onEdit={edit} /> : null;
+  const result = () => (rec && rec.status === "ok" ? (
+    <Result
+      rec={rec} explanation={agentWords ?? rec.explanation} writing={explaining && !agentWords}
+      modeAnswered={mode !== null && rec.engine.month === 8}
+      onConditions={() => setStep("conditions")}
+      date={date} isToday={isToday} brief={brief} from={from} startTrip={startTrip} checked={checked} readingsFrom={readingsFrom}
+    />
+  ) : null);
+  return screen(
+    <div className="home-top h1c">
+      {/* 1. Where, when and what: one row opens the port and day sheet; the fish under it. */}
+      <TripCard port={portName} home={isHome} dateLine={dateLine} stale={stale} open={portOpen} onOpen={() => setPortOpen(true)} onClose={() => setPortOpen(false)} sheet={tripSheet} fish={targetPicker} />
+      {/* Off the sheet, the status still reaches screen readers when the day changes. */}
+      {portOpen ? null : <div className="sr-only">{statusText}</div>}
 
       {notices}
       {errorLine}
@@ -700,26 +696,23 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       {mine.told ? <p role="status" className="text-small text-ink-2">{mine.told}</p> : null}
       <p role="status" aria-live="polite" className="sr-only">{late.length ? `Added: ${late.map((f) => QUESTION_NAME[f]).join(", ")}` : ""}</p>
 
-      {/* 3. Each active alert, one row each, above the answer. */}
+      {/* Each active alert, one row each, above the answer. */}
       {alerts.length ? <Stagger as="div" className="flex flex-col gap-3">{alerts.map((al) => <AdvisoryRow key={al.headline} alert={al} now={rec!.conditions.now} timeZone={rec!.conditions.forecast_panel.time_zone} />)}</Stagger> : null}
 
-      {/* The brief sits between the alerts and the answer, so the answer stays the second card; while questions are open, above them. */}
-      {briefCard()}
-
-      {/* 4. Questions still open sit above the answer, which waits for them. */}
-      {/* Answered, the panels fade and close up (List remove); a question that arrives late opens in (List add). */}
+      {/* Questions still open sit above the answer, which waits for them. */}
       <Disclosure open={allPanels}><div className="flex flex-col gap-3">{questionPanels}</div></Disclosure>
       {lateOnly ? <div className="m-row-add"><div className="flex flex-col gap-3">{panelsFor(groups.filter((g) => g.left > 0), false)}</div></div> : null}
-      {/* Before a setup exists, the readings the brief was written from. */}
-      {rec && rec.status !== "ok" ? <ReadingTiles rec={rec} onConditions={() => setStep("conditions")} /> : null}
 
-      {/* 5 to 10. The answer, the water now, the forecast, who it is for, what the angler said, then the evidence. */}
+      {/* 2 to 5. The answer card, Start a trip, On the water now, Go deeper. */}
       {result() ?? (
-        <AnswerShell rec={rec} date={date} isToday={isToday}>
-          {rec ? <p className="p-4 text-ink-2 m-value">{`Answer ${rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.`}</p> : <LoadingLines label="Loading…" className="p-4" />}
-        </AnswerShell>
+        <>
+          <AnswerShell rec={rec} date={date} isToday={isToday} brief={brief}>
+            {rec ? <p className="h1c-pad text-ink-2 m-value">{`Answer ${rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.`}</p> : <LoadingLines label="Loading…" className="p-4" />}
+          </AnswerShell>
+          {/* Before a setup exists, the readings the brief was written from. */}
+          {rec && rec.status !== "ok" ? <ReadingTiles rec={rec} onConditions={() => setStep("conditions")} /> : null}
+        </>
       )}
-      {boatCard}
     </div>
   );
 }

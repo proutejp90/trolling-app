@@ -1,0 +1,224 @@
+/**
+ * Home H1·C (docs/HOME-H1C.md): the answer first, then Start a trip, then On the water now and Go deeper, on one
+ * 6-column grid. Fixtures and clock as in quiz.spec.ts: autumn, 2026-10-14 14:00 UTC.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { HOME_HIDDEN } from "./hidden";
+
+const NOW = "2026-10-14T14:00:00Z";
+
+async function home(page: Page, width = 390, theme = "night") {
+  await page.setViewportSize({ width, height: 844 });
+  await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+  await page.clock.setFixedTime(new Date(NOW));
+  await page.goto("/");
+  await page.getByLabel("Port").selectOption("Muskegon");
+  await page.getByRole("button", { name: "Get setup" }).click();
+  for (const [legend, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]] as const) {
+    const g = page.getByRole("group", { name: legend, exact: true });
+    if (await g.count()) await g.getByText(option, { exact: true }).click();
+  }
+  if (await page.getByLabel("Break depth, in feet").count()) await page.getByLabel("Break depth, in feet").fill("60");
+  await expect(page.locator("[data-answer-speed]")).toBeVisible();
+  await expect(page.locator("[data-you-said]")).toBeVisible();
+  await expect(page.locator(".m-disclosure:not([data-open]):not([hidden])")).toHaveCount(0);
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
+}
+
+test("the order: trip card, answer card, Start a trip, On the water now, Go deeper, Privacy", async ({ page }) => {
+  await home(page);
+  const blocks = [page.locator("[data-trip-card]"), page.locator("[data-answer]"), page.locator("[data-start-button]"), page.locator("[data-water-now]"), page.locator("[data-go-deeper]"), page.getByRole("link", { name: "Privacy" })];
+  const tops = [];
+  for (const b of blocks) tops.push((await b.boundingBox())!.y);
+  expect([...tops].sort((a, b) => a - b)).toEqual(tops);
+  // No separate brief card: the brief is the top of the answer card.
+  await expect(page.locator("[data-answer] [data-brief]")).toHaveCount(1);
+  await expect(page.locator("[data-brief]")).toHaveCount(1);
+});
+
+test("at 390 × 844 the trip card, the answer card and Start a trip are on the first screen", async ({ page }) => {
+  await home(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const start = (await page.locator("[data-start-button]").boundingBox())!;
+  expect(start.y + start.height).toBeLessThanOrEqual(844);
+});
+
+test("the trip card opens the port and day sheet; picking a day there changes the answer", async ({ page }) => {
+  await home(page);
+  await expect(page.locator("[data-port-name]")).toHaveText("Muskegon");
+  await expect(page.locator("[data-date-line]")).toHaveText(/^Today, Wed Oct 14 · (Stale · )?\d+:\d\d [AP]M$/);
+  await page.locator("[data-port-button]").click();
+  const sheet = page.getByRole("dialog", { name: "Port and day" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByLabel("Port")).toHaveValue("Muskegon");
+  await sheet.getByRole("group", { name: "Day" }).getByRole("button", { name: "Tomorrow" }).click();
+  await sheet.getByRole("button", { name: "Done" }).click();
+  await expect(page.locator("[data-date-line]")).toHaveText(/^Thu, Oct 15/);
+  await expect(page.locator("[data-answer] h1")).toHaveText("Run this on Thu Oct 15");
+});
+
+test("fish is one radio group; the selected segment has a light fill and an ember check, never lime", async ({ page }) => {
+  await home(page);
+  const group = page.getByRole("radiogroup", { name: "Fishing for" });
+  await expect(group.getByRole("radio")).toHaveCount(3);
+  const chosen = group.locator("[aria-checked='true']");
+  await expect(chosen).toHaveCount(1);
+  const look = await chosen.evaluate((el) => {
+    const s = getComputedStyle(el), check = el.querySelector(".target-check")!;
+    const v = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+    return { bg: s.backgroundColor, check: getComputedStyle(check).color, lume: v("--lume"), ember: v("--ember-text") };
+  });
+  expect(look.bg).not.toBe("rgba(0, 0, 0, 0)");
+  expect(look.bg).not.toContain("lume");
+  // The check is ember text, never lime.
+  const rgb = (hex: string) => `rgb(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)})`;
+  expect(look.check).toBe(rgb(look.ember));
+  expect(look.check).not.toBe(rgb(look.lume));
+});
+
+test("the pin and the Home port tag are ember only for the home port", async ({ page }) => {
+  await home(page);
+  await expect(page.locator("[data-home-tag]")).toHaveCount(0);
+  await expect(page.locator("[data-pin]")).toHaveAttribute("data-pin", "other");
+  await page.evaluate(() => localStorage.setItem("fathom.home-port", "Muskegon"));
+  await page.reload();
+  await expect(page.locator("[data-home-tag]")).toHaveText("Home port");
+  await expect(page.locator("[data-pin]")).toHaveAttribute("data-pin", "home");
+});
+
+test("confidence is a line with its icon and word; speed and depth have no bars; rows open Lure details", async ({ page }) => {
+  await home(page);
+  const line = page.locator("[data-confidence]");
+  await expect(line).toHaveText(/^(High|Medium|Low) confidence · \S/);
+  await expect(line.locator("svg")).toHaveCount(1);
+  await expect(page.locator("[data-answer] .wl-chip")).toHaveCount(0);
+  await expect(page.locator("[data-answer-speed] .wl-label")).toHaveText("Speed at the lure");
+  await expect(page.locator("[data-answer-depth] .wl-label")).toHaveText("Depth");
+  await expect(page.locator("[data-answer] [data-scale]")).toHaveCount(0);
+  const row = page.locator("[data-spread-row]").first();
+  const type = await row.getAttribute("data-spread-row");
+  await row.click();
+  await expect(page.getByRole("button", { name: /^Lure details/ })).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(`#setup-${type}`)).toBeInViewport();
+});
+
+test("the brief cuts at three lines, with More and Less", async ({ page }) => {
+  await home(page);
+  const text = page.locator("[data-brief-text]");
+  const h = await text.evaluate((el) => ({ h: el.clientHeight, line: parseFloat(getComputedStyle(el).lineHeight) }));
+  expect(h.h).toBeLessThanOrEqual(h.line * 3 + 1);
+  const more = page.locator("[data-brief]").getByRole("button", { name: "More" });
+  await more.click();
+  await expect(page.locator("[data-brief-more]")).toBeVisible();
+  await expect(page.locator("[data-brief]").getByRole("button", { name: "See the readings" })).toBeVisible();
+  await page.locator("[data-brief]").getByRole("button", { name: "Less" }).click();
+  await expect(page.locator("[data-brief-more]")).toHaveCount(0);
+});
+
+test("From … with Edit replaces You said and Change conditions", async ({ page }) => {
+  await home(page);
+  await expect(page.locator("[data-you-said]")).toHaveText(/^From .+Edit$/);
+  await expect(page.getByRole("button", { name: "Change conditions" })).toHaveCount(0);
+  await page.locator("[data-you-said]").getByRole("button", { name: "Edit conditions" }).click();
+  await expect(page.getByRole("heading", { name: "Conditions in use" })).toBeVisible();
+});
+
+test("Start a trip is the only lume button and opens the log at Start a trip", async ({ page }) => {
+  await home(page);
+  const lume = await page.locator(".wl-btn-primary").evaluateAll((all) => all.filter((el) => el.getClientRects().length > 0).map((el) => el.textContent));
+  expect(lume).toEqual(["Start a trip"]);
+  await expect(page.locator("[data-start-button]")).toHaveAttribute("href", "/log?start=1");
+  expect((await page.locator("[data-start-button]").boundingBox())!.height).toBeGreaterThanOrEqual(56);
+});
+
+test("on another day Start a trip is gone and Back to today picks today", async ({ page }) => {
+  await home(page);
+  await page.locator("[data-port-button]").click();
+  await page.getByRole("dialog", { name: "Port and day" }).getByRole("button", { name: "Tomorrow" }).click();
+  await page.getByRole("dialog", { name: "Port and day" }).getByRole("button", { name: "Done" }).click();
+  await expect(page.locator("[data-start-button]")).toHaveCount(0);
+  const back = page.getByRole("button", { name: "Back to today" });
+  await expect(back).toBeVisible();
+  expect(await back.evaluate((el) => el.classList.contains("wl-btn-primary"))).toBe(false);
+  await back.click();
+  await expect(page.locator("[data-date-line]")).toHaveText(/^Today/);
+  await expect(page.locator("[data-start-button]")).toBeVisible();
+});
+
+test("with no rods the line reads No rods set up yet, and Set up my rods opens the rods sheet", async ({ page }) => {
+  await home(page);
+  await expect(page.locator("[data-boat-name]")).toHaveText("No rods set up yet");
+  await page.locator("[data-boat-card]").getByRole("button", { name: "Set up my rods" }).click();
+  await expect(page.getByRole("dialog", { name: "My rods" })).toBeVisible();
+});
+
+test("the water card holds the tiles, the readings note and the Forecast row; Go deeper's rows and chevrons", async ({ page }) => {
+  await home(page);
+  const water = page.locator("[data-water-now]");
+  await expect(water.locator("[data-now-tile]")).toHaveCount(3);
+  await expect(water.locator("[data-readings-note]")).toHaveText(/^(Readings from|Checked) \d+:\d\d [AP]M\.$/);
+  await expect(water.getByRole("button", { name: /^Forecast/ })).toHaveAttribute("aria-expanded", "false");
+  await expect(water.locator("[data-home-forecast] [data-chevron]")).toHaveAttribute("data-chevron", "down");
+  const deeper = page.locator("[data-go-deeper]");
+  const titles = await deeper.locator(".h1c-row-title").allTextContents();
+  expect(titles).toEqual(["Water column", ...(HOME_HIDDEN.why ? [] : ["Why the app thinks so"]), "Lure details", "Fishing reports", "Season notes"]);
+  await expect(deeper.locator("[data-row='reports'] [data-chevron]")).toHaveAttribute("data-chevron", "right");
+  await expect(deeper.locator("[data-row='reports'] a")).toHaveAttribute("href", "/port/muskegon/reports");
+  for (const r of ["column", "details", "season"]) await expect(deeper.locator(`[data-row='${r}'] [data-chevron]`)).toHaveAttribute("data-chevron", "down");
+  // Open states are remembered.
+  await deeper.getByRole("button", { name: /^Season notes/ }).click();
+  await expect(deeper.locator("[data-row='season'] [data-season-targets]")).toBeAttached();
+  await page.reload();
+  await expect(page.locator("[data-go-deeper]").getByRole("button", { name: /^Season notes/ })).toHaveAttribute("aria-expanded", "true");
+});
+
+for (const width of [390, 360]) {
+  test(`${width}px: every block and row sits on the page and card grids, and nothing spills sideways`, async ({ page }) => {
+    await home(page, width);
+    const left = 12, right = width - 12;
+    const near = (a: number, b: number) => Math.abs(a - b) <= 1;
+    // Page: each card starts and ends on the page's outer column edges.
+    for (const sel of ["[data-trip-card]", "[data-answer]", "[data-start-button]", "[data-water-now] .h1c-card", "[data-go-deeper] .h1c-list"]) {
+      const b = (await page.locator(sel).boundingBox())!;
+      expect(near(b.x, left) && near(b.x + b.width, right), `${sel}: ${b.x} to ${b.x + b.width}`).toBe(true);
+    }
+    // Cards: icons and swatches in column 1, the words from column 2, all at the card's 12px inset.
+    const col = (right - left - 24 - 5 * 12) / 6;
+    const words = left + 12 + col + 12;
+    const tiles = await page.locator(".h1c-tile, .h1c-swatch").evaluateAll((all) => all.filter((el) => el.getClientRects().length).map((el) => el.getBoundingClientRect().left));
+    expect(tiles.length).toBeGreaterThan(5);
+    for (const x of tiles) expect(near(x, left + 12), `tile at ${x}`).toBe(true);
+    const starts = await page.locator(".h1c-row:not(.h1c-row-plain) .h1c-row-words, .h1c-trip-row .h1c-row-words, .h1c-spread-row .h1c-row-words").evaluateAll((all) => all.filter((el) => el.getClientRects().length).map((el) => el.getBoundingClientRect().left));
+    for (const x of starts) expect(near(x, words), `words at ${x}, want ${words}`).toBe(true);
+    // Text outside a card starts 12px in, on the cards' inner edge.
+    for (const sel of ["[data-water-now] .h1c-label .wl-label", "[data-go-deeper] .h1c-label .wl-label", "[data-boat-name]"]) {
+      expect(near((await page.locator(sel).boundingBox())!.x, left + 12), sel).toBe(true);
+    }
+    // Rows are 56px, text lines 48px.
+    for (const sel of ["[data-port-button]", "[data-spread-row]", "[data-go-deeper] .h1c-row"]) expect((await page.locator(sel).first().boundingBox())!.height).toBeGreaterThanOrEqual(56);
+    for (const sel of ["[data-you-said]", "[data-boat-card]"]) expect((await page.locator(sel).boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+test("150% zoom on a 375px phone: nothing spills sideways", async ({ page }) => {
+  await home(page, 250);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(250);
+});
+
+test("the logo links to Home with a 48px target and the name Waypoint, Home", async ({ page }) => {
+  await home(page);
+  const logo = page.getByRole("link", { name: "Waypoint, Home" });
+  await expect(logo).toHaveAttribute("href", "/");
+  expect((await logo.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+});
+
+test("HOME_HIDDEN sections stay hidden", async ({ page }) => {
+  await home(page);
+  const text = await page.locator("main").innerText();
+  if (HOME_HIDDEN.why) expect(text).not.toContain("Why the app thinks so");
+  if (HOME_HIDDEN.askToday) await expect(page.locator("[data-ask-home]")).toHaveCount(0);
+  await page.getByRole("button", { name: /^Lure details/ }).click();
+  if (HOME_HIDDEN.speed) await expect(page.locator("[data-speed-line]")).toHaveCount(0);
+  if (HOME_HIDDEN.goodToKnow) expect(await page.locator("main").innerText()).not.toContain("Good to know");
+});

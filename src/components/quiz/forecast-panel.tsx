@@ -16,6 +16,7 @@ import { chartLabel, chartScale, duringLines, duringYourTime, focusIndex, foreca
 import { ago, compassPoint } from "@/lib/format";
 import { windSpark } from "@/lib/home-view";
 import { useSections } from "@/lib/use-sections";
+import { OpenRow } from "./home-rows";
 
 const clock = (iso: string, timeZone: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone });
 const minutesSince = (iso: string, now: string) => Math.max(0, Math.round((new Date(now).getTime() - new Date(iso).getTime()) / 60_000));
@@ -42,6 +43,18 @@ function WindSpark({ c }: { c: Conditions }) {
       {s.yours ? <rect data-yours x={s.yours.x1} y={SPARK_H - 2} width={Math.max(2, s.yours.x2 - s.yours.x1)} height="2" fill="var(--ember)" /> : null}
       {s.now ? <circle data-now cx={s.now.x} cy={s.now.y} r="3" fill="var(--lume)" /> : null}
     </svg>
+  );
+}
+
+/** The Forecast row in Home's water card (docs/HOME-H1C.md, 5): opens the forecast in place, remembered as the toggle was. */
+export function ForecastRow({ c }: { c: Conditions }) {
+  const { open, toggle } = useSections<"forecast">("home-forecast-open", { forecast: false });
+  return (
+    <div className="h1c-forecast" data-home-forecast>
+      <OpenRow title="Forecast" summary={forecastSummaryLine(c)} open={open.forecast} onToggle={() => toggle("forecast")}>
+        <Forecast c={c} />
+      </OpenRow>
+    </div>
   );
 }
 

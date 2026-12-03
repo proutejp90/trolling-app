@@ -3,8 +3,6 @@
 .home-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-3); }
 :root .home-pill { min-height: var(--touch); padding: 0 var(--space-4); cursor: pointer; }
 .home-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); }
-.home-said { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); }
-.home-edit { min-height: var(--touch); padding: 0 var(--space-3); border: 0; background: none; color: var(--on-glass-lume-text); font: inherit; font-weight: 600; cursor: pointer; border-radius: var(--radius-md); }
 
 
 /* The small wind line in the closed Forecast header. Too wide for the narrowest phones. */
@@ -14,44 +12,8 @@
 
 /* The answer at the top (docs/HOME-TOP.md). */
 .home-top { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; }
-.home-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.home-port { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch); padding: 0 var(--space-2); margin-left: calc(-1 * var(--space-2)); border: 0; border-radius: var(--radius-md); background: none; color: var(--ink); font: inherit; font-size: 18px; font-weight: 600; cursor: pointer; }
-:root .home-fresh { min-height: var(--touch); padding: 0 var(--space-3); cursor: pointer; }
 .home-strip { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .home-advisory { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch); padding: var(--space-3) var(--space-4); border: var(--stroke-hairline) solid var(--border-strong); border-radius: var(--radius-lg); background: var(--alert-soft); text-decoration: none; }
-.home-answer .wl-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.home-big { display: grid; grid-template-columns: 1fr 1fr; }
-/* The two halves (docs/HOME-REFINE.md, 4.7, 2026-12-01): a tint over the whole half, the range and its band in the
-   half's colour, everything else ink. No inner tiles and no coloured borders. */
-.home-half { --half: var(--on-glass-lume-text, var(--lume-text)); --half-tint: var(--lume); --tint-top: 20%; --tint-end: 5%; display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-3) var(--space-4);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--half-tint) var(--tint-top), transparent), color-mix(in srgb, var(--half-tint) var(--tint-end), transparent)); }
-.home-half-depth { --half: var(--on-glass-sonar, var(--sonar)); --half-tint: var(--sonar); }
-/* In Day, sonar is a dark blue, so its tint darkens the ground under the dark sonar number: at 20% the pair is 4.0:1,
-   under AA. 10% keeps it at 4.6:1 (scripts/contrast.mjs measures it). */
-[data-theme="day"] .home-half-depth { --tint-top: 10%; --tint-end: 3%; }
-.home-big > div + div { border-left: var(--stroke-hairline) solid var(--glass-hair); }
-.home-big .wl-label { font-size: 12px; color: var(--ink); }
-.home-big-num { margin: 0; font-size: 32px; line-height: 36px; color: var(--ink); white-space: nowrap; }
-.home-top .home-big .home-big-num, .home-top .home-big .home-big-num .wl-unit { color: var(--half); }
-.home-big-num .wl-unit { font-size: 13px; }
-.home-big-sub { font-size: 12px; line-height: 16px; color: var(--ink-2); }
-.home-scale { display: flex; flex-direction: column; gap: 2px; margin-top: var(--space-1); }
-.home-scale-track { position: relative; display: block; height: 6px; border-radius: 3px; background: var(--glass-track); }
-.home-scale-band { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--half); }
-.home-scale-ends { display: flex; justify-content: space-between; font-size: 12px; line-height: 14px; color: var(--ink-2); }
-.home-meta { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: var(--space-3) var(--space-4); list-style: none; border-top: var(--stroke-hairline) solid var(--glass-hair); }
-.home-meta .wl-chip { min-height: 28px; color: var(--ink-2); }
-.home-spread-head { padding: var(--space-3) var(--space-4) var(--space-2); border-top: var(--stroke-hairline) solid var(--glass-hair); }
-.home-spread { margin: 0; padding: 0; list-style: none; border-top: var(--stroke-hairline) solid var(--glass-hair); }
-.home-spread li + li { border-top: var(--stroke-hairline) solid var(--glass-hair); }
-.home-spread-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); width: 100%; min-height: 64px; padding: var(--space-3) var(--space-4); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.home-spread-count { display: flex; flex-direction: column; align-items: center; color: var(--ink); }
-.home-spread-count .wl-num { font-size: 24px; line-height: 26px; }
-.home-spread-count .wl-label { font-size: 12px; text-transform: none; letter-spacing: 0; }
-.home-top-pick { min-height: 24px; color: var(--on-glass-lume-text, var(--lume-text)); }
-.home-spread-pic { width: 44px; height: 44px; }
-.home-spread-pic img, .home-spread-pic svg, .home-spread-pic > * { border-radius: 8px; }
-.home-answer-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 0 var(--space-2) 0 var(--space-4); border-top: var(--stroke-hairline) solid var(--glass-hair); background: var(--glass-strip); }
 .home-link { min-height: var(--touch); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-md); background: none; color: var(--on-glass-lume-text); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .home-now { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
 .home-now-tile { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-3); border-radius: var(--radius-tile, 22px); }
@@ -68,19 +30,13 @@
 .app-main:has(.home-top) { padding-left: var(--space-3); padding-right: var(--space-3); }
 
 /* Corners. Cards 16, tiles 12, controls and chips 8. Nothing fully round but a status dot. */
-.home-top :is(.wl-panel, .wl-glass-panel, .home-said) { border-radius: var(--radius-card); }
 .home-top :is(.home-advisory, .home-now-tile, .ai-tile, .wl-glass-inner, .wl-hour.wl-glass-inner) { border-radius: var(--radius-tile); }
-.home-top :is(.wl-glass-control, .wl-chip, .wl-day, .wl-choice, .wl-btn, .wl-chev-wrap, .ai-thumb, .home-link, .home-edit, .home-port, input, select, .home-spread-pic > *) { border-radius: var(--radius-control); }
-.home-top .home-said { padding-left: var(--space-4); }
 
 /* The day strip: six equal buttons, one a column. No scrolling, no fade. Only the day strip: the Forecast's hour strip shares
    the wl-days class and must keep scrolling sideways. */
 .home-top [data-strip] .wl-days { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-3); overflow: visible; padding-bottom: 0; -webkit-mask-image: none; mask-image: none; }
 .home-top [data-strip] .wl-day { min-width: 0; padding: var(--space-1) 0; }
 
-/* Fishing for: three equal options, two columns each, neutral glass. Chosen: a lume edge and a check, ink text. */
-.target-row { display: flex; flex-direction: column; gap: var(--space-2); }
-.target-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
 .target-chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: var(--touch); padding: 0 6px; border: 1.5px solid var(--glass-edge); border-radius: var(--radius-control, 8px); background: var(--glass-control); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 @media (max-width: 379px) { .target-chip { font-size: 13px; } }
 .target-chip[aria-checked="true"] { border-color: var(--lume-edge); }
@@ -99,8 +55,99 @@
 .home-top .home-now-tile .wl-num, .home-top .home-now-num { color: var(--ink); }
 /* Lure details: one speed line when every lure type runs the same range (docs/MOBILE-POLISH.md, 3). */
 .home-speed-line { margin: 0; font-family: var(--font-data); font-weight: 600; color: var(--ink); }
-/* Very narrow screens (a phone at 150% zoom): the port and the Checked chip may stack, and the evidence legend takes two to a row. */
+/* Very narrow screens (a phone at 150% zoom): the evidence legend takes two to a row. */
 @media (max-width: 299px) {
-  .home-bar { flex-wrap: wrap; }
   .hd-legend > li { grid-column: span 3; }
 }
+
+
+/* ---- Home H1·C (docs/HOME-H1C.md) ---------------------------------------------------------------------
+ * The answer first, then Start a trip, then two quieter groups. Page and cards share one grid: six columns,
+ * 12px margins and gutters. Rows are 56px, text lines 48px, section labels 36px, blocks 12px apart. Text outside a
+ * card starts 12px in, on the cards' inner edge. Dividers run the full width of a card.
+ */
+.h1c { --h1c-pad: 12px; --h1c-gap: 12px; --seg-on: rgba(255, 255, 255, .14); --seg-edge: rgba(255, 255, 255, .22); }
+[data-theme="day"] .h1c { --seg-on: rgba(5, 7, 10, .08); --seg-edge: rgba(5, 7, 10, .18); }
+.h1c :is(.wl-panel, .wl-glass-panel) { overflow: hidden; }
+
+/* A row on the card's six columns: the tile in 1, the words in 2 to 5, the chevron or count in 6. */
+.h1c-row, .h1c-trip-row, .h1c-spread-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--h1c-gap); align-items: center; width: 100%; min-height: 56px; padding: 0 var(--h1c-pad); border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.h1c-row:focus-visible, .h1c-trip-row:focus-visible, .h1c-spread-row:focus-visible { outline: 2px solid var(--lume-text); outline-offset: -2px; }
+.h1c-tile, .h1c-swatch { grid-column: 1; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-control, 8px); background: var(--glass-control); color: var(--ink-2); }
+.h1c-tile-ember { background: var(--ember-soft); color: var(--on-glass-ember-text, var(--ember-text)); }
+.h1c-tile-sonar { background: var(--sonar-soft); color: var(--on-glass-sonar, var(--sonar)); }
+.h1c-swatch { background: none; overflow: hidden; }
+.h1c-row-words { grid-column: 2 / 6; display: flex; flex-direction: column; min-width: 0; }
+.h1c-row-plain .h1c-row-words { grid-column: 1 / 6; }
+.h1c-row-title { font-size: 16px; line-height: 22px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h1c-row-sub { font-size: 13px; line-height: 18px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h1c-chev { grid-column: 6; justify-self: end; color: var(--ink-3); }
+.h1c-item + .h1c-item { border-top: var(--stroke-hairline) solid var(--glass-hair); }
+.h1c-row-body { border-top: var(--stroke-hairline) solid var(--glass-hair); min-width: 0; }
+
+/* Section labels and text lines outside a card: 12px in, on the cards' inner edge. */
+.h1c-section { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.h1c-label { display: flex; align-items: center; justify-content: space-between; gap: var(--h1c-gap); min-height: 36px; padding: 0 var(--h1c-pad); }
+.h1c-label .wl-label { color: var(--ink-2); }
+.h1c-label .home-link { margin-right: calc(-1 * var(--space-2)); }
+.h1c-text-line { display: flex; align-items: center; justify-content: space-between; gap: var(--h1c-gap); min-height: var(--touch); padding: 0 calc(var(--h1c-pad) - var(--space-2)) 0 var(--h1c-pad); }
+.h1c-pad { padding: var(--h1c-pad); }
+
+/* The trip card. */
+.h1c-trip-name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.h1c-trip-port { min-width: 0; font-size: 20px; line-height: 26px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h1c-home-tag { flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 4px; background: var(--ember-soft); color: var(--on-glass-ember-text, var(--ember-text)); font-size: 11px; line-height: 20px; font-weight: 600; }
+.h1c-trip-fish { padding: var(--h1c-pad); border-top: var(--stroke-hairline) solid var(--glass-hair); }
+.h1c-trip-sheet h2 { font-size: 20px; line-height: 26px; }
+
+/* Fish: one segmented radio group across the six columns. Selected: a light fill, ink text, an ember check. */
+.target-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: var(--radius-control, 8px); background: var(--glass-track, var(--glass-control)); }
+.target-seg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; padding: 0 4px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.target-seg-btn[aria-checked="true"] { background: var(--seg-on); box-shadow: inset 0 0 0 1px var(--seg-edge); color: var(--ink); }
+.target-seg-btn .target-check { flex: none; color: var(--on-glass-ember-text, var(--ember-text)); }
+.target-seg-btn:focus-visible { outline: 2px solid var(--lume-text); outline-offset: 1px; }
+@media (max-width: 379px) { .target-seg-btn { font-size: 13px; gap: 4px; } }
+/* A fourth fish would scroll sideways with a fade, like the day strip; names are never cut. */
+.target-seg:has(> :nth-child(4)) { display: flex; overflow-x: auto; -webkit-mask-image: linear-gradient(90deg, var(--ink) 85%, transparent); mask-image: linear-gradient(90deg, var(--ink) 85%, transparent); }
+.target-seg:has(> :nth-child(4)) .target-seg-btn { flex: none; padding: 0 12px; }
+
+/* The answer card: a slightly brighter edge. */
+.h1c-answer { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); }
+.home-brief { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--h1c-pad) var(--h1c-pad) 0; border-bottom: var(--stroke-hairline) solid var(--glass-hair); }
+.home-brief-head { display: flex; align-items: center; justify-content: space-between; gap: var(--h1c-gap); min-height: 28px; }
+.home-brief-text { margin: 0; font-size: 16px; line-height: 22px; color: var(--ink); }
+.home-brief-cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.home-brief-more { color: var(--on-glass-lume-text, var(--lume-text)); }
+.h1c-answer-head { display: flex; flex-direction: column; gap: 2px; padding: var(--h1c-pad) var(--h1c-pad) 0; }
+.h1c-title { margin: 0; font-size: 26px; line-height: 32px; font-weight: 700; color: var(--ink); }
+.h1c-confidence { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.h1c-big { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--h1c-gap); padding: var(--h1c-pad); }
+.h1c-half { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.h1c-big-num { margin: 0; font-size: 30px; line-height: 36px; white-space: nowrap; }
+.h1c-big-num .wl-unit { font-size: 13px; }
+.h1c .h1c-speed, .h1c .h1c-speed .wl-unit { color: var(--on-glass-lume-text, var(--lume-text)); }
+.h1c .h1c-depth, .h1c .h1c-depth .wl-unit { color: var(--on-glass-sonar, var(--sonar)); }
+.h1c-spread { margin: 0; padding: 0; list-style: none; border-top: var(--stroke-hairline) solid var(--glass-hair); }
+.h1c-spread li + li { border-top: var(--stroke-hairline) solid var(--glass-hair); }
+.h1c-spread-name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.h1c-top-pick { flex: none; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--on-glass-lume-text, var(--lume-text)); }
+.h1c-count { grid-column: 6; justify-self: end; display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; line-height: 14px; color: var(--ink-2); }
+.h1c-count .wl-num { font-size: 22px; line-height: 26px; color: var(--ink); }
+.h1c-from { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--h1c-gap); align-items: center; min-height: var(--touch); padding: 0 var(--h1c-pad); border-top: var(--stroke-hairline) solid var(--glass-hair); }
+.h1c-from-text { grid-column: 1 / 6; margin: 0; font-size: 13px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h1c-edit { grid-column: 6; justify-self: end; min-height: var(--touch); margin-right: calc(-1 * var(--space-2)); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-control, 8px); background: none; color: var(--on-glass-lume-text, var(--lume-text)); font: inherit; font-weight: 600; cursor: pointer; }
+
+/* Start a trip: the one lume button, then the spread's line. */
+.h1c-start { display: flex; flex-direction: column; }
+.h1c-start-btn { width: 100%; min-height: 56px; text-decoration: none; }
+
+/* The water card. */
+.h1c-card { padding: var(--h1c-pad) 0 0; }
+.h1c-now { padding: 0 var(--h1c-pad); }
+.h1c-now .home-now-tile { min-height: 80px; }
+.h1c-none { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch); margin: 0; padding: 0 var(--h1c-pad); font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.h1c-card:has(.h1c-none) { padding-top: 0; }
+.h1c-note { margin: 0; padding: var(--h1c-pad); font-size: 13px; line-height: 18px; color: var(--ink-3); }
+.h1c-forecast { border-top: var(--stroke-hairline) solid var(--glass-hair); }
+.h1c-card .h1c-now + .h1c-forecast { margin-top: var(--h1c-pad); }
+.h1c-forecast .h1c-row-title { font-weight: 700; }
