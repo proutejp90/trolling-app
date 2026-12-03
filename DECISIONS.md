@@ -1412,10 +1412,12 @@ Built new: the spec's rod picker, spread builder and `profiles` table did not ex
 - **Chips are in sentence case everywhere**, not only at 640px and under, because Home is the same layout at every width. Section labels stay uppercase. No text on Home is under 12px; a test checks this.
 - **Low confidence is amber, the same as Medium.** They differ by their word and icon. Red is left to advisories.
 - **The Ask Tern button tucks away while scrolling down**, comes back on scrolling up, near the top, and 1.2 seconds after scrolling stops. Focusing it from the keyboard brings it back.
-- **Only the settings menu closes on scroll.** The log's More menu, which shares the same code, stays open so its last items can be scrolled to. Both close on an outside tap, now touch as well as pointer.
+- **Only the settings menu closes on scroll, and only on a real scroll** (more than 24px from where it was opened, so focus or a late layout shift does not close it). The log's More menu, which shares the same code, stays open so its last items can be scrolled to. Both close on an outside tap, now touch as well as pointer.
 - **Boat card:** one row. With rods named it also lists them, as before. The My boat link is gone; it is in the settings menu.
 - **"Colors" in Lure details** (its summary, the lure picture sheet, the swatch words). The log's form field, the catch-sharing card and the privacy page still say "colour"; changing the privacy page needs a version bump.
 - **Large text:** checked at 150% zoom on a 375px phone (250 CSS px). Below 340px the Lake list icon leaves the top bar (the map has its own List tab). Below 300px the logo steps down a size, and the port and Checked chip may stack. At 200% zoom (188 px) the top bar's logo and three 48px buttons cannot fit in one row; that needs the buttons folded into a menu, which is the owner's call.
+- **The contrast test helper centres the text before reading the pixels under it**, and waits for transitions to finish. Scrolled only "if needed", a line could stop under the floating top bar and be measured against the bar's glass; that is what a Red light forecast check was doing once Home got shorter.
+
 ## The desktop Home dashboard is removed (Dec 2026)
 - The owner asked for the desktop homepage styling to be removed. From 1024px wide, Home is now the phone Home, centred in its column, instead of the 12-column dashboard from docs/WATERLINE-3.md part B.
 - Gone with it: `dashboard.tsx`, `desk-plan.tsx`, `dashboard.css`, `use-desk.ts`, the seven-day strip on wide screens, the reports digest card (it showed only on the dashboard), and the dashboard's "Start a trip" button. The log still opens at Start trip from `/log?start=1`, but nothing on Home links there now.

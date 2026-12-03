@@ -19,7 +19,9 @@ export function usePopover({ closeOnScroll = false }: { closeOnScroll?: boolean 
     // 9; the log's More menu stays open so its last items can be scrolled to). Touch is listened for too: some phone
     // browsers send no pointer event for a tap on a plain area of the page.
     const onDown = (e: Event) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
-    const onScroll = () => setOpen(false);
+    // A real scroll, not the few pixels focus or a late layout can move the page.
+    const from = window.scrollY;
+    const onScroll = () => { if (Math.abs(window.scrollY - from) > 24) setOpen(false); };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("touchstart", onDown, { passive: true });
