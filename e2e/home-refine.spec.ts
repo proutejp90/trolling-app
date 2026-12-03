@@ -290,6 +290,8 @@ test.describe("Home details", () => {
       await show.click();
       await expect(card.getByRole("button", { name: "Hide" })).toHaveAttribute("aria-expanded", "true");
       await expect(card.locator("[data-shared] [data-reason]")).toHaveCount(n);
+      // It points at Why the app thinks so only while that panel is on Home.
+      await expect(card.getByText("All of them are also in Why the app thinks so.")).toHaveCount(HOME_HIDDEN.why ? 0 : 1);
       await card.getByRole("button", { name: "Hide" }).focus();
       await page.keyboard.press("Enter");
       await expect(card.locator("[data-shared] [data-reason]")).toHaveCount(0);
