@@ -1404,6 +1404,12 @@ Built new: the spec's rod picker, spread builder and `profiles` table did not ex
 - GitHub's own schedule stays as a backup. When both fire, the second run waits for the first (the workflow's concurrency group) and posts the same grid again.
 - Needs GITHUB_DISPATCH_TOKEN in Netlify: a fine-grained token for this repository with "Actions: Read and write" only.
 
+## The desktop Home dashboard is removed (Dec 2026)
+- The owner asked for the desktop homepage styling to be removed. From 1024px wide, Home is now the phone Home, centred in its column, instead of the 12-column dashboard from docs/WATERLINE-3.md part B.
+- Gone with it: `dashboard.tsx`, `desk-plan.tsx`, `dashboard.css`, `use-desk.ts`, the seven-day strip on wide screens, the reports digest card (it showed only on the dashboard), and the dashboard's "Start a trip" button. The log still opens at Start trip from `/log?start=1`, but nothing on Home links there now.
+- `src/lib/dashboard.ts` stays: the phone Home uses its `windowCard`, `topReasons` and `barPct`. Its other helpers (`planRow`, `lureTiles`, `stationRows` and others) are now used only by their own tests.
+- Other screens keep their wide-screen layouts (the log's, the lake map's, admin).
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
