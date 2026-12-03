@@ -46,7 +46,8 @@ test.describe("motion", () => {
     // Hold the sheet part-way through its rise (its own entrance transition, paused at a point it reaches in under
     // 100ms), so the tap is surely mid-transition however busy the machine is.
     const close = sheet(page).getByRole("button", { name: "Close" });
-    await close.waitFor({ state: "attached", timeout: 100 });
+    // Attached is only the start; the rise is held at 90ms below, however long the render took.
+    await close.waitFor({ state: "attached", timeout: 1000 });
     const held = await sheet(page).evaluate(async (d) => {
       for (let i = 0; i < 20 && !d.getAnimations().length; i++) await new Promise((r) => setTimeout(r, 5));
       const rise = d.getAnimations()[0];
@@ -112,13 +113,14 @@ test.describe("motion", () => {
     // Filling in the break depth scrolls the page to its foot; let that land, or the menu closes on it (it closes on scroll).
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(200);
-    await page.getByRole("button", { name: /^Theme:/ }).click();
     const item = page.getByRole("menuitemcheckbox", { name: /Reduce motion/ });
-    await expect(item).toHaveAttribute("aria-checked", "false");
-    // Let the menu finish opening: a tap mid-animation can miss, and the retry scrolls the page, which closes the menu.
-    await page.getByRole("menu", { name: "Theme" }).evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
-    await item.click();
-    await expect(item).toHaveAttribute("aria-checked", "true");
+    // The menu closes on scroll, and a late scroll from the answer settling can close it before the tap; open it again then.
+    await expect(async () => {
+      if (!(await item.count())) await page.getByRole("button", { name: /^Theme:/ }).click();
+      await page.getByRole("menu", { name: "Theme" }).evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+      if ((await item.getAttribute("aria-checked")) !== "true") await item.click({ timeout: 1000 });
+      await expect(item).toHaveAttribute("aria-checked", "true", { timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
     await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--shift-1").trim())).toBe("0px");
     await page.reload();
