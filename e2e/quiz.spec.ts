@@ -89,7 +89,7 @@ async function openPanel(page: Page, title: string) {
   const head = page.getByRole("button", { name: new RegExp(`^${title}`) }).first();
   if ((await head.getAttribute("aria-expanded")) === "false") await head.click();
 }
-/** Goes to Conditions in use: from You said's Edit when there is one, else from Change conditions in Why the app thinks so (or the dashboard's plan). */
+/** Goes to Conditions in use: from You said's Edit when there is one, else from Change conditions in Why the app thinks so . */
 async function changeConditions(page: Page) {
   const edit = page.locator("[data-you-said]").getByRole("button", { name: "Edit" });
   if (await edit.isVisible()) return edit.click();
@@ -98,14 +98,13 @@ async function changeConditions(page: Page) {
   await change.click();
 }
 /** The answer is on screen: the Run this today card with its speed. The closed panels stay closed. */
-const answerShown = (page: Page) => expect(page.locator((page.viewportSize()?.width ?? 0) >= 1024 ? "[data-dash-grid]" : "[data-answer-speed]")).toBeVisible();
+const answerShown = (page: Page) => expect(page.locator("[data-answer-speed]")).toBeVisible();
 /**
  * The answer is on screen, with the phone Home's closed panels opened, so a flow can read everything the result says.
- * The panels are remembered, so this happens once a visit. On the desktop dashboard there are none.
+ * The panels are remembered, so this happens once a visit.
  */
 async function shown(page: Page) {
   await answerShown(page);
-  if ((page.viewportSize()?.width ?? 0) >= 1024) return;
   for (const title of ["Water column", "Why the app thinks so", "Lure details"]) {
     const head = page.getByRole("button", { name: new RegExp(`^${title}`) }).first();
     // Each panel grows open and moves the ones below it: wait for it before tapping the next.
@@ -202,7 +201,7 @@ test.describe("recommendation flow", () => {
     for (const b of bars) await expect(page.locator(`#setup-${b.type} .wl-field`, { hasText: "Depth" })).toContainText(b.min === b.max ? `${b.min}ft down` : `${b.min} to ${b.max}ft down`);
     await expect(column.getByText("▲ TOP PICK")).toHaveCount(1);
     await shots(page, "two-lure-types");
-    await screens(page, "result", [390]); // at 1440px the result is the dashboard, which has its own pictures
+    await screens(page, "result", [390]);
     expect((await column.locator("[data-tap]").evaluateAll((all) => all.map((r) => r.getBoundingClientRect()))).every((r) => r.width >= 48 && r.height >= 48)).toBe(true);
     // Tapping a lure reads its depth and brings its card up.
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -507,7 +506,8 @@ test.describe("screens", () => {
       // One bar per lure type; the speed chart shows only when there are two or more.
       const types = await column.locator("[data-lure]").count();
       expect(types).toBeGreaterThan(0);
-      await expect(page.getByRole("group", { name: /^Speed at the lure by lure type/ })).toHaveCount(types >= 2 ? 1 : 0);
+      // Two or more lure types: the chart when their speeds differ, else one line (docs/MOBILE-POLISH.md, 3).
+      expect(await page.getByRole("group", { name: /^Speed at the lure by lure type/ }).count() + await page.locator("[data-speed-line]").count()).toBe(types >= 2 ? 1 : 0);
       await shots(page, `grand-haven-${date}`);
       // The result is zoned, each input has a chip with its source, and status badges carry an icon.
       await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^(Surface|Break|Wind|No readings)/, "Ask about today", /^Forecast/, /^Water column/, /^Why the app thinks so/, /^Lure details/]); // the brief's headline first (docs/AI-SUMMARIES.md)
@@ -1079,7 +1079,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await screens(page, "home-top-closed", [390]);
     });
 
-    test("every number on the answer card and the tiles is one the result, the conditions and the dashboard already give", async ({ page }) => {
+    test("every number on the answer card and the tiles is one the result, and the conditions already give", async ({ page }) => {
       const box = lastRec(page);
       await toAnswer(page);
       await expect.poll(() => box.rec?.status).toBe("ok");
@@ -1105,12 +1105,8 @@ test.describe("prefilled conditions and the forecast panel", () => {
       if (rec.conditions.forecast_panel.observed_waves) await expect(page.locator('[data-now-tile="waves"]')).toContainText(`Buoy ${rec.conditions.forecast_panel.observed_waves.height_ft} ft now`);
       const waves = (await page.locator('[data-now-tile="waves"] .home-now-num').textContent())!.replace(/\s*ft$/, "");
       const speed = (await page.locator("[data-answer-speed] .home-big-num").textContent())!.replace(/\s*mph$/, "");
-      // The dashboard says the same: its gauge and its Next 4 hours card.
-      await page.setViewportSize({ width: 1440, height: 1000 });
-      await expect(page.locator("[data-dash-grid]")).toBeVisible();
-      await expect(page.locator("#desk-run [data-answer-speed] .home-big-num")).toHaveText(`${speed} mph`);
-      const card = page.locator("section,div").filter({ has: page.getByRole("heading", { name: "Next 4 hours" }) }).last();
-      await expect(card.getByText(waves, { exact: true }).first()).toBeVisible();
+      expect(speed).toMatch(/\d/);
+      expect(waves.length).toBeGreaterThan(0);
     });
 
     test("a spread row opens Lure details at that type's card; Why this setup opens Why the app thinks so", async ({ page }) => {
@@ -1167,7 +1163,9 @@ test.describe("prefilled conditions and the forecast panel", () => {
     test("nothing the phone result showed before is missing", async ({ page }) => {
       await toAnswer(page);
       await shown(page); // opens the three panels
-      for (const name of [/^Lure depths against water temperature/, /^Speed at the lure by lure type/]) await expect(page.getByRole("group", { name })).toHaveCount(1);
+      await expect(page.getByRole("group", { name: /^Lure depths against water temperature/ })).toHaveCount(1);
+      // Speed: the chart when the lure types differ, else one line (docs/MOBILE-POLISH.md, 3).
+      expect(await page.getByRole("group", { name: /^Speed at the lure by lure type/ }).count() + await page.locator("[data-speed-line]").count()).toBe(1);
       await expect(page.getByRole("region", { name: "Season" })).toBeVisible();
       await expect(page.getByRole("list", { name: "What the setup is based on" })).toBeVisible();
       await expect(page.getByText(/^Low confidence$|^Medium confidence$|^High confidence$/).first()).toBeVisible();
@@ -1209,7 +1207,6 @@ test.describe("prefilled conditions and the forecast panel", () => {
       expect(panels.length).toBeGreaterThan(1);
       // Home, refined (docs/HOME-REFINE.md): glass panels on the phone Home have 16px corners.
       for (const p of panels) expect(p).toEqual({ blur: "blur(28px) saturate(1.7)", radius: "16px", edge: "rgba(255, 255, 255, 0.14)" });
-      // The gauge left the phone Home (docs/HOME-TOP.md); its glass track is checked on the desktop dashboard, which keeps it.
       // Header strips and hairlines inside the glass.
       expect(await style(page, "section.wl-panel .wl-panel-head", ["background-color", "border-bottom-color"])).toEqual({ "background-color": "rgba(255, 255, 255, 0.035)", "border-bottom-color": "rgba(255, 255, 255, 0.1)" });
       // The water column's lure bars keep their own colour at full strength.
@@ -1349,7 +1346,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
     }
   });
 
-  test("text that sits on the bare page, outside any glass, passes AA in every theme, on the phone and on the dashboard", async ({ page }) => {
+  test("text that sits on the bare page, outside any glass, passes AA in every theme, on the phone and on a wide screen", async ({ page }) => {
     test.setTimeout(120_000);
     const low: string[] = [];
     for (const theme of ["day", "night", "red"] as const) {
@@ -1379,120 +1376,22 @@ test.describe("prefilled conditions and the forecast panel", () => {
     expect(low).toEqual([]);
   });
 
-  // Waterline 3, part B (docs/WATERLINE-3.md): from 1024px wide the result is a dashboard on one twelve-column grid.
-  test.describe("desktop dashboard", () => {
-    const dash = (page: Page) => page.locator(".dash");
-    const boxes = (page: Page, sel: string) => page.locator(sel).evaluateAll((all) => all.filter((el) => (el as HTMLElement).offsetParent !== null).map((el) => { const b = el.getBoundingClientRect(); return { what: (el.getAttribute("aria-label") ?? el.querySelector("h2, h3")?.textContent ?? el.className.toString()).slice(0, 90), left: b.left, right: b.right, top: b.top + window.scrollY, bottom: b.bottom + window.scrollY }; }));
-    const CARDS = "[data-dash-grid] > [data-card], [data-dash-grid] > .dash-plan, [data-dash-grid] > .dash-q, .dash-rest .wl-panel";
-
-    test("at 1440px every card edge is on a column edge, cards in a row end together, and the rail runs the content's full height", async ({ page }) => {
+  // The desktop dashboard was removed (DECISIONS, Dec 2026): from 1024px wide Home is the phone layout, centred.
+  test.describe("wide screens", () => {
+    test("at 1440px Home is the phone layout, centred, with nothing spilling", async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await themedResult(page, "night");
-      await expect(dash(page)).toBeVisible();
-      // The phone's top bar is gone: the rail does its job.
-      await expect(page.locator(".wl-topbar")).toBeHidden();
-      const grid = (await boxes(page, "[data-dash-grid]"))[0]!, rail = (await boxes(page, ".dash-rail"))[0]!;
-      // The reference layout: a 72px rail 16px in, 24px to the content, 1304px of content in twelve 94px columns with 16px gutters.
-      expect([rail.left, rail.right - rail.left, grid.left - rail.right, Math.round(grid.right - grid.left), 1440 - grid.right]).toEqual([16, 72, 24, 1304, 24]);
-      const col = (grid.right - grid.left - 11 * 16) / 12;
-      expect(col).toBeCloseTo(94, 0);
-      const lefts = Array.from({ length: 12 }, (_, i) => grid.left + i * (col + 16)), rights = lefts.map((l) => l + col);
-      const onEdge = (v: number, edges: number[]) => edges.some((e) => Math.abs(e - v) <= 1);
-      const cards = await boxes(page, CARDS);
-      expect(cards.length).toBeGreaterThan(9);
-      expect(cards.filter((c) => !onEdge(c.left, lefts) || !onEdge(c.right, rights)).map((c) => `${c.what}: ${c.left.toFixed(1)} to ${c.right.toFixed(1)}`)).toEqual([]);
-      // Every card spans 2, 4, 8 or 12 whole columns.
-      const spans = [...new Set(cards.map((c) => Math.round((c.right - c.left + 16) / (col + 16))))].sort((a, b) => a - b);
-      expect(spans.every((n) => [2, 4, 8, 12].includes(n)), spans.join(",")).toBe(true);
-      // Rows stretch: the direct cards that start together end together.
-      const direct = await boxes(page, "[data-dash-grid] > [data-card], [data-dash-grid] > .dash-plan, [data-dash-grid] > .dash-q");
-      const rows = new Map<number, typeof direct>();
-      for (const c of direct) { const key = [...rows.keys()].find((k) => Math.abs(k - c.top) <= 1) ?? c.top; rows.set(key, [...(rows.get(key) ?? []), c]); }
-      expect([...rows.values()].filter((r) => r.length > 1).length).toBeGreaterThanOrEqual(4);
-      for (const r of rows.values()) expect(Math.max(...r.map((c) => c.bottom)) - Math.min(...r.map((c) => c.bottom)), r.map((c) => c.what).join(" | ")).toBeLessThanOrEqual(1);
-      // One gutter everywhere: 16px between neighbours in a row, and between one row and the next.
-      const tops = [...rows.keys()].sort((a, b) => a - b), plan = rows.get(tops.find((t) => rows.get(t)!.some((c) => c.what === "Run this today"))!)!.sort((a, b) => a.left - b.left);
-      for (let k = 1; k < plan.length; k++) expect(plan[k]!.left - plan[k - 1]!.right).toBeCloseTo(16, 0);
-      const forecastRow = rows.get(tops.find((t) => rows.get(t)!.some((c) => c.what.startsWith("Forecast")))!)!;
-      expect(forecastRow[0]!.top - plan[0]!.bottom).toBeCloseTo(16, 0);
-      // The rail's top lines up with the header, and its bottom with the last row of cards.
-      const header = (await boxes(page, ".dash-header"))[0]!;
-      expect(Math.abs(rail.top - header.top)).toBeLessThanOrEqual(1);
-      expect(Math.abs(rail.bottom - Math.max(...cards.map((c) => c.bottom)))).toBeLessThanOrEqual(1);
-      // Nothing is wider than the window, and no chart is wider than its card.
+      await expect(page.locator("[data-answer-speed]")).toBeVisible();
+      await expect(page.locator(".dash, [data-dash-grid]")).toHaveCount(0);
+      const home = (await page.locator(".home-top").first().boundingBox())!;
+      expect(home.width).toBeLessThanOrEqual(448);
+      expect(Math.abs(home.x + home.width / 2 - 720)).toBeLessThanOrEqual(2);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
-      expect(await page.locator("[data-dash-grid] [data-card]").evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.getAttribute("aria-label") ?? el.querySelector("h2")?.textContent))).toEqual([]);
-      // One h1, one lume button, and it goes to the log to start a trip.
-      await expect(page.locator("h1:visible")).toHaveText(["Ludington"]);
-      await expect(page.locator(".wl-btn-primary:visible")).toHaveText(["Start a trip"]);
-      await expect(page.getByRole("link", { name: "Start a trip" })).toHaveAttribute("href", "/log?start=1");
-      await expect(dash(page).getByText("Plan · Wed Oct 14", { exact: true })).toBeVisible();
-      // The rows, in the order of the angler's question: what to run, the weather, the evidence.
-      // The answer first, then the water, then the weather, then the evidence (the owner's board "Desktop · Plan (12-column)").
-      await expect(dash(page).locator("[data-dash-grid] > [data-card] > .dash-head h2")).toHaveText(["Run this today", "On the water now", "Forecast · next 24 hours", "Next 4 hours", "Water column", "Why the app thinks so", "Lure details"]);
-      // Run this today spans eight columns beside On the water now's four, and the evidence row is three fours.
-      const span = (w: number) => Math.round((w + 16) / (col + 16));
-      expect(plan.map((c) => span(c.right - c.left))).toEqual([8, 4]);
-      await screens(page, "dashboard", [1024, 1440, 1920]);
     });
 
-    test("at 1024px it is still the dashboard with nothing spilling; at 1920px the content stops at 1600px and centres; under 1024px it is the phone column", async ({ page }) => {
-      await page.setViewportSize({ width: 1024, height: 800 });
-      await themedResult(page, "day");
-      await expect(dash(page)).toBeVisible();
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1024);
-      // Ranges never wrap, and no number is cut off by its tile.
-      expect(await page.locator(".dash-num-value").evaluateAll((all) => all.filter((el) => { const b = el.getBoundingClientRect(), card = el.closest("[data-card]")!.getBoundingClientRect(); return b.height > 44 || b.right > card.right - 15 || b.left < card.left + 15; }).map((el) => el.textContent))).toEqual([]);
-      expect(await page.locator("[data-dash-grid] [data-card]").evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.getAttribute("aria-label") ?? el.querySelector("h2")?.textContent))).toEqual([]);
-      // Nothing written on a card runs past the card's edge, where it would be cut off.
-      const cut = () => page.locator(".dash-plan, [data-dash-grid] [data-card]").evaluateAll((cards) => cards.flatMap((card) => { const edge = card.getBoundingClientRect(); return [...card.querySelectorAll(".wl-chip, .wl-btn, .dash-num-value, h2, .wl-label")].filter((el) => (el as HTMLElement).offsetParent !== null && !el.closest(".dash-table")).filter((el) => { const b = el.getBoundingClientRect(); return b.right > edge.right - 1 || b.left < edge.left + 1; }).map((el) => el.textContent!.trim().slice(0, 30)); }));
-      expect(await cut()).toEqual([]);
-      await page.setViewportSize({ width: 1440, height: 900 });
-      expect(await cut()).toEqual([]);
-      await page.setViewportSize({ width: 1920, height: 1000 });
-      const grid = (await boxes(page, "[data-dash-grid]"))[0]!, wrap = (await boxes(page, ".dash"))[0]!;
-      expect(Math.round(grid.right - grid.left)).toBe(1600);
-      expect(Math.abs(wrap.left - (1920 - wrap.right))).toBeLessThanOrEqual(1);
-      await page.setViewportSize({ width: 1023, height: 800 });
-      await expect(dash(page)).toHaveCount(0);
-      await expect(page.locator(".wl-topbar")).toBeVisible();
-      await expect(page.locator("[data-port-button]")).toHaveText("Ludington");
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run this today");
-      const main = (await page.locator("main").boundingBox())!;
-      expect(main.width).toBe(448);
-      await shown(page);
-    });
-
-    test("each line of the spread is listed once, in Lure details, with its flasher and marks; All reasons lists every reason under its lure type", async ({ page }) => {
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await themedResult(page, "night");
-      const d = dash(page);
-      // No second set of setup cards under the rows, and How to run it is said once, in Lure details.
-      await expect(d.locator("section[id^='setup-']")).toHaveCount(0);
-      await expect(d.getByRole("heading", { name: /^(If nothing bites|How to run it)$/ })).toHaveCount(0);
-      const lines = d.locator("[data-lure-lines] > li");
-      const setups = await page.evaluate(() => document.querySelectorAll("[data-spread-row]").length);
-      expect(await lines.count()).toBeGreaterThanOrEqual(setups);
-      // A flasher and fly line names its flasher and leader, as the setup card did.
-      const fly = d.locator("[data-lure-lines] > li", { hasText: "Flasher and fly" }).first();
-      if (await fly.count()) await expect(fly).toContainText(/behind a .+, \d+ inch leader/);
-      // A spread row goes to that type's first line in Lure details.
-      const row = d.locator("[data-spread-row]").last(), type = await row.getAttribute("data-spread-row");
-      await row.click();
-      await expect.poll(() => d.locator(`#setup-${type}`).evaluate((el) => el.closest("[data-lure-lines]") !== null)).toBe(true);
-      await expect(d.locator(`#setup-${type}`)).toBeInViewport();
-      // Why these lures opens every reason, grouped by lure type in the spread's order.
-      await d.getByRole("button", { name: "Why these lures" }).click();
-      const groups = d.locator("[data-reasons-for]");
-      expect(await groups.evaluateAll((all) => all.map((g) => g.getAttribute("data-reasons-for")))).toEqual(await d.locator("[data-spread-row]").evaluateAll((all) => all.map((r) => r.getAttribute("data-spread-row"))));
-      for (const g of await groups.all()) expect(await g.locator("li").count()).toBeGreaterThan(0);
-    });
-
-    test("there is no Left out section, on the desktop or the phone", async ({ page }) => {
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await themedResult(page, "night");
-      await expect(dash(page).getByRole("heading", { name: "Left out" })).toHaveCount(0);
+    test("there is no Left out section", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
+      await themedResult(page, "night");
       await shown(page);
       for (const t of ["Water column", "Why the app thinks so", "Lure details"]) {
         const head = page.getByRole("button", { name: new RegExp(`^${t}`) }).first();
@@ -1501,42 +1400,9 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await expect(page.getByText("Left out", { exact: true })).toHaveCount(0);
     });
 
-    test("a lure's picture opens large to show the pattern, with its name and colours; Escape closes it and focus goes back", async ({ page }) => {
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await themedResult(page, "night");
-      const d = dash(page);
-      const open = d.locator("[data-lure-lines] [data-lure-zoom]").first();
-      const name = (await open.getAttribute("aria-label"))!.replace("See the pattern: ", "");
-      expect((await open.boundingBox())!.height).toBeGreaterThanOrEqual(48);
-      await open.click();
-      const dialog = page.getByRole("dialog", { name });
-      await expect(dialog).toBeVisible();
-      await expect(dialog.getByRole("heading", { name })).toBeVisible();
-      await expect(dialog).toContainText(/(no photo yet|Photo)/i);
-      await expect(dialog.locator("svg[role=img], img")).toHaveCount(1);
-      if (process.env.SHOT_DIR) for (const theme of ["night", "day", "red"]) { await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme); await page.screenshot({ path: `${process.env.SHOT_DIR}/lure-zoom-${theme}.png` }); }
-      await page.evaluate(() => document.documentElement.setAttribute("data-theme", "night"));
-      await page.keyboard.press("Escape");
-      await expect(dialog).toBeHidden();
-      await expect(open).toBeFocused();
-      // The Close button closes it too.
-      await open.click();
-      await dialog.getByRole("button", { name: "Close" }).click();
-      await expect(dialog).toBeHidden();
-      // With two or more lures, the arrow keys step through the spread.
-      if ((await d.locator("[data-lure-lines] [data-lure-zoom]").count()) > 1) {
-        await open.click();
-        const card = page.getByRole("dialog");
-        await expect(card.getByText(/^1 of \d+ in your spread$/)).toBeVisible();
-        await page.keyboard.press("ArrowRight");
-        await expect(card.getByText(/^2 of \d+ in your spread$/)).toBeVisible();
-        await page.keyboard.press("ArrowLeft");
-        await expect(card.getByText(/^1 of \d+ in your spread$/)).toBeVisible();
-        await page.keyboard.press("Escape");
-        await expect(card).toBeHidden();
-      }
-      // On the phone, the lure cards inside Lure details open the same way.
+    test("a lure's picture in Lure details opens as a bottom sheet; Escape or a long pull closes it; Next steps through the spread", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
+      await themedResult(page, "night");
       await shown(page);
       const details = page.getByRole("button", { name: /^Lure details/ }).first();
       if ((await details.getAttribute("aria-expanded")) !== "true") await details.click();
@@ -1582,135 +1448,6 @@ test.describe("prefilled conditions and the forecast panel", () => {
         await page.keyboard.press("Escape");
       }
     });
-
-    test("every number on the dashboard is the one the phone result and conditions show", async ({ page }) => {
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await themedResult(page, "night");
-      const d = dash(page);
-      const text = async (sel: string) => (await d.locator(sel).first().textContent())!.replace(/\s+/g, " ").trim();
-      const wide = {
-        speed: (await text("#desk-run [data-answer-speed] .home-big-num")).replace(/\s*mph$/i, ""),
-        depth: await d.locator("[data-depth-bar]").evaluateAll((all) => Object.fromEntries(all.map((el) => [el.getAttribute("data-depth-bar"), el.querySelector(".desk-bars-range")!.textContent!.replace(/\s*ft$/, "")]))),
-        confidence: await text("#desk-run .dash-head .wl-chip"),
-        now: await d.locator("[data-now-tile]").evaluateAll((all) => Object.fromEntries(all.map((el) => [el.getAttribute("data-now-tile"), el.querySelector(".home-now-num")!.textContent]))),
-        rows: await d.locator(".wl-chart-row").evaluateAll((all) => Object.fromEntries(all.map((row) => [row.getAttribute("data-row"), Object.fromEntries([...row.querySelectorAll("[data-hour]")].map((c) => [c.getAttribute("data-hour"), (c.lastChild?.textContent ?? "").trim()]))]))),
-        chart: await d.locator(".wl-chart-desk svg rect[data-hour]").evaluateAll((all) => Object.fromEntries(all.map((r) => [r.getAttribute("data-hour"), r.getAttribute("data-mph")]))),
-        sky: await d.locator(".wl-chart-row[data-row='Sky'] svg").evaluateAll((all) => all.map((svg) => svg.getAttribute("aria-label"))),
-        peak: await text("[data-peak]"),
-        window: await d.locator("[data-window-card] .dash-field").evaluateAll((all) => all.map((f) => f.textContent!.replace(/\s+/g, " ").trim())),
-        sun: [await text(".dash-field:has-text('Sunrise') .dash-num"), await text(".dash-field:has-text('Sunset') .dash-num")],
-        evidence: await d.locator("[data-evidence]").evaluateAll((all) => all.map((li) => li.textContent!.trim())),
-        reasons: await d.locator("[data-top-reasons] > li > span:last-child").allTextContents(),
-      };
-      // The chart's own columns, its Wind row, and the forecast table all say the same number for every hour.
-      expect(Object.keys(wide.chart)).toHaveLength(24);
-      expect(wide.rows["Wind mph"]).toEqual(wide.chart);
-      await d.getByRole("button", { name: "Show as a table" }).first().click();
-      const table = await d.getByRole("table", { name: "Forecast by hour" }).locator("tbody tr").evaluateAll((all) => Object.fromEntries(all.map((tr) => [tr.getAttribute("data-hour"), { wind: tr.querySelector("[data-field='wind']")?.textContent ?? "", waves: tr.querySelector("[data-field='waves']")?.textContent ?? "", rain: (tr.querySelector("[data-field='rain']")?.textContent ?? "").replace("%", "") }])));
-      for (const hour of Object.keys(wide.chart)) expect({ wind: wide.rows["Wind mph"]![hour], waves: wide.rows["Waves ft"]![hour], rain: wide.rows["Rain %"]![hour] }, hour).toEqual(table[hour]);
-      // Each sky icon is named with its hour.
-      expect(wide.sky).toHaveLength(24);
-      for (const label of wide.sky) expect(label).toMatch(/^\d{1,2} [AP]M, (Clear|Night, clear|Partly cloudy|Night, partly cloudy|Cloudy|Showers|Rain likely|Thunderstorms)$/);
-      // "Next 4 hours" is the range of the four hours from now, taken from those same rows.
-      const four = ["10 AM", "11 AM", "12 PM", "1 PM"], nums = (row: string) => four.map((h) => Number(wide.rows[row]![h]));
-      const range = (v: number[]) => (Math.min(...v) === Math.max(...v) ? `${v[0]}` : `${Math.min(...v)}–${Math.max(...v)}`);
-      expect(wide.window[0]).toMatch(new RegExp(`^Wind${range(nums("Wind mph"))}mph`));
-      expect(wide.window[2]).toMatch(new RegExp(`^Rain${range(nums("Rain %"))}%`));
-      expect(wide.window[1]).toMatch(new RegExp(`^Waves${range(nums("Waves ft"))}ft`));
-
-      // The same result on a phone.
-      await page.setViewportSize({ width: 390, height: 844 });
-      await expect(dash(page)).toHaveCount(0);
-      await shown(page);
-      // The phone has no gauge: the answer card's speed and its confidence chip say the same.
-      expect((await page.locator("[data-answer-speed] .home-big-num").textContent())!.replace(/\s*mph$/, "")).toBe(wide.speed);
-      expect((await page.locator("[data-answer] .wl-panel-head .wl-chip").first().textContent())!.trim()).toBe(wide.confidence);
-      for (const [type, depth] of Object.entries(wide.depth)) {
-        const fields = page.locator(`#setup-${type} .wl-field-value`);
-        expect((await fields.nth(0).evaluate((el) => el.firstChild!.textContent))!.replace(" to ", "–")).toBe(depth);
-      }
-      // On the water now says the same on both.
-      expect(await page.locator("[data-now-tile]").evaluateAll((all) => Object.fromEntries(all.map((el) => [el.getAttribute("data-now-tile"), el.querySelector(".home-now-num")!.textContent])))).toEqual(wide.now);
-      // Every top reason is one of the reasons the phone gives under "Why the app thinks so", and the counts are of those reasons.
-      const phoneReasons = new Set(await page.locator("[data-panel=why] [data-reason]").evaluateAll((all) => all.map((li) => li.getAttribute("data-reason")!)));
-      for (const reason of wide.reasons) expect(phoneReasons.has(reason), reason).toBe(true);
-      expect(wide.evidence.join(" ")).toContain(`of ${phoneReasons.size} reasons`);
-      // And on the phone's Conditions screen: the hours, the sun, the peak and the station.
-      await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().click();
-      const forecast = zone(page, "Forecast");
-      await forecast.locator("summary.wl-table-toggle").click();
-      // The table slides open; read it once it is there.
-      await expect(forecast.getByRole("table", { name: "Forecast by hour" })).toBeVisible();
-      const phone = await forecast.getByRole("table", { name: "Forecast by hour" }).locator("tbody tr").evaluateAll((all) => Object.fromEntries(all.map((tr) => [tr.getAttribute("data-hour"), { wind: tr.querySelector("[data-field='wind']")?.textContent ?? "", waves: tr.querySelector("[data-field='waves']")?.textContent ?? "", rain: (tr.querySelector("[data-field='rain']")?.textContent ?? "").replace("%", "") }])));
-      expect(phone).toEqual(table);
-      expect((await forecast.locator("[data-peak]").textContent())!.trim()).toBe(wide.peak);
-      await expect(forecast.locator(".wl-field", { hasText: "Sunrise" })).toContainText(wide.sun[0]!);
-      await expect(forecast.locator(".wl-field", { hasText: "Sunset" })).toContainText(wide.sun[1]!);
-    });
-
-    test("the rail and the port select work from the keyboard, focus shows, and every target is at least 48px", async ({ page }) => {
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await themedResult(page, "night");
-      const d = dash(page), rail = page.getByRole("navigation", { name: "Screens" });
-      await expect(rail.getByRole("img", { name: "Tern" })).toBeVisible();
-      await expect(rail.locator(".dash-nav-item")).toHaveText(["Plan", "Conditions", "Your log"]);
-      await expect(rail.getByRole("button", { name: "Plan" })).toHaveAttribute("aria-current", "page");
-      await expect(rail.getByRole("link", { name: "Your log" })).toHaveAttribute("href", "/log");
-      expect(await rail.locator(".dash-nav-item").evaluateAll((all) => all.map((el) => { const b = el.getBoundingClientRect(), svg = el.querySelector("svg")!.getBoundingClientRect(); return [b.width, b.height >= 60, svg.width, getComputedStyle(el.querySelector("span")!).fontSize]; }))).toEqual([[56, true, 22, "11px"], [56, true, 22, "11px"], [56, true, 22, "11px"]]);
-      // The current screen has the glass fill and a lume icon.
-      expect(await rail.getByRole("button", { name: "Plan" }).evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el.querySelector("svg")!).color])).toEqual(["rgba(255, 255, 255, 0.08)", await token(page, "lume-text")]);
-      // The theme control names the theme it is on.
-      await expect(rail.getByRole("button", { name: /Night/ })).toBeVisible();
-      // Every button, link, select and table toggle is at least 48px tall, and at least 48px wide.
-      const small = await d.locator("button, a[href], select, summary, label:has(input)").evaluateAll((all) => all.filter((el) => (el as HTMLElement).offsetParent !== null).map((el) => ({ what: (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 30), b: el.getBoundingClientRect() })).filter((t) => t.b.height < 48 || t.b.width < 48).map((t) => `${t.what}: ${Math.round(t.b.width)} by ${Math.round(t.b.height)}`));
-      expect(small).toEqual([]);
-      // By keyboard: Conditions from the rail, and back.
-      await rail.getByRole("button", { name: "Plan" }).focus();
-      await page.keyboard.press("Tab");
-      expect(await page.evaluate(() => { const el = document.activeElement!, c = getComputedStyle(el); return [el.textContent, c.outlineStyle, c.outlineWidth]; })).toEqual(["Conditions", "solid", "3px"]);
-      await page.keyboard.press("Enter");
-      await expect(page.getByRole("heading", { level: 1, name: "Conditions at Ludington" })).toBeVisible();
-      // The Conditions step keeps its phone column, with the top bar back.
-      await expect(d).toHaveCount(0);
-      await expect(page.locator(".wl-topbar")).toBeVisible();
-      await page.getByRole("button", { name: "Back" }).click();
-      await expect(d).toBeVisible();
-      // The port select: the same ports as Home, changed with the keyboard.
-      const port = d.locator(".dash-port select");
-      await page.getByRole("heading", { level: 1 }).focus();
-      // Under the port's name sits the rules line, which opens; the port select is the next stop after it.
-      await page.keyboard.press("Tab");
-      if (!(await port.evaluate((el) => el === document.activeElement))) await page.keyboard.press("Tab");
-      await expect(port).toBeFocused();
-      expect(await port.evaluate((el) => getComputedStyle(el).outlineWidth)).toBe("3px");
-      expect(await port.locator("option").count()).toBeGreaterThan(5);
-      await port.selectOption("Muskegon");
-      // Until Muskegon's questions are answered the phone layout shows, where the port is the top bar's button, not the heading.
-      await expect(page.locator("[data-port-button]").or(page.locator("[data-dash-grid] h1")).first()).toHaveText(/^Muskegon/);
-    });
-
-    for (const theme of THEMES) {
-      test(`${theme}: text on the dashboard passes AA over the glass as drawn`, async ({ page }) => {
-        await page.setViewportSize({ width: 1440, height: 900 });
-        await themedResult(page, theme);
-        const d = dash(page);
-        const ink = await token(page, "ink"), ink2 = await token(page, "ink-2"), lumeText = await token(page, "on-glass-lume-text"), sonar = await token(page, "on-glass-sonar");
-        for (const [sel, colour] of [
-          [".desk-run-num .wl-label", ink], [".desk-run-num .home-big-num", ink], [".desk-spread-row .text-small", ink], [".desk-bars-name .text-lume-text", lumeText], [".desk-bars-ticks", ink2],
-          ["[data-now-tile] .wl-label", ink2], ["[data-now-tile] .home-now-num", ink], ["[data-now-tile] .text-small", ink2], [".desk-line .text-ink-2", ink2], [".dash-foot .home-link", lumeText],
-          [".wl-chart-row-label", ink2], [".wl-chart-row[data-row='Rain %'] [data-hour]", sonar], [".wl-chart-row[data-row='Wind mph'] [data-hour]", ink],
-          [".dash-head h2", ink], [".dash-foot .text-small", ink2], [".dash-field .wl-label", ink2], [".dash-nav-item:not([aria-current]) span", ink2], [".dash-nav-item[aria-current] span", ink],
-        ] as const) {
-          const line = d.locator(sel).first();
-          expect(await line.evaluate((el) => getComputedStyle(el).color), sel).toBe(colour);
-          expect(await contrastOver(line, colour), sel).toBeGreaterThanOrEqual(4.5);
-        }
-        // Tiles are inner glass at 22px, cards are glass panels at 28px, and the advisory stays solid.
-        expect(await d.locator(".desk-run-num").first().evaluate((el) => [getComputedStyle(el).borderTopLeftRadius, getComputedStyle(el).backdropFilter])).toEqual(["22px", "blur(28px) saturate(1.7)"]);
-        expect(await d.locator("[data-card].wl-glass-panel").first().evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe("28px");
-        expect(await d.locator(".bg-alert-soft").first().evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).backdropFilter])).toEqual([await token(page, "alert-soft"), "none"]);
-      });
-    }
   });
 
   test.describe("screens in Day and Red light", () => {

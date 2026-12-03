@@ -20,7 +20,7 @@ const choose = (page: Page, name: string, option: string) => group(page, name).g
 async function answerAll(page: Page) {
   for (const [legend, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]] as const) if (await group(page, legend).count()) await choose(page, legend, option);
   if (await page.getByLabel("Break depth, in feet").count()) await page.getByLabel("Break depth, in feet").fill("60");
-  await expect(page.locator("[data-answer-speed], [data-dash-grid]").first()).toBeVisible();
+  await expect(page.locator("[data-answer-speed]")).toBeVisible();
 }
 const brief = (page: Page) => page.getByRole("region", { name: "Conditions brief" });
 
@@ -121,31 +121,6 @@ test.describe("AI summaries", () => {
     await page.reload();
     await expect(page.getByText(/Today, now\./)).toBeAttached();
     await expect(brief(page)).toHaveCount(0);
-  });
-
-  test("desktop Plan: the brief spans 8 columns and the digest 4, above Run this today, edges on the grid", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await agent(page);
-    await open(page, "Ludington");
-    await answerAll(page);
-    const grid = (await page.locator("[data-dash-grid]").boundingBox())!;
-    const col = (grid.width - 11 * 16) / 12;
-    const spanOf = async (name: string) => { const b = (await page.getByRole("region", { name }).boundingBox())!; return { span: Math.round((b.width + 16) / (col + 16)), left: b.x, right: b.x + b.width, y: b.y, bottom: b.y + b.height }; };
-    const b = await spanOf("Conditions brief"), d = await spanOf("Reports digest");
-    expect([b.span, d.span]).toEqual([8, 4]);
-    const lefts = Array.from({ length: 12 }, (_, i) => grid.x + i * (col + 16));
-    const onEdge = (v: number, edges: number[]) => edges.some((e) => Math.abs(e - v) <= 1);
-    expect(onEdge(b.left, lefts) && onEdge(d.left, lefts)).toBe(true);
-    expect(Math.abs(b.bottom - d.bottom)).toBeLessThanOrEqual(1);
-    const run = (await page.locator("[data-dash-grid] > [data-card]").filter({ hasText: "Run this today" }).first().boundingBox())!;
-    expect(b.bottom).toBeLessThan(run.y);
-    // Side by side on the desktop: What changed and For the spread.
-    await expect(page.locator(".ai-pair .ai-row")).toHaveCount(2);
-    const digest = page.getByRole("region", { name: "Reports digest" });
-    await expect(digest.getByText("60–110")).toBeVisible();
-    await expect(digest.getByRole("img", { name: "Reports put fish from 60 to 110 feet, on a scale from the surface to 150 feet" })).toBeVisible();
-    await expect(digest.getByText("7 reports · newest Oct 12 · Michigan DNR, Anglers on this app")).toBeVisible();
-    await screens(page, "ai-desktop", [1440]);
   });
 
   test("old readings get a warn chip with a clock; another day's label gives the model run", async ({ page }) => {

@@ -1416,6 +1416,11 @@ Built new: the spec's rod picker, spread builder and `profiles` table did not ex
 - **Boat card:** one row. With rods named it also lists them, as before. The My boat link is gone; it is in the settings menu.
 - **"Colors" in Lure details** (its summary, the lure picture sheet, the swatch words). The log's form field, the catch-sharing card and the privacy page still say "colour"; changing the privacy page needs a version bump.
 - **Large text:** checked at 150% zoom on a 375px phone (250 CSS px). Below 340px the Lake list icon leaves the top bar (the map has its own List tab). Below 300px the logo steps down a size, and the port and Checked chip may stack. At 200% zoom (188 px) the top bar's logo and three 48px buttons cannot fit in one row; that needs the buttons folded into a menu, which is the owner's call.
+## The desktop Home dashboard is removed (Dec 2026)
+- The owner asked for the desktop homepage styling to be removed. From 1024px wide, Home is now the phone Home, centred in its column, instead of the 12-column dashboard from docs/WATERLINE-3.md part B.
+- Gone with it: `dashboard.tsx`, `desk-plan.tsx`, `dashboard.css`, `use-desk.ts`, the seven-day strip on wide screens, the reports digest card (it showed only on the dashboard), and the dashboard's "Start a trip" button. The log still opens at Start trip from `/log?start=1`, but nothing on Home links there now.
+- `src/lib/dashboard.ts` stays: the phone Home uses its `windowCard`, `topReasons` and `barPct`. Its other helpers (`planRow`, `lureTiles`, `stationRows` and others) are now used only by their own tests.
+- Other screens keep their wide-screen layouts (the log's, the lake map's, admin).
 
 ## Still open for later phases
 

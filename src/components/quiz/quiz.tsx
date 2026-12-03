@@ -10,12 +10,9 @@ import { useMyBoat } from "@/lib/my-boat";
 import { SetupFlow } from "@/components/boat/setup-flow";
 import { BoatCard } from "@/components/boat/boat-card";
 import { portSlug } from "@/lib/lake-map";
-import { useRouter } from "next/navigation";
 import { defaultTarget, type Target } from "@/lib/target";
 import { TargetPicker } from "./target-picker";
-import { BriefCard, DigestCard, ReadingTiles, useShowSummaries, useSummaries } from "./summaries";
-import { useDesk } from "@/lib/use-desk";
-import { Dashboard } from "./dashboard";
+import { BriefCard, ReadingTiles, useShowSummaries, useSummaries } from "./summaries";
 import { ArrowLeft, ChevronDown, CircleCheck, Clock, LocateFixed, Minus, Plus } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Prefilled, QuestionField, Recommendation } from "@/server/recommend";
@@ -36,7 +33,6 @@ import { accessToken } from "@/lib/supabase";
 import { isStale } from "@/lib/chips";
 import { reportStatus } from "@/lib/status";
 import { ConditionsView } from "./conditions-view";
-import { SeasonNote } from "./season-note";
 import { Result } from "./result";
 
 type Step = "home" | "questions" | "conditions";
@@ -73,8 +69,6 @@ const write = (key: string, value: string | null) => { try { if (value === null)
 const PORT_ORDER_KEY = "port-order";
 
 export function Quiz({ ports: listed }: { ports: PortOption[] }) {
-  const desk = useDesk();
-  const router = useRouter();
   const [step, setStep] = useState<Step>("home");
   // The port choice on the phone Home: closed until Change port is tapped, and closed again once a port is picked.
   const [portOpen, setPortOpen] = useState(false);
@@ -145,12 +139,9 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     [...document.querySelectorAll<HTMLElement>("[data-screen-heading]")].find((h) => !h.closest("[data-exiting]"))?.focus({ preventScroll: true });
   }, [step]);
   // Going deeper (to Conditions in use or Conditions) slides in from the right; coming back slides from the left.
-  // Crossing 1024px swaps the phone result for the dashboard: the same screen in another layout, so a crossfade.
-  const lastScreen = useRef({ step, desk });
-  const screenDir: Direction = lastScreen.current.step === step && lastScreen.current.desk !== desk ? "tab" : step === "home" ? "back" : "forward";
-  useEffect(() => { lastScreen.current = { step, desk }; }, [step, desk]);
+  const screenDir: Direction = step === "home" ? "back" : "forward";
   const screen = (node: ReactNode) => (
-    <ScreenTransition id={`${step}${desk ? "-desk" : ""}`} dir={screenDir} className="flex min-w-0 flex-1 flex-col">{node}</ScreenTransition>
+    <ScreenTransition id={step} dir={screenDir} className="flex min-w-0 flex-1 flex-col">{node}</ScreenTransition>
   );
 
   /** Opens a port on today, with whatever the device remembers about it. */
@@ -259,10 +250,10 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     },
   } : null), [portName, date, sentTarget, boat === null, JSON.stringify(rods), chosen?.name, JSON.stringify(prefs), isToday, window_, remembered, clarityAt, clarity, sky, wind, mode, lines, waterPoint, depthGiven, depthKind, depthNumber]);
 
-  // The conditions brief, and on the desktop the reports digest (docs/AI-SUMMARIES.md). Before a setup there are no rules to cite.
+  // The conditions brief (docs/AI-SUMMARIES.md). Before a setup there are no rules to cite.
   const [showAi] = useShowSummaries();
   const aiPlace = rec?.status === "ok" ? "setup" as const : "home" as const;
-  const { data: ai, loading: aiLoading } = useSummaries(rec ? request : null, aiPlace, desk ? ["brief", "digest"] : ["brief"], showAi);
+  const { data: ai, loading: aiLoading } = useSummaries(rec ? request : null, aiPlace, ["brief"], showAi);
 
   const ask = useCallback(async () => {
     if (!request) return;
@@ -558,7 +549,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   }
 
   // ---- Home: today's recommendation, loaded with no tap ----
-  const strip = dayStrip(today, desk ? 7 : 5);
+  const strip = dayStrip(today, 5);
   const inStrip = strip.some((d) => d.date === date);
   const agentWords = agentExplanation && agentExplanation.for === recKey ? agentExplanation.explanation : null;
   // "Now" unless the angler picked a window for today from the dock.
@@ -649,16 +640,13 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       <Clock aria-hidden="true" size={14} strokeWidth={2.5} /><span key={fresh.text} className="m-value">{fresh.text}</span>
     </button>
   ) : null;
-  // The desktop's day row: the strip, the date field, the notices, and on another day what kind of day it is.
   const targetPicker = <TargetPicker value={target} onChange={setTarget} />;
   const reduced = reducedNow;
   const toReadings = () => document.querySelector("[data-ai-readings], [data-water-now]")?.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
   const openWhy = () => window.dispatchEvent(new Event("fathom:open-why"));
-  // The reports screen for this port, day and fish (docs/REPORTS-SCREEN.md).
-  const reportsHref = `/port/${portSlug(portName)}/reports`;
   const briefHeading = `${isToday ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })} at ${portName}`;
-  const briefCard = (onDesk: boolean) => showAi && rec ? (
-    <BriefCard brief={ai?.brief ?? null} loading={aiLoading} heading={briefHeading} timeZone={timeZone} onReadings={toReadings} onRule={rec.status === "ok" ? openWhy : undefined} desk={onDesk} readingsFrom={readingsFrom} />
+  const briefCard = () => showAi && rec ? (
+    <BriefCard brief={ai?.brief ?? null} loading={aiLoading} heading={briefHeading} timeZone={timeZone} onReadings={toReadings} onRule={rec.status === "ok" ? openWhy : undefined} readingsFrom={readingsFrom} />
   ) : null;
   // The boat the setup is for, and "Save your setup" until the angler signs in or dismisses it (never a pop-up).
   const boatCard = <BoatCard boat={boat} picked={chosenIdx} onPick={setSetupIdx} rec={rec} onRods={saveRods} />;
@@ -668,19 +656,9 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       <button type="button" className="home-link inline-flex items-center text-ink-3" aria-label="Dismiss Save your setup" onClick={mine.dismissSaveLine}>Dismiss</button>
     </div>
   ) : null;
-  const deskControls = (
-    <div className="flex flex-col gap-3">
-      {dayControls}
-      {targetPicker}
-      {saveLine}
-      {boatCard}
-      {isToday ? <div className="sr-only">{statusText}</div> : statusText}
-      {notices}
-    </div>
-  );
-  const result = (desk: boolean) => (rec && rec.status === "ok" ? (
+  const result = () => (rec && rec.status === "ok" ? (
     <Result
-      rec={rec} explanation={agentWords ?? rec.explanation} writing={explaining && !agentWords} desk={desk}
+      rec={rec} explanation={agentWords ?? rec.explanation} writing={explaining && !agentWords}
       modeAnswered={mode !== null && rec.engine.month === 8}
       onConditions={() => setStep("conditions")} onEdit={() => { setEditing(null); setStep("questions"); }}
       date={date} isToday={isToday}
@@ -692,27 +670,6 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       ) : null}
     />
   ) : null);
-  // From 1024px wide the result is a dashboard. Everything on the phone result is on it; nothing new is worked out for it.
-  if (desk && rec?.status === "ok") {
-    return screen(
-      <Dashboard
-        rec={rec} explanation={agentWords ?? rec.explanation} writing={explaining && !agentWords} portName={portName} date={date}
-        onConditions={() => setStep("conditions")} onEdit={() => { setEditing(null); setStep("questions"); }}
-        portControl={
-          <label className="dash-port">
-            <span className="sr-only">Port</span>
-            <select value={portName} onChange={(e) => openPort(e.target.value)} className={`${inputClass} wl-glass-control`}>
-              {ports.map((p) => <option key={p.name} value={p.name}>{p.name}, {p.state}</option>)}
-            </select>
-          </label>
-        }
-        above={errorLine} status={<p role="status" aria-live="polite" className="sr-only">{late.length ? `Added: ${late.map((f) => QUESTION_NAME[f]).join(", ")}` : ""}</p>}
-        season={<SeasonNote rec={rec} />} fresh={freshChip}
-        controls={deskControls} questions={questionPanels} rest={result(true)}
-        brief={briefCard(true)} digest={showAi ? <DigestCard digest={ai?.digest ?? null} loading={aiLoading} onReports={() => router.push(reportsHref)} /> : null}
-      />
-    );
-  }
   return screen(
     <div className="home-top">
       {/* 1. Where, and how fresh the data is. The port name opens the port choice. */}
@@ -746,7 +703,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       {alerts.length ? <Stagger as="div" className="flex flex-col gap-3">{alerts.map((al) => <AdvisoryRow key={al.headline} alert={al} now={rec!.conditions.now} timeZone={rec!.conditions.forecast_panel.time_zone} />)}</Stagger> : null}
 
       {/* The brief sits between the alerts and the answer, so the answer stays the second card; while questions are open, above them. */}
-      {briefCard(false)}
+      {briefCard()}
 
       {/* 4. Questions still open sit above the answer, which waits for them. */}
       {/* Answered, the panels fade and close up (List remove); a question that arrives late opens in (List add). */}
@@ -756,7 +713,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       {rec && rec.status !== "ok" ? <ReadingTiles rec={rec} onConditions={() => setStep("conditions")} /> : null}
 
       {/* 5 to 10. The answer, the water now, the forecast, who it is for, what the angler said, then the evidence. */}
-      {result(false) ?? (
+      {result() ?? (
         <AnswerShell rec={rec} date={date} isToday={isToday}>
           {rec ? <p className="p-4 text-ink-2 m-value">{`Answer ${rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.`}</p> : <LoadingLines label="Loading…" className="p-4" />}
         </AnswerShell>
