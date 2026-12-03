@@ -5,13 +5,16 @@ import { expect, type Page } from "@playwright/test";
  * (Sky follows Water clarity once the readings settle), so the answers are tried again until the setup is there.
  */
 export async function answerHome(page: Page) {
+  const speed = page.locator("[data-answer-speed]");
   await expect(async () => {
+    if (await speed.isVisible()) return;
     for (const [legend, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]] as const) {
       const choice = page.getByRole("group", { name: legend, exact: true }).getByRole("radio", { name: option, exact: true });
-      if ((await choice.count()) && !(await choice.isChecked())) await choice.check({ force: true });
+      // A question folds away once answered, so a check can land on a radio that is already leaving.
+      if ((await choice.count()) && !(await choice.isChecked())) await choice.check({ force: true, timeout: 2000 }).catch(() => null);
     }
     const depth = page.getByLabel("Break depth, in feet");
     if ((await depth.count()) && !(await depth.inputValue())) { await depth.fill("60"); await depth.blur(); }
-    await expect(page.locator("[data-answer-speed]")).toBeVisible({ timeout: 1500 });
+    await expect(speed).toBeVisible({ timeout: 1500 });
   }).toPass({ timeout: 20_000 });
 }
