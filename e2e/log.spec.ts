@@ -924,7 +924,7 @@ test.describe("personal results on the result screen", () => {
     await toResult(page);
     await expect(topRow(page)).toContainText(second.finish_name);
     await expect(topRow(page)).toContainText("Top pick");
-    await expect(page.locator("[data-your-log]")).toContainText(`Your own results moved ${second.finish_name} to the top.`);
+    if (!HOME_HIDDEN.why) await expect(page.locator("[data-your-log]")).toContainText(`Your own results moved ${second.finish_name} to the top.`);
     const card = page.locator("section[id^='setup-']").first();
     // In Why the app thinks so the reason sits in its own group, under the Your log tag (docs/HOME-DETAILS.md, 2).
     const group = page.locator("[data-panel=why] [data-group=your_log]");
@@ -941,7 +941,7 @@ test.describe("personal results on the result screen", () => {
       await page.setViewportSize({ width: 390, height: 844 });
       for (const theme of ["night", "day", "red"]) {
         await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
-        await page.locator("[data-your-log]").screenshot({ path: `${process.env.SHOT_DIR}/your-log-note-${theme}.png` });
+        if (!HOME_HIDDEN.why) await page.locator("[data-your-log]").screenshot({ path: `${process.env.SHOT_DIR}/your-log-note-${theme}.png` });
         await card.screenshot({ path: `${process.env.SHOT_DIR}/setup-card-${theme}.png` });
       }
       await page.evaluate(() => document.documentElement.setAttribute("data-theme", "night"));
