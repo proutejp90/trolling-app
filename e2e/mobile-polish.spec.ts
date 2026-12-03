@@ -3,6 +3,7 @@
  * 2026-10-14 14:00 UTC; Muskegon with its questions answered, so the whole answer shows.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { HOME_HIDDEN } from "./hidden";
 
 const NOW = "2026-10-14T14:00:00Z";
 const THEMES = ["night", "day", "red"] as const;
@@ -28,7 +29,7 @@ async function home(page: Page, width = 375, theme: (typeof THEMES)[number] = "n
   await page.waitForTimeout(200);
 }
 const openAll = async (page: Page) => {
-  for (const t of ["Water column", "Why the app thinks so", "Lure details"]) {
+  for (const t of ["Water column", ...(HOME_HIDDEN.why ? [] : ["Why the app thinks so"]), "Lure details"]) {
     const head = page.getByRole("button", { name: new RegExp(`^${t}`) }).first();
     if ((await head.getAttribute("aria-expanded")) !== "true") await head.click();
   }

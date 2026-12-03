@@ -1,6 +1,7 @@
 /** Waterline, Part A: three themes, the old theme names carried over, no stray colours, and fonts that work with no signal. */
 import { expect, test, type Page } from "@playwright/test";
 import { SEEN_SETUP } from "./seen-setup";
+import { HOME_HIDDEN } from "./hidden";
 
 const NOW = "2026-10-14T14:00:00Z";
 const theme = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme);
@@ -161,7 +162,7 @@ test.describe("touch targets", () => {
     await shape(page, null, "the result");
     // Change conditions sits in Why the app thinks so, a closed panel on the phone Home.
     const why = page.getByRole("button", { name: /^Why the app thinks so/ });
-    if ((await why.getAttribute("aria-expanded")) === "false") await why.click();
+    if (!HOME_HIDDEN.why && (await why.getAttribute("aria-expanded")) === "false") await why.click();
     await page.getByRole("button", { name: "Change conditions" }).click();
     await page.getByRole("button", { name: "Change sky" }).click();
     expect(await tooSmall(page), "Conditions in use").toEqual([]);

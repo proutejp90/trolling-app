@@ -5,6 +5,7 @@
  * Fixtures and clock as in quiz.spec.ts: autumn, 2026-10-14 14:00 UTC.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { HOME_HIDDEN } from "./hidden";
 
 const NOW = "2026-10-14T14:00:00Z";
 
@@ -102,15 +103,20 @@ test.describe("motion", () => {
     await expect(openSheets(page)).toHaveCount(0);
     expect(await movingTransforms(page)).toEqual([]);
     // Panels open with no height animation: a disclosure is fully open at once.
-    await page.getByRole("button", { name: /^Why the app thinks so/ }).click();
+    await page.getByRole("button", { name: HOME_HIDDEN.why ? /^Water column/ : /^Why the app thinks so/ }).click();
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--motion-height").trim())).toMatch(/^0m?s$/);
   });
 
   test("the app's own Reduce motion switch, in the theme menu: kept on this phone and applied before the first paint", async ({ page }) => {
     await home(page);
+    // Filling in the break depth scrolls the page to its foot; let that land, or the menu closes on it (it closes on scroll).
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(200);
     await page.getByRole("button", { name: /^Theme:/ }).click();
     const item = page.getByRole("menuitemcheckbox", { name: /Reduce motion/ });
     await expect(item).toHaveAttribute("aria-checked", "false");
+    // Let the menu finish opening: a tap mid-animation can miss, and the retry scrolls the page, which closes the menu.
+    await page.getByRole("menu", { name: "Theme" }).evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
     await item.click();
     await expect(item).toHaveAttribute("aria-checked", "true");
     await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");

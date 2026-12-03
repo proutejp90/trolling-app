@@ -8,6 +8,10 @@ import { SEEN_SETUP } from "./seen-setup";
 import pg from "pg";
 import { screens } from "./screens";
 import { contrastOver, groundUnder, rgb, style, token } from "./look";
+import { HOME_HIDDEN } from "./hidden";
+
+/** The phone Home's closed panels, less any hidden for now. */
+const PANELS = ["Water column", ...(HOME_HIDDEN.why ? [] : ["Why the app thinks so"]), "Lure details"];
 
 /** A Based on tile in Why the app thinks so, by the same words the chips used: "Water 60.3 °F · buoy". */
 const basis = (page: Page, text: string) => page.locator(`[data-basis-text="${text}"]`);
@@ -94,7 +98,7 @@ async function changeConditions(page: Page) {
   const edit = page.locator("[data-you-said]").getByRole("button", { name: "Edit" });
   if (await edit.isVisible()) return edit.click();
   const change = page.getByRole("button", { name: "Change conditions" }).first();
-  if (!(await change.isVisible())) await openPanel(page, "Why the app thinks so");
+  if (!(await change.isVisible()) && !HOME_HIDDEN.why) await openPanel(page, "Why the app thinks so");
   await change.click();
 }
 /** The answer is on screen: the Run this today card with its speed. The closed panels stay closed. */
@@ -105,7 +109,7 @@ const answerShown = (page: Page) => expect(page.locator("[data-answer-speed]")).
  */
 async function shown(page: Page) {
   await answerShown(page);
-  for (const title of ["Water column", "Why the app thinks so", "Lure details"]) {
+  for (const title of PANELS) {
     const head = page.getByRole("button", { name: new RegExp(`^${title}`) }).first();
     // Each panel grows open and moves the ones below it: wait for it before tapping the next.
     if ((await head.count()) && (await head.getAttribute("aria-expanded")) === "false") { await head.click(); await expect(head).toHaveAttribute("aria-expanded", "true"); await rest(page); }
@@ -134,7 +138,7 @@ test.describe("recommendation flow", () => {
       await shown(page);
       await expect(page.getByText("Speed at the lure", { exact: true }).first()).toBeVisible();
       expect(await page.getByRole("listitem").filter({ hasText: /spoon|plug|fly|Meat rig/i }).count()).toBeGreaterThan(0);
-      await expect(page.getByText("A starting setup based on conditions, reports and angler experience.")).toBeVisible();
+      if (!HOME_HIDDEN.goodToKnow) await expect(page.getByText("A starting setup based on conditions, reports and angler experience.")).toBeVisible();
     });
   }
 
@@ -160,11 +164,11 @@ test.describe("recommendation flow", () => {
     await shown(page);
     await expect(page.getByText("Low confidence")).toBeVisible();
     // The plan card's chips say what the setup is based on and how old the reading is.
-    await expect(basis(page, "Water 60.3 °F · buoy")).toBeVisible();
-    await expect(page.getByText("Buoy 20 min old")).toBeVisible();
-    await expect(page.locator('[data-basis-text="Wind calm · buoy"], [data-basis-text="Wind breezy · buoy"]')).toBeVisible();
-    await expect(basis(page, "Depth · your break")).toBeVisible();
-    await expect(page.getByText("Depth comes from the break depth you gave.").first()).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(basis(page, "Water 60.3 °F · buoy")).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(page.getByText("Buoy 20 min old")).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(page.locator('[data-basis-text="Wind calm · buoy"], [data-basis-text="Wind breezy · buoy"]')).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(basis(page, "Depth · your break")).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(page.getByText("Depth comes from the break depth you gave.").first()).toBeVisible();
     await expect(page.getByText("60 to 80").first()).toBeVisible();
 
     await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().click();
@@ -187,7 +191,7 @@ test.describe("recommendation flow", () => {
     await expect(page.getByText("Forecasts do not reach this date.")).toBeVisible();
     await answer(page, { where: "Offshore" });
     await shown(page);
-    await expect(page.getByText(/^Forecasts do not reach \d+ days ahead\. Results use month defaults\.$/)).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(page.getByText(/^Forecasts do not reach \d+ days ahead\. Results use month defaults\.$/)).toBeVisible();
     // Golden scenario G11, through the whole stack.
     await expect(page.locator("[id^='setup-'] .wl-field", { hasText: "Speed at the lure" }).first()).toContainText("2.0 to 2.2mph");
     await expect(page.getByText(/^50 to 90/).first()).toBeVisible();
@@ -209,7 +213,7 @@ test.describe("recommendation flow", () => {
     await expect(column.getByRole("status")).toHaveText("Meat rig: 50 to 90 ft down, 2 lines");
     await expect(page.locator("#setup-meat_rig")).toBeInViewport();
     // Two lure types at the same speed: one line, not a chart (docs/MOBILE-POLISH.md, 3).
-    await expect(page.locator("[data-speed-line]")).toHaveText("Whole spread 2.0–2.2 mph");
+    if (!HOME_HIDDEN.speed) await expect(page.locator("[data-speed-line]")).toHaveText("Whole spread 2.0–2.2 mph");
     await expect(page.getByRole("group", { name: /^Speed at the lure by lure type/ })).toHaveCount(0);
     // Why this setup, against the spread (docs/HOME-DETAILS.md, 3): its own reasons, counted on its summary, and the shared ones counted by kind.
     const first = page.locator("#setup-flasher_fly");
@@ -227,9 +231,9 @@ test.describe("recommendation flow", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
     // Why spoons were left out is not shown: the owner took the Left out section away.
     await expect(page.getByText(/One spread cannot serve both\./)).toHaveCount(0);
-    await expect(page.getByText(/month defaults/)).toHaveCount(2); // beside the confidence badge, and in the source line under the water column
-    await expect(page.getByText("Reports", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText("Experience", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/month defaults/)).toHaveCount(HOME_HIDDEN.why ? 1 : 2); // beside the confidence badge, and in the source line under the water column
+    if (!HOME_HIDDEN.why) await expect(page.getByText("Reports", { exact: true }).first()).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(page.getByText("Experience", { exact: true }).first()).toBeVisible();
   });
 
   test("a winter date gets a cold-water setup: targets as chips, the rules line that opens, body baits, and no cold-water notice", async ({ page }) => {
@@ -267,7 +271,7 @@ test.describe("recommendation flow", () => {
     await expect(page.getByText("Crankbait (placeholder)").first()).toBeVisible();
     await expect(page.getByText(/House plug/)).toHaveCount(0);
     await expect(page.getByText("Vary your speed until a fish hits, then hold that speed.")).toBeVisible();
-    await expect(page.getByText("Depth comes from the cold-water rules, which rest on captains' articles and not on a measurement.").first()).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(page.getByText("Depth comes from the cold-water rules, which rest on captains' articles and not on a measurement.").first()).toBeVisible();
     // The details read in all three themes. The rules line has a word and an icon, never colour alone.
     for (const theme of ["night", "day", "red"]) {
       await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
@@ -322,7 +326,7 @@ test.describe("recommendation flow", () => {
     const season = page.getByRole("region", { name: "Season" });
     await expect(season.locator("[data-season-targets]")).toHaveText("Brown trout");
     await expect(page.locator("[data-answer-rules]")).toHaveText(/^Brown trout rules$/);
-    await expect(page.getByText("Depth comes from the brown trout rules, which rest on fishing reports and articles and not on a measurement.").first()).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(page.getByText("Depth comes from the brown trout rules, which rest on fishing reports and articles and not on a measurement.").first()).toBeVisible();
     // Body baits lead. Spoons follow only where a spoon in the catalog holds its action at the slow brown trout speed.
     const cards = page.locator("section[id^='setup-'] h3, section[id^='setup-'] h2");
     const brownCards = await cards.allTextContents();
@@ -371,9 +375,9 @@ test.describe("day selection", () => {
     await page.getByLabel("Break depth, in feet").fill("60");
     await shown(page);
     await expect(page.getByText("High confidence")).toHaveCount(0);
-    await expect(page.getByText("No live water data")).toBeVisible();
-    await expect(basis(page, "Sky low light · time of day")).toBeVisible();
-    await expect(page.getByText(/Buoy readings apply to today only\./)).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(page.getByText("No live water data")).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(basis(page, "Sky low light · time of day")).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(page.getByText(/Buoy readings apply to today only\./)).toBeVisible();
   });
 
   test("G36: eight days ahead uses month defaults, says the forecasts do not reach, and is low confidence", async ({ page }) => {
@@ -382,7 +386,7 @@ test.describe("day selection", () => {
     await answer(page, { break: "60" });
     await shown(page);
     await expect(page.getByText("Low confidence")).toBeVisible();
-    await expect(page.getByText(/Forecasts do not reach 8 days ahead\./)).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(page.getByText(/Forecasts do not reach 8 days ahead\./)).toBeVisible();
   });
 
   test("a past date is labeled as past, not as advice", async ({ page }) => {
@@ -391,7 +395,7 @@ test.describe("day selection", () => {
     await expect(page.getByText("Shown for review, not as advice.")).toBeVisible();
     await answer(page, { break: "60" });
     await shown(page);
-    await expect(page.getByText(/This date has passed\. It is shown for review, not as advice\./)).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(page.getByText(/This date has passed\. It is shown for review, not as advice\./)).toBeVisible();
     await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().click();
     await expect(page.getByText(/Not used: this date has passed\.$/).first()).toBeVisible();
   });
@@ -453,7 +457,7 @@ test.describe("screens", () => {
     await atTop("Conditions in use");
     await page.getByRole("button", { name: "Done" }).click();
     await atTop("Run this today");
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^(Surface|Break|Wind|No readings)/, "Ask about today", /^Forecast/, /^Water column/, /^Why the app thinks so/, /^Lure details/]); // the brief's headline first (docs/AI-SUMMARIES.md)
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^(Surface|Break|Wind|No readings)/, "Ask about today", /^Forecast/, /^Water column/, ...(HOME_HIDDEN.why ? [] : [/^Why the app thinks so/]), /^Lure details/]); // the brief's headline first (docs/AI-SUMMARIES.md)
       await expect(page.locator("[data-answer-meta]")).toContainText("4 lines");
   });
 
@@ -498,7 +502,7 @@ test.describe("screens", () => {
       await expect(page.getByText(/This setup is for (offshore|staging) fish/)).toHaveCount(0);
       await expect(page.getByText("Low confidence")).toBeVisible();
       // Said once in words, in the plan; the water column's source line says it again under the chart, and nowhere else.
-      await expect(page.getByText(/month defaults/i)).toHaveCount(2);
+      await expect(page.getByText(/month defaults/i)).toHaveCount(HOME_HIDDEN.why ? 1 : 2);
       const column = page.getByRole("group", { name: /^Lure depths against water temperature/ });
       await expect(column.getByText("No temperature profile for this date")).toBeVisible();
       await expect(page.getByText("Depth from month defaults.", { exact: true })).toBeVisible();
@@ -507,13 +511,13 @@ test.describe("screens", () => {
       const types = await column.locator("[data-lure]").count();
       expect(types).toBeGreaterThan(0);
       // Two or more lure types: the chart when their speeds differ, else one line (docs/MOBILE-POLISH.md, 3).
-      expect(await page.getByRole("group", { name: /^Speed at the lure by lure type/ }).count() + await page.locator("[data-speed-line]").count()).toBe(types >= 2 ? 1 : 0);
+      expect(await page.getByRole("group", { name: /^Speed at the lure by lure type/ }).count() + await page.locator("[data-speed-line]").count()).toBe(HOME_HIDDEN.speed || types < 2 ? 0 : 1);
       await shots(page, `grand-haven-${date}`);
       // The result is zoned, each input has a chip with its source, and status badges carry an icon.
-      await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^(Surface|Break|Wind|No readings)/, "Ask about today", /^Forecast/, /^Water column/, /^Why the app thinks so/, /^Lure details/]); // the brief's headline first (docs/AI-SUMMARIES.md)
+      await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^(Surface|Break|Wind|No readings)/, "Ask about today", /^Forecast/, /^Water column/, ...(HOME_HIDDEN.why ? [] : [/^Why the app thinks so/]), /^Lure details/]); // the brief's headline first (docs/AI-SUMMARIES.md)
       await expect(page.locator("[data-answer-meta]")).toContainText("4 lines");
-      expect(await page.getByRole("list", { name: "What the setup is based on" }).locator("[data-basis-text]").evaluateAll((all) => all.map((t) => t.getAttribute("data-basis-text")))).toEqual(["Sky bright · you", "Wind breezy · you", "Clarity clear · you", "Depth · month default"]);
-      for (const text of ["Low confidence", "No live water data"]) await expect(page.getByText(text, { exact: true }).locator("svg")).toHaveCount(1);
+      if (!HOME_HIDDEN.why) expect(await page.getByRole("list", { name: "What the setup is based on" }).locator("[data-basis-text]").evaluateAll((all) => all.map((t) => t.getAttribute("data-basis-text")))).toEqual(["Sky bright · you", "Wind breezy · you", "Clarity clear · you", "Depth · month default"]);
+      if (!HOME_HIDDEN.why) for (const text of ["Low confidence", "No live water data"]) await expect(page.getByText(text, { exact: true }).locator("svg")).toHaveCount(1);
       const cards = page.locator("section[id^='setup-']");
       await expect(cards.first().getByText("Top pick")).toHaveCount(1);
       await expect(cards.first().getByText(/^\d+ lines?$/)).toBeVisible();
@@ -521,6 +525,7 @@ test.describe("screens", () => {
   }
 
   test("an August trip near the river mouth says the setup is for staging fish", async ({ page }) => {
+    test.skip(HOME_HIDDEN.why, "Why the app thinks so is hidden on Home for now");
     await start(page, "2027-08-15");
     await answer(page, { where: "Near the river mouth" });
     await shown(page);
@@ -546,6 +551,7 @@ test.describe("screens", () => {
   }
 
   test("a tag opens and closes its sentence by tap and by keyboard", async ({ page }) => {
+    test.skip(HOME_HIDDEN.why, "Why the app thinks so is hidden on Home for now");
     await start(page, "2027-08-15");
     await answer(page, { where: "Offshore" });
     await shown(page);
@@ -580,6 +586,7 @@ test.describe("screens", () => {
   });
 
   test("Writing reasons shows while the agent's words are on their way, then goes", async ({ page }) => {
+    test.skip(HOME_HIDDEN.why, "Why the app thinks so is hidden on Home for now");
     // The test server has no model key, so say an agent is available and hold its answer.
     await page.route("**/api/recommend", async (route) => {
       const res = await route.fetch();
@@ -772,8 +779,8 @@ test.describe("prefilled conditions and the forecast panel", () => {
 
   test("G41, G44: sky and wind are prefilled with their sources, and only what no source supplies is asked", async ({ page }) => {
     await toResult(page); // it checks that sky and wind are not asked: only clarity and a depth October has no default for
-    await expect(basis(page, "Sky bright · forecast")).toBeVisible();
-    await expect(page.locator('[data-basis-text="Wind calm · buoy"], [data-basis-text="Wind breezy · buoy"]')).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(basis(page, "Sky bright · forecast")).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(page.locator('[data-basis-text="Wind calm · buoy"], [data-basis-text="Wind breezy · buoy"]')).toBeVisible();
     await changeConditions(page);
     await expect(row(page, "Sky")).toContainText("Bright");
     await expect(row(page, "Sky")).toContainText("Forecast");
@@ -838,7 +845,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
     await expect(row(page, "Sky")).toContainText("Your answer");
     await expect(row(page, "Sky")).toContainText("The data said bright (Forecast).");
     await page.getByRole("button", { name: "Done" }).click();
-    await expect(basis(page, "Sky overcast · you")).toBeVisible(); // the engine ran again with the answer
+    if (!HOME_HIDDEN.why) await expect(basis(page, "Sky overcast · you")).toBeVisible(); // the engine ran again with the answer
     await changeConditions(page);
     await page.getByRole("button", { name: "Reset to the data" }).click();
     await expect(row(page, "Sky")).toContainText("Bright");
@@ -1053,7 +1060,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
     test("the top bar, the day strip, the advisory, the whole answer card and the tiles are on the first two screens, in that order", async ({ page }) => {
       await toAnswer(page);
       const blocks = [page.locator("[data-port-button]"), page.getByRole("group", { name: "Day" }), page.locator("[data-advisory]"), page.getByRole("region", { name: "Conditions brief" }), answer(page), page.locator("[data-ask-home]"), page.locator("[data-water-now]"),
-        page.locator("[data-home-forecast]"), page.getByRole("region", { name: "Season" }), page.locator("[data-you-said]"), panelHead(page, "Water column"), panelHead(page, "Why the app thinks so"), panelHead(page, "Lure details")];
+        page.locator("[data-home-forecast]"), page.getByRole("region", { name: "Season" }), page.locator("[data-you-said]"), panelHead(page, "Water column"), ...(HOME_HIDDEN.why ? [] : [panelHead(page, "Why the app thinks so")]), panelHead(page, "Lure details")];
       const tops: number[] = [];
       for (const b of blocks) { await expect(b.first()).toBeVisible(); tops.push(await top(b)); }
       expect(tops).toEqual([...tops].sort((x, y) => x - y));
@@ -1072,10 +1079,10 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await expect(page.getByRole("button", { name: "Refresh", exact: true })).toHaveCount(0);
       // Still one filled button at most, and every new control is at least 48px; a spread row 64px.
       expect(await page.locator(".wl-btn-primary").count()).toBeLessThanOrEqual(1);
-      for (const l of [page.locator("[data-port-button]"), page.locator("[data-fresh]"), page.locator("[data-advisory]"), page.getByRole("button", { name: "Why this setup" }).first(), page.getByRole("button", { name: "Full conditions" })]) expect((await l.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      for (const l of [page.locator("[data-port-button]"), page.locator("[data-fresh]"), page.locator("[data-advisory]"), ...(HOME_HIDDEN.why ? [] : [page.getByRole("button", { name: "Why this setup" }).first()]), page.getByRole("button", { name: "Full conditions" })]) expect((await l.boundingBox())!.height).toBeGreaterThanOrEqual(48);
       for (const r of await page.locator("[data-spread-row]").all()) expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(64);
       // The closed panels start closed.
-      for (const t of ["Water column", "Why the app thinks so", "Lure details"]) await expect(panelHead(page, t)).toHaveAttribute("aria-expanded", "false");
+      for (const t of PANELS) await expect(panelHead(page, t)).toHaveAttribute("aria-expanded", "false");
       await screens(page, "home-top-closed", [390]);
     });
 
@@ -1117,10 +1124,11 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await expect(panelHead(page, "Lure details")).toHaveAttribute("aria-expanded", "true");
       await expect.poll(() => page.locator(`#setup-${last}`).evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(120);
       await page.evaluate(() => window.scrollTo(0, 0));
-      await page.getByRole("button", { name: "Why this setup" }).first().click();
-      await expect(panelHead(page, "Why the app thinks so")).toHaveAttribute("aria-expanded", "true");
-      await expect.poll(() => page.locator("#home-why").evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(120);
-      await expect(page.getByText(/^\d+ reasons?: /).first()).toBeVisible();
+      if (!HOME_HIDDEN.why) await page.getByRole("button", { name: "Why this setup" }).first().click();
+      if (!HOME_HIDDEN.why) await expect(panelHead(page, "Why the app thinks so")).toHaveAttribute("aria-expanded", "true");
+      if (HOME_HIDDEN.why) await expect(page.locator(".home-answer-foot .home-link")).toHaveCount(0); // no link into a hidden panel
+      if (!HOME_HIDDEN.why) await expect.poll(() => page.locator("#home-why").evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(120);
+      if (!HOME_HIDDEN.why) await expect(page.getByText(/^\d+ reasons?: /).first()).toBeVisible();
       await page.evaluate(() => window.scrollTo(0, 0));
       await screens(page, "home-top-details", [390]);
     });
@@ -1155,7 +1163,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await page.getByLabel("Break depth, in feet").fill("60");
       await answerShown(page);
       await expect(panelHead(page, "Water column")).toHaveAttribute("aria-expanded", "true");
-      await expect(panelHead(page, "Why the app thinks so")).toHaveAttribute("aria-expanded", "false");
+      if (!HOME_HIDDEN.why) await expect(panelHead(page, "Why the app thinks so")).toHaveAttribute("aria-expanded", "false");
       await expect(panelHead(page, "Lure details")).toHaveAttribute("aria-expanded", "true");
       await expect(panelHead(page, "Water column")).toContainText(/Spread at \d+(–\d+)? ft/);
     });
@@ -1165,15 +1173,15 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await shown(page); // opens the three panels
       await expect(page.getByRole("group", { name: /^Lure depths against water temperature/ })).toHaveCount(1);
       // Speed: the chart when the lure types differ, else one line (docs/MOBILE-POLISH.md, 3).
-      expect(await page.getByRole("group", { name: /^Speed at the lure by lure type/ }).count() + await page.locator("[data-speed-line]").count()).toBe(1);
+      expect(await page.getByRole("group", { name: /^Speed at the lure by lure type/ }).count() + await page.locator("[data-speed-line]").count()).toBe(HOME_HIDDEN.speed ? 0 : 1);
       await expect(page.getByRole("region", { name: "Season" })).toBeVisible();
-      await expect(page.getByRole("list", { name: "What the setup is based on" })).toBeVisible();
+      if (!HOME_HIDDEN.why) await expect(page.getByRole("list", { name: "What the setup is based on" })).toBeVisible();
       await expect(page.getByText(/^Low confidence$|^Medium confidence$|^High confidence$/).first()).toBeVisible();
-      for (const name of ["Full conditions", "Change conditions", "Why this setup"]) await expect(page.getByRole("button", { name }).first()).toBeVisible();
+      for (const name of ["Full conditions", "Change conditions", ...(HOME_HIDDEN.why ? [] : ["Why this setup"])]) await expect(page.getByRole("button", { name }).first()).toBeVisible();
       expect(await page.locator("section[id^='setup-']").count()).toBe(await page.locator("[data-spread-row]").count());
-      for (const h of ["Good to know"]) await expect(page.getByRole("heading", { name: h })).toBeVisible();
+      if (!HOME_HIDDEN.goodToKnow) for (const h of ["Good to know"]) await expect(page.getByRole("heading", { name: h })).toBeVisible();
       await expect(page.getByRole("heading", { name: /^(If nothing bites|How to run it)$/ })).toBeVisible();
-      await expect(page.getByText("What these reasons rest on").first()).toBeVisible();
+      if (!HOME_HIDDEN.why) await expect(page.getByText("What these reasons rest on").first()).toBeVisible();
       await expect(page.locator("[data-home-forecast]")).toBeVisible();
     });
   });
@@ -1393,7 +1401,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await themedResult(page, "night");
       await shown(page);
-      for (const t of ["Water column", "Why the app thinks so", "Lure details"]) {
+      for (const t of PANELS) {
         const head = page.getByRole("button", { name: new RegExp(`^${t}`) }).first();
         if ((await head.getAttribute("aria-expanded")) !== "true") await head.click();
       }
@@ -1550,11 +1558,11 @@ test.describe("lake model", () => {
   test("with no buoy profile, depth comes from the model and is labeled modeled", async ({ page }) => {
     await toResult(page);
     await expect(page.getByText("Medium confidence")).toBeVisible();
-    await expect(page.getByText("Depth comes from NOAA's lake model, run 3 hours ago. It is modeled, not measured.")).toBeVisible();
-    await expect(basis(page, "Depth · modeled")).toBeVisible();
-    await expect(basis(page, "Water 67.2 °F · modeled")).toBeVisible();
-    await expect(page.getByText("Model run 3 h old")).toBeVisible();
-    await expect(page.locator('[data-basis-text^="Water"][data-basis-text$="· buoy"]')).toHaveCount(0); // no buoy is credited with a modeled number
+    if (!HOME_HIDDEN.why) await expect(page.getByText("Depth comes from NOAA's lake model, run 3 hours ago. It is modeled, not measured.")).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(basis(page, "Depth · modeled")).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(basis(page, "Water 67.2 °F · modeled")).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(page.getByText("Model run 3 h old")).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(page.locator('[data-basis-text^="Water"][data-basis-text$="· buoy"]')).toHaveCount(0); // no buoy is credited with a modeled number
     await expect(page.getByText("35 to 65").first()).toBeVisible(); // the break's 10 ft range, and 20 ft below it
     // The water column draws the model's profile and break beside the lures, and says it is modeled.
     const column = page.getByRole("group", { name: /^Lure depths against water temperature.*Break 35–45 feet\./ });
@@ -1656,8 +1664,8 @@ test.describe("fishing reports", () => {
     await expect(page.getByText("There is no depth default for this month")).toHaveCount(0);
     for (const [legend, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"]] as const) if (await group(page, legend).count()) await choose(page, legend, option);
     await shown(page);
-    await expect(basis(page, "Depth · DNR report")).toBeVisible();
-    await expect(page.getByText(/^Depth comes from the temperature break in the October 13 Michigan DNR report for South Haven, not a measurement taken today\./)).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(basis(page, "Depth · DNR report")).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(page.getByText(/^Depth comes from the temperature break in the October 13 Michigan DNR report for South Haven, not a measurement taken today\./)).toBeVisible();
     await expect(page.getByText("60 to 80").first()).toBeVisible();
     const notes = page.locator("section", { has: page.getByRole("heading", { name: /^Recent reports/, level: 3 }) });
     await expect(notes.getByText("Agrees", { exact: true })).toBeVisible();
@@ -1674,7 +1682,7 @@ test.describe("fishing reports", () => {
     await choose(page, "What you know", "I know the break");
     await page.getByLabel("Break depth, in feet").fill("60");
     await shown(page);
-    await expect(page.getByText("No Michigan DNR fishing report for this port or its neighbors in the last 21 days.")).toBeVisible();
+    if (!HOME_HIDDEN.goodToKnow) await expect(page.getByText("No Michigan DNR fishing report for this port or its neighbors in the last 21 days.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Recent reports" })).toHaveCount(0);
   });
 });

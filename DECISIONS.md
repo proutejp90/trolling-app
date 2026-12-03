@@ -1424,6 +1424,14 @@ Built new: the spec's rod picker, spread builder and `profiles` table did not ex
 - `src/lib/dashboard.ts` stays: the phone Home uses its `windowCard`, `topReasons` and `barPct`. Its other helpers (`planRow`, `lureTiles`, `stationRows` and others) are now used only by their own tests.
 - Other screens keep their wide-screen layouts (the log's, the lake map's, admin).
 
+## Home: three sections hidden for now (Dec 2026)
+- The owner asked to hide, for now, "Why the app thinks so", "Speed by lure type" and "Good to know" on Home. They are hidden, not deleted: one flag each in `src/components/quiz/home-hidden.ts`. Set a flag to `false` and the section comes back, with the links into it and its e2e checks.
+- **Why the app thinks so:** the panel is gone, and so are the two ways into it: the "Why this setup" link on the Run this today card and the brief's rule chips. With nothing to open, the brief shows no rule chips; its For the spread sentence stays. Its two buttons, Change conditions and Fishing reports, stay on Home where the panel was. Each setup card's own "Why this setup" fold, inside Lure details, stays.
+- **What leaves Home with it:** the data-age chip ("Buoy 20 min old"), the sentence saying where the depth came from, the What the setup is based on tiles, the evidence bar and the grouped reasons. Confidence stays on the answer card and freshness on the top bar. The past-date notice ("Past date · Shown for review, not as advice") stays at the top. The depth source is still in the water column's source line and on Full conditions.
+- **Speed by lure type:** both the one-line speed and the chart at the top of Lure details are hidden. Each setup card still gives its own speed at the lure, and the answer card gives the spread's speed.
+- **Good to know:** hidden from the foot of Lure details, including the "no DNR report in 21 days" line, the four standing lines and the "A starting setup…" footer.
+- e2e: checks of the hidden content skip behind the same flags (`e2e/hidden.ts`). The Reduce motion test now waits for the theme menu to finish opening before it taps: a tap mid-animation could miss, and Playwright's retry scrolled the page, which closes that menu.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
