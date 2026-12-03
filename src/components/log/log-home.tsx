@@ -29,7 +29,7 @@ export function LogHome() {
   const [session, setSession] = useState<Session>({ state: "loading" });
   const [deleted, setDeleted] = useState(false);
 
-  // "Start a trip" on the dashboard comes here with start=1. The wish is kept through a sign-in, and the address is tidied.
+  // A link with start=1 (the desktop dashboard's Start a trip, before it was removed) comes here. The wish is kept through a sign-in, and the address is tidied.
   useEffect(() => {
     const tidy = noteStartIntent(window.location.href, window.localStorage, Date.now());
     if (tidy) window.history.replaceState(null, "", tidy);

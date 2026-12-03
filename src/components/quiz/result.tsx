@@ -12,7 +12,7 @@ import type { Recommendation } from "@/server/recommend";
 import type { Explanation } from "@/server/agent/schema";
 import { Chip, ChipRow, CONFIDENCE } from "@/components/ui/chip";
 import { Button } from "@/components/ui/button";
-import { MutedPanel, Panel, PanelBody, PanelHeader, Zone } from "@/components/ui/panel";
+import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
 import { DataField, FieldGrid } from "@/components/ui/data-field";
 import { Gauge } from "@/components/ui/gauge";
 import { List, ListRow } from "@/components/ui/list-row";
@@ -24,9 +24,8 @@ import { LureZoom } from "@/components/ui/lure-zoom";
 import { zoomSpread } from "@/lib/lure-zoom";
 import { basisRows, capBadges, conditionChips, dataAge } from "@/lib/chips";
 import { monthName } from "@/lib/format";
-import { caveatsToShow, FOOTER, KNOWN_LIMITS, typeName } from "@/lib/reasons";
-import { BasisTiles, EvidenceStack, GoodToKnow, ReasonGroups, REPORT_GAP, SetupWhy, TipDeck } from "./home-details";
-import { coverageLimit } from "@/lib/year-round";
+import { caveatsToShow, typeName } from "@/lib/reasons";
+import { BasisTiles, EvidenceStack, GoodToKnow, ReasonGroups, SetupWhy, TipDeck } from "./home-details";
 import { SeasonNote } from "./season-note";
 import { HomeForecast } from "./forecast-panel";
 import { AnswerBody, AnswerShell, WaterNow } from "./home-answer";
@@ -184,122 +183,13 @@ export function columnFor(rec: Recommendation) {
   return { column, source, point, mixed };
 }
 
-export function Result({ rec, explanation, writing, modeAnswered, onConditions, onEdit, desk = false, date = "", isToday = true, youSaid = null }: {
+export function Result({ rec, explanation, writing, modeAnswered, onConditions, onEdit, date = "", isToday = true, youSaid = null }: {
   rec: Recommendation; explanation: Explanation; writing: boolean; modeAnswered: boolean;
-  /** On the desktop dashboard the plan panel and the water column are drawn in its rows above, so they are left out here. Everything else stays. */
-  desk?: boolean;
   onConditions: () => void; onEdit: () => void;
-  /** Phone only: the trip date, whether it is today, and the You said row, which sits under the season row. */
+  /** The trip date, whether it is today, and the You said row, which sits under the season row. */
   date?: string; isToday?: boolean; youSaid?: ReactNode;
 }) {
-  if (!desk) return <PhoneResult {...{ rec, explanation, writing, modeAnswered, onConditions, onEdit, date, isToday, youSaid }} />;
-  return <DeskRest {...{ rec, explanation, writing, modeAnswered, onConditions, onEdit }} />;
-}
-
-/** The desktop dashboard's lower rows: everything the phone result shows that the dashboard's cards above do not. */
-function DeskRest({ rec, explanation, writing, modeAnswered, onConditions, onEdit }: {
-  rec: Recommendation; explanation: Explanation; writing: boolean; modeAnswered: boolean; onConditions: () => void; onEdit: () => void;
-}) {
-  const desk = true;
-  const result: EngineResult = rec.engine;
-  const c = rec.conditions;
-  const lines = result.setups.length;
-  const { column } = columnFor(rec);
-  const speeds = speedRows(result.setups);
-  void writing; void onEdit; void onConditions;
-  // The lines themselves, their pictures, flashers and reasons are in the cards above: Lure details and Why the app thinks so.
-  const toLure = (type: string) => document.getElementById(`setup-${type}`)?.scrollIntoView({ block: "start", behavior: reducedNow() ? "auto" : "smooth" });
-  return (
-    <div className={desk ? "dash-rest" : "flex flex-col gap-8"}>
-      {/* Zone 1, the plan. No label: it is the top of the page. */}
-      <div className="flex flex-col gap-3">
-        {/* The page's h1, the port and date, is at the top of Home. On the dashboard the season sits under its header. */}
-        {desk ? null : <SeasonNote rec={rec} />}
-        {/* Said only when the angler chose where to fish. Where the fish are this time of year is the brief's to say. */}
-        {modeAnswered || result.water_depth_ft ? (
-          <p className="text-ink-2">
-            {modeAnswered ? (result.mode === "staging" ? "This setup is for staging fish. " : "This setup is for offshore fish. ") : ""}
-            {result.water_depth_ft ? `Fish over ${result.water_depth_ft.min} to ${result.water_depth_ft.max} ft of water.` : ""}
-          </p>
-        ) : null}
-        {/* The angler's pinned notes, in their own words and under their own heading. Plain text: nothing in a note is acted on. */}
-        {rec.notes?.length ? (
-          <Panel>
-            <PanelHeader title="Your notes" right={<Chip tone="neutral">Your own words</Chip>} />
-            <ul className="divide-y divide-border">
-              {rec.notes.map((n) => (
-                <li key={n.id} className="flex flex-col gap-1 p-4">
-                  <p className="whitespace-pre-wrap break-words">{n.body}</p>
-                  <p className="text-small text-ink-3">{n.subject}, {new Date(n.written_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        ) : null}
-        {/* A reading of the angler's own that was set aside: said here, so the fall back down the ladder is no surprise. */}
-        {rec.probe && !rec.probe.used ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{c.messages.find((m) => m.startsWith("Your probe reading")) ?? "Your probe reading was not used."}</p> : null}
-      </div>
-
-      {lines && speeds ? <Zone label={`Your spread · ${lines} ${lines === 1 ? "line" : "lines"}`}>
-        {lines && (!desk || speeds) ? (
-          <Panel>
-            <PanelBody className="flex flex-col gap-6">
-              {desk ? null : <WaterColumnChart column={column} onLure={toLure} />}
-              {/* With one lure type the gauge already says the speed. */}
-              {speeds ? (
-                <ChartFrame
-                  title="Speed by lure type" source="At the lure, from the rules for this spread."
-                  table={{ caption: "Speed at the lure by lure type", head: ["Lure type", "From", "To"], rows: [...speeds.map((r) => [r.label, `${r.min.toFixed(1)} mph`, `${r.max.toFixed(1)} mph`]), ...(result.spread_speed_mph ? [["Whole spread", `${result.spread_speed_mph.min.toFixed(1)} mph`, `${result.spread_speed_mph.max.toFixed(1)} mph`]] : [])] }}
-                >
-                  <RangeBars
-                    label="Speed at the lure by lure type" unit="mph" band={result.spread_speed_mph} bandLabel={result.spread_speed_mph ? `Whole spread ${span(result.spread_speed_mph, 1).replace(" to ", "–")} mph` : undefined}
-                    rows={speeds.map((r) => ({ ...r, tap: `${r.label}: ${r.min.toFixed(1)} to ${r.max.toFixed(1)} mph at the lure` }))}
-                  />
-                </ChartFrame>
-              ) : null}
-            </PanelBody>
-          </Panel>
-        ) : null}
-      </Zone> : null}
-
-      {explanation.report_notes.length ? (
-        <Zone label="Recent reports">
-          <Panel className="p-4">
-            <ul className="flex flex-col gap-3">
-              {explanation.report_notes.map((n) => (
-                <li key={n.text} className="flex items-start gap-3">
-                  {/* A note with no verdict only says what the report held. */}
-                  {n.agrees === null ? <Chip tone="neutral">Report</Chip> : <Chip tone={n.agrees ? "lume" : "warn"} icon={n.agrees ? Check : TriangleAlert}>{n.agrees ? "Agrees" : "Conflicts"}</Chip>}
-                  <span className="text-ink-2">{n.text} <span className="text-ink-2">Michigan DNR, {monthName(n.report_date)}.</span></span>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        </Zone>
-      ) : null}
-
-      {/* No report recent enough to use: said plainly, with the last one and its date. It did not shape the setup. */}
-      {rec.reports_paused ? (
-        <Zone label="Last report">
-          <Panel className="flex flex-col gap-2 p-4" data-reports-paused>
-            <p>{rec.reports_paused.line}</p>
-            {rec.reports_paused.note ? <p className="text-ink-2">{rec.reports_paused.note} <span>Michigan DNR, {monthName(rec.reports_paused.last_date)}.</span></p> : null}
-            <p className="text-small text-ink-2">It is too old to use, so it did not shape this setup.</p>
-          </Panel>
-        </Zone>
-      ) : null}
-
-      <Zone label="Good to know">
-        <MutedPanel className="text-small text-ink-2">
-          <ul className="flex list-disc flex-col gap-1 pl-5">
-            {[...caveatsToShow(explanation.caveats, rec.sources.depth), ...(rec.reports_apply && rec.reports.length === 0 && !rec.reports_paused ? [REPORT_GAP] : []), coverageLimit(result.season ?? { cold: false }), ...KNOWN_LIMITS].map((line) => <li key={line}>{line}</li>)}
-          </ul>
-          <p className="mt-3 border-t border-border pt-3">{FOOTER}</p>
-        </MutedPanel>
-      </Zone>
-
-    </div>
-  );
+  return <PhoneResult {...{ rec, explanation, writing, modeAnswered, onConditions, onEdit, date, isToday, youSaid }} />;
 }
 
 type PanelKey = "column" | "why" | "details";
