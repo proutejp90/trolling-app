@@ -58,11 +58,11 @@ test.describe("first-time setup", () => {
     await step(page, 4);
     await page.getByRole("button", { name: "Not now" }).click();
     await expect(flow(page)).toHaveCount(0);
-    await expect(page.locator("[data-port-button]")).toHaveText("Grand Haven");
+    await expect(page.locator("[data-port-name]")).toHaveText("Grand Haven");
     await expect(page.locator("[data-boat-name]")).toHaveText(/^Default · 4 lines$/);
     // Setup is offered once: reopening the app goes straight to Home, with the quiet line to save the setup.
     await page.reload();
-    await expect(page.locator("[data-port-button]")).toHaveText("Grand Haven");
+    await expect(page.locator("[data-port-name]")).toHaveText("Grand Haven");
     await expect(flow(page)).toHaveCount(0);
     await expect(page.locator("[data-save-line]").getByRole("button", { name: "Save your setup", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Dismiss Save your setup" }).click();
@@ -77,7 +77,7 @@ test.describe("first-time setup", () => {
     await page.getByRole("button", { name: "Next" }).click();
     for (const n of [2, 3]) { await step(page, n); await page.getByRole("button", { name: "Skip" }).click(); }
     await page.getByRole("button", { name: "Not now" }).click();
-    await expect(page.locator("[data-port-button]")).toHaveText("Ludington");
+    await expect(page.locator("[data-port-name]")).toHaveText("Ludington");
     await expect.poll(() => asked.length).toBeGreaterThan(0);
     expect(asked.every((a) => a.port === "Ludington")).toBe(true);
     expect(await page.evaluate(() => localStorage.getItem("fathom.home-port"))).toBe("Ludington");
@@ -195,7 +195,7 @@ test.describe("first-time setup", () => {
     }
     await page.keyboard.press("Enter");
     await expect(flow(page)).toHaveCount(0);
-    await expect(page.locator("[data-port-button]")).toHaveText("Grand Haven");
+    await expect(page.locator("[data-port-name]")).toHaveText("Grand Haven");
   });
 });
 
@@ -245,7 +245,7 @@ test.describe("setup and the account", () => {
     const rods = (await db.query("select s.name, s.is_default, sum(r.count)::int as rods from public.boat_setups s join public.boat_rods r on r.setup_id = s.id where s.user_id = $1 group by 1, 2", [angler.id])).rows;
     expect(rods).toEqual([{ name: "My rods", is_default: true, rods: 8 }]);
     await expect(flow(b)).toHaveCount(0);
-    await expect(b.locator("[data-port-button]")).toHaveText("Ludington");
+    await expect(b.locator("[data-port-name]")).toHaveText("Ludington");
     expect(new URL(b.url()).search).toBe("");
     await laptop.close();
   });

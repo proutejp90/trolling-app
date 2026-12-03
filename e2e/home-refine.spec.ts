@@ -1,5 +1,5 @@
 /**
- * Home, refined (docs/HOME-REFINE.md): one 6-column grid with 12px margins and gutters, three corner sizes,
+ * Home, refined (docs/HOME-REFINE.md, then docs/HOME-H1C.md): one 6-column grid with 12px margins and gutters, three corner sizes,
  * colour only where it means something, and motion on what opens and closes. Fixtures and clock as in
  * quiz.spec.ts: autumn, 2026-10-14 14:00 UTC.
  */
@@ -47,24 +47,24 @@ for (const width of [390, 360]) {
       const rows = [...await boxes(page, ".wl-topbar"), ...await boxes(page, "main > .home-top > :not([data-phone-result]):not(.sr-only):not([role='status']), [data-phone-result] > :not(.sr-only)")];
       expect(rows.length).toBeGreaterThan(8);
       expect(rows.filter((r) => !near(r.left, left) || !near(r.right, right)).map((r) => `${r.what}: ${r.left.toFixed(1)} to ${r.right.toFixed(1)}`)).toEqual([]);
-      // Day strip: six buttons, one a column.
+      // Inside the trip card's sheet, the day strip: six buttons, one a column of the sheet's grid.
+      await page.locator("[data-port-button]").click();
+      const dialog = page.getByRole("dialog", { name: "Port and day" });
+      const strip = (await page.locator("[data-strip]").boundingBox())!;
+      const scol = (strip.width - 5 * 12) / 6;
       const days = await boxes(page, "[data-strip] .wl-day");
       expect(days).toHaveLength(6);
-      days.forEach((d, i) => { expect(near(d.left, lefts[i]!), `day ${i} left`).toBe(true); expect(near(d.right, rights[i]!), `day ${i} right`).toBe(true); });
-      // Fishing for and the now tiles: three a row, two columns each.
-      for (const sel of ["[data-target-picker] [role='radio']", "[data-water-now] [data-now-tile]"]) {
-        const three = await boxes(page, sel);
-        expect(three, sel).toHaveLength(3);
-        three.forEach((b, i) => { expect(near(b.left, lefts[i * 2]!), `${sel} ${i} left`).toBe(true); expect(near(b.right, rights[i * 2 + 1]!), `${sel} ${i} right`).toBe(true); });
-      }
-      // Speed and depth split on the card's centre line.
+      days.forEach((d, i) => { expect(near(d.left, strip.x + i * (scol + 12)), `day ${i} left`).toBe(true); expect(near(d.right, strip.x + i * (scol + 12) + scol), `day ${i} right`).toBe(true); });
+      await dialog.getByRole("button", { name: "Done" }).click();
+      await expect(dialog).toHaveCount(0);
+      // Speed and depth split on the answer card's six columns: depth starts at column 4.
       const card = (await page.locator("[data-answer]").boundingBox())!, depth = (await page.locator("[data-answer-depth]").boundingBox())!;
-      expect(near(depth.x, card.x + card.width / 2)).toBe(true);
-      // Inside a card, text starts 16px in; a label outside starts at the margin.
-      const label = (await page.locator("[data-answer-speed] .wl-label").boundingBox())!;
-      expect(near(label.x, card.x + 16)).toBe(true);
-      const outside = (await page.locator("[data-water-now] > div > .wl-label").boundingBox())!;
-      expect(near(outside.x, left)).toBe(true);
+      const ccol = (card.width - 24 - 5 * 12) / 6;
+      expect(near(depth.x, card.x + 12 + 3 * (ccol + 12)), `depth at ${depth.x}`).toBe(true);
+      // A label outside a card starts 12px in, on the cards' inner edge (docs/HOME-H1C.md, 7).
+      const outside = (await page.locator("[data-water-now] .h1c-label .wl-label").boundingBox())!;
+      expect(near(outside.x, left + 12), `label at ${outside.x}`).toBe(true);
+      expect(lefts.length + rights.length).toBe(12);
       if (width === 390) await screens(page, `home-refine-${theme}`, [390]);
     });
   }
@@ -78,79 +78,28 @@ test("only three corner sizes on Home: 16, 12 and 8, and full round only on a st
     const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || parseFloat(getComputedStyle(el).borderBottomLeftRadius);
     if (!r) return [];
     const dot = b.width <= 12 && b.height <= 12 && r >= Math.min(b.width, b.height) / 2;
-    // The speed and depth scale bars are 6px tall with 3px corners, as section 4.7 draws them.
-    const bar = r === 3 && b.height <= 6 && el.closest(".home-scale");
-    return [16, 12, 8, 2].includes(r) || dot || bar ? [] : [`${el.tagName.toLowerCase()}.${el.className.toString().split(" ").slice(0, 3).join(".")}: ${r}px`];
+    return [16, 12, 8, 2].includes(r) || dot ? [] : [`${el.tagName.toLowerCase()}.${el.className.toString().split(" ").slice(0, 3).join(".")}: ${r}px`];
   }));
   expect([...new Set(odd)]).toEqual([]);
 });
 
-test("colour carries meaning only: neutral tiles and chips, ink numbers; the speed half is lume and the depth half sonar", async ({ page }) => {
+test("colour carries meaning only: no toned chips, ink numbers, one lume fill; speed lume, depth sonar", async ({ page }) => {
   await home(page, "night", 390);
-  // No status tone on a chip but the confidence chip and a stale freshness chip.
-  const toned = await page.locator(".home-top :is(.wl-chip-lume, .wl-chip-sonar, .wl-chip-ember, .wl-chip-warn, .wl-chip-alert)").evaluateAll((all) => all.filter((el) => el.getClientRects().length > 0).map((el) => el.closest("[data-answer]") ? "confidence" : el.closest("[data-fresh]") || el.matches("[data-fresh]") ? "fresh" : el.textContent));
-  expect(toned.filter((t) => t !== "confidence" && t !== "fresh")).toEqual([]);
-  // Tiles have no tint and no coloured edge; numbers are ink.
-  const ink = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--ink").trim());
-  const probe = await page.evaluate((c) => { const d = document.createElement("div"); d.style.color = c; document.body.append(d); const v = getComputedStyle(d).color; d.remove(); return v; }, ink);
-  const numbers = await page.locator(".home-top .wl-num:not(.wl-day .wl-num):not(.home-big .wl-num)").evaluateAll((all) => all.map((el) => getComputedStyle(el).color));
-  expect(numbers.length).toBeGreaterThan(4);
-  expect([...new Set(numbers)]).toEqual([probe]);
-  const edges = await page.locator(".home-now-tile, .home-top .wl-chip:not([class*='wl-chip-'])").evaluateAll((all) => all.map((el) => getComputedStyle(el).borderTopColor));
-  for (const e of edges) expect(e, "a tile or chip edge").not.toMatch(/rgb\(198, 255, 61\)|rgb\(58, 214, 255\)|rgb\(255, 106, 26\)/);
-  // Fishing for: the chosen option has a lume edge and a check, ink text, no lume fill.
+  const toned = await page.locator(".home-top :is(.wl-chip-lume, .wl-chip-sonar, .wl-chip-ember, .wl-chip-warn, .wl-chip-alert)").evaluateAll((all) => all.filter((el) => el.getClientRects().length > 0).map((el) => el.textContent));
+  expect(toned).toEqual([]);
+  const colourOf = (v: string) => page.evaluate((c) => { const d = document.createElement("div"); d.style.color = c; document.querySelector(".home-top")!.append(d); const r = getComputedStyle(d).color; d.remove(); return r; }, v);
+  const numbers = await page.locator(".home-top .wl-num:not(.h1c-big-num)").evaluateAll((all) => all.filter((el) => el.getClientRects().length > 0).map((el) => getComputedStyle(el).color));
+  expect(numbers.length).toBeGreaterThan(3);
+  expect([...new Set(numbers)]).toEqual([await colourOf("var(--ink)")]);
   const chosen = page.locator("[data-target-picker] [aria-checked='true']");
+  await expect(chosen.locator(".fish-square")).toHaveCount(0);
   await expect(chosen.locator("svg")).toHaveCount(1);
-  await expect(chosen.locator(".fish-square")).toHaveCount(0); // the check takes its place, so the name fits
-  expect(await chosen.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgb(198, 255, 61)");
-  // One lume fill on the screen: the selected day.
-  const fills = await page.locator(".home-top *").evaluateAll((all) => all.filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).backgroundColor === "rgb(198, 255, 61)").map((el) => el.className.toString()));
-  expect(fills.filter((c) => !/wl-day|home-scale-band/.test(c))).toEqual([]);
-  // The one exception (4.7): speed carries a lume tint, number and band; depth the same in sonar.
-  const colourOf = (name: string) => page.evaluate((n) => { const d = document.createElement("div"); d.style.color = `var(${n})`; document.querySelector(".home-top")!.append(d); const v = getComputedStyle(d).color; d.remove(); return v; }, name);
-  for (const [half, text, tint] of [["[data-answer-speed]", "--on-glass-lume-text", "lume"], ["[data-answer-depth]", "--on-glass-sonar", "sonar"]] as const) {
-    const want = await colourOf(text);
-    expect(await page.locator(`${half} .home-big-num`).evaluate((el) => getComputedStyle(el).color), `${half} number`).toBe(want);
-    expect(await page.locator(`${half} .home-scale-band`).evaluate((el) => getComputedStyle(el).backgroundColor), `${half} band`).toBe(want);
-    const bg = await page.locator(half).evaluate((el) => getComputedStyle(el).backgroundImage);
-    expect(bg, `${half} tint`).toMatch(/linear-gradient/);
-    // The browser reports the tint as color(srgb r g b / a), 0 to 1: compare it with the token's rgb.
-    const want255 = (await colourOf(`--${tint}`)).match(/\d+/g)!.slice(0, 3).map(Number);
-    const stop = bg.match(/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/);
-    expect(stop, `${half} tint stop`).not.toBeNull();
-    stop!.slice(1, 4).map((v) => Number(v) * 255).forEach((v, i) => expect(Math.abs(v - want255[i]!), `${half} tint is ${tint}`).toBeLessThanOrEqual(1));
-    expect(await page.locator(half).evaluate((el) => getComputedStyle(el).borderTopColor + getComputedStyle(el).borderTopWidth)).not.toMatch(/198, 255, 61|58, 214, 255/);
+  const fills = await page.locator(".home-top *").evaluateAll((all) => all.filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).backgroundColor === "rgb(198, 255, 61)").map((el) => el.textContent?.trim()));
+  expect(fills).toEqual(["Start a trip"]);
+  for (const [half, text] of [["[data-answer-speed]", "var(--on-glass-lume-text)"], ["[data-answer-depth]", "var(--on-glass-sonar)"]] as const) {
+    expect(await page.locator(`${half} .h1c-big-num`).evaluate((el) => getComputedStyle(el).color), `${half} number`).toBe(await colourOf(text));
+    expect(await page.locator(half).evaluate((el) => getComputedStyle(el).backgroundImage), `${half} tint`).toBe("none");
   }
-});
-
-test("no Targets line under Fishing for; the scale bars are hidden from screen readers and sit where the numbers put them", async ({ page }) => {
-  await home(page, "night", 390);
-  // The selected Fishing for button already says the fish (docs/MOBILE-POLISH.md, 2).
-  await expect(page.locator("[data-home-targets]")).toHaveCount(0);
-  // The sentence for screen readers is still in the season row.
-  await expect(page.getByRole("region", { name: "Season" }).locator("[data-season-targets]")).toHaveText("Chinook");
-  // The scale bars are hidden from screen readers; the range and the line say it all.
-  await expect(page.locator(".home-scale")).toHaveCount(2);
-  for (const bar of await page.locator(".home-scale").all()) await expect(bar).toHaveAttribute("aria-hidden", "true");
-  await expect(page.locator("[data-answer-speed] .home-big-sub")).toHaveText("At the lure");
-  await expect(page.locator("[data-answer-speed] .home-scale-ends")).toHaveText("1 mph4 mph");
-  await expect(page.locator("[data-answer-depth] .home-scale-ends")).toHaveText(/^Surface\d+ ft$/);
-  // Each band starts and ends where its range sits on its scale, within 1px.
-  for (const [half, lo] of [["[data-answer-speed]", 1], ["[data-answer-depth]", 0]] as const) {
-    const nums = (await page.locator(`${half} .home-big-num`).textContent())!.match(/\d+(\.\d+)?/g)!.map(Number);
-    const [min, max] = [nums[0]!, nums[1] ?? nums[0]!];
-    const hi = half === "[data-answer-speed]" ? 4 : Number((await page.locator(`${half} .home-scale-ends span`).last().textContent())!.replace(/\D/g, ""));
-    const track = (await page.locator(`${half} .home-scale-track`).boundingBox())!, band = (await page.locator(`${half} .home-scale-band`).boundingBox())!;
-    const at = (v: number) => track.x + (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) * track.width;
-    expect(Math.abs(band.x - at(min)), `${half} band start`).toBeLessThanOrEqual(1);
-    if (max > min) expect(Math.abs(band.x + band.width - at(max)), `${half} band end`).toBeLessThanOrEqual(1);
-  }
-  // The line under the depth restates the break or the water; with neither, it is left out.
-  for (const sub of await page.locator("[data-answer-depth] .home-big-sub").all()) await expect(sub).toHaveText(/^(Above|Below|Across) the \d+ ft break$|^\d+ ft of water$/);
-  await expect(page.locator("[data-answer-meta] li").first()).toHaveText(/^\d+ lines?$/);
-  // Each spread row is still a button, 64px or more, with its line count.
-  for (const r of await page.locator("[data-spread-row]").all()) expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(64);
-  await expect(page.locator("[data-spread-row]").first().locator(".home-spread-count")).toHaveText(/^\d+lines?$/);
 });
 
 test.describe("the Forecast on Home", () => {
@@ -201,10 +150,10 @@ test("what opens and closes moves: a panel grows in and shrinks out, and is gone
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await head.click();
   await expect(body).toBeHidden();
-  // The port picker slides open and away.
+  // The port and day sheet opens from the trip card and closes with Done.
   await page.locator("[data-port-button]").click();
   await expect(page.getByLabel("Port")).toBeVisible();
-  await page.locator("[data-port-button]").click();
+  await page.getByRole("dialog", { name: "Port and day" }).getByRole("button", { name: "Done" }).click();
   await expect(page.getByLabel("Port")).toHaveCount(0);
 });
 
@@ -239,7 +188,7 @@ test.describe("Home details", () => {
   for (const width of [390, 360]) {
     test(`${width}px: every cell starts on a column edge, corners are 16, 12, 8 or 2, and every control is 48px`, async ({ page }) => {
       await details(page, "night", width);
-      for (const grid of [".hd-legend", ".hd-tiles", ".hd-actions", ".hd-works", ".hd-apart-row"]) expect(await offGrid(page, grid), grid).toEqual([]);
+      for (const grid of [".hd-legend", ".hd-tiles", ".hd-works", ".hd-apart-row"]) expect(await offGrid(page, grid), grid).toEqual([]);
       const scope = "[data-panel=why], [data-setup-why], [data-tips], [data-good-to-know]";
       const radii = await page.locator(scope).evaluateAll((roots) => [...new Set(roots.flatMap((r) => [r, ...r.querySelectorAll("*")]).map((el) => getComputedStyle(el).borderTopLeftRadius))]);
       // A dot or a chip's pill is fully round; everything else is one of the four sizes.

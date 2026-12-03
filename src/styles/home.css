@@ -96,13 +96,13 @@
 /* The trip card. */
 .h1c-trip-name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .h1c-trip-port { min-width: 0; font-size: 20px; line-height: 26px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.h1c-home-tag { flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 4px; background: var(--ember-soft); color: var(--on-glass-ember-text, var(--ember-text)); font-size: 11px; line-height: 20px; font-weight: 600; }
+.h1c-home-tag { flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 2px; background: var(--ember-soft); color: var(--on-glass-ember-text, var(--ember-text)); font-size: 11px; line-height: 20px; font-weight: 600; }
 .h1c-trip-fish { padding: var(--h1c-pad); border-top: var(--stroke-hairline) solid var(--glass-hair); }
 .h1c-trip-sheet h2 { font-size: 20px; line-height: 26px; }
 
 /* Fish: one segmented radio group across the six columns. Selected: a light fill, ink text, an ember check. */
 .target-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: var(--radius-control, 8px); background: var(--glass-track, var(--glass-control)); }
-.target-seg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; padding: 0 4px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.target-seg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; padding: 0 4px; border: 0; border-radius: var(--radius-control, 8px); background: none; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .target-seg-btn[aria-checked="true"] { background: var(--seg-on); box-shadow: inset 0 0 0 1px var(--seg-edge); color: var(--ink); }
 .target-seg-btn .target-check { flex: none; color: var(--on-glass-ember-text, var(--ember-text)); }
 .target-seg-btn:focus-visible { outline: 2px solid var(--lume-text); outline-offset: 1px; }
