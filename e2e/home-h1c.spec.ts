@@ -14,6 +14,7 @@ async function home(page: Page, width = 390, theme = "night") {
   await page.goto("/");
   await page.getByLabel("Port").selectOption("Muskegon");
   await page.getByRole("button", { name: "Get setup" }).click();
+  await expect(page.getByText(/Today, now\./)).toBeAttached();
   for (const [legend, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]] as const) {
     const g = page.getByRole("group", { name: legend, exact: true });
     if (await g.count()) await g.getByText(option, { exact: true }).click();
