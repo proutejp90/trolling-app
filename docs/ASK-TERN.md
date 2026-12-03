@@ -1,12 +1,12 @@
-# Tern: Ask Tern (AI-assisted search)
+# Waypoint: Ask Waypoint (AI-assisted search)
 
-For Claude Code. Written 2026-12-02, design added the same day. Decisions from the owner: the feature leads with conditions and what is working; lure lookup is secondary. The name in the app is "Ask Tern".
+For Claude Code. Written 2026-12-02, design added the same day. Decisions from the owner: the feature leads with conditions and what is working; lure lookup is secondary. The name in the app is "Ask Waypoint".
 
-Design source: the Design artifact "Conditions Recommender: Data Viz Designs", artboards titled "Ask Tern". Section 4 describes them. Where this spec and an artboard disagree on layout, the artboard wins; on data and behavior, this spec wins. All numbers in the artboards are made up.
+Design source: the Design artifact "Conditions Recommender: Data Viz Designs", artboards titled "Ask Waypoint". Section 4 describes them. Where this spec and an artboard disagree on layout, the artboard wins; on data and behavior, this spec wins. All numbers in the artboards are made up.
 
 ## Goal
 
-An angler types or speaks a plain question and gets a short answer built only from data Tern already holds, with the evidence shown under it.
+An angler types or speaks a plain question and gets a short answer built only from data Waypoint already holds, with the evidence shown under it.
 
 Examples the first version must handle:
 
@@ -81,28 +81,28 @@ Use the same model client, timeout handling and fallback pattern as `src/server/
 
 ## 4. Screen and design
 
-Build from the "Ask Tern" artboards. The ones that count, in the order they were made:
+Build from the "Ask Waypoint" artboards. The ones that count, in the order they were made:
 
 | Artboard | What it settles |
 |---|---|
-| "Ask Tern · Y3 final" | The answer layout |
-| "Ask Tern · on Home, N1 + N3" | The two ways in |
-| "Ask Tern · pressed, asking, typing, open" | Interaction states |
-| "Ask Tern · the Home card, less of a form" | The Home card: K3, tied to the answer |
+| "Ask Waypoint · Y3 final" | The answer layout |
+| "Ask Waypoint · on Home, N1 + N3" | The two ways in |
+| "Ask Waypoint · pressed, asking, typing, open" | Interaction states |
+| "Ask Waypoint · the Home card, less of a form" | The Home card: K3, tied to the answer |
 
 Earlier artboards ("Three concepts", "refined", "R2", "X1 without the graph", "four ways in") are history. Do not build from them.
 
 ### Ways in
 
-- **Top bar (N1).** From 1024px, a search icon leads the top bar and the list icon lives inside the map. On the phone the Ask Tern button takes its place (below). The search icon takes the lume color while Ask is open.
+- **Top bar (N1).** From 1024px, a search icon leads the top bar and the list icon lives inside the map. On the phone the Ask Waypoint button takes its place (below). The search icon takes the lume color while Ask is open.
 - **Home card.** An "Ask about today" card under Run this today, drawn as K3 (see "Home card (K3)" below).
 - Tapping a question opens the Ask sheet with the question filled in for the port on Home, and answers it.
-- **Ask Tern button (N4).** A pill pinned to the foot of the phone screens. See "Ask Tern button (N4)" below.
+- **Ask Waypoint button (N4).** A pill pinned to the foot of the phone screens. See "Ask Waypoint button (N4)" below.
 - Not building: the field under the port name.
 
 ### The sheet
 
-- Slides up over the dimmed page (bottom sheet pattern from the motion spec). Title "Ask Tern".
+- Slides up over the dimmed page (bottom sheet pattern from the motion spec). Title "Ask Waypoint".
 - A search box with the question, a mic, and a send arrow.
 - Empty state heading: "Ask about the water or your log". Four example questions, using the angler's home port: "What's working out of Ludington?", "Where's the break today?", "Is it fishable Saturday?", "What worked for me in August?". Then their last five questions.
 
@@ -134,15 +134,15 @@ Cards are numbered 1, 2, 3 as drawn. Other question types reuse the same card st
 - **Loading the answer.** The skeleton pattern, in the Y3 layout. If the answer takes longer than 6 seconds, show the cards as they arrive with the template answer.
 - A thumbs up and down on each answer, stored for review.
 
-### Ask Tern button (N4)
+### Ask Waypoint button (N4)
 
-The owner asked for the button at the bottom, from "Ask Tern · four ways in". It sits alongside the top bar icon and the Home card.
+The owner asked for the button at the bottom, from "Ask Waypoint · four ways in". It sits alongside the top bar icon and the Home card.
 
-![Ask Tern button](ask-tern/pill-390-night.png) ![Ask Tern button with both grids](ask-tern/pill-grid-390-night.png)
+![Ask Waypoint button](ask-tern/pill-390-night.png) ![Ask Waypoint button with both grids](ask-tern/pill-grid-390-night.png)
 
 (The pictures show the old star logo. The logo is now the tern, `docs/BRAND.md`.)
 
-- **Look.** A pill 56px tall, spanning columns 2 to 5 of the page grid, 24px above the bottom edge plus the phone's safe area. It is glass (`--glass-*`) with the card edge and a soft shadow, and it shows the spark icon and "Ask Tern" in ink, 16px bold. It is not lume, so each screen keeps its one lume button.
+- **Look.** A pill 56px tall, spanning columns 2 to 5 of the page grid, 24px above the bottom edge plus the phone's safe area. It is glass (`--glass-*`) with the card edge and a soft shadow, and it shows the spark icon and "Ask Waypoint" in ink, 16px bold. It is not lume, so each screen keeps its one lume button.
 - **Tap.** Opens the Ask sheet, the same as the top bar icon. The question is about the port on screen. While the sheet is open, the pill is hidden.
 - **Where it shows.** On every phone angler screen except:
   - the trip on the water, where Talk takes that spot (`docs/LOG-SCREENS.md`)
@@ -154,11 +154,11 @@ The owner asked for the button at the bottom, from "Ask Tern · four ways in". I
 - **Page room.** Each screen it shows on adds bottom padding (56 + 24 + 12px) so the last card can scroll clear of the pill.
 - **Scrolling.** It stays put while the page scrolls. It does not hide on scroll, so it is always in the same place.
 - **Motion.** It fades and rises in with the page (`docs/MOTION-SPEC.md`), and steps aside the same way when a sheet opens.
-- **Access.** It is a button named "Ask Tern" with `aria-haspopup="dialog"`, is reached by keyboard after the page's content, and shows the focus ring.
+- **Access.** It is a button named "Ask Waypoint" with `aria-haspopup="dialog"`, is reached by keyboard after the page's content, and shows the focus ring.
 
 ### Home card (K3)
 
-The owner picked K3 from "Ask Tern · the Home card, less of a form". It replaces the plain N3 card.
+The owner picked K3 from "Ask Waypoint · the Home card, less of a form". It replaces the plain N3 card.
 
 ![Home card](ask-tern/home-card-390-night.png) ![Home card with both grids](ask-tern/home-card-grid-390-night.png)
 
@@ -166,7 +166,7 @@ The card sits after Run this today and before On the water now. It follows the r
 
 From top to bottom:
 
-- **Head.** A lume spark in a 36px tile (column 1). "Ask about today" with "Ask Tern · answers from today's data" under it (columns 2 to 5). A search icon (column 6).
+- **Head.** A lume spark in a 36px tile (column 1). "Ask about today" with "Ask Waypoint · answers from today's data" under it (columns 2 to 5). A search icon (column 6).
 - **About this answer.** The first question is about the result above it, built in code from the first setup's lure: "Why a Magnum spoon today?". It shows that lure's picture in column 1, "About this answer" and the question in columns 2 to 5, and a chevron in column 6, all on a faint lume ground. It calls `explain_recommendation`. With no lure picture, use the lure's drawn swatch.
 - **Two rows.** Each has its icon in column 1, the question and what it looks up in columns 2 to 5, and a chevron in column 6:
   - "Where's the break today?": a sonar thermometer icon, with "Buoy and lake model" under it.
@@ -201,7 +201,7 @@ Add an "Ask" tab: questions per day, share answered by fast path, check failures
 - Shared catches below the `min_anglers_stat` floor never appear, and the footer line says so.
 - Eval set of at least 40 questions across the seven example types, run against the replay fixtures, scored on: correct lookups chosen, correct port and date, answer passes the check, answer under 60 words.
 - Playwright: open the sheet, ask a conditions question, see an answer and at least one card; ask with the mic stubbed.
-- Playwright: the Ask Tern button shows on Home and the lake screens, is hidden on the trip, in setup and while the sheet is open, never covers the last card once scrolled to the end, and is at least 48px, at 390 and 360px.
+- Playwright: the Ask Waypoint button shows on Home and the lake screens, is hidden on the trip, in setup and while the sheet is open, never covers the last card once scrolled to the end, and is at least 48px, at 390 and 360px.
 
 ## 9. Build order
 

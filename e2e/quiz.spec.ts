@@ -606,7 +606,7 @@ test.describe("screens", () => {
     await page.goto("/");
     // A floating pill, 12px in from each side of the window, in every theme.
     expect((await page.getByRole("banner").boundingBox())!.width).toBe(1440 - 24);
-    const name = (await page.getByRole("banner").getByRole("img", { name: "Tern" }).boundingBox())!;
+    const name = (await page.getByRole("banner").getByRole("img", { name: "Waypoint" }).boundingBox())!;
     expect(name.x).toBe((await page.getByRole("heading", { level: 1 }).boundingBox())!.x);
     // On a wide screen the one button follows the card instead of sitting at the bottom of the window.
     const card = (await page.locator("form > section").last().boundingBox())!;

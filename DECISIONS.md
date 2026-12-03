@@ -1452,5 +1452,10 @@ The owner asked for the species part of the result to be more visual and less in
 - The top bar's logo goes from 17px to 20px, because the new lockup is shorter than the stacked one and the tern needs the size to read.
 - All the icons were regenerated together.
 
+## Renamed to Waypoint, logo Y6 (Dec 2026)
+- The app is now **Waypoint**, replacing Tern in the page title, the top bar, the admin screens, the web manifest, the icons, Ask Waypoint and the hands-free wake phrase ("Hey Waypoint"). The owner chose a full rename.
+- Logo: mark Y6, a lume ring and ticks around an ink star, beside WAYPOINT set as kerned outlines (docs/BRAND.md). Chosen by the owner on the logo canvas after rounds of names (Njord, Lodestar, Loon) and marks.
+- Storage keys and window events keep their `tern.` and `tern:` names, so nobody loses a saved boat or setting.
+
 ## "Lore" becomes "Experience" (Nov 2026)
 - The owner doesn't like the word "lore". The evidence tag for captain and angler experience now shows as **Experience** everywhere an angler or the owner reads it: reason chips, the reason counts, the water column's evidence rows, the dashboard and admin. The stored key stays `lore`, so the rules, the engine and the agent prompt are unchanged and no migration is needed.

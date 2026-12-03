@@ -1,6 +1,6 @@
 "use client";
 /**
- * Ask Tern (docs/ASK-TERN.md, 4): the top bar's search icon and the sheet it opens. The answer is laid out as the
+ * Ask Waypoint (docs/ASK-TERN.md, 4): the top bar's search icon and the sheet it opens. The answer is laid out as the
  * owner's Y3 artboard: the answer and its source, then numbered cards, then the shared-catches footer, missing notes
  * and follow-ups. Every word and number comes from /api/ask; the cards are built on the server from the lookups.
  */
@@ -29,16 +29,16 @@ function useSpeech() {
 }
 
 /** The search icon in the top bar, and the sheet. Lume while the sheet is open. On the phone the icon is hidden and
- * the Ask Tern button at the foot of the screen opens the sheet instead; the sheet still lives here. */
+ * the Ask Waypoint button at the foot of the screen opens the sheet instead; the sheet still lives here. */
 export function AskButton() {
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState<string | null>(null);
   useEffect(() => onOpenAsk((o) => { setOpen(true); setAsking(o.question ?? null); }), []);
-  // The Ask Tern button steps aside while the sheet is open.
+  // The Ask Waypoint button steps aside while the sheet is open.
   useEffect(() => (open ? hideAskPill() : undefined), [open]);
   return (
     <>
-      <button type="button" aria-label="Ask Tern" title="Ask Tern" aria-expanded={open} data-ask-open={open ? "" : undefined} className="appbar-icon ask-icon" onClick={() => { setAsking(null); setOpen(true); }}>
+      <button type="button" aria-label="Ask Waypoint" title="Ask Waypoint" aria-expanded={open} data-ask-open={open ? "" : undefined} className="appbar-icon ask-icon" onClick={() => { setAsking(null); setOpen(true); }}>
         <Search size={20} strokeWidth={2.5} aria-hidden />
       </button>
       <AskSheet open={open} first={asking} onClose={() => setOpen(false)} />
@@ -46,10 +46,10 @@ export function AskButton() {
   );
 }
 
-/** A screen that owns the foot of the page hides the Ask Tern button while it is mounted. */
+/** A screen that owns the foot of the page hides the Ask Waypoint button while it is mounted. */
 export function useHideAskPill() { useEffect(() => hideAskPill(), []); }
 
-/** The Ask Tern button pinned to the foot of the phone screens (docs/ASK-TERN.md, Ask Tern button (N4)). Glass, not
+/** The Ask Waypoint button pinned to the foot of the phone screens (docs/ASK-TERN.md, Ask Waypoint button (N4)). Glass, not
  * lume, so each screen keeps its one lume button. Hidden from 1024px, where the top bar icon is the way in. */
 export function AskPill() {
   const [hidden, setHidden] = useState(false);
@@ -64,7 +64,7 @@ export function AskPill() {
   // On the body, so a page transition's transform can't become the button's containing block.
   return createPortal(
     <button type="button" className="ask-pill" aria-haspopup="dialog" onClick={() => openAsk()}>
-      <Sparkles size={18} strokeWidth={2.5} aria-hidden /> Ask Tern
+      <Sparkles size={18} strokeWidth={2.5} aria-hidden /> Ask Waypoint
     </button>,
     document.body,
   );
@@ -122,11 +122,11 @@ function AskSheet({ open, first, onClose }: { open: boolean; first: string | nul
   const examples = [`What's working out of ${port}?`, "Where's the break today?", "Is it fishable Saturday?", "What worked for me in August?"];
 
   return (
-    <Sheet open={open} onClose={onClose} className="lg-sheet ask-sheet" aria-label="Ask Tern">
+    <Sheet open={open} onClose={onClose} className="lg-sheet ask-sheet" aria-label="Ask Waypoint">
       <div className="lg-sheet-in ask-in">
         <div className="lg-sheet-top" data-sheet-handle><span className="lg-grab" aria-hidden="true" /></div>
         <div className="ask-head">
-          <h2 className="ask-title">Ask Tern</h2>
+          <h2 className="ask-title">Ask Waypoint</h2>
           <button type="button" className="ask-close" aria-label="Close" onClick={onClose}><X size={20} strokeWidth={2.5} aria-hidden /></button>
         </div>
         <form className="ask-box" role="search" onSubmit={(e) => { e.preventDefault(); void ask(text); }}>

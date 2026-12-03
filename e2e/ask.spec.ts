@@ -1,5 +1,5 @@
 /**
- * Ask Tern (docs/ASK-TERN.md, 8): open the sheet, ask a conditions question, see an answer and a card; ask from
+ * Ask Waypoint (docs/ASK-TERN.md, 8): open the sheet, ask a conditions question, see an answer and a card; ask from
  * Home's card; ask with the mic stubbed. Autumn fixtures, clock at 2026-10-14 14:00 UTC; the run has no AI key, so
  * the keyword router plans and the template words every answer.
  */
@@ -33,17 +33,17 @@ async function home(page: Page, port = "Muskegon") {
   await expect(page.locator("[data-answer-speed]")).toBeVisible();
 }
 
-test("the Ask Tern button at the foot of the screen opens the sheet; a conditions question gets an answer, a source and a card", async ({ page }) => {
+test("the Ask Waypoint button at the foot of the screen opens the sheet; a conditions question gets an answer, a source and a card", async ({ page }) => {
   await home(page);
-  // On the phone the button is the way in; the bar's search icon is hidden (docs/ASK-TERN.md, Ask Tern button (N4)).
-  await expect(page.locator(".wl-topbar").getByRole("button", { name: "Ask Tern" })).toBeHidden();
+  // On the phone the button is the way in; the bar's search icon is hidden (docs/ASK-TERN.md, Ask Waypoint button (N4)).
+  await expect(page.locator(".wl-topbar").getByRole("button", { name: "Ask Waypoint" })).toBeHidden();
   const pill = page.locator(".ask-pill");
   await expect(pill).toBeVisible();
   const box = (await pill.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(48);
   expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height - 24 + 1);
   await pill.click();
-  const sheet = page.getByRole("dialog", { name: "Ask Tern" });
+  const sheet = page.getByRole("dialog", { name: "Ask Waypoint" });
   await expect(sheet).toBeVisible();
   await expect(pill).toHaveCount(0);
   // The empty state: four examples.
@@ -81,7 +81,7 @@ test("Home's Ask about today card asks its question for the port on Home (Muskeg
   await expect(card.locator(".ask-chip")).toHaveCount(3);
   for (const c of await card.locator(".ask-chip").all()) expect((await c.boundingBox())!.height).toBeGreaterThanOrEqual(48);
   await card.getByRole("button", { name: "What's working here this week?" }).click();
-  const sheet = page.getByRole("dialog", { name: "Ask Tern" });
+  const sheet = page.getByRole("dialog", { name: "Ask Waypoint" });
   const answer = sheet.locator("[data-ask-answer]");
   await expect(answer).toBeVisible();
   await expect(answer.locator("[data-ask-card]").first()).toHaveAttribute("data-ask-card", "working");
@@ -105,7 +105,7 @@ test("asks with the mic: the spoken question is sent as text, and no audio is re
   });
   await home(page);
   await page.locator(".ask-pill").click();
-  const sheet = page.getByRole("dialog", { name: "Ask Tern" });
+  const sheet = page.getByRole("dialog", { name: "Ask Waypoint" });
   await sheet.getByRole("button", { name: "Ask by voice" }).click();
   const asked = page.waitForRequest((r) => r.url().endsWith("/api/ask") && r.method() === "POST");
   await page.evaluate(() => (window as unknown as { __say: (t: string) => void }).__say("How's the water off Muskegon?"));
@@ -115,18 +115,18 @@ test("asks with the mic: the spoken question is sent as text, and no audio is re
   expect(await page.evaluate(() => (window as unknown as { __recorders: number }).__recorders)).toBe(0);
 });
 
-test("from 1024px the top bar's search icon is the way in and there is no Ask Tern button", async ({ page }) => {
+test("from 1024px the top bar's search icon is the way in and there is no Ask Waypoint button", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/map");
   await expect(page.locator(".ask-pill")).toBeHidden();
-  const icon = page.locator(".wl-topbar").getByRole("button", { name: "Ask Tern" });
+  const icon = page.locator(".wl-topbar").getByRole("button", { name: "Ask Waypoint" });
   await expect(icon).toBeVisible();
   await icon.click();
-  await expect(page.getByRole("dialog", { name: "Ask Tern" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Ask Waypoint" })).toBeVisible();
   await expect(icon).toHaveAttribute("aria-expanded", "true");
 });
 
-test("the last card scrolls clear of the Ask Tern button", async ({ page }) => {
+test("the last card scrolls clear of the Ask Waypoint button", async ({ page }) => {
   await page.goto("/map?view=list");
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const pill = (await page.locator(".ask-pill").boundingBox())!;

@@ -1,5 +1,5 @@
 /**
- * Ask Tern's model calls. Kept apart from src/server/agent/client.ts because Ask's prompt reads the lookups, which
+ * Ask Waypoint's model calls. Kept apart from src/server/agent/client.ts because Ask's prompt reads the lookups, which
  * read the recommendation, which reads the agent client: importing it from there made a cycle.
  */
 import Anthropic from "@anthropic-ai/sdk";
@@ -12,7 +12,7 @@ import { ANSWER_SYSTEM, answerUser, answerWire, argsFor, ROUTE_SYSTEM, routeUser
 let client: Anthropic | null = null;
 
 /**
- * Ask Tern's two calls (docs/ASK-TERN.md, 2): routing a question into lookups, then wording the answer from their
+ * Ask Waypoint's two calls (docs/ASK-TERN.md, 2): routing a question into lookups, then wording the answer from their
  * results. Both are short and latency sensitive, so effort is low; the plan is checked against each lookup's schema
  * and the answer against the results, in src/server/ask.
  */

@@ -8,7 +8,7 @@ import { refreshConditions } from "../src/server/jobs/refresh";
 
 const url = process.env.DATABASE_URL;
 
-describe.skipIf(!url)("Ask Tern", () => {
+describe.skipIf(!url)("Ask Waypoint", () => {
   let db: pg.Client;
   const now = new Date("2026-10-14T14:00:00Z");
   const A = randomUUID();

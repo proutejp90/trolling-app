@@ -1,5 +1,5 @@
 /**
- * Ask Tern evals (docs/ASK-TERN.md, 8): the 42 questions in evals/ask-questions.ts through the real model, on the
+ * Ask Waypoint evals (docs/ASK-TERN.md, 8): the 42 questions in evals/ask-questions.ts through the real model, on the
  * autumn replay fixtures, graded on the lookups chosen, the port and date, the check, and the word count.
  *
  *   DATABASE_URL=... ANTHROPIC_API_KEY=... npm run evals:ask

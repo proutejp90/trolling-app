@@ -1,5 +1,5 @@
 /**
- * Ask Tern's eval set (docs/ASK-TERN.md, 8): 42 questions across the seven example types, asked on the autumn
+ * Ask Waypoint's eval set (docs/ASK-TERN.md, 8): 42 questions across the seven example types, asked on the autumn
  * replay fixtures with the clock at 2026-10-14 14:00 UTC (a Wednesday, 10 a.m. at the ports). Each says which
  * lookups the answer needs (all must be called), the port, and the date those lookups must be for. Graded by
  * scripts/run-ask-evals.mts against the real model, and by tests/ask-evals.db.test.ts against the keyword router.

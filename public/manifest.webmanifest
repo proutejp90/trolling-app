@@ -1,6 +1,6 @@
 {
-  "name": "Tern",
-  "short_name": "Tern",
+  "name": "Waypoint",
+  "short_name": "Waypoint",
   "description": "A starting trolling setup for Lake Michigan Chinook, from conditions, reports and angler experience.",
   "start_url": "/",
   "display": "standalone",

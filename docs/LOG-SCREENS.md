@@ -54,7 +54,7 @@ This is `ActiveTrip` and `LineCard` in `src/components/log/trip-screens.tsx`. Fr
 5. **Rods up.** One dashed card for all rods that are up: "2 rods up", their names, and Set a rod (full width), which opens today's set-line form for the first rod up. A rod with a last setup still offers Reset inside that form.
 6. **Pinned to the bottom.**
    - **Fish on pads.** One per rod down, side by side, three columns each (a single rod down spans six). Lume edge and lume text on a dark fill, "FISH ON" with the rod name under it. More than two rods down: two per row.
-   - **Talk.** The T2 raised mic: a round button sitting half above the bottom bar, "Hold to talk" under it. To its left, "Hey Tern: Off/On"; to its right, the sync word. It is `VoicePanel` restyled; what it hears and does does not change.
+   - **Talk.** The T2 raised mic: a round button sitting half above the bottom bar, "Hold to talk" under it. To its left, "Hey Waypoint: Off/On"; to its right, the sync word. It is `VoicePanel` restyled; what it hears and does does not change.
    - The pinned area scrolls nothing under it: the page gets bottom padding equal to its height.
 
 The probe panel ("Your probe") folds into the Break cell; its sentence moves under the info bar when a reading is new and fades after 10 seconds.

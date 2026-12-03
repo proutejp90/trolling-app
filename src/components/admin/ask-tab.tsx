@@ -25,7 +25,7 @@ export function AskTab() {
   }, []);
   if (error) return <div className="adm-empty" role="alert"><h2>Couldn&apos;t load</h2><p>{error}</p></div>;
   if (!data) return <LoadingLines label="Loading questions" />;
-  if (!data.days.length) return <div className="adm-empty"><h2>No questions yet</h2><p>This shows what anglers ask Tern over the last 30 days. Nobody has asked yet.</p></div>;
+  if (!data.days.length) return <div className="adm-empty"><h2>No questions yet</h2><p>This shows what anglers ask Waypoint over the last 30 days. Nobody has asked yet.</p></div>;
   const total = data.days.reduce((s, d) => s + d.questions, 0);
   return (
     <div className="adm-ask" data-admin-ask>

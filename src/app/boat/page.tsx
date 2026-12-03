@@ -6,7 +6,7 @@ import * as bundled from "@/lib/ruleset";
 import { db, hasDb } from "@/server/db";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "My boat · Tern" };
+export const metadata = { title: "My boat · Waypoint" };
 
 async function load(): Promise<{ ports: PortOption[]; rodLimit: number }> {
   const fallback = { ports: bundled.ports.map((p) => ({ name: p.name, state: p.state, lat: p.lat, lon: p.lon, time_zone: "America/Detroit" })), rodLimit: 3 };

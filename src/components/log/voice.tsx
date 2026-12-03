@@ -1,6 +1,6 @@
 "use client";
 /**
- * Logging by voice on an active trip (docs/VOICE-AND-RECAP.md, part 1). Hold Talk, or say "Hey Tern" when
+ * Logging by voice on an active trip (docs/VOICE-AND-RECAP.md, part 1). Hold Talk, or say "Hey Waypoint" when
  * hands-free is on, and say what happened. The phone parses the short commands itself; anything else goes to the
  * server when there is a signal, and waits on the phone when there is not. Every action lands on the same queue as
  * a tap, with a one-line confirmation, a spoken one, and an Undo for 30 seconds. Tapping still does everything.
@@ -45,7 +45,7 @@ async function askModel(trip: TripState, text: string, catalog: Catalog | null):
 
 /**
  * Talk, pinned to the bottom of the trip (docs/LOG-SCREENS.md, 2.6, T2): a round mic sitting half above the bar with
- * "Hold to talk" under it, "Hey Tern: Off/On" to its left and the sync word (`dock`) to its right. What it hears and does
+ * "Hold to talk" under it, "Hey Waypoint: Off/On" to its left and the sync word (`dock`) to its right. What it hears and does
  * is unchanged; its questions and what it understood show above the bar.
  */
 export function VoicePanel({ trip, catalog, apply, position, dock, slot }: { trip: TripState; catalog: Catalog | null; apply: Apply; position: React.RefObject<{ where: Position; speed: number | null } | null>; dock?: React.ReactNode; slot?: HTMLElement | null }) {
@@ -131,7 +131,7 @@ export function VoicePanel({ trip, catalog, apply, position, dock, slot }: { tri
     sayAloud(said); chime("saved");
   }, [trip, catalog, apply, proceed]);
 
-  // ---- Hands-free: listening for "Hey Tern" during the trip, only where recognition runs on the phone ----
+  // ---- Hands-free: listening for "Hey Waypoint" during the trip, only where recognition runs on the phone ----
   const listenForWake = handsFree === "on" && onDevice === "available";
   useEffect(() => {
     if (!listenForWake) return;
@@ -229,7 +229,7 @@ export function VoicePanel({ trip, catalog, apply, position, dock, slot }: { tri
         </div>
       ) : null}
       <div className="lg-talkbar" data-talkbar>
-        <button type="button" className="lg-talk-side" aria-pressed={handsFree === "on"} disabled={checking} onClick={() => void flipHandsFree()}>Hey Tern: {handsFree === "on" ? "On" : "Off"}</button>
+        <button type="button" className="lg-talk-side" aria-pressed={handsFree === "on"} disabled={checking} onClick={() => void flipHandsFree()}>Hey Waypoint: {handsFree === "on" ? "On" : "Off"}</button>
         <div className="lg-talk-mid">
       <button type="button" className="voice-talk lg-mic m-mic" aria-pressed={listening} data-talk
         onPointerDown={(e) => { e.preventDefault(); void startTalk(); }} onPointerUp={stopTalk} onPointerLeave={stopTalk} onPointerCancel={stopTalk}
@@ -248,15 +248,15 @@ export function VoicePanel({ trip, catalog, apply, position, dock, slot }: { tri
       {!used || listenForWake || handsFree === null ? <section className="voice-panel" aria-label="Voice" data-voice>
       {!used ? <p className="text-small text-ink-2" data-mic-why>Hold Talk and say what happened. The microphone is used only while you hold it, to turn your words into text. No audio is kept.</p> : null}
       {listenForWake ? (
-        <p className="voice-ears" role="status" data-listening><span className="voice-dot" aria-hidden="true" />Listening for “Hey Tern”
+        <p className="voice-ears" role="status" data-listening><span className="voice-dot" aria-hidden="true" />Listening for “Hey Waypoint”
           <button type="button" className="voice-link" onClick={() => answerHandsFree("off")}><MicOff size={16} strokeWidth={2.5} aria-hidden="true" />Stop</button></p>
       ) : null}
       {handsFree === null ? (
         <div className="voice-ask" role="group" aria-labelledby="hands-free-q" data-hands-free-ask>
-          <p id="hands-free-q" className="font-semibold text-ink">Listen for “Hey Tern” during trips?</p>
+          <p id="hands-free-q" className="font-semibold text-ink">Listen for “Hey Waypoint” during trips?</p>
           {onDevice === null || onDevice === "available" ? (
             <>
-              <p className="text-small text-ink-2">Then you can log without touching the phone: “Hey Tern, fish on, port rigger.” It listens only while a trip is on, and only on phones that turn speech into text on their own. Words said without “Hey Tern” are ignored and not kept. Others on the boat may be heard too.</p>
+              <p className="text-small text-ink-2">Then you can log without touching the phone: “Hey Waypoint, fish on, port rigger.” It listens only while a trip is on, and only on phones that turn speech into text on their own. Words said without “Hey Waypoint” are ignored and not kept. Others on the boat may be heard too.</p>
               <div className="voice-buttons">
                 <button type="button" className="wl-btn wl-glass-control" onClick={() => answerHandsFree("off")}>No</button>
                 <button type="button" className="wl-btn wl-glass-control" disabled={checking} onClick={async () => { setChecking(true); const got = await knowOnDevice(); setChecking(false); if (got === "available") answerHandsFree("on"); }}>{checking ? "Checking this phone…" : "Yes, listen"}</button>
