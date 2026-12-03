@@ -435,7 +435,7 @@
  * one tone on glass, in every theme.
  */
 :root :is(.wl-glass-panel, .wl-glass-inner) :is(.wl-label, .wl-unit, .wl-rank, .text-ink-3) { color: var(--ink-2); }
-/* Pills, chips, the collapse button, "Show as a table". */
+/* Pills, chips and the collapse button. */
 :root .wl-glass-control {
   border-radius: 9999px;
   background: var(--glass-control);
@@ -500,8 +500,9 @@ body.wl { background: var(--scene); }
 
 /* The collapse chevron sits in a 36px glass circle. */
 :root .wl-chev-wrap { display: grid; place-items: center; flex: none; width: 36px; height: 36px; }
-/* "Show as a table": a 48px glass capsule with lume words. */
-:root .wl-table-toggle { display: inline-flex; min-height: var(--touch); margin: var(--space-2) 0; padding: 0 var(--space-4); color: var(--on-glass-lume-text); }
+/* "Show as a table": a text link like "Full conditions" (docs/MOBILE-POLISH.md, 8): lume words, no capsule, still 48px tall. */
+:root .wl-table-toggle { display: inline-flex; min-height: var(--touch); margin: var(--space-1) 0 0 calc(-1 * var(--space-2)); padding: 0 var(--space-2); border-radius: var(--radius-control, 8px); background: none; box-shadow: none; color: var(--on-glass-lume-text); font-weight: 600; list-style: none; }
+:root .wl-table-toggle::-webkit-details-marker { display: none; }
 /* The frame around the forecast chart. */
 :root .wl-chart-frame { padding: var(--space-3) var(--space-3) var(--space-2); }
 
@@ -554,3 +555,9 @@ body.wl :is(.wl-label, .wl-unit, .wl-rank, .text-ink-3) { color: var(--on-scene-
 .home-top { --radius-card: 16px; --radius-tile: 12px; --radius-control: 8px; }
 /* The app bar over Home: 12px corners in place of the pill. With glass off it stays the flat full-width bar. */
 :root:has(.home-top) { --topbar-radius: min(var(--topbar-radius-on, 12px), calc(var(--topbar-gap-x) * 999)); }
+
+/* Mobile polish (docs/MOBILE-POLISH.md, 4), approved by the owner Dec 3 2026: no text under 12px, and uppercase only for
+   section labels. Chips ("4 lines", "From the readings", "Low confidence") read in sentence case; the day strip's
+   weekday labels come up from 11px. Remove once the design system artifact has it. */
+.wl-chip { text-transform: none; letter-spacing: .01em; }
+.wl-day .wl-label { font-size: 12px; line-height: 14px; }

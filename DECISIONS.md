@@ -1404,11 +1404,34 @@ Built new: the spec's rod picker, spread builder and `profiles` table did not ex
 - GitHub's own schedule stays as a backup. When both fire, the second run waits for the first (the workflow's concurrency group) and posts the same grid again.
 - Needs GITHUB_DISPATCH_TOKEN in Netlify: a fine-grained token for this repository with "Actions: Read and write" only.
 
+## Mobile polish (docs/MOBILE-POLISH.md, Dec 2026)
+- **"Checked" is the cache refresh** (the forecast's fetch time), and **"Readings from" is the newest buoy or station reading** (`observations_at`). Both are on `rec.day` (`checked_at`, `readings_at`). Stale goes by the check, as before. The brief's chip says "Readings from 1:00 AM" in place of "Readings 7 h old"; the station card says "reading from 20 minutes ago".
+- **The rules are named on the Run this today card.** The season row above You said keeps its details (regulations, ice, how the rules were chosen) under "Season notes".
+- **The Targets line is gone from Home only.** The port page and the reports screen have no Fishing for buttons, so they keep theirs.
+- **Speed in Lure details:** one line when every lure type has the same range, the chart only when they differ. The chart's axis now fits the whole-spread band as well as the rows, and the band's label stays inside the chart.
+- **Chips are in sentence case everywhere**, not only at 640px and under, because Home is the same layout at every width. Section labels stay uppercase. No text on Home is under 12px; a test checks this.
+- **Low confidence is amber, the same as Medium.** They differ by their word and icon. Red is left to advisories.
+- **The Ask Tern button tucks away while scrolling down**, comes back on scrolling up, near the top, and 1.2 seconds after scrolling stops. Focusing it from the keyboard brings it back.
+- **Only the settings menu closes on scroll, and only on a real scroll** (more than 24px from where it was opened, so focus or a late layout shift does not close it). The log's More menu, which shares the same code, stays open so its last items can be scrolled to. Both close on an outside tap, now touch as well as pointer.
+- **Boat card:** one row. With rods named it also lists them, as before. The My boat link is gone; it is in the settings menu.
+- **"Colors" in Lure details** (its summary, the lure picture sheet, the swatch words). The log's form field, the catch-sharing card and the privacy page still say "colour"; changing the privacy page needs a version bump.
+- **Large text:** checked at 150% zoom on a 375px phone (250 CSS px). Below 340px the Lake list icon leaves the top bar (the map has its own List tab). Below 300px the logo steps down a size, and the port and Checked chip may stack. At 200% zoom (188 px) the top bar's logo and three 48px buttons cannot fit in one row; that needs the buttons folded into a menu, which is the owner's call.
+- **The contrast test helper centres the text before reading the pixels under it**, and waits for transitions to finish. Scrolled only "if needed", a line could stop under the floating top bar and be measured against the bar's glass; that is what a Red light forecast check was doing once Home got shorter.
+
 ## The desktop Home dashboard is removed (Dec 2026)
 - The owner asked for the desktop homepage styling to be removed. From 1024px wide, Home is now the phone Home, centred in its column, instead of the 12-column dashboard from docs/WATERLINE-3.md part B.
 - Gone with it: `dashboard.tsx`, `desk-plan.tsx`, `dashboard.css`, `use-desk.ts`, the seven-day strip on wide screens, the reports digest card (it showed only on the dashboard), and the dashboard's "Start a trip" button. The log still opens at Start trip from `/log?start=1`, but nothing on Home links there now.
 - `src/lib/dashboard.ts` stays: the phone Home uses its `windowCard`, `topReasons` and `barPct`. Its other helpers (`planRow`, `lureTiles`, `stationRows` and others) are now used only by their own tests.
 - Other screens keep their wide-screen layouts (the log's, the lake map's, admin).
+
+## Home: three sections hidden for now (Dec 2026)
+- The owner asked to hide, for now, "Why the app thinks so", "Speed by lure type" and "Good to know" on Home. They are hidden, not deleted: one flag each in `src/components/quiz/home-hidden.ts`. Set a flag to `false` and the section comes back, with the links into it and its e2e checks.
+- **Why the app thinks so:** the panel is gone, and so are the two ways into it: the "Why this setup" link on the Run this today card and the brief's rule chips. With nothing to open, the brief shows no rule chips; its For the spread sentence stays. Its two buttons, Change conditions and Fishing reports, stay on Home where the panel was. Each setup card's own "Why this setup" fold, inside Lure details, stays.
+- **What leaves Home with it:** the data-age chip ("Buoy 20 min old"), the Your log tile ("Your own results moved … to the top"; the setup card's own Why this setup fold still gives the counts), the sentence saying where the depth came from, the What the setup is based on tiles, the evidence bar and the grouped reasons. Confidence stays on the answer card and freshness on the top bar. The past-date notice ("Past date · Shown for review, not as advice") stays at the top. The depth source is still in the water column's source line and on Full conditions.
+- **Speed by lure type:** both the one-line speed and the chart at the top of Lure details are hidden. Each setup card still gives its own speed at the lure, and the answer card gives the spread's speed.
+- **Good to know:** hidden from the foot of Lure details, including the "no DNR report in 21 days" line, the four standing lines and the "A starting setup…" footer.
+- **Ask about today (added the same day):** the card under the answer is hidden too, flag `askToday`. The Ask Tern button at the foot of the screen stays, so Ask is still one tap away; only the card's three ready questions go.
+- e2e: checks of the hidden content skip behind the same flags (`e2e/hidden.ts`). The Reduce motion test now waits for the theme menu to finish opening before it taps: a tap mid-animation could miss, and Playwright's retry scrolled the page, which closes that menu.
 
 ## Still open for later phases
 

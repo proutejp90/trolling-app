@@ -98,7 +98,10 @@ dialog.ask-sheet { max-height: 92vh; overflow-y: auto; }
 }
 .ask-pill:focus-visible { outline: 2px solid var(--focus, var(--lume)); outline-offset: 3px; }
 @keyframes ask-pill-in { from { opacity: 0; transform: translateY(12px); } }
-@media (prefers-reduced-motion: reduce) { .ask-pill { animation: none; } }
+/* Tucked below the screen's edge while the angler scrolls down (docs/MOBILE-POLISH.md, 5). */
+.ask-pill { transition: transform var(--motion-base) var(--ease-standard), opacity var(--motion-base) var(--ease-standard); }
+.ask-pill[data-tucked] { transform: translateY(calc(100% + 32px + env(safe-area-inset-bottom, 0px))); opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .ask-pill { animation: none; transition: opacity var(--motion-base) linear; } .ask-pill[data-tucked] { transform: none; } }
 /* Room under the last card so it scrolls clear of the button. */
 html[data-ask-pill] main { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
 /* Phone: the button is the way in, so the bar's search icon goes and the Lake list icon comes back. Desktop: the
@@ -108,4 +111,14 @@ html[data-ask-pill] main { padding-bottom: calc(92px + env(safe-area-inset-botto
   .appbar-icon.ask-icon { display: inline-grid; }
   .appbar-list, .ask-pill { display: none; }
   html[data-ask-pill] main { padding-bottom: 0; }
+}
+/* Very narrow screens, such as a phone with large text or zoom (docs/MOBILE-POLISH.md, checks): the top bar keeps its
+   48px buttons by dropping the Lake list icon (the map has its own List tab). */
+@media (max-width: 339px) {
+  .appbar-list { display: none; }
+}
+/* At 150% zoom on a 375px phone (250 CSS px) the logo steps down a size so the three 48px buttons still fit. */
+@media (max-width: 299px) {
+  .wl-topbar .tern-logo { font-size: 16px !important; }
+  .wl-topbar > div { padding-left: 12px; gap: 8px; }
 }

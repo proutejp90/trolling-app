@@ -39,7 +39,8 @@ export function SeasonNote({ rec, chips = true }: { rec: Recommendation; chips?:
         <details className="group" data-season-more open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
           <summary className="flex min-h-touch cursor-pointer list-none items-center gap-2 text-small text-ink-2 [&::-webkit-details-marker]:hidden">
             <RulesIcon aria-hidden="true" size={16} strokeWidth={2.5} className="shrink-0" />
-            <span>{rulesLine(season, rec.engine.target)}</span>
+            {/* On the phone Home the rules are named once, on the Run this today card (docs/MOBILE-POLISH.md, 2). */}
+            <span>{chips ? rulesLine(season, rec.engine.target) : "Season notes"}</span>
             <ChevronDown aria-hidden="true" size={16} strokeWidth={2.5} className="m-chev shrink-0 group-open:rotate-180" />
           </summary>
           {open ? <div className="flex flex-col gap-2 pb-2 text-small text-ink-2">

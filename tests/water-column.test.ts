@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evidenceShare, speedRows, waterColumn, type ColumnInput } from "../src/lib/water-column";
+import { evidenceShare, speedRows, speedView, waterColumn, type ColumnInput } from "../src/lib/water-column";
 
 const setup = (lure_type: string, depth: [number, number], speed: [number, number], rank: number) => ({ rank, lure_type, depth_ft: { min: depth[0], max: depth[1] }, speed_mph: { min: speed[0], max: speed[1] } });
 const profile = [{ depth_ft: 0, temp_f: 68 }, { depth_ft: 20, temp_f: 66.4 }, { depth_ft: 45, temp_f: 60 }, { depth_ft: 55, temp_f: 48 }, { depth_ft: 100, temp_f: 43.6 }];
@@ -61,6 +61,20 @@ describe("speedRows", () => {
     ]);
     expect(speedRows(base.setups.slice(0, 2))).toBeNull();
     expect(speedRows([])).toBeNull();
+  });
+});
+
+describe("speedView (docs/MOBILE-POLISH.md, 3)", () => {
+  it("when every lure type has the same range, says it in one line instead of a chart", () => {
+    expect(speedView([setup("plug", [60, 80], [1, 1.5], 1), setup("meat_rig", [60, 80], [1, 1.5], 2)], { min: 1, max: 1.5 })).toEqual({ kind: "line", text: "Whole spread 1.0–1.5 mph" });
+    // With no spread speed given, the shared range is the line.
+    expect(speedView([setup("plug", [60, 80], [1.8, 2.2], 1), setup("meat_rig", [60, 80], [1.8, 2.2], 2)], null)).toEqual({ kind: "line", text: "Whole spread 1.8–2.2 mph" });
+  });
+  it("draws the chart only when the ranges differ; one lure type needs neither", () => {
+    expect(speedView([setup("spoon", [40, 60], [2.4, 3.2], 1), setup("flasher_fly", [50, 70], [1.8, 3], 2)], { min: 2.4, max: 3 })).toEqual({
+      kind: "chart", rows: [{ key: "spoon", label: "Spoon", min: 2.4, max: 3.2 }, { key: "flasher_fly", label: "Flasher and fly", min: 1.8, max: 3 }],
+    });
+    expect(speedView(base.setups.slice(0, 2), null)).toBeNull();
   });
 });
 

@@ -6,6 +6,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 import { screens } from "./screens";
+import { HOME_HIDDEN } from "./hidden";
 
 const NOW = "2026-10-14T14:00:00Z";
 const THEMES = ["night", "day", "red"] as const;
@@ -122,12 +123,10 @@ test("colour carries meaning only: neutral tiles and chips, ink numbers; the spe
   }
 });
 
-test("the Targets line sits under Fishing for, a square and a name a species; the scale bars are hidden from screen readers and sit where the numbers put them", async ({ page }) => {
+test("no Targets line under Fishing for; the scale bars are hidden from screen readers and sit where the numbers put them", async ({ page }) => {
   await home(page, "night", 390);
-  const picker = (await page.locator("[data-target-picker]").boundingBox())!, line = (await page.locator("[data-home-targets]").boundingBox())!;
-  expect(line.y).toBeGreaterThan(picker.y + picker.height - 1);
-  await expect(page.locator("[data-home-targets] li")).toHaveText(["Chinook"]);
-  await expect(page.locator("[data-home-targets] li .fish-square")).toHaveCount(1);
+  // The selected Fishing for button already says the fish (docs/MOBILE-POLISH.md, 2).
+  await expect(page.locator("[data-home-targets]")).toHaveCount(0);
   // The sentence for screen readers is still in the season row.
   await expect(page.getByRole("region", { name: "Season" }).locator("[data-season-targets]")).toHaveText("Chinook");
   // The scale bars are hidden from screen readers; the range and the line say it all.
@@ -224,9 +223,9 @@ test("with reduced motion nothing moves", async ({ page }) => {
  */
 async function details(page: Page, theme: string, width: number) {
   await home(page, theme, width);
-  await page.getByRole("button", { name: /Why the app thinks so/ }).click();
+  if (!HOME_HIDDEN.why) await page.getByRole("button", { name: /Why the app thinks so/ }).click();
   await page.getByRole("button", { name: /Lure details/ }).click();
-  await expect(page.locator("[data-good-to-know]")).toBeVisible();
+  await expect(page.locator(HOME_HIDDEN.goodToKnow ? "[data-tips]" : "[data-good-to-know]")).toBeVisible();
   await page.waitForTimeout(400);
 }
 /** Each child's left edge is on one of its grid's six column edges (12px gutters). */
@@ -253,6 +252,7 @@ test.describe("Home details", () => {
   }
 
   test("Why the app thinks so: each reason once, under its first tag; the bar's segments are the evidence counts; the tiles are the inputs", async ({ page }) => {
+    test.skip(HOME_HIDDEN.why, "Why the app thinks so is hidden on Home for now");
     await details(page, "night", 390);
     const why = page.locator("[data-panel=why]");
     const rows = await why.locator("[data-reason]").evaluateAll((all) => all.map((li) => ({ text: li.getAttribute("data-reason")!, group: li.closest("[data-group]")!.getAttribute("data-group")! })));
@@ -336,6 +336,7 @@ test.describe("Home details", () => {
   });
 
   test("Good to know: the report gap only under Today, the four standing lines with their leads, and the footer last", async ({ page }) => {
+    test.skip(HOME_HIDDEN.goodToKnow, "Good to know is hidden on Home for now");
     await details(page, "night", 390);
     const gtk = page.locator("[data-good-to-know]");
     await expect(gtk.locator("[data-standing] .hd-work-lead")).toHaveText(["Speed at the lure", "Chinook only, April to October", "Color bands not measured here", "Experience, not research"]);
@@ -354,6 +355,7 @@ test.describe("Home details", () => {
       const dir = process.env.SHOT_DIR;
       if (!dir) return;
       for (const [name, sel] of [["why", "[data-panel=why]"], ["setup", "[data-setup-why]"], ["tips", "[data-tips]"], ["good-to-know", "[data-good-to-know]"]] as const) {
+        if (!(await page.locator(sel).count())) continue; // a section hidden for now
         await page.locator(sel).first().screenshot({ path: `${dir}/home-details-${name}-390-${theme}.png` });
       }
     });

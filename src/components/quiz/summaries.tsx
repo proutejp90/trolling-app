@@ -122,8 +122,10 @@ const time = (iso: string, timeZone: string) => new Date(iso).toLocaleTimeString
  * The conditions brief. `heading` is "Today at Muskegon" or "Thursday at Muskegon"; `onReadings` goes to the
  * readings it used; `onRule` opens a rule's reason in Why the app thinks so (set only where rules fired).
  */
-export function BriefCard({ brief, loading, heading, timeZone, onReadings, onRule, desk = false }: {
+export function BriefCard({ brief, loading, heading, timeZone, onReadings, onRule, desk = false, readingsFrom = null }: {
   brief: Brief | null; loading: boolean; heading: string; timeZone: string; onReadings: () => void; onRule?: (code: string) => void; desk?: boolean;
+  /** When the readings are from, "1:00 AM": said in place of their age (docs/MOBILE-POLISH.md, 1). */
+  readingsFrom?: string | null;
 }) {
   const [saved, setSaved] = useState<boolean | null>(null);
   useEffect(() => setSaved(null), [brief?.id]);
@@ -155,7 +157,7 @@ export function BriefCard({ brief, loading, heading, timeZone, onReadings, onRul
         <h2 className="text-title-2 ai-headline">{brief.headline}</h2>
         {brief.brief ? <p>{brief.brief}</p> : null}
         {!ai ? <p className="text-small text-ink-2">The AI summary isn&apos;t available, so this line is filled in straight from the readings.</p> : null}
-        {brief.old_hours ? <span className="self-start"><Chip tone="warn" icon={Clock}>{`Readings ${brief.old_hours} h old`}</Chip></span> : null}
+        {brief.old_hours ? <span className="self-start"><Chip tone="warn" icon={Clock}>{readingsFrom ? `Readings from ${readingsFrom}` : `Readings ${brief.old_hours} h old`}</Chip></span> : null}
         {saved !== null ? <p role="status" className="text-small text-ink-2">{saved ? "Thanks. Your answer was saved with this summary." : "Your answer could not be saved. Try again later."}</p> : <p role="status" className="sr-only" />}
       </div>
       {desk && changed && meaning ? <div className="ai-pair">{changed}{meaning}</div> : <>{changed}{meaning}</>}

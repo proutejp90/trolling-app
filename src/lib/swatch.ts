@@ -46,7 +46,7 @@ export function swatchLabel(look: Look): string {
 
 /** A colorway's colours in plain words, for the enlarged picture: "White, with pink. Glow. Dots marking." */
 export function lookWords(look: Look): string {
-  if (!look.base_color) return "Colour not confirmed yet.";
+  if (!look.base_color) return "Color not confirmed yet.";
   const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
   const finishes = look.finish_types.filter((f) => f !== "paint").map((f) => (f === "uv" ? "UV" : cap(f)));
   return [

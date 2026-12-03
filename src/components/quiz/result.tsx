@@ -19,12 +19,13 @@ import { List, ListRow } from "@/components/ui/list-row";
 import { ChartFrame } from "@/components/charts/frame";
 import { RangeBars } from "@/components/charts/range-bars";
 import { WaterColumnChart } from "@/components/charts/water-column";
-import { profileBreak, speedRows, waterColumn, type ProfileSource } from "@/lib/water-column";
+import { profileBreak, speedView, waterColumn, type ProfileSource } from "@/lib/water-column";
 import { LureZoom } from "@/components/ui/lure-zoom";
 import { zoomSpread } from "@/lib/lure-zoom";
 import { basisRows, capBadges, conditionChips, dataAge } from "@/lib/chips";
 import { monthName } from "@/lib/format";
 import { caveatsToShow, typeName } from "@/lib/reasons";
+import { HOME_HIDDEN } from "./home-hidden";
 import { BasisTiles, EvidenceStack, GoodToKnow, ReasonGroups, SetupWhy, TipDeck } from "./home-details";
 import { SeasonNote } from "./season-note";
 import { HomeForecast } from "./forecast-panel";
@@ -231,12 +232,12 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
   }
   const lines = result.setups.length;
   const { column: col, point } = columnFor(rec);
-  const speeds = speedRows(result.setups);
+  const speedLook = speedView(result.setups, result.spread_speed_mph ?? null);
   const isOpen = (type: string, i: number) => openType[type] ?? i === 0;
   const toLure = (type: string) => { const opened = show("details"); scrollTo(`setup-${type}`, opened); };
   const toWhy = () => { const opened = show("why"); scrollTo("home-why", opened); };
   // A rule chip on the brief opens its reason in Why the app thinks so.
-  useEffect(() => { const open = () => toWhy(); window.addEventListener("fathom:open-why", open); return () => window.removeEventListener("fathom:open-why", open); });
+  useEffect(() => { if (HOME_HIDDEN.why) return; const open = () => toWhy(); window.addEventListener("fathom:open-why", open); return () => window.removeEventListener("fathom:open-why", open); });
   const depth = spreadDepth(result.setups);
   const reasons = topReasons(explanation.groups, 99);
   const own = result.personal ?? null;
@@ -253,17 +254,25 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
   // Every lure type in the spread with its reasons, for Why this setup's comparison.
   const spread = groups.map((g) => ({ type: g.type, name: typeName(g.type, g.setups[0]!.body_style), reasons: explanation.groups.find((x) => x.lure_type === g.type)?.reasons ?? [] }));
 
+  const actions = (
+    <div className="hd-actions">
+      <button type="button" className="wl-btn wl-btn-secondary" onClick={onEdit}>Change conditions</button>
+      {/* Every report behind the setup, on the reports screen (docs/REPORTS-SCREEN.md). */}
+      <Link href={`/port/${portSlug(c.port.name)}/reports`} className="wl-btn wl-btn-secondary">Fishing reports</Link>
+    </div>
+  );
+
   return (
     <div className="home-top m-value" data-phone-result>
       {/* A reading of the angler's own that was set aside: said ahead of the answer it changed. */}
       {rec.probe && !rec.probe.used ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{c.messages.find((m) => m.startsWith("Your probe reading")) ?? "Your probe reading was not used."}</p> : null}
 
       <AnswerShell rec={rec} date={date} isToday={isToday}>
-        <AnswerBody rec={rec} breakFt={col.break_ft} waterFt={point?.water_depth_ft ?? null} onLure={toLure} onWhy={toWhy} />
+        <AnswerBody rec={rec} breakFt={col.break_ft} waterFt={point?.water_depth_ft ?? null} onLure={toLure} onWhy={HOME_HIDDEN.why ? undefined : toWhy} />
       </AnswerShell>
 
       {/* Ask about today (docs/ASK-TERN.md, Ways in N3): the plain card, until the owner picks K1, K2 or K3. */}
-      <AskHomeCard port={c.port.name} why={whyQuestion(groups[0] ? typeName(groups[0].type, groups[0].setups[0]!.body_style) : null)} />
+      {HOME_HIDDEN.askToday ? null : <AskHomeCard port={c.port.name} why={whyQuestion(groups[0] ? typeName(groups[0].type, groups[0].setups[0]!.body_style) : null)} />}
       <WaterNow rec={rec} date={date} onConditions={onConditions} />
       <HomeForecast c={c} />
       <SeasonNote rec={rec} chips={false} />
@@ -275,6 +284,8 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
         </Collapsible>
       ) : null}
 
+      {/* With Why hidden, its two buttons stay on Home in its place. */}
+      {HOME_HIDDEN.why ? <div data-home-actions>{actions}</div> : (
       <div id="home-why">
         <Collapsible title="Why the app thinks so" summary={whySummary(reasons.all)} open={why.open.open} onToggle={() => why.toggle("open")}>
           <div className="flex flex-col gap-3 p-4" data-panel="why">
@@ -299,27 +310,26 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
             ) : <p role="status" aria-live="polite" className="sr-only" />}
             {/* The agent's words replace the template's with a crossfade (Value refresh, no tint: words, not a reading). */}
             <div key={reasons.all.map((r) => r.text).join("|")} className="m-value"><ReasonGroups reasons={reasons.all} /></div>
-            <div className="hd-actions">
-              <button type="button" className="wl-btn wl-btn-secondary" onClick={onEdit}>Change conditions</button>
-              {/* Every report behind the setup, on the reports screen (docs/REPORTS-SCREEN.md). */}
-              <Link href={`/port/${portSlug(c.port.name)}/reports`} className="wl-btn wl-btn-secondary">Fishing reports</Link>
-            </div>
+            {actions}
           </div>
         </Collapsible>
       </div>
+      )}
 
-      <Collapsible title="Lure details" summary="Colours, lures and how to run them" open={details.open.open} onToggle={() => details.toggle("open")}>
+      <Collapsible title="Lure details" summary="Colors, lures and how to run them" open={details.open.open} onToggle={() => details.toggle("open")}>
         <div className="flex flex-col gap-6 p-3" data-panel="details">
-          {speeds ? (
+          {/* One line when every lure type runs the same speed; the chart only when they differ (docs/MOBILE-POLISH.md, 3). */}
+          {!HOME_HIDDEN.speed && speedLook?.kind === "line" ? <p className="home-speed-line" data-speed-line>{speedLook.text}</p> : null}
+          {!HOME_HIDDEN.speed && speedLook?.kind === "chart" ? (
             <Panel>
               <PanelBody>
                 <ChartFrame
                   title="Speed by lure type" source="At the lure, from the rules for this spread."
-                  table={{ caption: "Speed at the lure by lure type", head: ["Lure type", "From", "To"], rows: [...speeds.map((r) => [r.label, `${r.min.toFixed(1)} mph`, `${r.max.toFixed(1)} mph`]), ...(result.spread_speed_mph ? [["Whole spread", `${result.spread_speed_mph.min.toFixed(1)} mph`, `${result.spread_speed_mph.max.toFixed(1)} mph`]] : [])] }}
+                  table={{ caption: "Speed at the lure by lure type", head: ["Lure type", "From", "To"], rows: [...speedLook.rows.map((r) => [r.label, `${r.min.toFixed(1)} mph`, `${r.max.toFixed(1)} mph`]), ...(result.spread_speed_mph ? [["Whole spread", `${result.spread_speed_mph.min.toFixed(1)} mph`, `${result.spread_speed_mph.max.toFixed(1)} mph`]] : [])] }}
                 >
                   <RangeBars
                     label="Speed at the lure by lure type" unit="mph" band={result.spread_speed_mph} bandLabel={result.spread_speed_mph ? `Whole spread ${span(result.spread_speed_mph, 1).replace(" to ", "–")} mph` : undefined}
-                    rows={speeds.map((r) => ({ ...r, tap: `${r.label}: ${r.min.toFixed(1)} to ${r.max.toFixed(1)} mph at the lure` }))}
+                    rows={speedLook.rows.map((r) => ({ ...r, tap: `${r.label}: ${r.min.toFixed(1)} to ${r.max.toFixed(1)} mph at the lure` }))}
                   />
                 </ChartFrame>
               </PanelBody>
@@ -367,7 +377,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
               </Panel>
             </section>
           ) : null}
-          <GoodToKnow caveats={caveatsToShow(explanation.caveats, rec.sources.depth)} reportGap={Boolean(rec.reports_apply && rec.reports.length === 0 && !rec.reports_paused)} cold={Boolean(result.season?.cold)} />
+          {HOME_HIDDEN.goodToKnow ? null : <GoodToKnow caveats={caveatsToShow(explanation.caveats, rec.sources.depth)} reportGap={Boolean(rec.reports_apply && rec.reports.length === 0 && !rec.reports_paused)} cold={Boolean(result.season?.cold)} />}
         </div>
       </Collapsible>
     </div>

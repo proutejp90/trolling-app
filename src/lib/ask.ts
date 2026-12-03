@@ -28,6 +28,17 @@ export function hideAskPill(): () => void {
 export const askPillHidden = () => pillHiders > 0;
 export function onAskPill(fn: () => void): () => void { window.addEventListener(PILL, fn); return () => window.removeEventListener(PILL, fn); }
 
+/**
+ * Whether the Ask Waypoint pill shows after a scroll from `prev` to `next` (docs/MOBILE-POLISH.md, 5): it tucks away while
+ * the angler scrolls down, so it stops covering links, and comes back on the way up and near the top. A few pixels'
+ * jitter keeps it as it was. The sheet shows it again once scrolling stops (ask-sheet.tsx).
+ */
+export function pillAfterScroll(prev: number, next: number, shown: boolean): boolean {
+  if (next < 80) return true;
+  if (Math.abs(next - prev) < 6) return shown;
+  return next < prev;
+}
+
 /** Home sets the port it shows; the sheet sends it when the question names none. */
 export const setAskPort = (name: string | null) => { portOnScreen = name; };
 export const askPort = () => portOnScreen;

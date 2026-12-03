@@ -88,6 +88,20 @@ export function speedRows(setups: readonly ColumnSetup[]): { key: string; label:
   return groups.map((g) => ({ key: g.type, label: name(g.type, g.setups[0]?.body_style), min: Math.min(...g.setups.map((s) => s.speed_mph.min)), max: Math.max(...g.setups.map((s) => s.speed_mph.max)) }));
 }
 
+/**
+ * What Lure details shows for speed (docs/MOBILE-POLISH.md, 3): one line when every lure type runs the same range, a
+ * chart only when the ranges differ, nothing with one lure type (the answer card already says its speed).
+ */
+export function speedView(setups: readonly ColumnSetup[], spread: { min: number; max: number } | null):
+  { kind: "line"; text: string } | { kind: "chart"; rows: { key: string; label: string; min: number; max: number }[] } | null {
+  const rows = speedRows(setups);
+  if (!rows) return null;
+  const same = rows.every((r) => r.min === rows[0]!.min && r.max === rows[0]!.max);
+  if (!same) return { kind: "chart", rows };
+  const r = spread ?? rows[0]!;
+  return { kind: "line", text: `Whole spread ${r.min.toFixed(1)}–${r.max.toFixed(1)} mph` };
+}
+
 const TAGS = [["science", "Science"], ["reports", "Reports"], ["lore", "Experience"], ["your_log", "Your log"]] as const;
 /** How many of a setup's reasons carry each kind of evidence. A reason with two tags counts for both. */
 export function evidenceShare(reasons: readonly { tags: readonly string[] }[]): { total: number; rows: { tag: string; label: string; count: number }[] } {

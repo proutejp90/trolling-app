@@ -40,7 +40,7 @@ function Trend({ title, unit, trend, value, extra, source, timeZone, digits = 1 
 export function StationCard({ r, timeZone, onBack, backLabel = "All conditions" }: { r: StationReading; timeZone: string; onBack: () => void; backLabel?: string }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { window.scrollTo(0, 0); heading.current?.focus({ preventScroll: true }); }, []);
-  const source = `${r.station}, ${r.sources.join(" and ")} · measured · updated ${ago(r.age_minutes)}`;
+  const source = `${r.station}, ${r.sources.join(" and ")} · measured · reading from ${ago(r.age_minutes)}`;
   const any = r.trend.some((t) => t.water_temp_f !== null || t.wind_speed_mph !== null || t.wave_height_ft !== null);
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -49,7 +49,7 @@ export function StationCard({ r, timeZone, onBack, backLabel = "All conditions" 
       </button>
       <div>
         <h1 ref={heading} className="text-title-2" tabIndex={-1}>{r.station}</h1>
-        <p className="text-small text-ink-2">{r.distance_mi} mi away · updated {ago(r.age_minutes)}</p>
+        <p className="text-small text-ink-2">{r.distance_mi} mi away · reading from {ago(r.age_minutes)}</p>
         <ChipRow className="mt-2">{r.sources.map((s) => <Chip key={s} kind="source">{s}</Chip>)}{r.used_for.map((u) => <Chip key={u} tone="lume">Used for {u}</Chip>)}</ChipRow>
       </div>
       <Trend title="Wind speed" unit="mph" trend={r.trend} value={(t) => t.wind_speed_mph} extra={(t) => (t.wind_dir_deg === null ? "" : `from ${windFrom(t.wind_dir_deg)}`)} source={source} timeZone={timeZone} />

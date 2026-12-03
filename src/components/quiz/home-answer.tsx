@@ -60,7 +60,7 @@ function ScaleBar({ range, min, max, from, to }: { range: { min: number; max: nu
 }
 
 /** The answer: speed and depth in two halves, what the numbers rest on as chips, and one row a lure type (docs/HOME-REFINE.md, 4.7). */
-export function AnswerBody({ rec, breakFt, waterFt, onLure, onWhy }: { rec: Recommendation; breakFt: { min: number; max: number } | null; waterFt: number | null; onLure: (type: string) => void; onWhy: () => void }) {
+export function AnswerBody({ rec, breakFt, waterFt, onLure, onWhy }: { rec: Recommendation; breakFt: { min: number; max: number } | null; waterFt: number | null; onLure: (type: string) => void; onWhy?: () => void }) {
   const result = rec.engine;
   if (!result.setups.length) {
     return <p className="p-4 text-ink-2" data-no-setup>Nothing in the catalog passes the rules for these conditions.</p>;
@@ -111,7 +111,7 @@ export function AnswerBody({ rec, breakFt, waterFt, onLure, onWhy }: { rec: Reco
       </ul>
       <footer className="home-answer-foot">
         <span className="text-small text-ink-2" data-answer-rules>{rec.season ? rulesLine(rec.season, rec.engine.target) : ""}</span>
-        <button type="button" className="home-link" onClick={onWhy}>Why this setup</button>
+        {onWhy ? <button type="button" className="home-link" onClick={onWhy}>Why this setup</button> : null}
       </footer>
     </>
   );

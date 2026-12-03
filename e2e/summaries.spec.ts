@@ -5,6 +5,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { screens } from "./screens";
+import { HOME_HIDDEN } from "./hidden";
 
 const NOW = "2026-10-14T14:00:00Z";
 
@@ -83,8 +84,12 @@ test.describe("AI summaries", () => {
     // Every tappable thing is 48px.
     for (const b of await card.getByRole("button").all()) expect((await b.boundingBox())!.height, await b.textContent() ?? "").toBeGreaterThanOrEqual(48);
     // The rule chip opens its reason in Why the app thinks so.
-    await card.getByRole("button", { name: /Rule R05, Science/ }).click();
-    await expect(page.locator("[data-panel='why']")).toBeVisible();
+    // With Why hidden for now, the brief shows no rule chips: they would open a panel that is not there.
+    if (HOME_HIDDEN.why) await expect(card.getByRole("button", { name: /^Rule / })).toHaveCount(0);
+    else {
+      await card.getByRole("button", { name: /Rule R05, Science/ }).click();
+      await expect(page.locator("[data-panel='why']")).toBeVisible();
+    }
     // A thumbs tap is saved with the summary; the other thumb changes it.
     const up = card.getByRole("button", { name: "This summary helped" }), down = card.getByRole("button", { name: "This summary was wrong or unhelpful" });
     await up.click();
@@ -127,7 +132,7 @@ test.describe("AI summaries", () => {
     await page.route("**/api/summaries", (route) => route.fulfill({ json: { brief: { ...AGENT_BRIEF, fishing_meaning: null, old_hours: 7, brief: "These readings are 7 hours old. Surface was 58 °F." }, digest: null } }));
     await open(page);
     const card = brief(page);
-    await expect(card.getByText("Readings 7 h old")).toBeVisible();
+    await expect(card.getByText(/^Readings from \d+:\d\d [AP]M$/)).toBeVisible();
     await expect(card.locator(".wl-chip-warn svg")).toHaveCount(1);
     await expect(card.getByText(/· readings from \d+:\d\d [AP]M$/)).toBeVisible();
   });

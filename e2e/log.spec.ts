@@ -11,6 +11,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { SEEN_SETUP } from "./seen-setup";
 import pg from "pg";
 import { KEY_DIR } from "./global-setup";
+import { HOME_HIDDEN } from "./hidden";
 
 const PROJECT = "https://e2e.supabase.test";
 const NOW = "2026-10-14T14:00:00Z";
@@ -396,12 +397,14 @@ test.describe("a trip on the water", () => {
         if (await choice.count() && !(await choice.isChecked())) await choice.check({ force: true });
       }
       // The chips that say what the setup is based on sit in Why the app thinks so, closed on the phone Home.
+      // With Why hidden for now, the setup on screen is the sign the answers were taken.
+      if (HOME_HIDDEN.why) { await expect(page.locator("[data-answer-speed]")).toBeVisible({ timeout: 1000 }); return; }
       const why = page.getByRole("button", { name: /^Why the app thinks so/ });
       if ((await why.getAttribute("aria-expanded", { timeout: 1000 })) === "false") await why.click();
       await expect(page.locator('[data-basis-text="Depth · your probe"]')).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 15_000 });
     await expect(page.getByRole("group", { name: "What you know", exact: true })).toHaveCount(0);
-    await expect(page.getByText(/Depth comes from your own probe reading, taken \d+ minutes? ago\./)).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(page.getByText(/Depth comes from your own probe reading, taken \d+ minutes? ago\./)).toBeVisible();
     await expect(page.getByText(/^60\D{1,4}80/).first()).toBeVisible();
     // Every recommended lure has a picture. With no photos in the catalog yet, each is a drawn swatch and says so.
     const swatches = page.getByRole("img", { name: /^Drawn swatch: / });
@@ -912,7 +915,7 @@ test.describe("personal results on the result screen", () => {
     await page.getByLabel("Break depth, in feet").fill("60");
     await expect(page.locator("[data-answer-speed]")).toBeVisible();
     // The water column, the reasons and the setup cards sit in closed panels on the phone Home.
-    for (const title of ["Water column", "Why the app thinks so", "Lure details"]) await page.getByRole("button", { name: new RegExp(`^${title}`) }).click();
+    for (const title of ["Water column", ...(HOME_HIDDEN.why ? [] : ["Why the app thinks so"]), "Lure details"]) await page.getByRole("button", { name: new RegExp(`^${title}`) }).click();
   };
   const topRow = (page: Page) => page.locator("section[id^='setup-']").first().getByRole("listitem").first();
 
@@ -921,22 +924,24 @@ test.describe("personal results on the result screen", () => {
     await toResult(page);
     await expect(topRow(page)).toContainText(second.finish_name);
     await expect(topRow(page)).toContainText("Top pick");
-    await expect(page.locator("[data-your-log]")).toContainText(`Your own results moved ${second.finish_name} to the top.`);
+    if (!HOME_HIDDEN.why) await expect(page.locator("[data-your-log]")).toContainText(`Your own results moved ${second.finish_name} to the top.`);
     const card = page.locator("section[id^='setup-']").first();
     // In Why the app thinks so the reason sits in its own group, under the Your log tag (docs/HOME-DETAILS.md, 2).
     const group = page.locator("[data-panel=why] [data-group=your_log]");
     const sentence = `Your log: 6 hits in 14 passes on ${second.finish_name} at this depth, here, around this time of year. The rules' first choice, ${first.finish_name}, has 1 hit in 6 passes.`;
-    await expect(group.locator("[data-reason]")).toHaveAttribute("data-reason", sentence);
-    // The tag is a word, and it opens the same kind of sentence the other tags do.
-    await group.getByRole("button", { name: "Your log" }).click();
-    await expect(group).toContainText("Based on your own logged trips.");
+    if (!HOME_HIDDEN.why) {
+      await expect(group.locator("[data-reason]")).toHaveAttribute("data-reason", sentence);
+      // The tag is a word, and it opens the same kind of sentence the other tags do.
+      await group.getByRole("button", { name: "Your log" }).click();
+      await expect(group).toContainText("Based on your own logged trips.");
+    }
     // On the card, it is this lure type's own reason, or one of its reasons when the spread has one lure type.
     await expect(card.locator("[data-setup-why]").getByText(sentence).first()).toBeVisible();
     if (process.env.SHOT_DIR) {
       await page.setViewportSize({ width: 390, height: 844 });
       for (const theme of ["night", "day", "red"]) {
         await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
-        await page.locator("[data-your-log]").screenshot({ path: `${process.env.SHOT_DIR}/your-log-note-${theme}.png` });
+        if (!HOME_HIDDEN.why) await page.locator("[data-your-log]").screenshot({ path: `${process.env.SHOT_DIR}/your-log-note-${theme}.png` });
         await card.screenshot({ path: `${process.env.SHOT_DIR}/setup-card-${theme}.png` });
       }
       await page.evaluate(() => document.documentElement.setAttribute("data-theme", "night"));
@@ -946,6 +951,7 @@ test.describe("personal results on the result screen", () => {
   });
 
   test("a signed-in angler with no passes here sees Your log at 0, dashed, in Why the app thinks so", async ({ page }) => {
+    test.skip(HOME_HIDDEN.why, "Why the app thinks so is hidden on Home for now");
     const fresh = { id: randomUUID(), email: "no-passes@example.com" };
     await db.query("delete from auth.users where email = $1", [fresh.email]);
     await db.query("insert into auth.users (id, email) values ($1, $2)", [fresh.id, fresh.email]);

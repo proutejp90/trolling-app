@@ -55,5 +55,6 @@ export const EVIDENCE_TAGS = {
 export const CONFIDENCE = {
   high: { label: "High confidence", tone: "lume" },
   medium: { label: "Medium confidence", tone: "warn" },
-  low: { label: "Low confidence", tone: "alert" },
+  // Amber, not the red of a Small Craft Advisory (docs/MOBILE-POLISH.md, 6); its icon and word set it apart from Medium.
+  low: { label: "Low confidence", tone: "warn" },
 } as const satisfies Record<string, { label: string; tone: ChipTone }>;
