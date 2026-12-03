@@ -59,7 +59,8 @@ test.describe("first-time setup", () => {
     await page.getByRole("button", { name: "Not now" }).click();
     await expect(flow(page)).toHaveCount(0);
     await expect(page.locator("[data-port-name]")).toHaveText("Grand Haven");
-    await expect(page.locator("[data-boat-name]")).toHaveText(/^Default · 4 lines$/);
+    await answer(page);
+    await expect(page.locator("[data-boat-name]")).toHaveText(/^Your default spread · 4 lines$/);
     // Setup is offered once: reopening the app goes straight to Home, with the quiet line to save the setup.
     await page.reload();
     await expect(page.locator("[data-port-name]")).toHaveText("Grand Haven");
@@ -98,10 +99,12 @@ test.describe("first-time setup", () => {
     await page.getByRole("button", { name: "Skip" }).click();
     await page.getByRole("button", { name: "Not now" }).click();
     await answer(page);
+    // The spread on the rods is in the My rods sheet, opened from the line under Start a trip (docs/HOME-H1C.md, 4).
+    await expect(page.locator("[data-boat-name]")).toHaveText(/ · 4 lines$/);
+    await page.locator("[data-boat-card]").getByRole("button").click();
     const spread = page.locator("[data-boat-spread] li");
     await expect(spread).toHaveCount(4);
     expect(new Set(await spread.evaluateAll((all) => all.map((li) => li.getAttribute("data-rod-type"))))).toEqual(new Set(["downrigger", "copper"]));
-    await expect(page.locator("[data-boat-name]")).toHaveText("My rods · 4 rods");
   });
 
   test("a 3-color and a 10-color lead core are two rows with their own counters, run at different depths", async ({ page }) => {
@@ -120,6 +123,7 @@ test.describe("first-time setup", () => {
     await page.getByRole("button", { name: "Skip" }).click();
     await page.getByRole("button", { name: "Not now" }).click();
     await answer(page);
+    await page.locator("[data-boat-card]").getByRole("button").click();
     await expect(page.locator("[data-boat-spread] li[data-rod-type='lead_core']")).toHaveCount(2);
     const depths = await page.locator("[data-boat-spread] li[data-rod-type='lead_core'] .font-data").allTextContents();
     expect(depths).toHaveLength(2);

@@ -142,7 +142,7 @@ test.describe("touch targets", () => {
     await page.goto("/");
     expect(await tooSmall(page), "Home, before a port is chosen").toEqual([]);
     await shape(page, "Get setup", "Home, before a port is chosen");
-    await page.getByLabel("Port").selectOption("Muskegon");
+    await page.getByLabel("Port", { exact: true }).selectOption("Muskegon");
     await page.getByRole("button", { name: "Get setup" }).click();
     await expect(page.getByText(/Today, now\./)).toBeAttached();
     expect(await tooSmall(page), "Home, with questions").toEqual([]);

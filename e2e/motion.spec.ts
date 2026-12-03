@@ -13,7 +13,7 @@ async function home(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(new Date(NOW));
   await page.goto("/");
-  await page.getByLabel("Port").selectOption("Muskegon");
+  await page.getByLabel("Port", { exact: true }).selectOption("Muskegon");
   await page.getByRole("button", { name: "Get setup" }).click();
   await expect(page.getByText(/Today, now\./)).toBeAttached();
   for (const [legend, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]] as const) {
@@ -136,7 +136,10 @@ test.describe("motion", () => {
     await page.mouse.down();
     await expect.poll(() => button.evaluate((el) => getComputedStyle(el).scale)).toBe("0.97");
     await page.mouse.up();
+    // The release opened the Port and day sheet; close it and press again.
+    await page.getByRole("dialog", { name: "Port and day" }).getByRole("button", { name: "Done" }).click();
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await button.hover();
     await page.mouse.down();
     await expect.poll(() => button.evaluate((el) => getComputedStyle(el).scale)).toBe("1");
     await page.mouse.up();

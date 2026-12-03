@@ -198,7 +198,7 @@ test.describe("lake screens", () => {
 
   test("Home's port menu links to the port page; the app bar's list and map buttons are 48px and fit at 360px", async ({ page }) => {
     await go(page, "/", 360);
-    await page.getByLabel("Port").selectOption("Ludington");
+    await page.getByLabel("Port", { exact: true }).selectOption("Ludington");
     await page.getByRole("button", { name: "Get setup" }).click();
     await page.locator("[data-port-button]").click();
     await expect(page.getByRole("link", { name: "Port page for Ludington" })).toHaveAttribute("href", "/port/ludington");

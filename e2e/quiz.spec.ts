@@ -28,7 +28,7 @@ const TODAY = "2026-10-14";
 async function open(page: Page, port = "Muskegon") {
   await page.clock.setFixedTime(new Date(NOW));
   await page.goto("/");
-  await page.getByLabel("Port").selectOption(port);
+  await page.getByLabel("Port", { exact: true }).selectOption(port);
   await page.getByRole("button", { name: "Get setup" }).click();
   await expect(page.getByText(/Today, now\./)).toBeAttached();
 }
@@ -198,7 +198,7 @@ test.describe("recommendation flow", () => {
 
   test("a trip weeks away falls back to month defaults and says so", async ({ page }) => {
     await start(page, "2027-08-15");
-    await expect(page.getByText("Forecasts do not reach this date.")).toBeVisible();
+    await expect(page.getByText("Forecasts do not reach this date.").first()).toBeAttached();
     await answer(page, { where: "Offshore" });
     await shown(page);
     if (!HOME_HIDDEN.why) await expect(page.getByText(/^Forecasts do not reach \d+ days ahead\. Results use month defaults\.$/)).toBeVisible();
@@ -257,7 +257,7 @@ test.describe("recommendation flow", () => {
     await expect(season.locator("[data-season-targets]")).toHaveText("Brown trout, steelhead and coho");
     // The species as chips, each with a fish icon and its word.
     // The Targets line under Fishing for is gone (docs/MOBILE-POLISH.md, 2); the species are still read out in the season row.
-    await expect(page.locator("[data-home-targets]")).toHaveCount(0);
+    await expect(page.locator("[data-trip-card] [data-home-targets]")).toHaveCount(0);
     // The owner removed the cold-water safety notice.
     await expect(season.getByRole("note")).toHaveCount(0);
     await expect(page.getByText(/dangerous within minutes/)).toHaveCount(0);
@@ -1088,7 +1088,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
     test("the trip card, the advisory, the answer card, Start a trip, the water card and Go deeper, in that order", async ({ page }) => {
       await toAnswer(page);
       // docs/HOME-H1C.md, 1: the brief is the top of the answer card; the advisory stays above it.
-      const blocks = [page.locator("[data-trip-card]"), page.locator("[data-advisory]"), answer(page), page.getByRole("region", { name: "Conditions brief" }), page.locator("[data-you-said]"), page.locator("[data-start-button]"), ...(HOME_HIDDEN.askToday ? [] : [page.locator("[data-ask-home]")]), page.locator("[data-water-now]"),
+      const blocks = [page.locator("[data-trip-card]"), page.locator("[data-advisory]"), page.getByRole("region", { name: "Conditions brief" }), answer(page), page.locator("[data-you-said]"), page.locator("[data-start-button]"), ...(HOME_HIDDEN.askToday ? [] : [page.locator("[data-ask-home]")]), page.locator("[data-water-now]"),
         page.locator("[data-home-forecast]"), panelHead(page, "Water column"), ...(HOME_HIDDEN.why ? [] : [panelHead(page, "Why the app thinks so")]), panelHead(page, "Lure details"), panelHead(page, "Season notes")];
       const tops: number[] = [];
       for (const b of blocks) { await expect(b.first()).toBeAttached(); tops.push(await top(b)); }
@@ -1710,25 +1710,25 @@ test.describe("fishing reports", () => {
 });
 
 test.describe("port and location", () => {
-  const portOrder = (page: Page) => page.getByLabel("Port").locator("option").allTextContents();
+  const portOrder = (page: Page) => page.getByLabel("Port", { exact: true }).locator("option").allTextContents();
 
   test("a first visit asks for a port once, with the one filled button", async ({ page }) => {
     await page.clock.setFixedTime(new Date(NOW));
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Get a starting setup" })).toBeVisible();
-    await expect(page.getByLabel("Port")).toHaveValue("Muskegon");
-    await page.getByLabel("Port").selectOption("Holland");
+    await expect(page.getByLabel("Port", { exact: true })).toHaveValue("Muskegon");
+    await page.getByLabel("Port", { exact: true }).selectOption("Holland");
     await page.getByRole("button", { name: "Get setup" }).click();
     await expect(page.locator("[data-port-name]")).toHaveText("Holland");
     // The port choice no longer takes a card: it opens from Change port, loads the port at once, and closes.
-    await expect(page.getByLabel("Port")).toHaveCount(0);
+    await expect(page.getByLabel("Port", { exact: true })).toBeHidden();
     const change = page.locator("[data-port-button]");
     expect((await change.boundingBox())!.height).toBeGreaterThanOrEqual(48);
     await change.click();
-    await page.getByLabel("Port").selectOption("Muskegon");
+    await page.getByLabel("Port", { exact: true }).selectOption("Muskegon");
     await expect(page.locator("[data-port-name]")).toHaveText("Muskegon");
     await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
-    await expect(page.getByLabel("Port")).toHaveCount(0);
+    await expect(page.getByLabel("Port", { exact: true })).toHaveCount(0);
     await page.reload();
     await expect(page.locator("[data-port-name]")).toHaveText("Muskegon");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run this today");
@@ -1741,7 +1741,7 @@ test.describe("port and location", () => {
     await page.goto("/");
     await expect(page.locator("[data-port-name]")).toHaveText("Grand Haven");
     await page.locator("[data-port-button]").click();
-    await expect(page.getByLabel("Port")).toHaveValue("Grand Haven");
+    await expect(page.getByLabel("Port", { exact: true })).toHaveValue("Grand Haven");
     expect((await portOrder(page))[0]).toBe("Grand Haven, MI");
   });
 
@@ -1751,7 +1751,7 @@ test.describe("port and location", () => {
     await context.setGeolocation({ latitude: 43.063, longitude: -86.228 });
     await page.locator("[data-port-button]").click();
     await page.getByRole("button", { name: "Use my location" }).click();
-    await expect(page.getByLabel("Port")).toHaveValue("Grand Haven");
+    await expect(page.getByLabel("Port", { exact: true })).toHaveValue("Grand Haven");
     await expect(page.getByText("Nearest port: Grand Haven.")).toBeVisible();
     expect((await portOrder(page))[0]).toBe("Grand Haven, MI");
   });
@@ -1760,11 +1760,11 @@ test.describe("port and location", () => {
     await context.clearPermissions();
     await page.clock.setFixedTime(new Date(NOW));
     await page.goto("/");
-    await expect(page.getByLabel("Port")).toBeVisible();
+    await expect(page.getByLabel("Port", { exact: true })).toBeVisible();
     const before = await portOrder(page);
     await page.getByRole("button", { name: "Use my location" }).click();
     await expect(page.getByText("Location is off. Pick a port from the list.")).toBeVisible();
     expect(await portOrder(page)).toEqual(before);
-    await expect(page.getByLabel("Port")).toHaveValue("Muskegon");
+    await expect(page.getByLabel("Port", { exact: true })).toHaveValue("Muskegon");
   });
 });

@@ -442,7 +442,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       <div className="flex items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="wl-label">Port</span>
-          <select data-port-select value={value} onChange={(e) => onChange(e.target.value)} className={`${inputClass} wl-glass-control`}>
+          <select data-port-select aria-label="Port" value={value} onChange={(e) => onChange(e.target.value)} className={`${inputClass} wl-glass-control`}>
             {ports.map((p) => <option key={p.name} value={p.name}>{p.name}, {p.state}</option>)}
           </select>
         </label>

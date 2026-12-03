@@ -12,7 +12,7 @@ const NOW = "2026-10-14T14:00:00Z";
 async function open(page: Page, port = "Muskegon") {
   await page.clock.setFixedTime(new Date(NOW));
   await page.goto("/");
-  await page.getByLabel("Port").selectOption(port);
+  await page.getByLabel("Port", { exact: true }).selectOption(port);
   await page.getByRole("button", { name: "Get setup" }).click();
   await expect(page.getByText(/Today, now\./)).toBeAttached();
 }
@@ -144,6 +144,6 @@ test.describe("AI summaries", () => {
     await expect(card.getByText("Today on the lake")).toBeVisible();
     await expect(card.getByText("Pick your home port to see what the lake is doing there today.")).toBeVisible();
     await card.getByRole("button", { name: "Choose a port" }).click();
-    await expect(page.getByLabel("Port")).toBeFocused();
+    await expect(page.getByLabel("Port", { exact: true })).toBeFocused();
   });
 });
