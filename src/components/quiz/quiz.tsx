@@ -12,7 +12,7 @@ import { BoatCard } from "@/components/boat/boat-card";
 import { portSlug } from "@/lib/lake-map";
 import { useRouter } from "next/navigation";
 import { defaultTarget, type Target } from "@/lib/target";
-import { TargetPicker, TargetsLine } from "./target-picker";
+import { TargetPicker } from "./target-picker";
 import { BriefCard, DigestCard, ReadingTiles, useShowSummaries, useSummaries } from "./summaries";
 import { useDesk } from "@/lib/use-desk";
 import { Dashboard } from "./dashboard";
@@ -563,7 +563,9 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const agentWords = agentExplanation && agentExplanation.for === recKey ? agentExplanation.explanation : null;
   // "Now" unless the angler picked a window for today from the dock.
   const todayWord = window_ ? valueName(window_).toLowerCase() : "now";
-  const updated = rec?.day.updated_at ? new Date(rec.day.updated_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone }) : null;
+  // Freshness, one rule everywhere (docs/MOBILE-POLISH.md, 1): when the app checked, then when the readings are from.
+  const clockAt = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone }) : null);
+  const checked = clockAt(rec?.day.checked_at), readingsFrom = clockAt(rec?.day.readings_at);
   // The questions in Waterline's groups, each its own panel. A group shows only when something in it is asked.
   const groups = ([
     { title: "Your trip", fields: ["mode"] }, { title: "On the water", fields: ["clarity", "sky", "wind"] }, { title: "Depth", fields: ["depth"] },
@@ -601,7 +603,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const statusText = (
           <p className="flex flex-wrap items-center gap-2 text-small text-ink-3" role="status">
             {rec?.day.kind === "past" ? <Chip kind="source">Past date</Chip> : null}
-            {(() => { const t = rec ? (isToday ? (updated ? `Today, ${todayWord}. Data updated ${updated}.` : `Today, ${todayWord}. No live data yet.`) : rec.day.kind === "past" ? "Shown for review, not as advice." : rec.day.kind === "beyond" ? "Forecasts do not reach this date." : "A forecast day.") : "Loading…"; return <span key={t} className="m-value">{t}</span>; })()}
+            {(() => { const t = rec ? (isToday ? (checked ? `Today, ${todayWord}. Checked ${checked}.${readingsFrom ? ` Readings from ${readingsFrom}.` : ""}` : `Today, ${todayWord}. No live data yet.`) : rec.day.kind === "past" ? "Shown for review, not as advice." : rec.day.kind === "beyond" ? "Forecasts do not reach this date." : "A forecast day.") : "Loading…"; return <span key={t} className="m-value">{t}</span>; })()}
           </p>
   );
   /** The question panels. On the phone, a group shows only while it is wanted; the When panel only with the full set. */
@@ -640,10 +642,10 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-screen-heading]")?.focus({ preventScroll: true }));
   };
   // The data's freshness, in the top bar. Tapping it does what Refresh did.
-  const fresh = rec ? freshness({ updated_at: rec.day.updated_at, now: rec.conditions.now, stale_hours: rec.conditions.limits.stale_hours, is_today: rec.day.is_today }, timeZone) : null;
+  const fresh = rec ? freshness({ checked_at: rec.day.checked_at, readings_at: rec.day.readings_at, now: rec.conditions.now, stale_hours: rec.conditions.limits.stale_hours, is_today: rec.day.is_today }, timeZone) : null;
   const alerts = rec ? rec.conditions.forecast_panel.alerts : [];
   const freshChip = fresh ? (
-    <button type="button" className={`wl-chip home-fresh ${fresh.stale ? "wl-chip-warn" : "wl-glass-control"}`} data-fresh={fresh.stale ? "stale" : "fresh"} disabled={busy} onClick={() => void ask()} aria-label={`Refresh. ${fresh.stale ? "Stale, from" : "From"} ${fresh.text.replace("Stale · ", "")}`}>
+    <button type="button" className={`wl-chip home-fresh ${fresh.stale ? "wl-chip-warn" : "wl-glass-control"}`} data-fresh={fresh.stale ? "stale" : "fresh"} disabled={busy} onClick={() => void ask()} aria-label={`Refresh. ${fresh.stale ? "Stale. " : ""}${fresh.text.replace("Stale · ", "")}`}>
       <Clock aria-hidden="true" size={14} strokeWidth={2.5} /><span key={fresh.text} className="m-value">{fresh.text}</span>
     </button>
   ) : null;
@@ -656,7 +658,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const reportsHref = `/port/${portSlug(portName)}/reports`;
   const briefHeading = `${isToday ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })} at ${portName}`;
   const briefCard = (onDesk: boolean) => showAi && rec ? (
-    <BriefCard brief={ai?.brief ?? null} loading={aiLoading} heading={briefHeading} timeZone={timeZone} onReadings={toReadings} onRule={rec.status === "ok" ? openWhy : undefined} desk={onDesk} />
+    <BriefCard brief={ai?.brief ?? null} loading={aiLoading} heading={briefHeading} timeZone={timeZone} onReadings={toReadings} onRule={rec.status === "ok" ? openWhy : undefined} desk={onDesk} readingsFrom={readingsFrom} />
   ) : null;
   // The boat the setup is for, and "Save your setup" until the angler signs in or dismisses it (never a pop-up).
   const boatCard = <BoatCard boat={boat} picked={chosenIdx} onPick={setSetupIdx} rec={rec} onRods={saveRods} />;
@@ -725,8 +727,6 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
       {/* 2. The day. On another day, the angler's hours and what kind of day it is follow. */}
       <div className="home-strip" data-strip>{dayControls}</div>
       {targetPicker}
-      {/* The season's fish sit with Fishing for, so all the fish are at the top (docs/HOME-REFINE.md, 4.4). */}
-      {rec?.season ? <TargetsLine targets={rec.season.targets} /> : null}
       {!isToday ? (
         <div className="flex flex-col gap-2">
           <button type="button" className="wl-chip wl-glass-control home-pill self-start" data-your-time onClick={() => { setEditing("time_window"); setStep("questions"); }}>

@@ -23,7 +23,7 @@ export function ChartFrame({ title, hint, source, table, children, empty, classN
       {empty ? null : <p className="text-small text-ink-3">{source}</p>}
       {table && !empty ? (
         <details>
-          <summary className="wl-table-toggle wl-glass-control flex min-h-touch cursor-pointer items-center text-ink-2">Show as a table</summary>
+          <summary className="wl-table-toggle flex min-h-touch cursor-pointer items-center">Show as a table</summary>
           <div className="overflow-x-auto">
             <table className="w-full text-small tabular-nums text-ink-2">
               <caption className="sr-only">{table.caption}</caption>

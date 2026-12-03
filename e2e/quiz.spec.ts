@@ -149,7 +149,7 @@ test.describe("recommendation flow", () => {
     await expect(page.locator("[data-port-button]")).toHaveText("Muskegon");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run this today");
     await expect(page.getByRole("button", { name: "Today", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByText(/^Today, now\. Data updated \d+:\d\d AM\.$/)).toBeAttached();
+    await expect(page.getByText(/^Today, now\. Checked \d+:\d\d AM\.( Readings from \d+:\d\d [AP]M\.)?$/)).toBeAttached();
     await expect(group(page, "Water clarity")).toHaveCount(0);
     await expect(group(page, "Time on the water")).toHaveCount(0); // today is now
   });
@@ -209,12 +209,9 @@ test.describe("recommendation flow", () => {
     await column.locator("[data-tap]").nth(1).click();
     await expect(column.getByRole("status")).toHaveText("Meat rig: 50 to 90 ft down, 2 lines");
     await expect(page.locator("#setup-meat_rig")).toBeInViewport();
-    // Two lure types, so their speeds are charted with the whole spread's band, in the cards' numbers.
-    const speed = page.getByRole("group", { name: /^Speed at the lure by lure type/ });
-    await expect(speed).toBeVisible();
-    await expect(speed.getByText("Whole spread 2.0–2.2 mph")).toBeVisible();
-    await speed.locator("[data-tap]").first().click();
-    await expect(speed.getByRole("status")).toHaveText(/^Flasher and fly: \d\.\d to \d\.\d mph at the lure$/);
+    // Two lure types at the same speed: one line, not a chart (docs/MOBILE-POLISH.md, 3).
+    await expect(page.locator("[data-speed-line]")).toHaveText("Whole spread 2.0–2.2 mph");
+    await expect(page.getByRole("group", { name: /^Speed at the lure by lure type/ })).toHaveCount(0);
     // Why this setup, against the spread (docs/HOME-DETAILS.md, 3): its own reasons, counted on its summary, and the shared ones counted by kind.
     const first = page.locator("#setup-flasher_fly");
     const ownCount = Number(/^(\d+) of its own$/.exec((await first.locator(".hd-why-count").textContent())!.trim())![1]);
@@ -226,8 +223,8 @@ test.describe("recommendation flow", () => {
       await expect(first.locator("[data-shared] .hd-shared-head p").nth(1)).toHaveText(/^(Science|Reports|Experience|Your log) \d+( · (Science|Reports|Experience|Your log) \d+)*$/);
       await expect(first.locator(".hd-strip > .hd-block")).toHaveCount(sharedCount);
     }
-    // Each chart keeps a table, closed until asked for.
-    for (const chart of [column, speed]) expect(await chart.locator("xpath=ancestor::figure").locator("details").evaluate((d) => (d as HTMLDetailsElement).open)).toBe(false);
+    // The chart keeps a table, closed until asked for.
+    expect(await column.locator("xpath=ancestor::figure").locator("details").evaluate((d) => (d as HTMLDetailsElement).open)).toBe(false);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
     // Why spoons were left out is not shown: the owner took the Left out section away.
     await expect(page.getByText(/One spread cannot serve both\./)).toHaveCount(0);
@@ -246,14 +243,15 @@ test.describe("recommendation flow", () => {
     const season = page.getByRole("region", { name: "Season" });
     await expect(season.locator("[data-season-targets]")).toHaveText("Brown trout, steelhead and coho");
     // The species as chips, each with a fish icon and its word.
-    // On the phone the species are the quiet Targets line under Fishing for, a square and a name each (docs/HOME-REFINE.md).
-    await expect(page.locator("[data-home-targets] li")).toHaveText(["Brown trout", "Steelhead", "Coho"]);
+    // The Targets line under Fishing for is gone (docs/MOBILE-POLISH.md, 2); the species are still read out in the season row.
+    await expect(page.locator("[data-home-targets]")).toHaveCount(0);
     // The owner removed the cold-water safety notice.
     await expect(season.getByRole("note")).toHaveCount(0);
     await expect(page.getByText(/dangerous within minutes/)).toHaveCount(0);
-    // The rules line is one closed row; the details open from it.
+    // The rules are named once, on the answer card; the season row opens to the details (docs/MOBILE-POLISH.md, 2).
+    await expect(page.locator("[data-answer-rules]")).toHaveText(/^Cold-water rules/);
     const more = season.locator("[data-season-more]");
-    await expect(more.locator("summary")).toHaveText(/^Cold-water rules$/);
+    await expect(more.locator("summary")).toHaveText("Season notes");
     expect((await more.locator("summary").boundingBox())!.height).toBeGreaterThanOrEqual(48);
     await expect(season.locator("[data-season-line]")).toBeHidden();
     await more.locator("summary").click();
@@ -324,7 +322,7 @@ test.describe("recommendation flow", () => {
     await shown(page);
     const season = page.getByRole("region", { name: "Season" });
     await expect(season.locator("[data-season-targets]")).toHaveText("Brown trout");
-    await expect(season.locator("[data-season-more] summary")).toHaveText(/^Brown trout rules$/);
+    await expect(page.locator("[data-answer-rules]")).toHaveText(/^Brown trout rules$/);
     await expect(page.getByText("Depth comes from the brown trout rules, which rest on fishing reports and articles and not on a measurement.").first()).toBeVisible();
     // Body baits lead. Spoons follow only where a spoon in the catalog holds its action at the slow brown trout speed.
     const cards = page.locator("section[id^='setup-'] h3, section[id^='setup-'] h2");
@@ -335,7 +333,7 @@ test.describe("recommendation flow", () => {
     await fishFor(page, "Lake trout");
     await shown(page);
     await expect(season.locator("[data-season-targets]")).toHaveText("Lake trout");
-    await expect(season.locator("[data-season-more] summary")).toHaveText(/^Lake trout rules$/);
+    await expect(page.locator("[data-answer-rules]")).toHaveText(/^Lake trout rules$/);
     expect((await cards.allTextContents())[0]).toBe("Flasher and fly");
     await screens(page, "target-lake-trout");
   });
@@ -358,7 +356,7 @@ test.describe("day selection", () => {
     await expect(page.getByText("A forecast day.")).toBeVisible();
     // G37: back to today in one tap, live data again.
     await page.getByRole("button", { name: "Today", exact: true }).click();
-    await expect(page.getByText(/^Today, now\. Data updated/)).toBeAttached();
+    await expect(page.getByText(/^Today, now\. Checked/)).toBeAttached();
     await expect(group(page, "Time on the water")).toHaveCount(0);
     await expect(group(page, "Wind")).toHaveCount(0);
   });
@@ -675,7 +673,7 @@ test.describe("conditions screen", () => {
     const water = page.getByRole("group", { name: /^Water temperature over the last 48 hours, latest 60\.3 °F/ });
     await expect(water).toBeVisible();
     await expect(page.getByRole("group", { name: /^Wind speed over the last 48 hours, latest [\d.]+ mph/ })).toBeVisible();
-    await expect(page.getByText(/^Muskegon Buoy, MI, NDBC · measured · updated 20 minutes ago$/).first()).toBeVisible();
+    await expect(page.getByText(/^Muskegon Buoy, MI, NDBC · measured · reading from 20 minutes ago$/).first()).toBeVisible();
     await expect(page.locator("[data-exiting]")).toHaveCount(0); // the station list has faded out
     expect(await page.locator("figure svg").count()).toBe(await page.locator("figure").count()); // one plot a chart: never two readings on one axis
     for (const surface of await page.locator("[data-tap]").all()) { const b = (await surface.boundingBox())!; expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(48); }
@@ -1068,7 +1066,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run this today");
       await expect(page.locator("[data-port-button]")).toHaveText("Ludington");
-      await expect(page.locator("[data-fresh]")).toHaveText(/^\d+:\d\d (AM|PM)$/);
+      await expect(page.locator("[data-fresh]")).toHaveText(/^Checked \d+:\d\d (AM|PM)$/);
       // Today has no Your time pill and no Refresh button: the chip refreshes.
       await expect(page.locator("[data-your-time]")).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Refresh", exact: true })).toHaveCount(0);
@@ -1136,13 +1134,13 @@ test.describe("prefilled conditions and the forecast panel", () => {
         try {
           const res = await route.fetch(); const body = await res.json();
           // The last refresh seven hours before now: the chip's own clock, not the water reading's.
-          if (body.day && body.conditions) body.day.updated_at = new Date(Date.parse(body.conditions.now) - 7 * 3_600_000).toISOString();
+          if (body.day && body.conditions) body.day.checked_at = new Date(Date.parse(body.conditions.now) - 7 * 3_600_000).toISOString();
           await route.fulfill({ response: res, json: body });
         } catch { /* the page moved on */ }
       });
       await toAnswer(page);
       const chip = page.locator("[data-fresh]");
-      await expect(chip).toHaveText(/^Stale · \d+:\d\d (AM|PM)$/);
+      await expect(chip).toHaveText(/^Stale · Checked \d+:\d\d (AM|PM)$/);
       await expect(chip).toHaveAttribute("data-fresh", "stale");
       await expect(chip).toHaveClass(/wl-chip-warn/);
       let asked = 0;
@@ -1276,9 +1274,9 @@ test.describe("prefilled conditions and the forecast panel", () => {
         if (c.now) { expect(c.edge).toMatch(new RegExp(`${lume.join(", ")}, 0\\.85\\)|color\\(srgb .* / 0\\.85\\)`)); expect(c.ring).toBe(true); expect(c.time).toBe(await token(page, "lume-text")); }
         else expect({ edge: c.edge, ring: c.ring, time: c.time }).toEqual({ edge: "rgba(255, 255, 255, 0.14)", ring: false, time: ink2 });
       }
-      // "Show as a table" is a 48px glass capsule with lume words, and it still opens the table.
+      // "Show as a table" is a text link like Full conditions, 48px tall with lume words, and it still opens the table (docs/MOBILE-POLISH.md, 8).
       const toggle = forecast.locator("summary.wl-table-toggle");
-      expect(await toggle.evaluate((el) => { const s = getComputedStyle(el), b = el.getBoundingClientRect(); return [Math.round(b.height), s.borderTopLeftRadius, s.color, s.backgroundColor, b.width < 300]; })).toEqual([48, "9999px", await token(page, "lume-text"), "rgba(255, 255, 255, 0.08)", true]);
+      expect(await toggle.evaluate((el) => { const s = getComputedStyle(el), b = el.getBoundingClientRect(); return [Math.round(b.height), s.color, s.backgroundColor, b.width < 300]; })).toEqual([48, await token(page, "lume-text"), "rgba(0, 0, 0, 0)", true]);
       await toggle.click();
       await expect(forecast.getByRole("table", { name: "Forecast by hour" })).toBeVisible();
       // The sky key and every hour's own words are still there.
@@ -1549,7 +1547,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await expect(sheet).toBeVisible();
       // On a phone it is a bottom sheet: full width, its bottom on the window's bottom edge, with the colours as chips.
       await expect.poll(async () => { const b = (await sheet.boundingBox())!; return [Math.round(b.x), Math.round(b.width), Math.round(b.y + b.height)]; }).toEqual([0, 390, 844]);
-      await expect(sheet.getByRole("list", { name: "Colours" }).or(sheet.getByText("Colour not confirmed yet."))).toBeVisible();
+      await expect(sheet.getByRole("list", { name: "Colors" }).or(sheet.getByText("Color not confirmed yet."))).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(sheet).toBeHidden();
       // Pulling it down far enough closes it; a short pull lets it settle back.
@@ -1742,11 +1740,11 @@ test.describe("prefilled conditions and the forecast panel", () => {
         const cards = await forecast.locator(".wl-hour").evaluateAll((all) => all.map((el) => { const c = getComputedStyle(el); return { now: el.hasAttribute("data-now"), radius: c.borderTopLeftRadius, edge: c.borderTopColor, blur: c.backdropFilter }; }));
         for (const c of cards) { expect(c.radius).toBe("22px"); expect(c.blur).toBe("blur(28px) saturate(1.7)"); if (c.now) expect(c.edge).toMatch(new RegExp(`${now.join(", ")}, 0\\.85\\)|color\\(srgb .* / 0\\.85\\)`)); }
         expect(cards.filter((c) => c.now)).toHaveLength(1);
-        // Controls are glass pills; the table toggle's words are the on-glass lume.
+        // Controls are glass pills; the table toggle is a text link in the on-glass lume.
         const controls = await page.locator(".wl-chip.wl-glass-control, .wl-btn.wl-glass-control").evaluateAll((all) => all.map((el) => { const c = getComputedStyle(el); return [c.borderTopLeftRadius, c.backgroundColor]; }));
         expect(controls.length).toBeGreaterThan(0);
         for (const c of controls) expect(c).toEqual(["9999px", w.control]);
-        expect(await forecast.locator("summary.wl-table-toggle").evaluate((el) => { const c = getComputedStyle(el); return [c.color, Math.round(el.getBoundingClientRect().height), c.borderTopLeftRadius]; })).toEqual([await token(page, "on-glass-lume-text"), 48, "9999px"]);
+        expect(await forecast.locator("summary.wl-table-toggle").evaluate((el) => { const c = getComputedStyle(el); return [c.color, Math.round(el.getBoundingClientRect().height), c.backgroundColor]; })).toEqual([await token(page, "on-glass-lume-text"), 48, "rgba(0, 0, 0, 0)"]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
       });
 

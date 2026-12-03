@@ -1,6 +1,6 @@
 "use client";
 
-import { niceTicks, scale, type Range } from "@/lib/chart-math";
+import { clampLabel, niceTicks, scale, type Range } from "@/lib/chart-math";
 import { AxisX } from "./axis";
 import { TAP_HINT, TapLabel, useTap, useWidth } from "./tap";
 
@@ -17,7 +17,10 @@ export function RangeBars({ rows, label, band, bandLabel, digits = 1, unit, step
   const tap = useTap(rows.length);
   const ROW = 48, M = { left: 4, right: 12, top: band ? 22 : 4, bottom: 22 };
   const height = M.top + rows.length * ROW + M.bottom;
-  const lo = Math.min(...rows.map((r) => r.min)), hi = Math.max(...rows.map((r) => r.max));
+  // The axis fits everything drawn on it, the band included, so nothing runs past the card (docs/MOBILE-POLISH.md, 3).
+  const lo = Math.min(...rows.map((r) => r.min), band?.min ?? Infinity), hi = Math.max(...rows.map((r) => r.max), band?.max ?? -Infinity);
+  // The band's label, about 7px a character at 12px, centred on the band and kept inside the chart.
+  const bandLabelW = (bandLabel?.length ?? 0) * 7;
   let ticks = niceTicks(lo, hi, 5);
   // Never two ticks that print the same: a step finer than the digits shown is widened to the digits.
   if (new Set(ticks.map((t) => t.toFixed(digits))).size < ticks.length) { let step = 10 ** -digits; ticks = niceTicks(lo, hi, 99, step); while (ticks.length > 5) { step *= 2; ticks = niceTicks(lo, hi, 99, step); } }
@@ -29,7 +32,7 @@ export function RangeBars({ rows, label, band, bandLabel, digits = 1, unit, step
         {band ? (
           <>
             <rect x={x(band.min)} y={M.top} width={Math.max(2, x(band.max) - x(band.min))} height={rows.length * ROW} fill="var(--lume-soft)" />
-            {bandLabel ? <text x={Math.min(x(band.min), width - M.right - 4)} y={14} textAnchor={x(band.min) > width / 2 ? "end" : "start"} fontSize="12" fontWeight="600" fill="var(--ink)" fontFamily="var(--font-data)">{bandLabel}</text> : null}
+            {bandLabel ? <text x={clampLabel((x(band.min) + x(band.max)) / 2, bandLabelW, width - M.right) + M.left} y={14} textAnchor="start" fontSize="12" fontWeight="600" fill="var(--ink)" fontFamily="var(--font-data)">{bandLabel}</text> : null}
           </>
         ) : null}
         {rows.map((r, i) => {

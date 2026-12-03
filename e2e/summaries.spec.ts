@@ -152,7 +152,7 @@ test.describe("AI summaries", () => {
     await page.route("**/api/summaries", (route) => route.fulfill({ json: { brief: { ...AGENT_BRIEF, fishing_meaning: null, old_hours: 7, brief: "These readings are 7 hours old. Surface was 58 °F." }, digest: null } }));
     await open(page);
     const card = brief(page);
-    await expect(card.getByText("Readings 7 h old")).toBeVisible();
+    await expect(card.getByText(/^Readings from \d+:\d\d [AP]M$/)).toBeVisible();
     await expect(card.locator(".wl-chip-warn svg")).toHaveCount(1);
     await expect(card.getByText(/· readings from \d+:\d\d [AP]M$/)).toBeVisible();
   });

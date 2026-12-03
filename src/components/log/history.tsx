@@ -129,7 +129,7 @@ function HitPlot({ passes }: { passes: DataPass[] }) {
           <g key={p.id}>
             {/* A landed fish is a filled mark; a lost one or a bare hit is a ring. The number ties it to the list. */}
             <circle cx={x(p.east_mi)} cy={y(p.north_mi)} r="9" fill={p.outcome === "landed" ? "var(--lume)" : "var(--surface-2)"} stroke="var(--lume-edge)" strokeWidth="2" />
-            <text x={x(p.east_mi)} y={y(p.north_mi) + 4} textAnchor="middle" fontSize="11" fontWeight="700" fill={p.outcome === "landed" ? "var(--lume-ink)" : "var(--ink)"}>{i + 1}</text>
+            <text x={x(p.east_mi)} y={y(p.north_mi) + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill={p.outcome === "landed" ? "var(--lume-ink)" : "var(--ink)"}>{i + 1}</text>
           </g>
         ))}
       </svg>

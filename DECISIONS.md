@@ -1404,6 +1404,19 @@ Built new: the spec's rod picker, spread builder and `profiles` table did not ex
 - GitHub's own schedule stays as a backup. When both fire, the second run waits for the first (the workflow's concurrency group) and posts the same grid again.
 - Needs GITHUB_DISPATCH_TOKEN in Netlify: a fine-grained token for this repository with "Actions: Read and write" only.
 
+## Mobile polish (docs/MOBILE-POLISH.md, Dec 2026)
+- **"Checked" is the cache refresh** (the forecast's fetch time), and **"Readings from" is the newest buoy or station reading** (`observations_at`). Both are on `rec.day` (`checked_at`, `readings_at`). Stale goes by the check, as before. The brief's chip says "Readings from 1:00 AM" in place of "Readings 7 h old"; the station card says "reading from 20 minutes ago".
+- **The rules are named on the Run this today card.** The season row above You said keeps its details (regulations, ice, how the rules were chosen) under "Season notes".
+- **The Targets line is gone from Home only.** The port page and the reports screen have no Fishing for buttons, so they keep theirs.
+- **Speed in Lure details:** one line when every lure type has the same range, the chart only when they differ. The chart's axis now fits the whole-spread band as well as the rows, and the band's label stays inside the chart.
+- **Chips are in sentence case everywhere**, not only at 640px and under, because Home is the same layout at every width. Section labels stay uppercase. No text on Home is under 12px; a test checks this.
+- **Low confidence is amber, the same as Medium.** They differ by their word and icon. Red is left to advisories.
+- **The Ask Tern button tucks away while scrolling down**, comes back on scrolling up, near the top, and 1.2 seconds after scrolling stops. Focusing it from the keyboard brings it back.
+- **Only the settings menu closes on scroll.** The log's More menu, which shares the same code, stays open so its last items can be scrolled to. Both close on an outside tap, now touch as well as pointer.
+- **Boat card:** one row. With rods named it also lists them, as before. The My boat link is gone; it is in the settings menu.
+- **"Colors" in Lure details** (its summary, the lure picture sheet, the swatch words). The log's form field, the catch-sharing card and the privacy page still say "colour"; changing the privacy page needs a version bump.
+- **Large text:** checked at 150% zoom on a 375px phone (250 CSS px). Below 340px the Lake list icon leaves the top bar (the map has its own List tab). Below 300px the logo steps down a size, and the port and Checked chip may stack. At 200% zoom (188 px) the top bar's logo and three 48px buttons cannot fit in one row; that needs the buttons folded into a menu, which is the owner's call.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

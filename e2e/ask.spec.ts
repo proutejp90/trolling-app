@@ -39,6 +39,8 @@ test("the Ask Tern button at the foot of the screen opens the sheet; a condition
   await expect(page.locator(".wl-topbar").getByRole("button", { name: "Ask Tern" })).toBeHidden();
   const pill = page.locator(".ask-pill");
   await expect(pill).toBeVisible();
+  // It tucks away while the page scrolls down (docs/MOBILE-POLISH.md, 5): measured once it is back.
+  await expect(pill).not.toHaveAttribute("data-tucked", "");
   const box = (await pill.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(48);
   expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height - 24 + 1);

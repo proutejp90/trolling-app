@@ -34,13 +34,15 @@ describe("the summaries of the closed panels", () => {
 });
 
 describe("the top bar and the advisory", () => {
-  it("the freshness chip shows the last refresh, and says Stale in words only when that refresh is old", () => {
-    // Refreshed 20 minutes ago: fresh, whatever the age of the water reading.
-    expect(freshness({ updated_at: "2026-11-30T07:30:00Z", now: "2026-11-30T07:50:00Z", stale_hours: 6, is_today: true }, tz)).toEqual({ text: "2:30 AM", stale: false });
-    expect(freshness({ updated_at: "2026-11-30T07:30:00Z", now: "2026-11-30T13:31:00Z", stale_hours: 6, is_today: true }, tz)).toEqual({ text: "Stale · 2:30 AM", stale: true });
+  it("one rule for freshness: when the app checked, and separately when the readings are from (docs/MOBILE-POLISH.md, 1)", () => {
+    const at = { checked_at: "2026-11-30T07:30:00Z", readings_at: "2026-11-30T06:00:00Z", stale_hours: 6 };
+    // Checked 20 minutes ago: fresh, whatever the age of the readings, which are said on their own.
+    expect(freshness({ ...at, now: "2026-11-30T07:50:00Z", is_today: true }, tz)).toEqual({ text: "Checked 2:30 AM", readings: "Readings from 1:00 AM", stale: false });
+    expect(freshness({ ...at, now: "2026-11-30T13:31:00Z", is_today: true }, tz)).toEqual({ text: "Stale · Checked 2:30 AM", readings: "Readings from 1:00 AM", stale: true });
     // Another day has no live data to go stale.
-    expect(freshness({ updated_at: "2026-11-30T07:30:00Z", now: "2026-11-30T20:00:00Z", stale_hours: 6, is_today: false }, tz)).toEqual({ text: "2:30 AM", stale: false });
-    expect(freshness({ updated_at: null, now: "2026-11-30T07:50:00Z", stale_hours: 6, is_today: true }, tz)).toBeNull();
+    expect(freshness({ ...at, now: "2026-11-30T20:00:00Z", is_today: false }, tz)).toEqual({ text: "Checked 2:30 AM", readings: "Readings from 1:00 AM", stale: false });
+    expect(freshness({ ...at, readings_at: null, now: "2026-11-30T07:50:00Z", is_today: true }, tz)).toEqual({ text: "Checked 2:30 AM", readings: null, stale: false });
+    expect(freshness({ ...at, checked_at: null, now: "2026-11-30T07:50:00Z", is_today: true }, tz)).toBeNull();
   });
   it("an advisory says until when and who issued it", () => {
     const alert = { event: "Small Craft Advisory", headline: "Small Craft Advisory issued November 29 at 8:40PM EST until November 30 at 4:00PM EST by NWS Grand Rapids MI", ends_at: "2026-11-30T21:00:00Z" };

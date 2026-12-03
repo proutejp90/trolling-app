@@ -60,11 +60,15 @@ const clock = (iso: string, timeZone: string) => new Date(iso).toLocaleTimeStrin
  * Both come from the same clock, so the chip never calls a recent time stale. How old the water reading is, is said
  * in Why the app thinks so. Null with no refresh at all.
  */
-export function freshness(d: { updated_at: string | null; now: string; stale_hours: number; is_today: boolean }, timeZone: string): { text: string; stale: boolean } | null {
-  if (!d.updated_at) return null;
-  const minutes = (Date.parse(d.now) - Date.parse(d.updated_at)) / 60_000;
+/**
+ * Freshness, one rule everywhere (docs/MOBILE-POLISH.md, 1): when the app last checked its sources, and separately when
+ * the readings it shows were taken. Stale goes by the check: an old reading on a fresh check is said by its own time.
+ */
+export function freshness(d: { checked_at: string | null; readings_at: string | null; now: string; stale_hours: number; is_today: boolean }, timeZone: string): { text: string; readings: string | null; stale: boolean } | null {
+  if (!d.checked_at) return null;
+  const minutes = (Date.parse(d.now) - Date.parse(d.checked_at)) / 60_000;
   const stale = d.is_today && isStale(minutes, d.stale_hours);
-  return { text: `${stale ? "Stale · " : ""}${clock(d.updated_at, timeZone)}`, stale };
+  return { text: `${stale ? "Stale · " : ""}Checked ${clock(d.checked_at, timeZone)}`, readings: d.readings_at ? `Readings from ${clock(d.readings_at, timeZone)}` : null, stale };
 }
 
 const dayAt = (iso: string, timeZone: string) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));

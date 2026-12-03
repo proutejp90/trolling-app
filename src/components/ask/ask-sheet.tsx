@@ -12,7 +12,7 @@ import type { AskAnswer } from "@/server/ask/ask";
 import type { AskCard } from "@/server/ask/answer";
 import { Sheet } from "@/components/ui/motion";
 import { deviceId } from "@/components/quiz/summaries";
-import { askPillHidden, askPort, emphasize, hideAskPill, onAskPill, onOpenAsk, openAsk, recentQuestions, rememberQuestion } from "@/lib/ask";
+import { askPillHidden, askPort, emphasize, hideAskPill, onAskPill, onOpenAsk, openAsk, pillAfterScroll, recentQuestions, rememberQuestion } from "@/lib/ask";
 import { readHomePort } from "@/lib/home-port";
 import { recognizer, speechSupported, type Recognizer } from "@/lib/voice/speech";
 
@@ -60,10 +60,26 @@ export function AskPill() {
     if (hidden || !mounted) delete el.dataset.askPill; else el.dataset.askPill = "";
     return () => { delete el.dataset.askPill; };
   }, [hidden, mounted]);
+  // Tucked away while scrolling down, back on the way up, near the top, and once scrolling stops (docs/MOBILE-POLISH.md, 5).
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    if (hidden || !mounted) return;
+    let last = window.scrollY, rest = 0;
+    const onScroll = () => {
+      const y = window.scrollY, prev = last;
+      last = y;
+      setShown((was) => pillAfterScroll(prev, y, was));
+      window.clearTimeout(rest);
+      rest = window.setTimeout(() => setShown(true), 1200);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); window.clearTimeout(rest); };
+  }, [hidden, mounted]);
   if (hidden || !mounted) return null;
   // On the body, so a page transition's transform can't become the button's containing block.
+  // Tucked, it stays in the page for keyboard users: focusing it brings it back.
   return createPortal(
-    <button type="button" className="ask-pill" aria-haspopup="dialog" onClick={() => openAsk()}>
+    <button type="button" className="ask-pill" data-tucked={shown ? undefined : ""} aria-haspopup="dialog" onFocus={() => setShown(true)} onClick={() => openAsk()}>
       <Sparkles size={18} strokeWidth={2.5} aria-hidden /> Ask Tern
     </button>,
     document.body,
