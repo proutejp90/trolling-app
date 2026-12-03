@@ -60,7 +60,8 @@ test.describe("first-time setup", () => {
     await expect(flow(page)).toHaveCount(0);
     await expect(page.locator("[data-port-name]")).toHaveText("Grand Haven");
     await answer(page);
-    await expect(page.locator("[data-boat-name]")).toHaveText(/^Your default spread · 4 lines$/);
+    // With no setups the line under Start a trip says so (docs/HOME-H1C.md, 4); the default spread still runs.
+    await expect(page.locator("[data-boat-name]")).toHaveText("No rods set up yet");
     // Setup is offered once: reopening the app goes straight to Home, with the quiet line to save the setup.
     await page.reload();
     await expect(page.locator("[data-port-name]")).toHaveText("Grand Haven");

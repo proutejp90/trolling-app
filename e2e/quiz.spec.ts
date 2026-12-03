@@ -40,7 +40,12 @@ async function daySheet(page: Page) {
   await expect(sheet).toBeVisible();
   return sheet;
 }
-const closeSheet = (page: Page) => page.getByRole("dialog", { name: "Port and day" }).getByRole("button", { name: "Done" }).click();
+async function closeSheet(page: Page) {
+  const sheet = page.getByRole("dialog", { name: "Port and day" });
+  await sheet.getByRole("button", { name: "Done" }).click();
+  // Wait until it has gone, so the next open is a fresh one and not the sheet on its way out.
+  await expect(sheet).toBeHidden();
+}
 
 /** Picks a day from the calendar in the Port and day sheet, then closes the sheet. */
 async function pickDate(page: Page, date: string) {
@@ -99,11 +104,6 @@ async function themed(page: Page, name: string, part: Locator) {
     await part.screenshot({ path: `${dir}/${name}-${theme}.png` });
   }
   await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t ?? "night"), now);
-}
-/** Opens one of the phone Home's closed panels, by its title, if it is not open already. */
-async function openPanel(page: Page, title: string) {
-  const head = page.getByRole("button", { name: new RegExp(`^${title}`) }).first();
-  if ((await head.getAttribute("aria-expanded")) === "false") await head.click();
 }
 /** Goes to Conditions in use, from the From row's Edit. */
 async function changeConditions(page: Page) {
@@ -263,11 +263,11 @@ test.describe("recommendation flow", () => {
     await expect(page.getByText(/dangerous within minutes/)).toHaveCount(0);
     // The rules are named once, on the answer card; the season row opens to the details (docs/MOBILE-POLISH.md, 2).
     await expect(page.locator("[data-answer-rules]")).toHaveText(/^Cold-water rules/);
-    const more = season.locator("[data-season-more]");
-    await expect(more.locator("summary")).toHaveText("Season notes");
-    expect((await more.locator("summary").boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    // Season notes is a Go deeper row that opens in place (docs/HOME-H1C.md, 6).
+    const more = page.locator("[data-go-deeper]").getByRole("button", { name: /^Season notes/ });
+    expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(48);
     await expect(season.locator("[data-season-line]")).toBeHidden();
-    await more.locator("summary").click();
+    await more.click();
     // Which rules applied and what decided it: no temperature reaches January from October, so the calendar did.
     await expect(season.locator("[data-season-line]")).toHaveText("Cold-water rules apply. No surface temperature is available for this date, so the calendar decided: the cold-water rules run from November 1 to April 15.");
     await expect(season.locator("[data-ice]")).toHaveText("The app cannot see ice. It does not know whether a launch or harbor is open.");
@@ -1088,11 +1088,13 @@ test.describe("prefilled conditions and the forecast panel", () => {
     test("the trip card, the advisory, the answer card, Start a trip, the water card and Go deeper, in that order", async ({ page }) => {
       await toAnswer(page);
       // docs/HOME-H1C.md, 1: the brief is the top of the answer card; the advisory stays above it.
-      const blocks = [page.locator("[data-trip-card]"), page.locator("[data-advisory]"), page.getByRole("region", { name: "Conditions brief" }), answer(page), page.locator("[data-you-said]"), page.locator("[data-start-button]"), ...(HOME_HIDDEN.askToday ? [] : [page.locator("[data-ask-home]")]), page.locator("[data-water-now]"),
+      const blocks = [page.locator("[data-trip-card]"), page.locator("[data-advisory]"), answer(page), page.locator("[data-you-said]"), page.locator("[data-start-button]"), ...(HOME_HIDDEN.askToday ? [] : [page.locator("[data-ask-home]")]), page.locator("[data-water-now]"),
         page.locator("[data-home-forecast]"), panelHead(page, "Water column"), ...(HOME_HIDDEN.why ? [] : [panelHead(page, "Why the app thinks so")]), panelHead(page, "Lure details"), panelHead(page, "Season notes")];
       const tops: number[] = [];
       for (const b of blocks) { await expect(b.first()).toBeAttached(); tops.push(await top(b)); }
       expect(tops).toEqual([...tops].sort((x, y) => x - y));
+      // The brief is the top of the answer card, inside it.
+      await expect(answer(page).getByRole("region", { name: "Conditions brief" })).toBeVisible();
       // One h1, the answer's. The trip card names the port, the day and the update time.
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run this today");

@@ -7,6 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 import { screens } from "./screens";
 import { HOME_HIDDEN } from "./hidden";
+import { answerHome } from "./answer-home";
 
 const NOW = "2026-10-14T14:00:00Z";
 const THEMES = ["night", "day", "red"] as const;
@@ -19,12 +20,7 @@ async function home(page: Page, theme: string, width: number) {
   await page.getByLabel("Port", { exact: true }).selectOption("Muskegon");
   await page.getByRole("button", { name: "Get setup" }).click();
   await expect(page.getByText(/Today, now\./)).toBeAttached();
-  for (const [legend, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]] as const) {
-    const g = page.getByRole("group", { name: legend, exact: true });
-    if (await g.count()) await g.getByText(option, { exact: true }).click();
-  }
-  if (await page.getByLabel("Break depth, in feet").count()) await page.getByLabel("Break depth, in feet").fill("60");
-  await expect(page.locator("[data-answer-speed]")).toBeVisible();
+  await answerHome(page);
   // Every answered question folds into You said; wait for the panels to finish closing (they fade, then close up).
   await expect(page.locator("[data-you-said]")).toBeVisible();
   await expect(page.locator(".m-disclosure:not([data-open]):not([hidden])")).toHaveCount(0);

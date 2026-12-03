@@ -4,6 +4,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { HOME_HIDDEN } from "./hidden";
+import { answerHome } from "./answer-home";
 
 const NOW = "2026-10-14T14:00:00Z";
 const THEMES = ["night", "day", "red"] as const;
@@ -16,12 +17,7 @@ async function home(page: Page, width = 375, theme: (typeof THEMES)[number] = "n
   await page.getByLabel("Port", { exact: true }).selectOption("Muskegon");
   await page.getByRole("button", { name: "Get setup" }).click();
   await expect(page.getByText(/Today, now\./)).toBeAttached();
-  for (const [legend, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]] as const) {
-    const g = page.getByRole("group", { name: legend, exact: true });
-    if (await g.count()) await g.getByText(option, { exact: true }).click();
-  }
-  if (await page.getByLabel("Break depth, in feet").count()) await page.getByLabel("Break depth, in feet").fill("60");
-  await expect(page.locator("[data-answer-speed]")).toBeVisible();
+  await answerHome(page);
   await expect(page.locator(".m-disclosure:not([data-open]):not([hidden])")).toHaveCount(0);
   // Filling in the break depth leaves the page scrolled to its foot; start each check from the top.
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -43,7 +39,7 @@ test("1, 2: freshness says when the app checked and when the readings are from; 
   await expect(page.locator("[data-fresh]")).toHaveText(/^Today, \w{3} \w{3} \d+ · (Stale · )?\d+:\d\d [AP]M$/);
   await expect(page.getByText(/updated/i)).toHaveCount(0);
   await expect(page.locator("[data-trip-card]").getByText("Targets", { exact: true })).toHaveCount(0);
-  const rules = await page.locator(".home-top").getByText(/ rules( · |$)/).count();
+  const rules = await page.locator(".home-top").getByText(/ rules( · |$)/).filter({ visible: true }).count();
   expect(rules).toBe(1);
   await expect(page.getByRole("button", { name: /^Season notes/ })).toBeVisible();
 });

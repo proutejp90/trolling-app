@@ -58,7 +58,8 @@
 .appbar-icon { display: inline-grid; place-items: center; width: var(--touch); height: var(--touch); border-radius: var(--radius-control, 8px); color: var(--ink-2); }
 .appbar-icon:hover { color: var(--ink); background: var(--surface-3); }
 .appbar-icon:focus-visible { outline: 2px solid var(--lume-text); outline-offset: 2px; }
-@media (max-width: 419px) {
+/* 519px: with the status word, Log and the logo link, the words need about 500px (they spilled at 430). */
+@media (max-width: 519px) {
   .appbar-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .wl-topbar .wl-light { font-size: 0; gap: 0; }
   .wl-topbar .wl-light i { margin: 0; }
