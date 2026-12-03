@@ -9,14 +9,14 @@ import { WaypointLogo } from "@/components/waypoint-logo";
  * The bar across the top of every angler screen. In Day and Red light it runs the full width; at Night it is a
  * floating glass pill that stays put as the page scrolls (.wl-topbar, docs/WATERLINE-2.md B2). Its contents stay on the content column.
  */
-/** `logo` shows the Waypoint logo in place of the title; its accessible name is "Waypoint". */
+/** `logo` shows the Waypoint logo in place of the title, as a link to Home named "Waypoint, Home" (docs/HOME-H1C.md, 8). */
 export function AppBar({ title, link, logo = false }: { title: string; link: { href: string; label: string; icon: LucideIcon }; logo?: boolean }) {
   const Icon = link.icon;
   return (
     <>
     <header className="wl-topbar">
       <div className="mx-auto flex h-topbar max-w-md items-center justify-between gap-2 pl-4 pr-1">
-        {logo ? <WaypointLogo className="appbar-logo" /> : <span className="truncate text-ui">{title}</span>}
+        {logo ? <Link href="/" aria-label="Waypoint, Home" className="appbar-home"><WaypointLogo className="appbar-logo" /></Link> : <span className="truncate text-ui">{title}</span>}
         <span className="flex items-center gap-1">
           <StatusLight />
           {/* Ask Waypoint (docs/ASK-TERN.md, Ways in): the search icon from 1024px; on the phone the Ask Waypoint button at the
