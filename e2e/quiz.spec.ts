@@ -266,7 +266,7 @@ test.describe("recommendation flow", () => {
     // Season notes is a Go deeper row that opens in place (docs/HOME-H1C.md, 6).
     const more = page.locator("[data-go-deeper]").getByRole("button", { name: /^Season notes/ });
     expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(48);
-    await expect(season.locator("[data-season-line]")).toBeHidden();
+    await expect(more).toHaveAttribute("aria-expanded", "false");
     await more.click();
     // Which rules applied and what decided it: no temperature reaches January from October, so the calendar did.
     await expect(season.locator("[data-season-line]")).toHaveText("Cold-water rules apply. No surface temperature is available for this date, so the calendar decided: the cold-water rules run from November 1 to April 15.");
@@ -1199,7 +1199,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       expect(await page.getByRole("group", { name: /^Speed at the lure by lure type/ }).count() + await page.locator("[data-speed-line]").count()).toBe(HOME_HIDDEN.speed ? 0 : 1);
       await expect(page.getByRole("region", { name: "Season" })).toBeVisible();
       if (!HOME_HIDDEN.why) await expect(page.getByRole("list", { name: "What the setup is based on" })).toBeVisible();
-      await expect(page.getByText(/^Low confidence$|^Medium confidence$|^High confidence$/).first()).toBeVisible();
+      await expect(page.getByText(/^(Low|Medium|High) confidence · /).first()).toBeVisible();
       for (const name of ["Full conditions", "Edit conditions", ...(HOME_HIDDEN.why ? [] : ["Why this setup"])]) await expect(page.getByRole("button", { name }).first()).toBeVisible();
       await expect(page.getByRole("link", { name: /^Fishing reports/ })).toBeVisible();
       expect(await page.locator("section[id^='setup-']").count()).toBe(await page.locator("[data-spread-row]").count());

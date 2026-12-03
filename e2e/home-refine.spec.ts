@@ -117,7 +117,7 @@ for (const width of [390, 360]) {
   test(`${width}px: the Forecast's hour strip scrolls sideways in one row, and no Fishing for name is cut off`, async ({ page }) => {
     await home(page, "night", width);
     // The day strip's six-button grid is the day strip's alone.
-    const head = page.getByRole("button", { name: /^Forecast/ });
+    const head = page.locator("[data-home-forecast]").getByRole("button", { name: /^Forecast/ });
     if ((await head.getAttribute("aria-expanded")) === "false") await head.click();
     const strip = page.locator(".wl-hours").first();
     await expect(strip).toBeVisible();
