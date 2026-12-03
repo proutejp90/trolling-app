@@ -1397,6 +1397,13 @@ Built new: the spec's rod picker, spread builder and `profiles` table did not ex
 - **The model is told today's date, and a day the question names is decided in code.** Live, "tomorrow morning" was looked up for the day after tomorrow: the route was given the question's resolved day labelled as today, and added a day. Now it gets today in the angler's time zone, and when the words name a day ("tomorrow", "Saturday"), that day replaces the model's date in every dated lookup; any change is kept in `plan.route.corrected` (2026-12-02).
 - **Recent questions** are kept on the phone only (`tern.ask.recent`, last five).
 
+## The lake model job is started from Netlify (Dec 2026)
+- GitHub's schedule for `.github/workflows/lake-model.yml` ran about once a day instead of four times, and not at all from Dec 2 07:12 UTC until a manual run on Dec 3. The map uses a grid at most 24 hours old, so it lost its temperature and break layer.
+- A Netlify scheduled function (`netlify/functions/lake-model.mts`) now starts the job at the same four times. A run started that way begins at once.
+- The job stays on GitHub. It takes about 11 minutes, reading parts of NOAA's 188 MB files with Python, and a Netlify scheduled function may run for 30 seconds. Porting it to JavaScript background functions was the other choice; it was far more work for the same result.
+- GitHub's own schedule stays as a backup. When both fire, the second run waits for the first (the workflow's concurrency group) and posts the same grid again.
+- Needs GITHUB_DISPATCH_TOKEN in Netlify: a fine-grained token for this repository with "Actions: Read and write" only.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
