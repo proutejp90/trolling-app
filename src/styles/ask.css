@@ -117,8 +117,9 @@ html[data-ask-pill] main { padding-bottom: calc(92px + env(safe-area-inset-botto
 @media (max-width: 339px) {
   .appbar-list { display: none; }
 }
-/* At 150% zoom on a 375px phone (250 CSS px) the logo steps down a size so the three 48px buttons still fit. */
+/* At 150% zoom on a 375px phone (250 CSS px) the logo is the mark alone, so the three 48px buttons still fit. Its
+   accessible name stays "Waypoint" (docs/BRAND.md). */
 @media (max-width: 299px) {
-  .wl-topbar .tern-logo { font-size: 16px !important; }
+  .wl-topbar .wp-logo-word { display: none; }
   .wl-topbar > div { padding-left: 12px; gap: 8px; }
 }
