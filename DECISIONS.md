@@ -1453,6 +1453,11 @@ Built from docs/HOME-H1C.md. The choices that doc left open, and the ones made w
 - The old Home styles for the halves, scale bars, meta chips, spread rows, You said, the port button and the fresh chip are removed from `home.css`.
 - **Follow-up (the e2e pass):** that cleanup also removed the corner rule for `.home-top` (cards 16, controls 8), which the port, reports, catches and lake screens share; it is back. The Fishing for buttons are 48px tall (they were 44). The port select is named "Port" by `aria-label`, so its name no longer includes every option. With no setups, the line under Start a trip reads "No rods set up yet" as the spec says, where the old boat row read "Default · 4 lines"; the default spread still runs. The top bar shows icons alone below 520px (was 420px): with the status word, Log and the logo link, the words need about 500px and spilled 14px at 430.
 
+## My boat in Go deeper (Dec 2026)
+
+- The owner found no way to edit the boat or add rods on Home after H1·C: the Edit rods line under Start a trip shows only for today and only once every question is answered, and My boat sat in the sun-icon menu. Go deeper gets a **My boat** row (right chevron, to `/boat`) after Season notes, with the chosen setup's line as its summary ("Your default spread · 4 lines" or "No rods set up yet").
+- Before the questions are answered, and on any day, Go deeper shows the My boat row alone, so it is always one tap away. The Edit rods line under Start a trip and the menu item stay.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

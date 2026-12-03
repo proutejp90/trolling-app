@@ -165,7 +165,9 @@ test("the water card holds the tiles, the readings note and the Forecast row; Go
   await expect(water.locator("[data-home-forecast] [data-chevron]")).toHaveAttribute("data-chevron", "down");
   const deeper = page.locator("[data-go-deeper]");
   const titles = await deeper.locator(".h1c-row-title").allTextContents();
-  expect(titles).toEqual(["Water column", ...(HOME_HIDDEN.why ? [] : ["Why the app thinks so"]), "Lure details", "Fishing reports", "Season notes"]);
+  expect(titles).toEqual(["Water column", ...(HOME_HIDDEN.why ? [] : ["Why the app thinks so"]), "Lure details", "Fishing reports", "Season notes", "My boat"]);
+  await expect(deeper.locator("[data-row='boat'] a")).toHaveAttribute("href", "/boat");
+  await expect(deeper.locator("[data-row='boat'] [data-chevron]")).toHaveAttribute("data-chevron", "right");
   await expect(deeper.locator("[data-row='reports'] [data-chevron]")).toHaveAttribute("data-chevron", "right");
   await expect(deeper.locator("[data-row='reports'] a")).toHaveAttribute("href", "/port/muskegon/reports");
   for (const r of ["column", "details", "season"]) await expect(deeper.locator(`[data-row='${r}'] [data-chevron]`)).toHaveAttribute("data-chevron", "down");
@@ -227,4 +229,20 @@ test("HOME_HIDDEN sections stay hidden", async ({ page }) => {
   await page.getByRole("button", { name: /^Lure details/ }).click();
   if (HOME_HIDDEN.speed) await expect(page.locator("[data-speed-line]")).toHaveCount(0);
   if (HOME_HIDDEN.goodToKnow) expect(await page.locator("main").innerText()).not.toContain("Good to know");
+});
+
+test("My boat is in Go deeper before the questions are answered, and opens the My boat screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date(NOW));
+  await page.goto("/");
+  await page.getByLabel("Port", { exact: true }).selectOption("Muskegon");
+  await page.getByRole("button", { name: "Get setup" }).click();
+  await expect(page.getByText(/Today, now\./)).toBeAttached();
+  await expect(page.locator("[data-answer-speed]")).toHaveCount(0);
+  const row = page.locator("[data-go-deeper] [data-row='boat']");
+  await expect(row.locator(".h1c-row-title")).toHaveText("My boat");
+  await expect(row.locator(".h1c-row-sub")).toHaveText("No rods set up yet");
+  await row.locator("a").click();
+  await expect(page).toHaveURL(/\/boat$/);
+  await expect(page.getByRole("heading", { level: 1, name: "My boat" })).toBeVisible();
 });

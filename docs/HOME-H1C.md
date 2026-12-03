@@ -107,7 +107,8 @@ One `.wl-glass-panel`, 12px padding, a slightly brighter edge than the other car
   2. **Lure details**: "Colors, lures and how to run them". Opens the existing panel in place.
   3. **Fishing reports**: "What's working near Muskegon". Goes to the reports screen, as the button does today.
   4. **Season notes**: the season's short line ("Chinook rules and what's open"). Opens `SeasonNote` in place, with the targets line.
-- **Two kinds of row, two chevrons.** A row that opens in place has a down chevron, which turns up when open; its open state is kept in the existing `home-*-open` keys. A row that goes to another screen (Fishing reports) has a right chevron. The Forecast row in the water card opens in place, so it has the down chevron too.
+  5. **My boat**: the setup the spread is built from ("Your default spread · 4 lines", or "No rods set up yet"). Goes to the My boat screen. Added by the owner Dec 3 2026: it is the one way to the rods and setups that is there every day, and before the questions are answered Go deeper shows this row alone.
+- **Two kinds of row, two chevrons.** A row that opens in place has a down chevron, which turns up when open; its open state is kept in the existing `home-*-open` keys. A row that goes to another screen (Fishing reports, My boat) has a right chevron. The Forecast row in the water card opens in place, so it has the down chevron too.
 
 ## 7. The grid
 
@@ -150,7 +151,7 @@ The Waypoint logo in the top bar is a link to Home (`/`) on every screen that sh
 - [ ] Edit rods opens the rods sheet; with no setups the words read "No rods set up yet" and "Set up my rods".
 - [ ] The water card holds the three tiles, the readings note and the Forecast row; with no readings at all, one line replaces the tiles.
 - [ ] Rows that open in place have a down chevron; Fishing reports has a right chevron.
-- [ ] Go deeper holds Water column, Lure details, Fishing reports and Season notes; open states are remembered.
+- [ ] Go deeper holds Water column, Lure details, Fishing reports, Season notes and My boat; open states are remembered. Before a setup, Go deeper holds My boat alone.
 - [ ] Every block and row sits on the page and card grids (a layout test checks left edges at 390px and 360px).
 - [ ] The logo links to Home, with a 48px target and the name "Waypoint, Home".
 - [ ] Nothing spills sideways at 360px or at 150% zoom.

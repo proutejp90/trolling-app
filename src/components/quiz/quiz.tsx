@@ -14,7 +14,8 @@ import { defaultTarget, type Target } from "@/lib/target";
 import { TargetPicker } from "./target-picker";
 import { BriefBlock, ReadingTiles, useShowSummaries, useSummaries } from "./summaries";
 import { TripCard } from "./trip-card";
-import { tripDateLine } from "@/lib/home-h1c";
+import { spreadLine, tripDateLine } from "@/lib/home-h1c";
+import { GoDeeperBoat } from "./home-rows";
 import { ArrowLeft, CircleCheck, Clock, LocateFixed, Minus, Plus } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Prefilled, QuestionField, Recommendation } from "@/server/recommend";
@@ -675,12 +676,15 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     <StartTripBlock boat={boat} picked={chosenIdx} onPick={setSetupIdx} rec={rec} onRods={saveRods} isToday={isToday} onToday={() => { setOtherDate(false); pickDate(today); }} />
   );
   const from = rec && !allPanels ? <FromRow said={said} onEdit={edit} /> : null;
+  // Go deeper's My boat row: the setup the spread is built from, by name and lines (docs/HOME-H1C.md, 6).
+  const chosenRods = chosen ? totalRods(chosen.rods) : 0;
+  const boatLine = spreadLine(chosen && chosenRods ? { name: chosen.name, isDefault: chosen.is_default, lines: chosenRods } : null).text;
   const result = () => (rec && rec.status === "ok" ? (
     <Result
       rec={rec} explanation={agentWords ?? rec.explanation} writing={explaining && !agentWords}
       modeAnswered={mode !== null && rec.engine.month === 8}
       onConditions={() => setStep("conditions")}
-      date={date} isToday={isToday} brief={brief} from={from} startTrip={startTrip} checked={checked} readingsFrom={readingsFrom}
+      date={date} isToday={isToday} brief={brief} from={from} startTrip={startTrip} checked={checked} readingsFrom={readingsFrom} boatLine={boatLine}
     />
   ) : null);
   return screen(
@@ -711,6 +715,8 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           </AnswerShell>
           {/* Before a setup exists, the readings the brief was written from. */}
           {rec && rec.status !== "ok" ? <ReadingTiles rec={rec} onConditions={() => setStep("conditions")} /> : null}
+          {/* My boat is always one tap away, before a setup exists too. */}
+          {rec ? <GoDeeperBoat summary={boatLine} /> : null}
         </>
       )}
     </div>
