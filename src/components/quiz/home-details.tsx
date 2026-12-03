@@ -4,6 +4,7 @@
  * spread (B3), the tips one at a time (B), and Good to know as today, then always (B). Every sentence comes from the
  * engine, the agent or src/lib/reasons.ts; this file only lays them out.
  */
+import { HOME_HIDDEN } from "./home-hidden";
 import { ChevronRight, Crosshair, Info, Map as MapIcon, Palette, TriangleAlert, Users, type LucideIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { Tag } from "@recommender/engine";
@@ -197,7 +198,8 @@ export function SetupWhy({ type, spread, open, onToggle }: {
                 ))}
               </div>
               <Disclosure id={sharedId} open={showShared}><ReasonGroups reasons={shared} /></Disclosure>
-              <p className="text-small text-ink-2">All of them are also in Why the app thinks so.</p>
+              {/* Points at the Home panel; said only while that panel shows (home-hidden.ts). */}
+              {HOME_HIDDEN.why ? null : <p className="text-small text-ink-2">All of them are also in Why the app thinks so.</p>}
             </div>
           ) : null}
         </div>
