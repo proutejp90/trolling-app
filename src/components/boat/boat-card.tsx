@@ -1,54 +1,67 @@
 "use client";
 
+import Link from "next/link";
+import { Play } from "lucide-react";
 import { useId, useState } from "react";
 import { totalRods, type RodRow } from "@recommender/engine";
 import { Sheet } from "@/components/ui/motion";
 import type { Boat } from "@/lib/boat";
+import { spreadLine } from "@/lib/home-h1c";
 import type { Recommendation } from "@/server/recommend";
 import { RodsList } from "./rods-list";
 
 /**
- * The boat a recommendation is for, on Home: the angler's setup by name, or "Default" (docs/SETUP-FLOW-SPEC.md, the
- * default boat). It opens the same rods list as setup and My boat, and with the angler's rods it lists each rod and
- * where it runs its setup.
+ * Start a trip on Home (docs/HOME-H1C.md, 4): the screen's one lume button, opening the log at Start a trip through
+ * the start intent so the wish outlasts a sign-in. Under it, the boat row folded into one line: the setup's lines and
+ * Edit rods, which opens the same rods sheet as setup and My boat. The setup choice and where each rod runs its lure
+ * are in that sheet. Only for today: on another day the slot holds Back to today.
  */
-export function BoatCard({ boat, picked, onPick, rec, onRods }: {
-  boat: Boat | null; picked: number; onPick: (i: number) => void; rec: Recommendation | null; onRods: (rows: RodRow[]) => void;
+export function StartTripBlock({ boat, picked, onPick, rec, onRods, isToday, onToday }: {
+  boat: Boat | null; picked: number; onPick: (i: number) => void; rec: Recommendation | null; onRods: (rows: RodRow[]) => void; isToday: boolean; onToday: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const pickId = useId();
   const setup = boat?.setups[picked] ?? null;
   const rods = setup ? totalRods(setup.rods) : 0;
-  const name = rods && setup ? setup.name : "Default";
+  const line = spreadLine(setup && rods ? { name: setup.name, isDefault: setup.is_default, lines: rods } : null);
   const lure = (rank: number) => rec?.engine.setups.find((s) => s.rank === rank);
-  return (
-    // One row (docs/MOBILE-POLISH.md, 7): the boat and its lines or rods, and the button. My boat is in the settings menu.
-    <section className="wl-panel wl-glass-panel boat-home" aria-label="Boat" data-boat-card>
-      <div className="boat-home-head">
-        <p className="min-w-0 text-ui text-ink" data-boat-name>{name}<span className="text-ink-2"> · {rods ? (rods === 1 ? "1 rod" : `${rods} rods`) : `${rec?.engine.lines ?? 4} lines`}</span></p>
-        <button type="button" className="wl-btn wl-glass-control shrink-0" aria-haspopup="dialog" onClick={() => setOpen(true)}>{rods ? "Edit rods" : "Set up my rods"}</button>
+  if (!isToday) {
+    return (
+      <div className="h1c-start" data-start-trip="other-day">
+        <button type="button" className="wl-btn wl-glass-control h1c-start-btn" onClick={onToday}>Back to today</button>
       </div>
-      {boat && boat.setups.length > 1 ? (
-        <div className="flex flex-col gap-1">
-          <label htmlFor={pickId} className="wl-label">Setup</label>
-          <select id={pickId} className="boat-select wl-glass-control" value={picked} onChange={(e) => onPick(Number(e.target.value))}>
-            {boat.setups.map((s, i) => <option key={s.id ?? i} value={i}>{s.name}</option>)}
-          </select>
-        </div>
-      ) : null}
-      {rec?.spread?.length ? (
-        <ul className="boat-spread" aria-label="On your rods" data-boat-spread>
-          {rec.spread.map((l, i) => (
-            <li key={i} data-rod-type={l.rod_type}>
-              <span className="min-w-0"><span className="block text-ink">{l.rod}</span><span className="block text-small text-ink-2">{lure(l.setup_rank)?.lure_name ?? "Setup"} · {lure(l.setup_rank)?.finish_name ?? ""}{l.note ? ` · ${l.note}` : ""}</span></span>
-              <span className="font-data text-ui text-ink">{l.depth_ft} ft</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+    );
+  }
+  return (
+    <section className="h1c-start" aria-label="Start a trip" data-start-trip="today">
+      <Link href="/log?start=1" className="wl-btn wl-btn-primary h1c-start-btn" data-start-button>
+        <Play aria-hidden="true" size={20} strokeWidth={2.5} fill="currentColor" />Start a trip
+      </Link>
+      <div className="h1c-text-line" data-boat-card>
+        <span className="min-w-0 truncate text-small text-ink-2" data-boat-name>{line.text}</span>
+        <button type="button" className="home-link" aria-haspopup="dialog" onClick={() => setOpen(true)}>{line.action}</button>
+      </div>
       <Sheet open={open} onClose={() => setOpen(false)} className="lg-sheet" aria-label="My rods">
         <div className="lg-sheet-in">
           <div className="lg-sheet-top" data-sheet-handle><span className="lg-grab" aria-hidden="true" /></div>
+          {boat && boat.setups.length > 1 ? (
+            <div className="flex flex-col gap-1">
+              <label htmlFor={pickId} className="wl-label">Setup</label>
+              <select id={pickId} className="boat-select wl-glass-control" value={picked} onChange={(e) => onPick(Number(e.target.value))}>
+                {boat.setups.map((s, i) => <option key={s.id ?? i} value={i}>{s.name}</option>)}
+              </select>
+            </div>
+          ) : null}
+          {rec?.spread?.length ? (
+            <ul className="boat-spread" aria-label="On your rods" data-boat-spread>
+              {rec.spread.map((l, i) => (
+                <li key={i} data-rod-type={l.rod_type}>
+                  <span className="min-w-0"><span className="block text-ink">{l.rod}</span><span className="block text-small text-ink-2">{lure(l.setup_rank)?.lure_name ?? "Setup"} · {lure(l.setup_rank)?.finish_name ?? ""}{l.note ? ` · ${l.note}` : ""}</span></span>
+                  <span className="font-data text-ui text-ink">{l.depth_ft} ft</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <RodsList rows={setup?.rods ?? []} onChange={onRods} />
           <button type="button" className="wl-btn wl-glass-control" onClick={() => setOpen(false)}>Done</button>
         </div>

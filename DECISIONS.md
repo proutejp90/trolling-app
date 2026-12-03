@@ -1433,6 +1433,25 @@ Built new: the spec's rod picker, spread builder and `profiles` table did not ex
 - **Ask about today (added the same day):** the card under the answer is hidden too, flag `askToday`. The Ask Tern button at the foot of the screen stays, so Ask is still one tap away; only the card's three ready questions go.
 - e2e: checks of the hidden content skip behind the same flags (`e2e/hidden.ts`). The Reduce motion test now waits for the theme menu to finish opening before it taps: a tap mid-animation could miss, and Playwright's retry scrolled the page, which closes that menu.
 
+## Home H1·C: answer first, then Start a trip (Dec 2026)
+Built from docs/HOME-H1C.md. The choices that doc left open, and the ones made while building it:
+- **The trip card opens a sheet** (the doc's placeholder), not a panel in place. The sheet holds the port choice, Use my location, the Port page link, the day strip and date field, and on another day the Your time pill and that day's status line. It also holds **Refresh**: the top bar's "Checked 10:02 AM" chip is gone, so Refresh moved into the sheet, and the result still refreshes itself every five minutes and when the app comes back.
+- **The date line shows the last update time** ("Today, Wed Oct 14 · 10:02 AM"), and nothing after the day when there is no update yet. When today's readings are stale it reads "Today, Wed Oct 14 · Stale · 10:02 AM", so the warning the old chip gave is kept.
+- **The home port** is the boat's `default_port`, or the home port kept on the phone when the boat has none.
+- **The confidence reason** is the explanation's confidence reason cut to its first clause (at a comma, semicolon, colon, full stop or dash), lower-cased unless it starts with an acronym. When that is empty or longer than 48 characters, a short reason per level is used: "live readings back it", "some readings are missing", "no live readings yet". A long clause may wrap to a second line at 360px rather than be cut.
+- **Ember in Day:** the pin and tag use `--on-glass-ember-text`, which in Day is the darker #963200, on `ember-soft` (#ffe9dc). The contrast check passes.
+- **The selected fish's light fill** is `rgba(255,255,255,.14)` with a `.22` inset edge in Night and Red light, and `rgba(5,7,10,.08)` with a `.18` edge in Day, where a white fill would not show on light glass.
+- **The brief's More is always offered.** The rest of the brief always holds at least the AI label ("Summary written by AI from the readings below"), See the readings and, for an AI summary, the thumbs, so there is always something more to show. More also shows What changed and For the spread. Less folds it back; the choice isn't remembered.
+- **The From row shows whenever the questions are answered**, also when the angler gave no answers of their own: then it reads "From the readings". Edit opens Conditions in use, as You said's Edit and Change conditions did; the Change conditions button is gone.
+- **The answer card drops the meta chips** ("4 lines · Break 40 ft · 120 ft water"), the depth's sub-line and the rules line in its footer. The line count is on each spread row; the break, the water depth and the depth's relation to the break are in Water column (its summary line now sits at the top of the open chart); the rules line is Season notes' summary and the first line inside it.
+- **The boat row folds into Start a trip's line.** "Your default spread · 4 lines" counts the chosen setup's rods; a setup that isn't the default is named instead ("Kids' trip · 2 lines"). With no rods: "No rods set up yet" and Set up my rods. The setup picker and the On your rods list moved into the rods sheet, above the rods list.
+- **Start a trip links to `/log?start=1`**, which keeps the wish through a sign-in (`src/lib/start-intent.ts`).
+- **The water card's readings note:** with no reading on any tile, "No buoy readings yet · checked 10:02 AM" replaces the tiles and the note says "Muskegon's buoy hasn't reported for this time. Checked 10:02 AM." With readings, "Readings from 9:40 AM.", or "Checked 10:02 AM." when there is no reading time. On another day the note is that day's status ("A forecast day.", "Shown for review, not as advice.", "Forecasts do not reach this date.").
+- **Go deeper:** Water column, Lure details, Fishing reports and Season notes, in that order. Why the app thinks so, while hidden, has no row; when its flag is turned off it comes back as a row between Water column and Lure details. Season notes keeps its own open state (`home-season-open`), like the others.
+- **Questions still open sit above the answer card**, as before; the brief is inside the card's top, so while questions are open the brief sits below them. Alerts stay above the answer card.
+- The logo link (section 8) was already built in #139.
+- The old Home styles for the halves, scale bars, meta chips, spread rows, You said, the port button and the fresh chip are removed from `home.css`.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

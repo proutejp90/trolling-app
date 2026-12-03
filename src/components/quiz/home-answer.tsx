@@ -4,13 +4,14 @@
  * Every number is one the result or the conditions already give; the words describe and never rate the day.
  */
 import { Refresh } from "@/components/ui/motion";
-import { ChevronRight, CircleAlert, CircleCheck, CircleX, TriangleAlert } from "lucide-react";
+import { ChevronRight, CircleAlert, CircleCheck, CircleX, Clock, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Recommendation } from "@/server/recommend";
 import type { StoredAlert } from "@/server/forecast-panel";
-import { Chip, CONFIDENCE } from "@/components/ui/chip";
 import { LurePicture } from "@/components/ui/lure-picture";
-import { advisoryLine, depthLine, depthScale, rangeText, rulesLine, scaleBand, SPEED_SCALE, spreadDepth, spreadRows, waterNow, type Tile } from "@/lib/home-top";
+import { advisoryLine, rangeText, spreadDepth, spreadRows, waterNow, type Tile } from "@/lib/home-top";
+import { confidenceLine, noReadings, readingsNote } from "@/lib/home-h1c";
+import { SectionLabel } from "./home-rows";
 import { windSpark } from "@/lib/home-view";
 import { shortDate } from "@/lib/home-view";
 
@@ -30,14 +31,23 @@ export function AdvisoryRow({ alert, now, timeZone }: { alert: StoredAlert; now:
   );
 }
 
-/** The card's shell: the page's one h1 and the confidence chip. It stands while questions are open, holding the place of the answer. */
-export function AnswerShell({ rec, date, isToday, children, foot }: { rec: Recommendation | null; date: string; isToday: boolean; children: ReactNode; foot?: ReactNode }) {
-  const confidence = rec && rec.status === "ok" ? CONFIDENCE[rec.confidence] : null;
+/**
+ * The answer card (docs/HOME-H1C.md, 3): the brief, then the page's one h1, then confidence as one quiet line with its
+ * icon and word. It stands while questions are open, holding the place of the answer.
+ */
+export function AnswerShell({ rec, date, isToday, brief, reason, children, foot }: { rec: Recommendation | null; date: string; isToday: boolean; brief?: ReactNode; reason?: string | null; children: ReactNode; foot?: ReactNode }) {
+  const level = rec && rec.status === "ok" ? rec.confidence : null;
+  const Icon = level ? CONFIDENCE_ICON[level] : null;
   return (
-    <section className="wl-panel wl-glass-panel home-answer" data-answer>
-      <header className="wl-panel-head">
-        <h1 className="wl-panel-title text-title-2" tabIndex={-1} data-screen-heading>{isToday ? "Run this today" : `Run this on ${shortDate(date)}`}</h1>
-        {confidence ? <Refresh value={rec!.confidence} className="inline-flex rounded-md"><Chip tone={confidence.tone} icon={CONFIDENCE_ICON[rec!.confidence]}>{confidence.label}</Chip></Refresh> : null}
+    <section className="wl-panel wl-glass-panel home-answer h1c-answer" data-answer>
+      {brief}
+      <header className="h1c-answer-head">
+        <h1 className="h1c-title" tabIndex={-1} data-screen-heading>{isToday ? "Run this today" : `Run this on ${shortDate(date)}`}</h1>
+        {level && Icon ? (
+          <Refresh value={level} className="rounded-md">
+            <p className="h1c-confidence" data-confidence={level}><Icon aria-hidden="true" size={16} strokeWidth={2.5} className="shrink-0" /><span>{confidenceLine(level, reason)}</span></p>
+          </Refresh>
+        ) : null}
       </header>
       {children}
       {foot}
@@ -45,75 +55,53 @@ export function AnswerShell({ rec, date, isToday, children, foot }: { rec: Recom
   );
 }
 
-/**
- * A half's scale bar: a 6px track, the range as a band in the half's colour, and the scale's ends named under it.
- * Hidden from screen readers: the range and the line above it say everything the bar shows.
- */
-function ScaleBar({ range, min, max, from, to }: { range: { min: number; max: number } | null; min: number; max: number; from: string; to: string }) {
-  const band = range ? scaleBand(range, min, max) : null;
-  return (
-    <div className="home-scale" aria-hidden="true" data-scale={`${min}-${max}`}>
-      <span className="home-scale-track">{band ? <span className="home-scale-band" style={{ left: `${band.left}%`, width: `${band.width}%` }} /> : null}</span>
-      <span className="home-scale-ends"><span>{from}</span><span>{to}</span></span>
-    </div>
-  );
-}
-
-/** The answer: speed and depth in two halves, what the numbers rest on as chips, and one row a lure type (docs/HOME-REFINE.md, 4.7). */
-export function AnswerBody({ rec, breakFt, waterFt, onLure, onWhy }: { rec: Recommendation; breakFt: { min: number; max: number } | null; waterFt: number | null; onLure: (type: string) => void; onWhy?: () => void }) {
+/** The answer: speed at the lure and depth as two numbers, then one 56px row a lure type, each opening its setup in Lure details. */
+export function AnswerBody({ rec, onLure }: { rec: Recommendation; onLure: (type: string) => void }) {
   const result = rec.engine;
   if (!result.setups.length) {
-    return <p className="p-4 text-ink-2" data-no-setup>Nothing in the catalog passes the rules for these conditions.</p>;
+    return <p className="h1c-pad text-ink-2" data-no-setup>Nothing in the catalog passes the rules for these conditions.</p>;
   }
   const depth = spreadDepth(result.setups)!, rows = spreadRows(result.setups);
-  const line = depthLine(depth, breakFt, waterFt), scale = depthScale(depth, breakFt, waterFt);
-  const meta = [`${result.setups.length} ${result.setups.length === 1 ? "line" : "lines"}`, breakFt ? `Break ${rangeText(breakFt)} ft` : null, waterFt !== null ? `${waterFt} ft water` : null].filter((x): x is string => Boolean(x));
   return (
     <>
-      <div className="home-big">
-        <div data-answer-speed className="home-half home-half-speed">
-          <span className="wl-label">Speed</span>
-          <Refresh as="div" value={result.spread_speed_mph} className="rounded-md"><p className="home-big-num wl-num">{result.spread_speed_mph ? rangeText(result.spread_speed_mph, 1) : "—"}<span className="wl-unit"> mph</span></p></Refresh>
-          <ScaleBar range={result.spread_speed_mph} min={SPEED_SCALE.min} max={SPEED_SCALE.max} from={`${SPEED_SCALE.min} mph`} to={`${SPEED_SCALE.max} mph`} />
-          <span className="home-big-sub">At the lure</span>
+      <div className="h1c-big">
+        <div data-answer-speed className="h1c-half">
+          <span className="wl-label">Speed at the lure</span>
+          <Refresh as="div" value={result.spread_speed_mph} className="rounded-md"><p className="h1c-big-num h1c-speed wl-num">{result.spread_speed_mph ? rangeText(result.spread_speed_mph, 1) : "—"}<span className="wl-unit"> mph</span></p></Refresh>
         </div>
-        <div data-answer-depth className="home-half home-half-depth">
+        <div data-answer-depth className="h1c-half">
           <span className="wl-label">Depth</span>
-          <Refresh as="div" value={depth} className="rounded-md"><p className="home-big-num wl-num">{rangeText(depth)}<span className="wl-unit"> ft</span></p></Refresh>
-          <ScaleBar range={depth} min={0} max={scale} from="Surface" to={`${scale} ft`} />
-          {line ? <span className="home-big-sub">{line}</span> : null}
+          <Refresh as="div" value={depth} className="rounded-md"><p className="h1c-big-num h1c-depth wl-num">{rangeText(depth)}<span className="wl-unit"> ft</span></p></Refresh>
         </div>
       </div>
-      <ul className="home-meta" data-answer-meta aria-label="What the numbers rest on">
-        {meta.map((m) => <li key={m} className="wl-chip wl-glass-control">{m}</li>)}
-      </ul>
-      <div className="home-spread-head"><span className="wl-label">Your spread</span></div>
-      <ul className="home-spread" data-answer-spread>
+      <ul className="h1c-spread" data-answer-spread aria-label="Your spread">
         {rows.map((r) => {
           const pic = rec.traits[r.first.finish_id];
           return (
             <li key={r.type}>
-              <button type="button" className="home-spread-row" data-spread-row={r.type} onClick={() => onLure(r.type)}>
-                {pic ? <span className="home-spread-pic"><LurePicture picture={pic} size={44} /></span> : <span className="home-spread-pic" />}
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-ink">{r.name}</span>
-                    {r.top ? <span className="wl-chip wl-glass-control home-top-pick"><span aria-hidden="true">▲ </span>Top pick</span> : null}
-                  </span>
-                  <span className="block text-small text-ink">{r.first.finish_name}</span>
-                  <span className="block text-small text-ink-2">{r.first.lure_name}</span>
+              <button type="button" className="h1c-spread-row" data-spread-row={r.type} onClick={() => onLure(r.type)}>
+                <span className="h1c-swatch">{pic ? <LurePicture picture={pic} size={36} /> : null}</span>
+                <span className="h1c-row-words">
+                  <span className="h1c-spread-name"><span className="h1c-row-title">{r.name}</span>{r.top ? <span className="h1c-top-pick"><span aria-hidden="true">▲ </span>Top pick</span> : null}</span>
+                  <span className="h1c-row-sub">{r.first.finish_name} · {r.first.lure_name}</span>
                 </span>
-                <span className="home-spread-count"><span className="wl-num">{r.count}</span><span className="wl-label">{r.count === 1 ? "line" : "lines"}</span></span>
+                <span className="h1c-count"><span className="wl-num">{r.count}</span><span>{r.count === 1 ? "line" : "lines"}</span></span>
               </button>
             </li>
           );
         })}
       </ul>
-      <footer className="home-answer-foot">
-        <span className="text-small text-ink-2" data-answer-rules>{rec.season ? rulesLine(rec.season, rec.engine.target) : ""}</span>
-        {onWhy ? <button type="button" className="home-link" onClick={onWhy}>Why this setup</button> : null}
-      </footer>
     </>
+  );
+}
+
+/** "From breezy · clear · 60 ft" with Edit (docs/HOME-H1C.md, 3.6). With no answers of the angler's own: "From the readings". */
+export function FromRow({ said, onEdit }: { said: string | null; onEdit: () => void }) {
+  return (
+    <div className="h1c-from" data-you-said>
+      <p className="h1c-from-text"><span className="text-ink-2">From </span><span className="text-ink">{said ?? "the readings"}</span></p>
+      <button type="button" className="h1c-edit" onClick={onEdit} aria-label="Edit conditions">Edit</button>
+    </div>
   );
 }
 
@@ -158,6 +146,39 @@ export function WaterNow({ rec, date, onConditions }: { rec: Recommendation; dat
         <NowTile kind="wind" label="Wind" tile={t.wind} spark={t.wind.value !== "—" ? <Spark points={ahead.map((h) => ({ valid_at: h.valid_at, value: h.wind_speed_mph }))} now={now} /> : null} />
         <NowTile kind="waves" label="Waves" tile={t.waves} spark={p.forecast_waves && t.waves.value !== "—" ? <Spark points={p.forecast_waves.hours.map((h) => ({ valid_at: h.valid_at, value: h.height_ft }))} now={now} /> : null} />
         <NowTile kind="water" label="Water" tile={t.water} />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * On the water now, on Home (docs/HOME-H1C.md, 5): the label row with Full conditions, then one card with the three
+ * tiles (or one line when none has a reading), the readings note and the Forecast row. Same values as WaterNow.
+ */
+export function WaterCard({ rec, date, checked, readingsFrom, onConditions, forecast }: { rec: Recommendation; date: string; checked: string | null; readingsFrom: string | null; onConditions: () => void; forecast: ReactNode }) {
+  const c = rec.conditions, p = c.forecast_panel;
+  const t = waterNow(c);
+  const none = noReadings(t);
+  const words = readingsNote({ port: c.port.name, isToday: p.is_today, kind: rec.day.kind, none, checked, readingsFrom });
+  const now = p.is_today ? c.now : null;
+  const from = now ? Date.parse(now) - 3_600_000 : t.window ? t.window.from - 3_600_000 : 0;
+  const ahead = p.hours.filter((h) => Date.parse(h.valid_at) >= from).slice(0, 24);
+  const label = p.is_today ? "On the water now" : `On the water, ${shortDate(date)}`;
+  return (
+    <section aria-label={label} className="h1c-section" data-water-now>
+      <SectionLabel action={<button type="button" className="home-link" onClick={onConditions}>Full conditions</button>}>{label}</SectionLabel>
+      <div className="wl-panel wl-glass-panel h1c-card">
+        {none ? (
+          <p className="h1c-none" data-no-readings><Clock aria-hidden="true" size={16} strokeWidth={2.5} className="shrink-0" />{words.line}</p>
+        ) : (
+          <div className="home-now h1c-now">
+            <NowTile kind="wind" label="Wind" tile={t.wind} spark={t.wind.value !== "—" ? <Spark points={ahead.map((h) => ({ valid_at: h.valid_at, value: h.wind_speed_mph }))} now={now} /> : null} />
+            <NowTile kind="waves" label="Waves" tile={t.waves} spark={p.forecast_waves && t.waves.value !== "—" ? <Spark points={p.forecast_waves.hours.map((h) => ({ valid_at: h.valid_at, value: h.height_ft }))} now={now} /> : null} />
+            <NowTile kind="water" label="Water" tile={t.water} />
+          </div>
+        )}
+        {words.note ? <p className="h1c-note" data-readings-note>{words.note}</p> : null}
+        {forecast}
       </div>
     </section>
   );

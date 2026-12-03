@@ -1,11 +1,10 @@
 "use client";
 
 import { portSlug } from "@/lib/lake-map";
-import Link from "next/link";
 import { AskHomeCard } from "@/components/ask/ask-sheet";
 import { setAskPort, whyQuestion } from "@/lib/ask";
 import { motionMs, reducedNow } from "@/components/ui/motion";
-import { Check, CircleAlert, CircleCheck, CircleX, Clock, TriangleAlert } from "lucide-react";
+import { CalendarDays, Check, CircleAlert, CircleCheck, CircleX, Clock, FileText, Fish, Layers, Lightbulb, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { EngineResult, Setup, SetupLureType } from "@recommender/engine";
 import type { Recommendation } from "@/server/recommend";
@@ -27,13 +26,13 @@ import { monthName } from "@/lib/format";
 import { caveatsToShow, typeName } from "@/lib/reasons";
 import { HOME_HIDDEN } from "./home-hidden";
 import { BasisTiles, EvidenceStack, GoodToKnow, ReasonGroups, SetupWhy, TipDeck } from "./home-details";
-import { SeasonNote } from "./season-note";
-import { HomeForecast } from "./forecast-panel";
-import { AnswerBody, AnswerShell, WaterNow } from "./home-answer";
-import { Collapsible } from "@/components/ui/collapsible";
+import { SeasonBody } from "./season-note";
+import { ForecastRow } from "./forecast-panel";
+import { LinkRow, OpenRow, SectionLabel } from "./home-rows";
+import { AnswerBody, AnswerShell, WaterCard } from "./home-answer";
 import { useSections } from "@/lib/use-sections";
 import { storedUser } from "@/lib/supabase";
-import { columnSummary, spreadDepth, whySummary } from "@/lib/home-top";
+import { columnSummary, rangeText, rulesLine, spreadDepth, whySummary } from "@/lib/home-top";
 import { topReasons } from "@/lib/dashboard";
 import type { ReactNode } from "react";
 
@@ -184,13 +183,15 @@ export function columnFor(rec: Recommendation) {
   return { column, source, point, mixed };
 }
 
-export function Result({ rec, explanation, writing, modeAnswered, onConditions, onEdit, date = "", isToday = true, youSaid = null }: {
+export function Result({ rec, explanation, writing, modeAnswered, onConditions, date = "", isToday = true, brief = null, from = null, startTrip = null, checked = null, readingsFrom = null }: {
   rec: Recommendation; explanation: Explanation; writing: boolean; modeAnswered: boolean;
-  onConditions: () => void; onEdit: () => void;
-  /** The trip date, whether it is today, and the You said row, which sits under the season row. */
-  date?: string; isToday?: boolean; youSaid?: ReactNode;
+  onConditions: () => void;
+  /** The trip date and whether it is today; the brief at the top of the answer card, the From row at its foot, and Start a trip under it. */
+  date?: string; isToday?: boolean; brief?: ReactNode; from?: ReactNode; startTrip?: ReactNode;
+  /** When the app checked and when the readings are from, in the port's time: the water card's note. */
+  checked?: string | null; readingsFrom?: string | null;
 }) {
-  return <PhoneResult {...{ rec, explanation, writing, modeAnswered, onConditions, onEdit, date, isToday, youSaid }} />;
+  return <PhoneResult {...{ rec, explanation, writing, modeAnswered, onConditions, date, isToday, brief, from, startTrip, checked, readingsFrom }} />;
 }
 
 type PanelKey = "column" | "why" | "details";
@@ -203,11 +204,12 @@ const scrollTo = (id: string, afterOpen = false) => {
 };
 
 /**
- * The phone result (docs/HOME-TOP.md): the answer, today's water, the forecast, who the setup is for, what the angler said,
- * then the evidence in three closed panels. Nothing the result showed before is gone; most of it is in the panels.
+ * The phone result (docs/HOME-H1C.md): the answer card, Start a trip, the water card, then Go deeper's list.
+ * Nothing the result showed before is gone; most of it is in the list's rows.
  */
-function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, onEdit, date, isToday, youSaid }: {
-  rec: Recommendation; explanation: Explanation; writing: boolean; modeAnswered: boolean; onConditions: () => void; onEdit: () => void; date: string; isToday: boolean; youSaid: ReactNode;
+function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, date, isToday, brief, from, startTrip, checked, readingsFrom }: {
+  rec: Recommendation; explanation: Explanation; writing: boolean; modeAnswered: boolean; onConditions: () => void; date: string; isToday: boolean;
+  brief: ReactNode; from: ReactNode; startTrip: ReactNode; checked: string | null; readingsFrom: string | null;
 }) {
   const result: EngineResult = rec.engine;
   const c = rec.conditions;
@@ -221,6 +223,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
   const column = useSections<"open">("home-column-open", { open: false });
   const why = useSections<"open">("home-why-open", { open: false });
   const details = useSections<"open">("home-details-open", { open: false });
+  const seasonOpen = useSections<"open">("home-season-open", { open: false });
   const panel: Record<PanelKey, ReturnType<typeof useSections<"open">>> = { column, why, details };
   /** Opens a panel; true when it was closed, so a scroll into it waits for it to open. */
   const show = (k: PanelKey) => { const closed = !panel[k].open.open; if (closed) panel[k].setAll(true); return closed; };
@@ -231,7 +234,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
     if (last && last.type === s.lure_type) last.setups.push(s); else groups.push({ type: s.lure_type, setups: [s] });
   }
   const lines = result.setups.length;
-  const { column: col, point } = columnFor(rec);
+  const { column: col } = columnFor(rec);
   const speedLook = speedView(result.setups, result.spread_speed_mph ?? null);
   const isOpen = (type: string, i: number) => openType[type] ?? i === 0;
   const toLure = (type: string) => { const opened = show("details"); scrollTo(`setup-${type}`, opened); };
@@ -254,69 +257,55 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
   // Every lure type in the spread with its reasons, for Why this setup's comparison.
   const spread = groups.map((g) => ({ type: g.type, name: typeName(g.type, g.setups[0]!.body_style), reasons: explanation.groups.find((x) => x.lure_type === g.type)?.reasons ?? [] }));
 
-  const actions = (
-    <div className="hd-actions">
-      <button type="button" className="wl-btn wl-btn-secondary" onClick={onEdit}>Change conditions</button>
-      {/* Every report behind the setup, on the reports screen (docs/REPORTS-SCREEN.md). */}
-      <Link href={`/port/${portSlug(c.port.name)}/reports`} className="wl-btn wl-btn-secondary">Fishing reports</Link>
-    </div>
-  );
-
   return (
     <div className="home-top m-value" data-phone-result>
       {/* A reading of the angler's own that was set aside: said ahead of the answer it changed. */}
       {rec.probe && !rec.probe.used ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{c.messages.find((m) => m.startsWith("Your probe reading")) ?? "Your probe reading was not used."}</p> : null}
 
-      <AnswerShell rec={rec} date={date} isToday={isToday}>
-        <AnswerBody rec={rec} breakFt={col.break_ft} waterFt={point?.water_depth_ft ?? null} onLure={toLure} onWhy={HOME_HIDDEN.why ? undefined : toWhy} />
+      <AnswerShell rec={rec} date={date} isToday={isToday} brief={brief} reason={explanation.confidence_reason} foot={from}>
+        <AnswerBody rec={rec} onLure={toLure} />
       </AnswerShell>
+      {startTrip}
 
       {/* Ask about today (docs/ASK-TERN.md, Ways in N3): the plain card, until the owner picks K1, K2 or K3. */}
       {HOME_HIDDEN.askToday ? null : <AskHomeCard port={c.port.name} why={whyQuestion(groups[0] ? typeName(groups[0].type, groups[0].setups[0]!.body_style) : null)} />}
-      <WaterNow rec={rec} date={date} onConditions={onConditions} />
-      <HomeForecast c={c} />
-      <SeasonNote rec={rec} chips={false} />
-      {youSaid}
+      <WaterCard rec={rec} date={date} checked={checked} readingsFrom={readingsFrom} onConditions={onConditions} forecast={<ForecastRow c={c} />} />
 
-      {lines ? (
-        <Collapsible title="Water column" summary={depth ? columnSummary(depth, col.break_ft) : undefined} open={column.open.open} onToggle={() => column.toggle("open")}>
-          <div className="p-4" data-panel="column"><WaterColumnChart column={col} onLure={toLure} /></div>
-        </Collapsible>
-      ) : null}
-
-      {/* With Why hidden, its two buttons stay on Home in its place. */}
-      {HOME_HIDDEN.why ? <div data-home-actions>{actions}</div> : (
-      <div id="home-why">
-        <Collapsible title="Why the app thinks so" summary={whySummary(reasons.all)} open={why.open.open} onToggle={() => why.toggle("open")}>
-          <div className="flex flex-col gap-3 p-4" data-panel="why">
-            {/* How old the data is: the plan's chip, moved here with the reason that explains it. Confidence is on the answer card. */}
-            <ChipRow>
-              <Chip tone={age.tone} icon={Clock}>{age.text}</Chip>
-            </ChipRow>
-            {modeAnswered || result.water_depth_ft ? (
-              <p className="text-ink">
-                {modeAnswered ? (result.mode === "staging" ? "This setup is for staging fish. " : "This setup is for offshore fish. ") : ""}
-                {result.water_depth_ft ? `Fish over ${result.water_depth_ft.min} to ${result.water_depth_ft.max} ft of water.` : ""}
-              </p>
-            ) : null}
-            {/* The one place that says where depth came from and why confidence is what it is. */}
-            <p className="hd-lead-reason">{explanation.confidence_reason}</p>
-            <EvidenceStack reasons={reasons.all} />
-            <BasisTiles rows={basis} log={own || signedIn ? { passes: own?.passes ?? 0, sentence: ownSentence } : null} />
-            {writing ? (
-              <p role="status" aria-live="polite" className="flex items-center gap-2 text-small text-ink-3">
-                <span aria-hidden="true" className="pulse h-2 w-2 rounded-full bg-lume" />Writing reasons…
-              </p>
-            ) : <p role="status" aria-live="polite" className="sr-only" />}
-            {/* The agent's words replace the template's with a crossfade (Value refresh, no tint: words, not a reading). */}
-            <div key={reasons.all.map((r) => r.text).join("|")} className="m-value"><ReasonGroups reasons={reasons.all} /></div>
-            {actions}
-          </div>
-        </Collapsible>
-      </div>
-      )}
-
-      <Collapsible title="Lure details" summary="Colors, lures and how to run them" open={details.open.open} onToggle={() => details.toggle("open")}>
+      {/* Go deeper (docs/HOME-H1C.md, 6): one card, one list. Rows that open in place keep their home-*-open keys. */}
+      <section aria-label="Go deeper" className="h1c-section" data-go-deeper>
+        <SectionLabel>Go deeper</SectionLabel>
+        <div className="wl-panel wl-glass-panel h1c-list">
+          {lines ? (
+            <OpenRow icon={<Layers size={20} strokeWidth={2.5} />} title="Water column" summary={depth ? `Where ${rangeText(depth)} ft sits today` : undefined} open={column.open.open} onToggle={() => column.toggle("open")} data="column">
+              <div className="p-3" data-panel="column">
+                {depth ? <p className="pb-2 text-small text-ink-2" data-column-summary>{columnSummary(depth, col.break_ft)}</p> : null}
+                <WaterColumnChart column={col} onLure={toLure} />
+              </div>
+            </OpenRow>
+          ) : null}
+          {HOME_HIDDEN.why ? null : (
+            <OpenRow id="home-why" icon={<Lightbulb size={20} strokeWidth={2.5} />} title="Why the app thinks so" summary={whySummary(reasons.all)} open={why.open.open} onToggle={() => why.toggle("open")} data="why">
+              <div className="flex flex-col gap-3 p-3" data-panel="why">
+                <ChipRow><Chip tone={age.tone} icon={Clock}>{age.text}</Chip></ChipRow>
+                {modeAnswered || result.water_depth_ft ? (
+                  <p className="text-ink">
+                    {modeAnswered ? (result.mode === "staging" ? "This setup is for staging fish. " : "This setup is for offshore fish. ") : ""}
+                    {result.water_depth_ft ? `Fish over ${result.water_depth_ft.min} to ${result.water_depth_ft.max} ft of water.` : ""}
+                  </p>
+                ) : null}
+                <p className="hd-lead-reason">{explanation.confidence_reason}</p>
+                <EvidenceStack reasons={reasons.all} />
+                <BasisTiles rows={basis} log={own || signedIn ? { passes: own?.passes ?? 0, sentence: ownSentence } : null} />
+                {writing ? (
+                  <p role="status" aria-live="polite" className="flex items-center gap-2 text-small text-ink-3">
+                    <span aria-hidden="true" className="pulse h-2 w-2 rounded-full bg-lume" />Writing reasons…
+                  </p>
+                ) : <p role="status" aria-live="polite" className="sr-only" />}
+                <div key={reasons.all.map((r) => r.text).join("|")} className="m-value"><ReasonGroups reasons={reasons.all} /></div>
+              </div>
+            </OpenRow>
+          )}
+          <OpenRow icon={<Fish size={20} strokeWidth={2.5} />} title="Lure details" summary="Colors, lures and how to run them" open={details.open.open} onToggle={() => details.toggle("open")} data="details">
         <div className="flex flex-col gap-6 p-3" data-panel="details">
           {/* One line when every lure type runs the same speed; the chart only when they differ (docs/MOBILE-POLISH.md, 3). */}
           {!HOME_HIDDEN.speed && speedLook?.kind === "line" ? <p className="home-speed-line" data-speed-line>{speedLook.text}</p> : null}
@@ -379,7 +368,15 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
           ) : null}
           {HOME_HIDDEN.goodToKnow ? null : <GoodToKnow caveats={caveatsToShow(explanation.caveats, rec.sources.depth)} reportGap={Boolean(rec.reports_apply && rec.reports.length === 0 && !rec.reports_paused)} cold={Boolean(result.season?.cold)} />}
         </div>
-      </Collapsible>
+          </OpenRow>
+          <LinkRow icon={<FileText size={20} strokeWidth={2.5} />} title="Fishing reports" summary={`What's working near ${c.port.name}`} href={`/port/${portSlug(c.port.name)}/reports`} data="reports" />
+          {rec.season && rec.notices ? (
+            <OpenRow icon={<CalendarDays size={20} strokeWidth={2.5} />} title="Season notes" summary={rulesLine(rec.season, rec.engine.target)} open={seasonOpen.open.open} onToggle={() => seasonOpen.toggle("open")} data="season">
+              <div className="p-3"><SeasonBody rec={rec} /></div>
+            </OpenRow>
+          ) : null}
+        </div>
+      </section>
     </div>
   );
 }

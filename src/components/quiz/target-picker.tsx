@@ -6,26 +6,23 @@ import { fishColor } from "@/lib/fish";
 import { TARGETS, type Target } from "@/lib/target";
 
 /**
- * Which fish the setup is for: three equal options that work as radio buttons (docs/HOME-REFINE.md, 4.4).
- * Neutral glass; the chosen one has a lume edge and a check, so it reads by shape as well as colour.
+ * Which fish the setup is for: a segmented control that works as radio buttons (docs/HOME-H1C.md, 2).
+ * Unselected: ink-2 text and the fish's square. Selected: a light fill, ink text and an ember check in the
+ * square's place, so it reads by shape as well as colour. Never lume: lime belongs to Start a trip.
  * Pre-picked by month; the angler can change it.
  */
 export function TargetPicker({ value, onChange }: { value: Target; onChange: (t: Target) => void }) {
   return (
-    <div className="target-row" role="radiogroup" aria-label="Fishing for" data-target-picker>
-      <span className="wl-label">Fishing for</span>
-      <div className="target-chips">
-        {TARGETS.map((t) => {
-          const on = t.value === value;
-          return (
-            <button key={t.value} type="button" role="radio" aria-checked={on} data-target={t.value} className="target-chip wl-glass-control" onClick={() => onChange(t.value)}>
-              {/* Chosen, the check takes the square's place, so the name always fits in its two columns. */}
-              {on ? <Check aria-hidden="true" size={14} strokeWidth={3} className="target-check" /> : <span aria-hidden="true" className="fish-square" style={{ "--fish": fishColor(t.value) } as CSSProperties} />}
-              <span className="target-name">{t.label}</span>
-            </button>
-          );
-        })}
-      </div>
+    <div className="target-seg" role="radiogroup" aria-label="Fishing for" data-target-picker>
+      {TARGETS.map((t) => {
+        const on = t.value === value;
+        return (
+          <button key={t.value} type="button" role="radio" aria-checked={on} data-target={t.value} className="target-seg-btn" onClick={() => onChange(t.value)}>
+            {on ? <Check aria-hidden="true" size={14} strokeWidth={3} className="target-check" /> : <span aria-hidden="true" className="fish-square" style={{ "--fish": fishColor(t.value) } as CSSProperties} />}
+            <span className="target-name">{t.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

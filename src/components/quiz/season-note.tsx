@@ -8,6 +8,7 @@
 import { ChevronDown, ExternalLink, Fish, Snowflake } from "lucide-react";
 import { useState } from "react";
 import { Chip } from "@/components/ui/chip";
+import { TargetsLine } from "./target-picker";
 import { rulesLine } from "@/lib/home-top";
 import { REGULATIONS_LINK_TEXT, REGULATIONS_NOTE, REGULATIONS_URL, targetsLine } from "@/lib/year-round";
 import type { Recommendation } from "@/server/recommend";
@@ -57,6 +58,34 @@ export function SeasonNote({ rec, chips = true }: { rec: Recommendation; chips?:
             ) : null}
           </div> : null}
         </details>
+      ) : null}
+    </section>
+  );
+}
+
+/**
+ * Season notes in Home's Go deeper list (docs/HOME-H1C.md, 6): the season's fish as the targets line, the rules that
+ * built the setup, then the cold season's notes, the ice and the regulations. The row above it opens and closes it.
+ */
+export function SeasonBody({ rec }: { rec: Recommendation }) {
+  const season = rec.season, notices = rec.notices;
+  if (!season || !notices) return null;
+  const trout = (rec.engine.target ?? "chinook") !== "chinook";
+  return (
+    <section aria-label="Season" className="flex flex-col gap-2 text-small text-ink-2" data-season={trout ? rec.engine.target : season.cold ? "cold" : "chinook"}>
+      <span className="sr-only" data-season-targets>{targetsLine(season.targets)}</span>
+      <TargetsLine targets={season.targets} />
+      <p className="text-ink" data-answer-rules>{rulesLine(season, rec.engine.target)}</p>
+      {season.cold && !trout ? <p>{season.where}</p> : null}
+      {season.line ? <p data-season-line>{season.line}</p> : null}
+      {notices.ice ? <p data-ice>{notices.ice}</p> : null}
+      {notices.regulations ? (
+        <div className="flex flex-col gap-1" data-regulations>
+          <p>{REGULATIONS_NOTE}</p>
+          <a href={REGULATIONS_URL} target="_blank" rel="noreferrer" className="wl-btn wl-btn-ghost self-start px-0 text-ink underline underline-offset-2">
+            {REGULATIONS_LINK_TEXT} <ExternalLink aria-hidden="true" size={18} strokeWidth={2.5} />
+          </a>
+        </div>
       ) : null}
     </section>
   );
