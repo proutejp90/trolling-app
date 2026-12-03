@@ -10,3 +10,6 @@
 @media (max-width: 399.98px) { .appbar-logo { font-size: 17.5px; } }
 /* An empty status light takes no room in the bar, so it adds no gap; it stays in the page for screen readers. */
 .wl-topbar [role="status"]:empty { position: absolute; }
+/* The logo is the way Home (docs/HOME-H1C.md, 8): a 48px target, focus like the bar's other controls. */
+.appbar-home { display: inline-flex; align-items: center; min-height: var(--touch); border-radius: var(--radius-control, 8px); }
+.appbar-home:focus-visible { outline: 2px solid var(--lume-text); outline-offset: 2px; }

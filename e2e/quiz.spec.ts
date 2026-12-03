@@ -606,6 +606,14 @@ test.describe("screens", () => {
     await shown(page);
   });
 
+  test("the logo goes Home from any screen that shows it, with a 48px target (docs/HOME-H1C.md, 8)", async ({ page }) => {
+    await page.goto("/map");
+    const logo = page.getByRole("banner").getByRole("link", { name: "Waypoint, Home" });
+    expect((await logo.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await logo.click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
   test("the top bar spans the window but for its 12px gaps, and shows Offline only while the device is offline", async ({ page, context }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.clock.setFixedTime(new Date(NOW));
