@@ -34,6 +34,7 @@ import { isStale } from "@/lib/chips";
 import { reportStatus } from "@/lib/status";
 import { ConditionsView } from "./conditions-view";
 import { Result } from "./result";
+import { HOME_HIDDEN } from "./home-hidden";
 
 type Step = "home" | "questions" | "conditions";
 type Window = "first_light" | "morning" | "midday" | "evening";
@@ -646,7 +647,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const openWhy = () => window.dispatchEvent(new Event("fathom:open-why"));
   const briefHeading = `${isToday ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })} at ${portName}`;
   const briefCard = () => showAi && rec ? (
-    <BriefCard brief={ai?.brief ?? null} loading={aiLoading} heading={briefHeading} timeZone={timeZone} onReadings={toReadings} onRule={rec.status === "ok" ? openWhy : undefined} readingsFrom={readingsFrom} />
+    <BriefCard brief={ai?.brief ?? null} loading={aiLoading} heading={briefHeading} timeZone={timeZone} onReadings={toReadings} onRule={rec.status === "ok" && !HOME_HIDDEN.why ? openWhy : undefined} readingsFrom={readingsFrom} />
   ) : null;
   // The boat the setup is for, and "Save your setup" until the angler signs in or dismisses it (never a pop-up).
   const boatCard = <BoatCard boat={boat} picked={chosenIdx} onPick={setSetupIdx} rec={rec} onRods={saveRods} />;
