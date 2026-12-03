@@ -1,5 +1,6 @@
 "use client";
 
+import { useHideAskPill } from "@/components/ask/ask-sheet";
 import { LocateFixed } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
@@ -29,6 +30,7 @@ const HEADINGS: Record<Step, { title: string; line: string }> = {
  * what was answered. `done` gets the port the home screen opens on.
  */
 export function SetupFlow(props: { ports: PortOption[]; rodLimit?: number; startAt?: Step; done: (port: string) => void }) {
+  useHideAskPill();
   const mine = useMyBoat();
   // Starts from what is already set up, so the device's copy is read first.
   if (!mine.boat) return <LoadingLines label="Loading…" />;
