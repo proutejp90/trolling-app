@@ -9,4 +9,6 @@ export const HOME_HIDDEN = {
   speed: true,
   /** "Good to know" at the foot of Lure details. */
   goodToKnow: true,
+  /** The "Ask about today" card under the answer. The Ask Tern button at the foot of the screen stays. */
+  askToday: true,
 } as const;

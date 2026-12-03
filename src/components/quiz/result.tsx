@@ -272,7 +272,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
       </AnswerShell>
 
       {/* Ask about today (docs/ASK-TERN.md, Ways in N3): the plain card, until the owner picks K1, K2 or K3. */}
-      <AskHomeCard port={c.port.name} why={whyQuestion(groups[0] ? typeName(groups[0].type, groups[0].setups[0]!.body_style) : null)} />
+      {HOME_HIDDEN.askToday ? null : <AskHomeCard port={c.port.name} why={whyQuestion(groups[0] ? typeName(groups[0].type, groups[0].setups[0]!.body_style) : null)} />}
       <WaterNow rec={rec} date={date} onConditions={onConditions} />
       <HomeForecast c={c} />
       <SeasonNote rec={rec} chips={false} />

@@ -457,7 +457,7 @@ test.describe("screens", () => {
     await atTop("Conditions in use");
     await page.getByRole("button", { name: "Done" }).click();
     await atTop("Run this today");
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^(Surface|Break|Wind|No readings)/, "Ask about today", /^Forecast/, /^Water column/, ...(HOME_HIDDEN.why ? [] : [/^Why the app thinks so/]), /^Lure details/]); // the brief's headline first (docs/AI-SUMMARIES.md)
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^(Surface|Break|Wind|No readings)/, ...(HOME_HIDDEN.askToday ? [] : ["Ask about today"]), /^Forecast/, /^Water column/, ...(HOME_HIDDEN.why ? [] : [/^Why the app thinks so/]), /^Lure details/]); // the brief's headline first (docs/AI-SUMMARIES.md)
       await expect(page.locator("[data-answer-meta]")).toContainText("4 lines");
   });
 
@@ -514,7 +514,7 @@ test.describe("screens", () => {
       expect(await page.getByRole("group", { name: /^Speed at the lure by lure type/ }).count() + await page.locator("[data-speed-line]").count()).toBe(HOME_HIDDEN.speed || types < 2 ? 0 : 1);
       await shots(page, `grand-haven-${date}`);
       // The result is zoned, each input has a chip with its source, and status badges carry an icon.
-      await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^(Surface|Break|Wind|No readings)/, "Ask about today", /^Forecast/, /^Water column/, ...(HOME_HIDDEN.why ? [] : [/^Why the app thinks so/]), /^Lure details/]); // the brief's headline first (docs/AI-SUMMARIES.md)
+      await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^(Surface|Break|Wind|No readings)/, ...(HOME_HIDDEN.askToday ? [] : ["Ask about today"]), /^Forecast/, /^Water column/, ...(HOME_HIDDEN.why ? [] : [/^Why the app thinks so/]), /^Lure details/]); // the brief's headline first (docs/AI-SUMMARIES.md)
       await expect(page.locator("[data-answer-meta]")).toContainText("4 lines");
       if (!HOME_HIDDEN.why) expect(await page.getByRole("list", { name: "What the setup is based on" }).locator("[data-basis-text]").evaluateAll((all) => all.map((t) => t.getAttribute("data-basis-text")))).toEqual(["Sky bright · you", "Wind breezy · you", "Clarity clear · you", "Depth · month default"]);
       if (!HOME_HIDDEN.why) for (const text of ["Low confidence", "No live water data"]) await expect(page.getByText(text, { exact: true }).locator("svg")).toHaveCount(1);
@@ -1059,7 +1059,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
 
     test("the top bar, the day strip, the advisory, the whole answer card and the tiles are on the first two screens, in that order", async ({ page }) => {
       await toAnswer(page);
-      const blocks = [page.locator("[data-port-button]"), page.getByRole("group", { name: "Day" }), page.locator("[data-advisory]"), page.getByRole("region", { name: "Conditions brief" }), answer(page), page.locator("[data-ask-home]"), page.locator("[data-water-now]"),
+      const blocks = [page.locator("[data-port-button]"), page.getByRole("group", { name: "Day" }), page.locator("[data-advisory]"), page.getByRole("region", { name: "Conditions brief" }), answer(page), ...(HOME_HIDDEN.askToday ? [] : [page.locator("[data-ask-home]")]), page.locator("[data-water-now]"),
         page.locator("[data-home-forecast]"), page.getByRole("region", { name: "Season" }), page.locator("[data-you-said]"), panelHead(page, "Water column"), ...(HOME_HIDDEN.why ? [] : [panelHead(page, "Why the app thinks so")]), panelHead(page, "Lure details")];
       const tops: number[] = [];
       for (const b of blocks) { await expect(b.first()).toBeVisible(); tops.push(await top(b)); }
@@ -1067,7 +1067,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       // The brief sits between the advisory and the answer (docs/AI-SUMMARIES.md); everything else is where it was.
       const briefBox = (await page.getByRole("region", { name: "Conditions brief" }).boundingBox())!;
       // Ask about today sits between the answer and On the water now (docs/ASK-TERN.md, Ways in N3), so it is taken off too.
-      const askBox = (await page.locator("[data-ask-home]").boundingBox())!;
+      const askBox = HOME_HIDDEN.askToday ? { height: -12 } : (await page.locator("[data-ask-home]").boundingBox())!; // hidden for now: nothing to take off
       expect(await bottom(page.locator("[data-water-now]")) - briefBox.height - 12 - askBox.height - 12).toBeLessThan(1100);
       // One h1, the answer's. The port is a button with a chevron; the freshness chip sits on the right.
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);

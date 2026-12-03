@@ -6,6 +6,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 import { screens } from "./screens";
+import { HOME_HIDDEN } from "./hidden";
 
 const NOW = "2026-10-14T14:00:00Z";
 
@@ -77,6 +78,7 @@ test("the Ask Tern button at the foot of the screen opens the sheet; a condition
 });
 
 test("Home's Ask about today card asks its question for the port on Home (Muskegon), with What's working in the Y3 order", async ({ page }) => {
+  test.skip(HOME_HIDDEN.askToday, "The Ask about today card is hidden on Home for now");
   await home(page);
   const card = page.locator("[data-ask-home]");
   await expect(card.getByRole("heading", { name: "Ask about today" })).toBeVisible();
