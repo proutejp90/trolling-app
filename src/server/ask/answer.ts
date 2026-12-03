@@ -1,5 +1,5 @@
 /**
- * Ask Tern's answers without a model, and the check every answer passes (docs/ASK-TERN.md, 2 and 3). The kind of
+ * Ask Waypoint's answers without a model, and the check every answer passes (docs/ASK-TERN.md, 2 and 3). The kind of
  * question is read from its words; a plan of lookups follows from it; the template answer, the source line and the
  * cards are all built from what the lookups returned. The model's answer, when there is one, is held to the same check.
  */

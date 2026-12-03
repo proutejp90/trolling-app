@@ -9,7 +9,7 @@ import { currentTime } from "@/server/fetcher";
 export const dynamic = "force-dynamic";
 
 /**
- * Ask Tern (docs/ASK-TERN.md): a plain question, answered only from the app's own lookups. Without a model key the
+ * Ask Waypoint (docs/ASK-TERN.md): a plain question, answered only from the app's own lookups. Without a model key the
  * keyword router and the template answer it; with one, the model routes and words, and the server checks every word.
  */
 export async function POST(request: Request) {

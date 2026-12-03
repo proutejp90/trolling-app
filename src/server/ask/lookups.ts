@@ -1,5 +1,5 @@
 /**
- * The lookups Ask Tern may call (docs/ASK-TERN.md, 1), and nothing else. Each is a typed input and a typed result,
+ * The lookups Ask Waypoint may call (docs/ASK-TERN.md, 1), and nothing else. Each is a typed input and a typed result,
  * built from the services the app already has: the recommendation (conditions, setups, rules), the DNR's report
  * rows, shared catch reports, the angler's own log and the catalog. No new data source, no web, no writes.
  */

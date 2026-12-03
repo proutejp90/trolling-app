@@ -1,4 +1,4 @@
-/** Grades one Ask Tern eval (docs/ASK-TERN.md, 8): lookups chosen, port and date, the check, and the word count. */
+/** Grades one Ask Waypoint eval (docs/ASK-TERN.md, 8): lookups chosen, port and date, the check, and the word count. */
 import type { AskAnswer } from "../src/server/ask/ask";
 import type { AskEval } from "./ask-questions";
 

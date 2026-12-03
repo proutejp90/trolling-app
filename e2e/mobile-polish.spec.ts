@@ -84,7 +84,7 @@ test("4, 6: no text under 12px on Home, chips in sentence case, and Low confiden
   if (await low.count()) await expect(low.locator("xpath=ancestor-or-self::*[contains(@class,'wl-chip')][1]")).toHaveClass(/wl-chip-warn/);
 });
 
-test("5: the Ask Tern button tucks away while scrolling down and comes back on the way up", async ({ page }) => {
+test("5: the Ask Waypoint button tucks away while scrolling down and comes back on the way up", async ({ page }) => {
   await home(page);
   const pill = page.locator(".ask-pill");
   await expect(pill).toBeVisible();
@@ -132,7 +132,7 @@ test("9: the settings menu closes on scroll and on a tap outside it", async ({ p
   await expect(page.getByRole("menu", { name: "Theme" })).toHaveCount(0);
 });
 
-test("keyboard only: the settings menu opens and closes, the Ask Tern button is reachable and shows focus", async ({ page }) => {
+test("keyboard only: the settings menu opens and closes, the Ask Waypoint button is reachable and shows focus", async ({ page }) => {
   await home(page);
   await page.locator(".wl-topbar").getByRole("button", { name: /^Theme:/ }).focus();
   await page.keyboard.press("Enter");
@@ -140,7 +140,7 @@ test("keyboard only: the settings menu opens and closes, the Ask Tern button is 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu", { name: "Theme" })).toHaveCount(0);
   await expect(page.locator(".wl-topbar").getByRole("button", { name: /^Theme:/ })).toBeFocused();
-  // Tab until the Ask Tern button has focus; a tucked button comes back when focused.
+  // Tab until the Ask Waypoint button has focus; a tucked button comes back when focused.
   await page.evaluate(() => window.scrollBy(0, 600));
   let reached = false;
   for (let i = 0; i < 200 && !reached; i++) { await page.keyboard.press("Tab"); reached = await page.locator(".ask-pill").evaluate((el) => el === document.activeElement); }

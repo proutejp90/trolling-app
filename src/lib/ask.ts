@@ -1,6 +1,6 @@
 "use client";
 /**
- * The ways into Ask Tern (docs/ASK-TERN.md, 4): the top bar's search icon and Home's "Ask about today" card both open
+ * The ways into Ask Waypoint (docs/ASK-TERN.md, 4): the top bar's search icon and Home's "Ask about today" card both open
  * the one sheet. Home tells it which port is on screen; a tapped question opens it and asks at once.
  */
 const OPEN = "tern:ask";
@@ -17,8 +17,8 @@ export function onOpenAsk(fn: (o: AskOpen) => void): () => void {
   return () => window.removeEventListener(OPEN, h);
 }
 
-/** Screens that own the foot of the page (the trip, Start a trip, first-time setup) hide the Ask Tern button while
- * they are up (docs/ASK-TERN.md, Ask Tern button). A count, so two such screens at once still hide it. */
+/** Screens that own the foot of the page (the trip, Start a trip, first-time setup) hide the Ask Waypoint button while
+ * they are up (docs/ASK-TERN.md, Ask Waypoint button). A count, so two such screens at once still hide it. */
 const PILL = "tern:ask-pill";
 let pillHiders = 0;
 export function hideAskPill(): () => void {
@@ -29,7 +29,7 @@ export const askPillHidden = () => pillHiders > 0;
 export function onAskPill(fn: () => void): () => void { window.addEventListener(PILL, fn); return () => window.removeEventListener(PILL, fn); }
 
 /**
- * Whether the Ask Tern pill shows after a scroll from `prev` to `next` (docs/MOBILE-POLISH.md, 5): it tucks away while
+ * Whether the Ask Waypoint pill shows after a scroll from `prev` to `next` (docs/MOBILE-POLISH.md, 5): it tucks away while
  * the angler scrolls down, so it stops covering links, and comes back on the way up and near the top. A few pixels'
  * jitter keeps it as it was. The sheet shows it again once scrolling stops (ask-sheet.tsx).
  */

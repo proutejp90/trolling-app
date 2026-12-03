@@ -42,7 +42,7 @@ describe.skipIf(!url)("accounts", () => {
       select 'R01', $2, 'x', $1, (select id from public.ports limit 1), 1, 1`, [user, lure.finish]);
     await db.query(`insert into public.colorways (model_id, maker_color_name, submitted_by, approved, parse_status)
       select model_id, 'Account test color ' || $1, $1::uuid, false, 'needs_review' from public.model_sizes where id = $2`, [user, lure.id]);
-    // A question asked in Ask Tern (docs/ASK-TERN.md, 5): deleted with the account.
+    // A question asked in Ask Waypoint (docs/ASK-TERN.md, 5): deleted with the account.
     await db.query(`insert into public.ask_queries (user_id, question, normalized, kind, plan, lookups_used, answer, fast_path, check_status, created_at)
       values ($1, 'What worked for me in August?', 'what worked for me in august', 'log', '[]', '{get_my_log}', 'No passes.', false, 'template', $2)`, [user, now]);
     await saveImproveApp(db, user, "yes", now);
@@ -81,7 +81,7 @@ describe.skipIf(!url)("accounts", () => {
     const before = await rowsNaming(B);
     const removed = await deleteLog(db, A);
     expect(removed).toEqual({ trips: 1, probes: 1, notes: 1, recommendations: 1 });
-    expect(await rowsNaming(A)).toEqual({ "ask_queries.user_id": 1, "colorways.submitted_by": 1, "angler_choices.user_id": 1, "auth.users": 1 });  // Ask Tern questions go with the account, not the log (DECISIONS).
+    expect(await rowsNaming(A)).toEqual({ "ask_queries.user_id": 1, "colorways.submitted_by": 1, "angler_choices.user_id": 1, "auth.users": 1 });  // Ask Waypoint questions go with the account, not the log (DECISIONS).
     expect(await rowsNaming(B)).toEqual(before);
   });
 

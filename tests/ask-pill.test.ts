@@ -1,8 +1,8 @@
-/** The Ask Tern pill steps out of the way while the angler scrolls down (docs/MOBILE-POLISH.md, 5). */
+/** The Ask Waypoint pill steps out of the way while the angler scrolls down (docs/MOBILE-POLISH.md, 5). */
 import { describe, expect, it } from "vitest";
 import { pillAfterScroll } from "../src/lib/ask";
 
-describe("the Ask Tern pill and scrolling", () => {
+describe("the Ask Waypoint pill and scrolling", () => {
   it("tucks away when scrolling down, comes back when scrolling up", () => {
     expect(pillAfterScroll(200, 260, true)).toBe(false);
     expect(pillAfterScroll(260, 200, false)).toBe(true);

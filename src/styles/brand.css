@@ -1,13 +1,12 @@
-/* Tern's logo (docs/BRAND.md, src/components/tern-logo.tsx). */
-.tern-logo {
-  position: relative; display: inline-block; padding: 0.56em 0.56em 0 0;
-  font: 800 1em/1 var(--font-ui); color: var(--ink); white-space: nowrap;
-}
-/* line-height .72 is the cap height. The negative margin drops the trailing letter space, so the tern sits off the N
-   itself. The padding holds room for the tern, which climbs 0.56em above and past the word (lockup P5b). */
-.tern-logo-word { display: block; margin-right: -0.14em; line-height: 0.72; letter-spacing: 0.14em; }
-.tern-logo-bird {
-  position: absolute; top: 0; right: 0; width: 1.05em; height: 0.39em;
-  fill: var(--on-glass-lume-text); transform: rotate(-12deg);
-}
-.tern-lume { fill: var(--on-glass-lume-text); }
+/* Waypoint's logo (docs/BRAND.md, src/components/waypoint-logo.tsx). Ring and ticks are lume, the star and word are ink. */
+.wp-logo { display: inline-flex; align-items: center; gap: 0.35em; line-height: 1; vertical-align: middle; }
+.wp-logo-mark { width: 1.4em; height: 1.4em; flex: none; overflow: visible; }
+.wp-logo-word { height: 0.7em; width: 4.5450em; flex: none; fill: var(--ink); }
+.wp-ring { fill: none; stroke: var(--on-glass-lume-text); }
+.wp-star { fill: var(--ink); }
+/* In the top bar: a 14px cap height (20px type), and 12.25px below 400px wide so the bar fits a 360px phone with its
+   four 48px buttons. Never below the 12px minimum (docs/BRAND.md). */
+.appbar-logo { font-size: 20px; }
+@media (max-width: 399.98px) { .appbar-logo { font-size: 17.5px; } }
+/* An empty status light takes no room in the bar, so it adds no gap; it stays in the page for screen readers. */
+.wl-topbar [role="status"]:empty { position: absolute; }

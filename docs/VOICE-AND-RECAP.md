@@ -82,7 +82,7 @@ Several things in one breath are allowed: "Fish on port rigger, landed, coho."
 
 - The Talk button is 56 px and sits beside Fish on. One press and hold, no menus.
 - Hands-free ships at launch, by the owner's decision on 2026-12-01. The first time a trip starts, the angler is asked once whether to turn it on. When on, the app listens for the wake phrase only during an active trip, shows that it is listening, and stops when the trip ends.
-- The wake phrase is "Hey Tern" (it was "Hey Fathom" until the app was renamed, 2026-12-01). Words spoken without it are ignored and not kept. "Hey turn" wakes it too, since speech engines often write the bird's name that way.
+- The wake phrase is "Hey Waypoint" (it was "Hey Fathom" until the app was renamed, 2026-12-01). Words spoken without it are ignored and not kept. "Hey turn" wakes it too, since speech engines often write the bird's name that way.
 - Each saved action gets a short spoken confirmation and a sound, so the angler need not look.
 - Wind and engine noise will cause misses. Short commands are favored, and the confirmation line is always shown.
 - Tapping still does everything. Voice is never the only way.
@@ -102,7 +102,7 @@ Several things in one breath are allowed: "Fish on port rigger, landed, coho."
 ## Tests
 
 - "Fish on, port rigger" with no signal marks the pass as hit within one second.
-- With hands-free on, "Hey Tern, fish on, port rigger" logs the hit with no touch, and the same words without the wake phrase log nothing.
+- With hands-free on, "Hey Waypoint, fish on, port rigger" logs the hit with no touch, and the same words without the wake phrase log nothing.
 - "Fish on, port" on a trip with a port rigger and a port diver shows both buttons and saves nothing until one is tapped.
 - "Raise the port rigger to 45" ends the running pass and starts one at 45 ft with the same lure.
 - An unknown lure name saves the pass, marks it to fix, and adds the name to the catalog review queue.

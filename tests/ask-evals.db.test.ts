@@ -1,5 +1,5 @@
 /**
- * The Ask Tern eval set (evals/ask-questions.ts) through the keyword router, with no model: the floor the app falls
+ * The Ask Waypoint eval set (evals/ask-questions.ts) through the keyword router, with no model: the floor the app falls
  * back to when the model is slow or missing. The real model is graded by `npm run evals:ask`. No test reaches the network.
  */
 import { randomUUID } from "node:crypto";
@@ -12,7 +12,7 @@ import { ASK_EVALS, ASK_NOW } from "../evals/ask-questions";
 
 const url = process.env.DATABASE_URL;
 
-describe.skipIf(!url)("Ask Tern evals, keyword router", () => {
+describe.skipIf(!url)("Ask Waypoint evals, keyword router", () => {
   let db: pg.Client;
   const now = new Date(ASK_NOW);
   const user = randomUUID();

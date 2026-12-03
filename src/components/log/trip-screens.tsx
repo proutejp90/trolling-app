@@ -512,7 +512,7 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
           editing={changing === index} onEdit={(open) => setChanging(open ? index : null)} />
       ))}
       <RodsUp trip={trip} catalog={catalog} apply={apply} setting={setting} onSet={setSetting} boatMph={speed} where={where} />
-      {/* Voice: hold Talk, or "Hey Tern" when hands-free is on. Tapping still does everything above. */}
+      {/* Voice: hold Talk, or "Hey Waypoint" when hands-free is on. Tapping still does everything above. */}
       <VoicePanel trip={trip} catalog={catalog} apply={apply} position={position} dock={<SyncWord sync={sync} waiting={waiting} />} slot={slot} />
       {/* Room for the pinned bottom, so nothing hides under it. */}
       <div aria-hidden="true" className="lg-dock-room" style={{ height: dockHeight }} />

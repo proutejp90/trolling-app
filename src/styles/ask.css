@@ -1,4 +1,4 @@
-/* Ask Tern (docs/ASK-TERN.md, 4): the sheet in the Y3 layout and Home's N3 card. Six columns, every gap 12px,
+/* Ask Waypoint (docs/ASK-TERN.md, 4): the sheet in the Y3 layout and Home's N3 card. Six columns, every gap 12px,
    corners 16 (card), 12 (tile), 8 (control). Lume marks depth, sonar the break; every target is 48px. */
 .ask-icon[aria-expanded="true"] { color: var(--lume-text); background: var(--lume-soft, var(--surface-3)); }
 dialog.ask-sheet { max-height: 92vh; overflow-y: auto; }
@@ -79,7 +79,7 @@ dialog.ask-sheet { max-height: 92vh; overflow-y: auto; }
 .ask-spin { flex: none; color: var(--lume-text); animation: ask-spin var(--motion-loop) linear infinite; }
 @keyframes ask-spin { to { transform: rotate(360deg); } }
 
-/* The Ask Tern button (docs/ASK-TERN.md, Ask Tern button (N4)): columns 2 to 5 of the page's six, 24px above the
+/* The Ask Waypoint button (docs/ASK-TERN.md, Ask Waypoint button (N4)): columns 2 to 5 of the page's six, 24px above the
    foot of the screen and the safe area. --pw is the page width; its six columns sit inside 12px margins and gutters. */
 .ask-pill {
   --pw: min(100vw, 28rem);
@@ -117,8 +117,9 @@ html[data-ask-pill] main { padding-bottom: calc(92px + env(safe-area-inset-botto
 @media (max-width: 339px) {
   .appbar-list { display: none; }
 }
-/* At 150% zoom on a 375px phone (250 CSS px) the logo steps down a size so the three 48px buttons still fit. */
+/* At 150% zoom on a 375px phone (250 CSS px) the logo is the mark alone, so the three 48px buttons still fit. Its
+   accessible name stays "Waypoint" (docs/BRAND.md). */
 @media (max-width: 299px) {
-  .wl-topbar .tern-logo { font-size: 16px !important; }
+  .wl-topbar .wp-logo-word { display: none; }
   .wl-topbar > div { padding-left: 12px; gap: 8px; }
 }

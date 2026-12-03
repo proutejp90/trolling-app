@@ -202,9 +202,9 @@ test.describe("lake screens", () => {
     await page.getByRole("button", { name: "Get setup" }).click();
     await page.locator("[data-port-button]").click();
     await expect(page.getByRole("link", { name: "Port page for Ludington" })).toHaveAttribute("href", "/port/ludington");
-    // On the phone the Ask Tern button at the foot of the screen replaces the bar's search icon, and the Lake list
-    // icon is back in the bar (docs/ASK-TERN.md, Ask Tern button (N4)).
-    await expect(page.locator(".wl-topbar").getByRole("button", { name: "Ask Tern" })).toBeHidden();
+    // On the phone the Ask Waypoint button at the foot of the screen replaces the bar's search icon, and the Lake list
+    // icon is back in the bar (docs/ASK-TERN.md, Ask Waypoint button (N4)).
+    await expect(page.locator(".wl-topbar").getByRole("button", { name: "Ask Waypoint" })).toBeHidden();
     await expect(page.locator(".ask-pill")).toBeVisible();
     for (const [role, name] of [["link", "Lake list"], ["link", "Lake map"]] as const) {
       const link = page.locator(".wl-topbar").getByRole(role, { name });

@@ -1,4 +1,4 @@
-# Tern: Motion Spec
+# Waypoint: Motion Spec
 
 For Claude Code. Written 2026-12-01. Applies to every screen in the app.
 
@@ -117,7 +117,7 @@ Bottom sheet dragging: the sheet follows the finger 1:1. Releasing past 30% of i
 | Listening | The ring's scale follows input volume between 1 and 1.08. This is the only loop tied to live input. |
 | Transcript | Words fade in over `--motion-fast` as they arrive. |
 | Parsed result | Each field (species, lure, depth, speed) fades in over `--motion-base`, staggered by `--stagger`. |
-| "Hey Tern" heard | The mic button appears with the menu pattern and goes straight to listening. |
+| "Hey Waypoint" heard | The mic button appears with the menu pattern and goes straight to listening. |
 | Error or not understood | The ring fades out and an inline hint opens. No shake. |
 
 ### Trip recap

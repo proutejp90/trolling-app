@@ -215,7 +215,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, on
   // Whether an angler is signed in on this phone: the Your log tile shows for them even before their first pass.
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => setSignedIn(Boolean(storedUser())), []);
-  // Ask Tern asks about the port on screen when a question names none.
+  // Ask Waypoint asks about the port on screen when a question names none.
   useEffect(() => { setAskPort(c.port.name); return () => setAskPort(null); }, [c.port.name]);
   // Each panel is remembered on its own, like the Forecast toggle.
   const column = useSections<"open">("home-column-open", { open: false });

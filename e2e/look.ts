@@ -29,7 +29,7 @@ export async function contrastOver(line: Locator, ink: string): Promise<number> 
 export async function groundUnder(line: Locator, ink: string): Promise<{ ratio: number; pixel: number[] }> {
   // Centred on screen: scrolled only "if needed", a line can stop under the floating top bar and be read against its glass.
   await line.evaluate((el) => el.scrollIntoView({ block: "center", inline: "nearest" }));
-  // Whatever the scroll set moving (the Ask Tern button tucking away) finishes first: pixels are read at rest.
+  // Whatever the scroll set moving (the Ask Waypoint button tucking away) finishes first: pixels are read at rest.
   await line.page().evaluate(() => Promise.all(document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
   // Only where the letters are: a pill's rounded ends and its edge are not ground that text sits on.
   const clip = await line.evaluate((el) => {
