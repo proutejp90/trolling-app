@@ -1430,6 +1430,7 @@ Built new: the spec's rod picker, spread builder and `profiles` table did not ex
 - **What leaves Home with it:** the data-age chip ("Buoy 20 min old"), the Your log tile ("Your own results moved … to the top"; the setup card's own Why this setup fold still gives the counts), the sentence saying where the depth came from, the What the setup is based on tiles, the evidence bar and the grouped reasons. Confidence stays on the answer card and freshness on the top bar. The past-date notice ("Past date · Shown for review, not as advice") stays at the top. The depth source is still in the water column's source line and on Full conditions.
 - **Speed by lure type:** both the one-line speed and the chart at the top of Lure details are hidden. Each setup card still gives its own speed at the lure, and the answer card gives the spread's speed.
 - **Good to know:** hidden from the foot of Lure details, including the "no DNR report in 21 days" line, the four standing lines and the "A starting setup…" footer.
+- **Ask about today (added the same day):** the card under the answer is hidden too, flag `askToday`. The Ask Tern button at the foot of the screen stays, so Ask is still one tap away; only the card's three ready questions go.
 - e2e: checks of the hidden content skip behind the same flags (`e2e/hidden.ts`). The Reduce motion test now waits for the theme menu to finish opening before it taps: a tap mid-animation could miss, and Playwright's retry scrolled the page, which closes that menu.
 
 ## Still open for later phases
