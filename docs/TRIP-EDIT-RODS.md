@@ -54,6 +54,8 @@ On its own six columns, 12px in from its edges:
 
 A boat with no rods set up (only the default line names) lists the trip's line names plus `LINE_NAMES`, as Start a trip does.
 
+**Rods that aren't on the boat** (a trip started with "Lines one by one" can use names that aren't in My boat) are listed too, after the boat's rods, with the same switch and status line.
+
 ## 3. Set a rod for a new rod
 
 - The existing Set a rod form (`SetLineForm`) for the new rod, in a rod card at the top of In the water, with a 1px lume edge at 35% so it reads as the one to finish. The card's head: the rod icon in a lume-tinted tile, the rod's name (18px, bold), and "New on this trip" in `small`, `ink-2`.
@@ -61,6 +63,7 @@ A boat with no rods set up (only the default line names) lists the trip's line n
   1. The setup today's recommendation gives this rod (the spread built for the boat's rods, as Start a trip's "Start with today's setups" uses). Its first field's label carries "· from today's setup" in `lume-text`.
   2. Otherwise the last setup run on this rod name on this trip (`line.last`).
   3. Otherwise `defaultSetup` from the other lines, as today.
+- A rod turned off and on again on the same trip starts from **today's setup** too, by the same order: the recommendation first, then its last setup.
 - **The fields are the form's own, unchanged**: Lure type, Lure (or a typed name, size and colour), Finish, Attractor and its finish, Leader (inches), Depth, Water depth and Break depth. The board's "Copper out · your rod" field and its "8 ft" leader don't match the form: there is no rod-length field today, and the leader is in inches. Don't add fields in this step (see Open questions).
 - **Line down** is the form's lume button, as today. **Not now** is a quiet button under it.
 - Fields the form already sets side by side are three and three columns.
@@ -70,7 +73,7 @@ A boat with no rods set up (only the default line names) lists the trip's line n
 - A quiet line under the info bar, 48px, glass, with a check icon, said once and announced (`role="status"`): "Port diver came up, no hit. Its passes are saved." With two rods: "Port diver and Starboard lead core came up, no hit." It leaves when the angler next taps anything.
 - "4 of 6 rods" beside In the water counts rods on the trip out of rods on the boat.
 - **Rods down** in the info bar counts down out of on, as now (2/4 after Port diver comes up; 3/4 once Port copper is down).
-- A new rod that is down sorts first in the list until the next change, with "Just down" in `lume-text` under its time.
+- A rod added mid-trip goes to the **top of the list** and stays there for the rest of the trip, newest first, with "Just down" in `lume-text` under its time for its first minute. Rods the trip started with keep their order under it.
 - A rod turned off disappears from the rod list, Rods up and the Fish on pads. Its passes stay in the log, the trip's summary and the recap.
 
 ## 5. The trip on the phone (`src/lib/trip.ts`)
@@ -109,7 +112,10 @@ The same tight grid as Home (docs/HOME-H1C.md, section 7):
 - [ ] A rod with a waiting hit can't be turned off.
 - [ ] Turning a rod on opens its Set a rod form after Done, filled from today's setup when the recommendation has one, and labelled so.
 - [ ] Two rods turned on open two forms in turn; Not now leaves a rod in Rods up.
-- [ ] After Line down the new rod has its own card, first in the list, and its own Fish on pad.
+- [ ] A rod turned off and on again starts from today's setup.
+- [ ] Rods added mid-trip sit at the top of the list for the rest of the trip, newest first.
+- [ ] The sheet lists the trip's rods that aren't on the boat, after the boat's rods.
+- [ ] After Line down the new rod has its own card at the top of the list, and its own Fish on pad.
 - [ ] A rod turned off leaves the rod list, Rods up and the Fish on pads; its passes stay in the log and the summary.
 - [ ] `trips.lines` lists every rod the trip had, and the change syncs offline and later like any trip entry.
 - [ ] The My boat link opens `/boat` and leaves the trip as it was.
@@ -122,6 +128,8 @@ The same tight grid as Home (docs/HOME-H1C.md, section 7):
 ## 10. Open questions
 
 - **A rod-length field.** The board shows "Copper out 300 ft · your rod", taken from the angler's rod in My boat with an ember mark. `SetLineForm` has no such field, and passes store no line length. Adding it (for copper, lead core and divers) needs a schema change and its own spec. Until then, the ember "your rod" mark has nothing to sit on.
-- **A rod turned off and on again on the same trip.** The placeholder is that it comes back with its last setup as the starting point, not today's setup. The alternative is today's setup.
-- **Sort order after a change.** "New rod first until the next change" is the placeholder. The alternative is My boat's order at all times.
-- **Rods that aren't on the boat.** A trip started with "Lines one by one" can have names not in My boat. The placeholder lists them too, after the boat's rods.
+
+Settled by the owner on 3 December 2026:
+- **A rod turned off and on again** starts from today's setup (section 3).
+- **Rods added mid-trip** stay at the top of the list for the rest of the trip (section 4).
+- **Rods that aren't on the boat** are listed in the sheet, after the boat's rods (section 2).
