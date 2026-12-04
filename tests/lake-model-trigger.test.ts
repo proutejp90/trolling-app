@@ -13,7 +13,10 @@ describe("starting the lake model job from Netlify", () => {
   it("asks GitHub to run the workflow on main, with the token in the header and nothing else sent", async () => {
     const fetch = vi.fn(async () => new Response(null, { status: 204 }));
     const r = await startLakeModel({ GITHUB_DISPATCH_TOKEN: "t0k" }, fetch);
-    expect(r).toEqual({ ok: true, status: 204, message: "Lake model job started on GitHub." });
+    // GitHub answers 204 (no body). The function answers 200 with its message: a 204 cannot carry one, and building that
+    // Response threw, so Netlify counted a failure and started the job twice more (Dec 4 2026).
+    expect(r).toEqual({ ok: true, status: 200, message: "Lake model job started on GitHub." });
+    expect(() => new Response(r.message, { status: r.status })).not.toThrow();
     expect(fetch).toHaveBeenCalledWith("https://api.github.com/repos/proutejp90/trolling-app/actions/workflows/lake-model.yml/dispatches", expect.objectContaining({
       method: "POST", body: JSON.stringify({ ref: "main" }),
       headers: expect.objectContaining({ authorization: "Bearer t0k", accept: "application/vnd.github+json" }),
