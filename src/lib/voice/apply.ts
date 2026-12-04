@@ -112,7 +112,7 @@ export function applyVoice(s: LogState, e: VoiceEntry, parsed: Parsed, c: VoiceC
   const said: string[] = [], problems: string[] = [];
   let made: Made[] = [];
   let needsFix = false, acted = false;
-  const idx = (name: string | null | undefined) => (name ? cur.trip?.lines.findIndex((l) => l.name === name) ?? -1 : -1);
+  const idx = (name: string | null | undefined) => (name ? cur.trip?.lines.findIndex((l) => l.name === name && !l.off) ?? -1 : -1);
   const step = (next: LogState, words: string) => { made = [...made, ...madeBy(cur.outbox, next.outbox)]; acted ||= next !== cur; cur = next; said.push(words); };
 
   for (const a of parsed.actions as VoiceAction[]) {

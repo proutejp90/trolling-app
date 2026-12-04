@@ -1458,6 +1458,22 @@ Built from docs/HOME-H1C.md. The choices that doc left open, and the ones made w
 - The owner found no way to edit the boat or add rods on Home after H1·C: the Edit rods line under Start a trip shows only for today and only once every question is answered, and My boat sat in the sun-icon menu. Go deeper gets a **My boat** row (right chevron, to `/boat`) after Season notes, with the chosen setup's line as its summary ("Your default spread · 4 lines" or "No rods set up yet").
 - Before the questions are answered, and on any day, Go deeper shows the My boat row alone, so it is always one tap away. The Edit rods line under Start a trip and the menu item stay.
 
+## Edit rods mid-trip (Dec 2026)
+
+Built from `docs/TRIP-EDIT-RODS.md`. Its open questions, and what the spec left to the build:
+- **A rod-length field**: not added. Set a rod has the same fields as before, so the board's ember "your rod" mark has nothing to sit on. This needs its own spec and a schema change.
+- **A rod turned off and on again**: it comes back on its own line with its last setup as the starting point, and isn't labelled "from today's setup". Today's setup fills in only when the rod has no last setup.
+- **Sort order**: a rod put down from Edit rods sorts first, in the rod list and the Fish on pads, with "Just down" under its time. Any other tap on the trip (Change, Pull, Fish on, Set a rod from Rods up) ends that, and the list goes back to the trip's order.
+- **Rods not on the boat**: names on the trip that aren't in My boat (a trip started with "Pick lines one by one") are listed after the boat's rods.
+- **Which boat**: the sheet lists the rods of the setup the trip started with, else the default setup. With no rods set up, it lists the trip's names, then the app's default names.
+- **Today's setup for a rod**: read from the spread stored with today's recommendation on the phone. The spread lists one line per rod in the boat's order and fills a row's rods first to last, so each spread line goes to the next rod with its label. The rod's depth is the spread's depth. A spare rod gets no setup from today and falls back to the other lines' setup, as before.
+- **New words the spec didn't cover**: a rod turned off while up reads "Off this trip at Done" in the sheet, and the quiet line after Done says "Port copper 300 is off this trip." With two rods coming up it reads "… came up, no hit. Their passes are saved."
+- **The quiet line** leaves at the next tap anywhere on the page.
+- **"4 of 6 rods"** beside In the water counts rods on the trip out of rods on the boat. With no boat set up there's nothing to count against, so it keeps its old meaning: rods down out of rods on.
+- **Not now** leaves the rod on the trip and in Rods up. Its starting setup stays on it, so Set a rod from Rods up opens with it.
+- **Line down** keeps the form's own button style, as Set a rod has today. Done is the sheet's one lume button.
+- **The rod drawings** (`RodIcon`, `rodIconFor`) are new, in `src/components/log/edit-rods.tsx`: a rigger, a diver, a board, a weighted line (lead core and copper) and a flat line, picked from words in the rod's name.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
