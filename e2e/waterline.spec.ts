@@ -145,7 +145,8 @@ test.describe("touch targets", () => {
     await page.getByRole("button", { name: "Get setup" }).click();
     await expect(page.getByText(/Today, now\./)).toBeAttached();
     expect(await tooSmall(page), "Home, with questions").toEqual([]);
-    await shape(page, null, "Home, with questions");
+    // Start a trip shows today before the questions are answered too (DECISIONS, Dec 2026).
+    await shape(page, "Start a trip", "Home, with questions");
     await expect(async () => {
       for (const [group, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]] as const) {
         const choice = page.getByRole("group", { name: group, exact: true }).getByRole("radio", { name: option, exact: true });

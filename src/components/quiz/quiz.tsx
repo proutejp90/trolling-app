@@ -714,6 +714,8 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           <AnswerShell rec={rec} date={date} isToday={isToday} brief={brief}>
             {rec ? <p className="h1c-pad text-ink-2 m-value">{`Answer ${rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.`}</p> : <LoadingLines label="Loading…" className="p-4" />}
           </AnswerShell>
+          {/* A trip can start before the questions are answered: the log then starts it without today's setups (DECISIONS, Dec 2026). */}
+          {rec ? startTrip : null}
           {/* Before a setup exists, the readings the brief was written from. */}
           {rec && rec.status !== "ok" ? <ReadingTiles rec={rec} onConditions={() => setStep("conditions")} /> : null}
           {/* My boat is always one tap away, before a setup exists too. */}
