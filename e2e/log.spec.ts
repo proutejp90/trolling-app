@@ -936,7 +936,7 @@ test.describe("personal results on the result screen", () => {
       await expect(group).toContainText("Based on your own logged trips.");
     }
     // On the card, it is this lure type's own reason, or one of its reasons when the spread has one lure type.
-    await expect(card.locator("[data-setup-why]").getByText(sentence).first()).toBeVisible();
+    if (!HOME_HIDDEN.setupWhy) await expect(card.locator("[data-setup-why]").getByText(sentence).first()).toBeVisible();
     if (process.env.SHOT_DIR) {
       await page.setViewportSize({ width: 390, height: 844 });
       for (const theme of ["night", "day", "red"]) {
