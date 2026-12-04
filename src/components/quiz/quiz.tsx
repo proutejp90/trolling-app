@@ -33,8 +33,7 @@ import { AdvisoryRow, AnswerShell, FromRow } from "./home-answer";
 import { timeRange, timeWindow } from "@/lib/forecast-view";
 import { readLastRec, saveLastRec } from "@/lib/last-rec";
 import { accessToken } from "@/lib/supabase";
-import { isStale } from "@/lib/chips";
-import { reportStatus } from "@/lib/status";
+import { conditionsLight, reportStatus } from "@/lib/status";
 import { ConditionsView } from "./conditions-view";
 import { Result } from "./result";
 
@@ -377,9 +376,8 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     // Only the draft restarts the wait.
   }, [dateDraft]);
 
-  // The top bar's light: live while today's readings are fresh, stale once they are old. Another day has no live data to speak of.
-  const age = rec?.day.is_today ? rec.conditions.age_minutes : null;
-  const light = age === null || age === undefined || !rec ? null : isStale(age, rec.conditions.limits.stale_hours) ? "stale" as const : "live" as const;
+  // The top bar's light: Live while today's readings are fresh, Lake model when the water comes from NOAA's model, Stale once either is old.
+  const light = rec ? conditionsLight({ is_today: rec.day.is_today, level: rec.conditions.temp_source_level, age_minutes: rec.conditions.age_minutes, stale_hours: rec.conditions.limits.stale_hours, model_stale_hours: rec.conditions.limits.model_stale_hours }) : null;
   useEffect(() => { reportStatus("conditions", light); return () => reportStatus("conditions", null); }, [light]);
 
   const needsDepth = rec?.questions.includes("depth") ?? false;

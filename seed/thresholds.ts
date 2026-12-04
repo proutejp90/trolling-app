@@ -112,6 +112,7 @@ export const thresholds: Threshold[] = [
   t("break_min_drop_f", 2, "F", "A break is shown only when the water cools at least this much from the surface to the bottom. Less, and the column is mixed: its steepest step is noise, not a break. Applies to the lake model and a buoy's string.", true),
   t("break_max_ft", 150, "ft", "The lake map shows a break only down to this depth, in five equal steps. A deeper break is shown as no break, with mixed water.", true),
   t("model_max_age_h", 24, "h", "The lake model is skipped when its latest run is older than this. A day, because the job that reads it can run late or miss a turn, and an older run still holds a forecast for the hour."),
+  t("model_stale_hours", 12, "h", "The top bar calls the lake model stale past this. A run is about 3.5 h old when it lands and the next lands 6 h later, so a model on time is up to about 9.5 h old; 12 h means a run was missed."),
   t("model_upwelling_drop_f", 2, "°F", "How much colder the near-shore surface must be than a day earlier, with the cold layer a model layer shallower, to read an upwelling from the lake model.", true),
   t("model_check_max_miles", 5, "mi", "A buoy profile is compared with the lake model at a sample point within this distance.", true),
   t("model_agree_ft", 10, "ft", "A buoy or probe within this of the model's break depth raises model confidence to high.", true),

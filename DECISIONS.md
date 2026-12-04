@@ -1500,6 +1500,11 @@ Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the bu
 - **Privacy**: the site footer's link serves; the page doesn't add a second.
 - **Ember**: the home port pin uses `ember-soft` like Home's pin tile, and the Yours dot is Waterline's `.wl-ember-dot`. `tests/ember-usage.test.ts` lists the pin.
 
+### The lake model's freshness (Dec 2026)
+- **What was wrong:** the top bar's light judged every water source by the buoys' 6 hours. With the deep-water buoys out for winter, the water comes from NOAA's lake model, whose run is about 3.5 hours old when it lands and is replaced 6 hours later. A model on time is up to about 9.5 hours old, so the light read Stale most of every day even with every reading in the cache fresh.
+- **Decided:** the lake model is not a reading, so the light says **Lake model** (a sonar ring with its halo: a shape of its own besides the word) instead of Live data. It turns Stale only past a new threshold, `model_stale_hours`, 12 hours: past that a run was missed. Buoy and shore readings keep `obs_stale_hours` (6). Logic in `conditionsLight` (`src/lib/status.ts`); order of seriousness is Sync failed, Offline, Stale, Lake model, Live data.
+- **Not changed:** the trip card's "Stale ·" still follows when the forecast was last checked. The model also runs less often than four times a day until `GITHUB_DISPATCH_TOKEN` is set in Netlify; that is the owner's to add, and with it unset a missed run will rightly show Stale.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

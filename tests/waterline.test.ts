@@ -72,6 +72,6 @@ describe("status light", () => {
   });
 
   it("every state has its own word", () => {
-    expect(STATUS_WORD).toEqual({ live: "Live data", stale: "Stale", failed: "Sync failed", offline: "Offline" });
+    expect(STATUS_WORD).toEqual({ live: "Live data", model: "Lake model", stale: "Stale", failed: "Sync failed", offline: "Offline" });
   });
 });

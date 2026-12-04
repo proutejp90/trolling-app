@@ -3,9 +3,9 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { currentStatus, reportStatus, STATUS_WORD, subscribeStatus, type Status } from "@/lib/status";
 
-const SHAPE: Record<Status, string> = { live: "", stale: "warn", failed: "alert", offline: "off" };
+const SHAPE: Record<Status, string> = { live: "", model: "model", stale: "warn", failed: "alert", offline: "off" };
 
-/** The light itself: a shape and a word. Round for live, a rounded square for stale, a diamond for a failed sync, an empty ring for offline. */
+/** The light itself: a shape and a word. Round for live, a ring in sonar for the lake model, a rounded square for stale, a diamond for a failed sync, an empty ring for offline. */
 export function Light({ status }: { status: Status }) {
   return <span className={`wl-light ${SHAPE[status]}`}><i aria-hidden="true" />{STATUS_WORD[status]}</span>;
 }
