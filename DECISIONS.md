@@ -1479,6 +1479,10 @@ Built from `docs/TRIP-EDIT-RODS.md`. Its open questions, and what the spec left 
 - The owner asked for Home's top bar to match the rest. Home, the lake map, the list and the port pages (all built on Home's `.home-top`) had 12px corners from docs/HOME-REFINE.md 4.1. The log, My boat and Privacy had Waterline's pill. Home also showed the pill while it loaded, then squared off.
 - The 12px rule is removed, so the bar is the floating glass pill on every screen in every theme. With glass turned off it's still the flat full-width bar. Its contents don't change: the logo links back to Home on Home, the map and the port pages, and the other screens show their title.
 
+## The logo on every screen (Dec 2026)
+- The owner asked for the logo on the top bar of every screen, taking you Home. Home, the map, the list and the port pages had it; Your log, My boat and Privacy showed the page's name there instead.
+- The bar now always starts with the Waypoint logo, a link to Home named "Waypoint, Home" with a 48px target (docs/HOME-H1C.md, 8). The page's name moves out of the bar: My boat and Privacy keep their own headings; Your log keeps its screen-reader heading and its tab title. At very narrow widths (under 300px) the mark stays and the word drops, as before.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

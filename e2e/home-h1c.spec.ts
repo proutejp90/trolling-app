@@ -221,6 +221,29 @@ test("the logo links to Home with a 48px target and the name Waypoint, Home", as
   expect((await logo.boundingBox())!.height).toBeGreaterThanOrEqual(48);
 });
 
+test("every screen's bar starts with the logo, and it takes you Home", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date(NOW));
+  const screens = ["/", "/map", "/map?view=list", "/port/muskegon", "/port/muskegon/reports", "/port/muskegon/catches", "/log", "/boat", "/privacy"];
+  for (const url of screens) {
+    await page.goto(url);
+    const logo = page.locator("header.wl-topbar").getByRole("link", { name: "Waypoint, Home" });
+    await expect(logo, url).toBeVisible();
+    await expect(logo, url).toHaveAttribute("href", "/");
+    expect((await logo.boundingBox())!.height, url).toBeGreaterThanOrEqual(48);
+  }
+  // Tapping it goes Home, from a screen deep in the app too.
+  for (const url of ["/log", "/port/muskegon/reports"]) {
+    await page.goto(url);
+    await page.locator("header.wl-topbar").getByRole("link", { name: "Waypoint, Home" }).click();
+    await expect(page).toHaveURL(/\/$/);
+  }
+  // At 150% zoom on a 375px phone the mark stays, without the word.
+  await page.setViewportSize({ width: 250, height: 700 });
+  await page.goto("/boat");
+  await expect(page.locator("header.wl-topbar").getByRole("link", { name: "Waypoint, Home" })).toBeVisible();
+});
+
 test("HOME_HIDDEN sections stay hidden", async ({ page }) => {
   await home(page);
   const text = await page.locator("main").innerText();

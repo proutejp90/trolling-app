@@ -121,7 +121,7 @@ One `.wl-glass-panel`, 12px padding, a slightly brighter edge than the other car
 
 ## 8. The logo goes Home
 
-The Waypoint logo in the top bar is a link to Home (`/`) on every screen that shows it. Its target is at least 48px tall, its accessible name is "Waypoint, Home", and it shows focus like the bar's other controls. It is built in this doc's pull request.
+The Waypoint logo in the top bar is a link to Home (`/`). Since Dec 2026 every screen's bar shows it (DECISIONS, "The logo on every screen"). Its target is at least 48px tall, its accessible name is "Waypoint, Home", and it shows focus like the bar's other controls. It is built in this doc's pull request.
 
 ## 9. Colour
 

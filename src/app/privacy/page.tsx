@@ -10,7 +10,7 @@ export default function PrivacyPage() {
   const contact = contactEmail();
   return (
     <div className="flex min-h-screen flex-col">
-      <AppBar title="Privacy" link={{ href: "/", label: "Setups", icon: ArrowLeft }} />
+      <AppBar link={{ href: "/", label: "Setups", icon: ArrowLeft }} />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 p-4">
         <div className="flex flex-col gap-1">
           <h1 className="text-title-1">Privacy</h1>
