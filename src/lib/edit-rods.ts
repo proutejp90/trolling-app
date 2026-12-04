@@ -5,7 +5,7 @@
 import { rodLabel, rodLineNames, type RodRow, type SpreadLine } from "@recommender/engine";
 import type { Recommendation } from "@/server/recommend";
 import { setupsForTrip } from "./last-rec";
-import type { Setup, TripState } from "./trip";
+import type { LineState, Setup, TripState } from "./trip";
 import { LINE_NAMES } from "./trip-view";
 
 export type RodKind = "rigger" | "diver" | "board" | "weighted" | "flat";
@@ -97,4 +97,23 @@ export function cameUpLine(cameUp: readonly string[], offUp: readonly string[]):
   if (cameUp.length) parts.push(`${joinNames(cameUp)} came up, no hit. ${cameUp.length === 1 ? "Its" : "Their"} passes are saved.`);
   if (offUp.length) parts.push(`${joinNames(offUp)} ${offUp.length === 1 ? "is" : "are"} off this trip.`);
   return parts.length ? parts.join(" ") : null;
+}
+
+/** How long a rod added mid-trip reads "Just down" after it goes in. */
+export const JUST_DOWN_MS = 60_000;
+
+/**
+ * The trip's rods in screen order: rods added mid-trip (or turned off and on again) at the top for the rest of the trip,
+ * newest first; the rods the trip started with under them, in their own order. The rod list and the Fish on pads both use it.
+ */
+export function rodOrder<T extends { line: LineState }>(rows: readonly T[]): T[] {
+  const added = rows.filter(({ line }) => line.added_at).sort((a, b) => Date.parse(b.line.added_at!) - Date.parse(a.line.added_at!));
+  return [...added, ...rows.filter(({ line }) => !line.added_at)];
+}
+
+/** "Just down" under a rod added mid-trip, for its first minute in the water. */
+export function justDown(line: LineState, now: number): boolean {
+  if (!line.added_at || !line.current) return false;
+  const age = now - Date.parse(line.current.started_at);
+  return age >= 0 && age < JUST_DOWN_MS;
 }

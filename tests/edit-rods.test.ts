@@ -1,8 +1,8 @@
 /** Edit rods mid-trip (docs/TRIP-EDIT-RODS.md): the sheet's rows, what Done does, today's setup for a rod, and the quiet line. */
 import { describe, expect, it } from "vitest";
 import { rodWithDefaults, type RodRow, type SpreadLine } from "@recommender/engine";
-import { cameUpLine, joinNames, rodIconFor, rodStatus, sheetChanges, sheetRods, todaysSetupFor } from "@/lib/edit-rods";
-import { emptyLog, fishOn, removeLines, setLine, startTrip, type Setup } from "@/lib/trip";
+import { cameUpLine, joinNames, justDown, rodIconFor, rodOrder, rodStatus, sheetChanges, sheetRods, todaysSetupFor } from "@/lib/edit-rods";
+import { addLines, emptyLog, fishOn, linesOn, removeLines, setLine, startTrip, type Setup } from "@/lib/trip";
 import { LINE_NAMES } from "@/lib/trip-view";
 
 const at = (hm: string) => `2026-10-14T${hm}:00.000Z`;
@@ -95,6 +95,35 @@ describe("today's setup for a rod turned on", () => {
     expect(todaysSetupFor("Mystery rod", rec, rows)).toBeNull();
     expect(todaysSetupFor("Port rigger", null, rows)).toBeNull();
     expect(todaysSetupFor("Port rigger", { ...rec!, spread: null }, rows)).toBeNull();
+  });
+});
+
+describe("the order of the rods on the trip", () => {
+  const names = (s: ReturnType<typeof trip>) => rodOrder(linesOn(s.trip!)).map(({ line }) => line.name);
+
+  it("rods added mid-trip sit at the top for the rest of the trip, newest first; the trip's own rods keep their order", () => {
+    let s = addLines(trip(), [{ name: "Port copper 300", start: spoon }], at("10:30"));
+    s = setLine(s, 4, spoon, at("10:31"), ids);
+    expect(names(s)).toEqual(["Port copper 300", "Port rigger", "Starboard rigger", "Port diver", "Starboard diver"]);
+    s = addLines(s, [{ name: "Starboard copper 300", start: spoon }], at("11:00"));
+    // Later taps on other rods don't move them.
+    s = setLine(s, 1, spoon, at("11:20"), ids);
+    expect(names(s)).toEqual(["Starboard copper 300", "Port copper 300", "Port rigger", "Starboard rigger", "Port diver", "Starboard diver"]);
+  });
+
+  it("a rod turned off and on again counts as added, and goes to the top", () => {
+    const s = addLines(removeLines(trip(), ["Port diver"], at("10:30")), [{ name: "Port diver", start: spoon }], at("10:40"));
+    expect(names(s)).toEqual(["Port diver", "Port rigger", "Starboard rigger", "Starboard diver"]);
+  });
+
+  it("a rod added mid-trip reads Just down for its first minute down; the trip's own rods never do", () => {
+    let s = addLines(trip(), [{ name: "Port copper 300", start: spoon }], at("10:30"));
+    expect(justDown(s.trip!.lines[4]!, Date.parse(at("10:30")))).toBe(false);
+    s = setLine(s, 4, spoon, at("10:32"), ids);
+    const copper = s.trip!.lines[4]!;
+    expect(justDown(copper, Date.parse(at("10:32")) + 59_000)).toBe(true);
+    expect(justDown(copper, Date.parse(at("10:33")))).toBe(false);
+    expect(justDown(s.trip!.lines[0]!, Date.parse(at("10:10")) + 1_000)).toBe(false);
   });
 });
 

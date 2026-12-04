@@ -3,7 +3,7 @@
 import { useHideAskPill } from "@/components/ask/ask-sheet";
 import { haptic, motionMs, PRESS, ScreenTransition, Sheet } from "@/components/ui/motion";
 import { AlarmClock, Check, CloudOff, CloudUpload, NotebookPen, Thermometer, TriangleAlert } from "lucide-react";
-import { cameUpLine, rodIconFor, sheetRods, todaysSetupFor } from "@/lib/edit-rods";
+import { cameUpLine, justDown, rodIconFor, rodOrder, sheetRods, todaysSetupFor } from "@/lib/edit-rods";
 import { defaultSetupOf } from "@/lib/boat";
 import { EditRodsSheet, RodIcon } from "./edit-rods";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -453,9 +453,8 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
   const boatNames = boatRows.length ? rodLineNames(boatRows) : [];
   const rods = sheetRods(trip, boatNames);
   const [rodsOpen, setRodsOpen] = useState(false);
-  // Rods just turned on, waiting for their Set a rod form in turn; and rods just put down from it, sorted first.
+  // Rods just turned on, waiting for their Set a rod form in turn.
   const [toSet, setToSet] = useState<{ name: string; fromToday: boolean }[]>([]);
-  const [fresh, setFresh] = useState<string[]>([]);
   const [cameUp, setCameUp] = useState<string | null>(null);
   // The quiet line after Done leaves at the angler's next tap.
   useEffect(() => {
@@ -464,19 +463,16 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
     const t = setTimeout(() => document.addEventListener("pointerdown", clear, { once: true }), 0);
     return () => { clearTimeout(t); document.removeEventListener("pointerdown", clear); };
   }, [cameUp]);
-  // Any other change ends the "Just down" order.
-  const act: Apply = (step) => { setFresh([]); apply(step); };
   const closeRods = () => { setRodsOpen(false); requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-trip-more] .lg-more")?.focus()); };
   const rodsDone = ({ off, on }: { off: string[]; on: string[] }) => {
     const rec = todaysRecFor(trip.port)?.rec ?? null;
     const wasDown = off.filter((name) => trip.lines.find((l) => l.name === name)?.current);
     const adds = on.map((name) => {
       const today = todaysSetupFor(name, rec, boatRows);
-      const had = trip.lines.find((l) => l.name === name)?.last ?? null;
-      return { name, start: today, fromToday: Boolean(today && !had) };
+      // Today's setup first, for a rod turned off and on again too (docs/TRIP-EDIT-RODS.md, 3); else its last setup.
+      return { name, start: today, fromToday: Boolean(today) };
     });
     const at = stamp();
-    setFresh([]);
     apply((s) => addLines(removeLines(s, off, at), adds.map(({ name, start }) => ({ name, start })), at));
     setCameUp(cameUpLine(wasDown, off.filter((n) => !wasDown.includes(n))));
     setToSet(adds.map(({ name, fromToday }) => ({ name, fromToday })));
@@ -532,9 +528,9 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
     );
   }
   const swapText = swapAlert(trip.lines, now);
-  const rank = (name: string) => (fresh.includes(name) ? 0 : 1);
-  const inWater = linesOn(trip).filter(({ line }) => line.current || line.hit).sort((a, b) => rank(a.line.name) - rank(b.line.name));
-  const pads = linesOn(trip).filter(({ line }) => line.current).sort((a, b) => rank(a.line.name) - rank(b.line.name));
+  // Rods added mid-trip at the top for the rest of the trip, newest first; the pads in the same order.
+  const inWater = rodOrder(linesOn(trip).filter(({ line }) => line.current || line.hit));
+  const pads = rodOrder(linesOn(trip).filter(({ line }) => line.current));
   const clarity = trip.clarity ? `${CLARITIES.find((c) => c.value === trip.clarity)!.label} water` : "Clarity not set";
   return (
     <ScreenTransition id="trip" dir="back" className="lg-page lg-trip">
@@ -578,14 +574,14 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
         <span data-rods-on>{boatNames.length ? `${linesOn(trip).length} of ${rods.length}` : `${down} of ${linesOn(trip).length}`} rods</span></div>
       {setting1 >= 0 ? (
         <NewRodCard trip={trip} index={setting1} fromToday={toSet[0]!.fromToday} catalog={catalog} boatMph={speed}
-          onSave={(setup) => { const name = toSet[0]!.name; apply((s) => setLine(s, setting1, setup, stamp(), newId, where())); setFresh((f) => [...f, name]); setToSet((q) => q.slice(1)); }}
+          onSave={(setup) => { apply((s) => setLine(s, setting1, setup, stamp(), newId, where())); setToSet((q) => q.slice(1)); }}
           onLater={() => setToSet((q) => q.slice(1))} />
       ) : null}
       {inWater.map(({ line, index }) => (
-        <RodCard key={line.name} trip={trip} line={line} index={index} now={now} catalog={catalog} apply={act} boatMph={speed} where={where} fresh={fresh.includes(line.name)}
+        <RodCard key={line.name} trip={trip} line={line} index={index} now={now} catalog={catalog} apply={apply} boatMph={speed} where={where} fresh={justDown(line, now)}
           editing={changing === index} onEdit={(open) => setChanging(open ? index : null)} />
       ))}
-      <RodsUp trip={trip} catalog={catalog} apply={act} setting={setting} onSet={setSetting} boatMph={speed} where={where} hide={setting1 >= 0 ? setting1 : null} />
+      <RodsUp trip={trip} catalog={catalog} apply={apply} setting={setting} onSet={setSetting} boatMph={speed} where={where} hide={setting1 >= 0 ? setting1 : null} />
       {/* Voice: hold Talk, or "Hey Waypoint" when hands-free is on. Tapping still does everything above. */}
       <VoicePanel trip={trip} catalog={catalog} apply={apply} position={position} dock={<SyncWord sync={sync} waiting={waiting} />} slot={slot} />
       {/* Room for the pinned bottom, so nothing hides under it. */}
@@ -597,7 +593,7 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
             {/* Fish on is the screen's one primary action: a 96px pad a rod down, lume edge and lume words on a dark fill. */}
             {pads.map(({ line, index }) => (
               <button key={line.name} type="button" className={`lg-pad ${PRESS}${pads.length === 1 ? " lg-span-6" : " lg-span-3"}`} aria-label={`Fish on, ${line.name}`}
-                onClick={() => act((s) => fishOn(s, index, stamp(), where()))}>
+                onClick={() => apply((s) => fishOn(s, index, stamp(), where()))}>
                 <span className="lg-pad-word">FISH ON</span><span className="lg-pad-rod">{line.name}</span>
               </button>
             ))}

@@ -70,7 +70,7 @@ export interface LineState {
   hit: { at: string; pass: ActivePass; entry: PassOp } | null;
   /** Turned off mid-trip with Edit rods (docs/TRIP-EDIT-RODS.md). It stays on the trip, so its passes and its name are kept, but no screen shows it. */
   off?: boolean;
-  /** When Edit rods last turned it on, for the "Just down" sort. */
+  /** When Edit rods last turned it on: rods added mid-trip sit at the top of the list, newest first (docs/TRIP-EDIT-RODS.md, 4). */
   added_at?: string;
 }
 export interface TripState {
@@ -152,8 +152,8 @@ export function presetLines(s: LogState, setups: Setup[]): LogState {
 
 /**
  * Edit rods' Done, rods turned on (docs/TRIP-EDIT-RODS.md, section 5). A rod new to the trip joins up, with its starting
- * setup waiting as its last; one turned off earlier comes back on its own line and keeps its last setup, taking the one
- * passed in only when it has none. The trip is re-sent so the server's list of the day's rods follows.
+ * setup waiting as its last; one turned off earlier comes back on its own line, starting from the setup passed in (today's)
+ * and keeping its last setup only when there is none. The trip is re-sent so the server's list of the day's rods follows.
  */
 export function addLines(s: LogState, adds: { name: string; start: Setup | null }[], at: string): LogState {
   const t = s.trip;
@@ -164,7 +164,7 @@ export function addLines(s: LogState, adds: { name: string; start: Setup | null 
     if (i >= 0 && !lines[i]!.off) continue;
     changed = true;
     lines = i >= 0
-      ? lines.map((l, k) => (k === i ? { ...l, off: false, added_at: at, last: l.last ?? (start ? setupOf(start) : null) } : l))
+      ? lines.map((l, k) => (k === i ? { ...l, off: false, added_at: at, last: start ? setupOf(start) : l.last } : l))
       : [...lines, { name, current: null, last: start ? setupOf(start) : null, hit: null, added_at: at }];
   }
   if (!changed) return s;
