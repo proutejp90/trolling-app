@@ -342,17 +342,17 @@ describe("editing rods mid-trip (docs/TRIP-EDIT-RODS.md)", () => {
     expect(both.trip!.lines[0]!.hit).not.toBeNull();
   });
 
-  it("a rod turned off and on again comes back on the same line with its last setup, not a second line", () => {
+  it("a rod turned off and on again comes back on the same line, starting from today's setup, not a second line", () => {
     let s = setLine(begin(), 0, spoon, at("10:05"), ids);
     s = removeLines(s, ["Port rigger"], at("10:30"));
     s = addLines(s, [{ name: "Port rigger", start: fly }], at("11:00"));
     expect(s.trip!.lines).toHaveLength(2);
-    expect(s.trip!.lines[0]).toMatchObject({ name: "Port rigger", current: null, last: { lure_type: "spoon", lure_depth_ft: 60 } });
+    expect(s.trip!.lines[0]).toMatchObject({ name: "Port rigger", current: null, added_at: at("11:00"), last: { lure_type: "flasher_fly", lure_depth_ft: 80 } });
     expect(s.trip!.lines[0]!.off).toBeFalsy();
-    // One with no last setup takes the one passed in.
-    s = removeLines(s, ["Starboard diver"], at("11:05"));
-    s = addLines(s, [{ name: "Starboard diver", start: fly }], at("11:10"));
-    expect(s.trip!.lines[1]!.last).toMatchObject({ lure_type: "flasher_fly" });
+    // With nothing from today it keeps its last setup.
+    let t = setLine(begin(), 0, spoon, at("10:05"), ids);
+    t = addLines(removeLines(t, ["Port rigger"], at("10:30")), [{ name: "Port rigger", start: null }], at("11:00"));
+    expect(t.trip!.lines[0]!.last).toMatchObject({ lure_type: "spoon", lure_depth_ft: 60 });
   });
 
   it("nothing changes on an ended trip, and what is queued is in the shape the server takes", () => {

@@ -33,7 +33,7 @@ const BOAT = {
   ] }],
 };
 const ROD_NAMES = ["Port rigger", "Starboard rigger", "Port diver", "Starboard diver", "Port copper 300", "Starboard copper 300"];
-/** Today's recommendation as the phone keeps it: one setup a rod, the first copper running a spoon at 60 ft. */
+/** Today's recommendation as the phone keeps it: one setup a rod, the first copper running a spoon at 60 ft and the first diver a fly at 45 ft. */
 const setup = (rank: number, type: string, min: number, max: number) => ({
   rank, lure_type: type, lure_id: null, lure_name: "", body_style: null, finish_id: null, finish_name: "", attractor_id: null, attractor_name: null, attractor_finish_id: null, attractor_finish_name: null,
   leader_in: type === "flasher_fly" ? 24 : null, depth_ft: { min, max }, speed_mph: { min: 2.2, max: 2.6 }, position: null, rule_codes: [],
@@ -43,7 +43,7 @@ const REC = {
   rec: {
     status: "ok", recommendation_id: null, day: { is_today: true },
     engine: { setups: [setup(1, "flasher_fly", 80, 100), setup(2, "spoon", 50, 70)], spread_speed_mph: { min: 2.3, max: 2.5 } },
-    spread: [{ rod: "Downrigger", rod_type: "downrigger", setup_rank: 1, depth_ft: 90, fixed: false, note: null }, { rod: "Copper, 300 ft", rod_type: "copper", setup_rank: 2, depth_ft: 60, fixed: true, note: null }],
+    spread: [{ rod: "Downrigger", rod_type: "downrigger", setup_rank: 1, depth_ft: 90, fixed: false, note: null }, { rod: "Low wire diver", rod_type: "diver", setup_rank: 1, depth_ft: 45, fixed: false, note: null }, { rod: "Copper, 300 ft", rod_type: "copper", setup_rank: 2, depth_ft: 60, fixed: true, note: null }],
   },
 };
 
@@ -185,12 +185,20 @@ test.describe("edit rods mid-trip", () => {
     await openRods(page);
     await expect(sheet(page).getByRole("switch", { name: "Port rigger" })).toBeDisabled();
     await expect(row(page, "Port rigger").locator("[data-status]")).toHaveText("Finish the hit first");
-    // Port diver can come back: turned on, it opens with its last setup, not today's.
+    // Port copper 300 is still first after those taps: a rod added mid-trip stays at the top for the rest of the trip.
+    await expect(page.locator("section.lg-rod").first().getByRole("heading")).toHaveText("Port copper 300");
+    // Port diver can come back: turned on, it starts from today's setup (the fly at 45 ft), labelled so.
     await sheet(page).getByRole("switch", { name: "Port diver" }).click();
     await sheet(page).getByRole("button", { name: "Done" }).click();
-    await expect(page.locator('[data-new-rod="Port diver"]')).toBeVisible();
-    await expect(page.locator('[data-new-rod="Port diver"] [data-from-today]')).toHaveCount(0);
-    await page.locator('[data-new-rod="Port diver"]').getByRole("button", { name: "Not now" }).click();
+    const back = page.locator('[data-new-rod="Port diver"]');
+    await expect(back).toBeVisible();
+    await expect(back.locator("[data-from-today]")).toHaveText("· from today's setup");
+    await expect(back.getByRole("group", { name: "Lure type" }).getByRole("radio", { name: "Flasher and fly" })).toBeChecked();
+    await expect(back.getByText("45 ft")).toBeVisible();
+    await back.getByRole("button", { name: "Line down" }).click();
+    // Newest first: Port diver above Port copper 300, then the trip's own rods; the pads in the same order.
+    await expect(page.locator("section.lg-rod").getByRole("heading", { level: 3 })).toHaveText(["Port diver", "Port copper 300", "Port rigger"]);
+    await expect(page.locator(".lg-pad").first()).toHaveAccessibleName("Fish on, Port diver");
 
     // The My boat link opens /boat, and the trip is as it was on the way back.
     await openRods(page);
@@ -198,7 +206,7 @@ test.describe("edit rods mid-trip", () => {
     await expect(page).toHaveURL(/\/boat$/);
     await page.goto("/log");
     await expect(page.getByRole("button", { name: "Fish on, Port copper 300" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Fish on, Port diver" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Fish on, Port diver" })).toBeVisible();
   });
 
   test("at 150% zoom (a 390px phone at 260px) nothing in the sheet or the new rod's card spills sideways", async ({ page }) => {
