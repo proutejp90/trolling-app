@@ -72,7 +72,7 @@ export interface Conditions {
   wind_source: DataSource | null;
   /** The freshness thresholds, in hours, so the screens never carry their own numbers. */
   /** The least a column must cool top to bottom, in °F, to have a break: the same rule for the model and a buoy's string. */
-  limits: { fresh_hours: number; stale_hours: number; max_miles: number; break_min_drop_f: number };
+  limits: { fresh_hours: number; stale_hours: number; model_stale_hours: number; max_miles: number; break_min_drop_f: number };
   forecast: { valid_at: string; sky_cover_pct: number | null; wind_dir_deg: number | null; wind_speed_mph: number | null; hazards: { phenomenon: string; significance: string }[] } | null;
   /** True when a cached forecast hour falls near any of the four times of day on the trip date. */
   forecast_covers_date: boolean;
@@ -385,7 +385,7 @@ export function buildConditions(input: {
     temp_station: source ? { name: source.station_name, source: source.source, distance_mi: Number(source.distance_mi) } : null,
     observations_at: source?.observed_at.toISOString() ?? null, age_minutes: source ? ageMin(source.observed_at) : level === "1m" ? Math.round(model!.age_hours * 60) : null,
     stale: source ? !fresh(source) : false,
-    wind_history: windHistory, wind_station: windStation, wind_48h: wind48h, wind_strip: { station: (chosen ?? best)?.name ?? null, hours: (chosen ?? best)?.strip ?? [] }, days_to_trip: daysToTrip, is_today: isToday, day_kind: dayKind, time_window: window, sky_source: skySource, wind_source: windSource, limits: { fresh_hours: num(thresholds, "obs_fresh_hours", 3), stale_hours: staleHours, max_miles: maxMiles, break_min_drop_f: num(thresholds, "break_min_drop_f", 2) }, forecast, forecast_covers_date: forecastCoversDate, sky, wind_calm: windCalm,
+    wind_history: windHistory, wind_station: windStation, wind_48h: wind48h, wind_strip: { station: (chosen ?? best)?.name ?? null, hours: (chosen ?? best)?.strip ?? [] }, days_to_trip: daysToTrip, is_today: isToday, day_kind: dayKind, time_window: window, sky_source: skySource, wind_source: windSource, limits: { fresh_hours: num(thresholds, "obs_fresh_hours", 3), stale_hours: staleHours, model_stale_hours: num(thresholds, "model_stale_hours", 12), max_miles: maxMiles, break_min_drop_f: num(thresholds, "break_min_drop_f", 2) }, forecast, forecast_covers_date: forecastCoversDate, sky, wind_calm: windCalm,
     light_period: light, hours_after_sunrise: hoursAfterSunrise, sunrise: sun?.sunrise.toISOString() ?? null, sunset: sun?.sunset.toISOString() ?? null,
     messages, readings,
   };
