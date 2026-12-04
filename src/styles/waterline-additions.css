@@ -560,7 +560,3 @@ body.wl :is(.wl-label, .wl-unit, .wl-rank, .text-ink-3) { color: var(--on-scene-
    weekday labels come up from 11px. Remove once the design system artifact has it. */
 .wl-chip { text-transform: none; letter-spacing: .01em; }
 .wl-day .wl-label { font-size: 12px; line-height: 14px; }
-
-/* The top bar's light for NOAA's lake model (DECISIONS, Dec 2026): modeled water, not a live reading. A sonar ring with
-   its halo, so it is told from Live (a filled lume dot) and Offline (a grey ring with no halo) by shape as well as its word. */
-.wl-light.model i { background: transparent; box-shadow: inset 0 0 0 2px var(--sonar), 0 0 0 3px var(--sonar-soft); }

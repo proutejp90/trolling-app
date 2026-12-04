@@ -2,24 +2,30 @@
  * What the top bar's StatusLight says. Screens report what they know (the conditions are stale,
  * a sync failed, the phone is offline) and the light shows one state at a time: the most serious.
  */
-export type Status = "live" | "model" | "stale" | "failed" | "offline";
+export type Status = "live" | "stale" | "failed" | "offline";
 
 /**
  * Most serious first. A failed sync is at the top: it is the one state where the angler may
- * have to do something to keep their log. Then no signal, then old data, then modeled water, then all well.
+ * have to do something to keep their log. Then no signal, then old data, then all well.
  */
-const ORDER: Status[] = ["failed", "offline", "stale", "model", "live"];
-export const STATUS_WORD: Record<Status, string> = { live: "Live data", model: "Lake model", stale: "Stale", failed: "Sync failed", offline: "Offline" };
+const ORDER: Status[] = ["failed", "offline", "stale", "live"];
+export const STATUS_WORD: Record<Status, string> = { live: "Live data", stale: "Stale", failed: "Sync failed", offline: "Offline" };
 
 /**
- * The conditions' light. A buoy reading is Live up to the stale limit. NOAA's lake model is not a reading: it says Lake model,
- * and it is judged by its own limit, because a run is already hours old when it lands and the next lands six hours later.
+ * The conditions' light answers one question: is today's data up to date? Live while the nearest readings, the depth
+ * source and the forecast are all current; Stale once any of them stopped updating. Where depth came from (a buoy or
+ * NOAA's lake model) is not its business: the water card says that, next to the number. The lake model is judged by its
+ * own limit, because a run is already hours old when it lands and the next lands six hours later.
  * None on another day, or with nothing measured or modeled.
  */
-export function conditionsLight(c: { is_today: boolean; level: 1 | "1m" | 2 | 5; age_minutes: number | null | undefined; stale_hours: number; model_stale_hours: number }): Status | null {
-  if (!c.is_today || c.age_minutes == null) return null;
-  if (c.level === "1m") return c.age_minutes > c.model_stale_hours * 60 ? "stale" : "model";
-  return c.age_minutes > c.stale_hours * 60 ? "stale" : "live";
+export function conditionsLight(c: {
+  is_today: boolean; level: 1 | "1m" | 2 | 5; age_minutes: number | null | undefined; stale_hours: number; model_stale_hours: number;
+  surface_age_minutes: number | null | undefined; forecast_stale: boolean;
+}): Status | null {
+  if (!c.is_today || (c.age_minutes == null && c.surface_age_minutes == null)) return null;
+  const old = (minutes: number | null | undefined, hours: number) => minutes != null && minutes > hours * 60;
+  const depthOld = old(c.age_minutes, c.level === "1m" ? c.model_stale_hours : c.stale_hours);
+  return depthOld || old(c.surface_age_minutes, c.stale_hours) || c.forecast_stale ? "stale" : "live";
 }
 
 export function mostSerious(states: Iterable<Status | null | undefined>): Status | null {
