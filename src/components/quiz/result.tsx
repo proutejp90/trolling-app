@@ -87,7 +87,7 @@ function SetupCard({ type, setups, spread, traits, open, onToggle }: { type: Set
         </List>
       </div>
       {/* Why this setup, against the spread (docs/HOME-DETAILS.md, 3): what this lure type has of its own, and what it shares. */}
-      <SetupWhy type={type} spread={spread} open={open} onToggle={onToggle} />
+      {HOME_HIDDEN.setupWhy ? null : <SetupWhy type={type} spread={spread} open={open} onToggle={onToggle} />}
     </Panel>
   );
 }
@@ -138,7 +138,7 @@ export function PlanPanel({ rec, explanation, writing, onConditions, onEdit, cla
                   {own.status === "too_few"
                     ? `${own.passes} of ${own.passes + own.needed} passes at this depth, near here, around this time of year. ${own.needed} more before your own results are used.`
                     : own.status === "applied"
-                      ? `Your own results moved ${own.best!.level === "finish" ? own.best!.name : own.best!.name.toLowerCase()} to the top. The counts are under Why this setup.`
+                      ? `Your own results moved ${own.best!.level === "finish" ? own.best!.name : own.best!.name.toLowerCase()} to the top.${HOME_HIDDEN.setupWhy ? "" : " The counts are under Why this setup."}`
                       : `${own.passes} passes at this depth, near here, around this time of year. The rules' order stands.`}
                   {own.speed ? ` Speed narrowed to ${own.speed.band.min.toFixed(1)} to ${own.speed.band.max.toFixed(1)} mph, inside the rules' ${own.speed.from.min.toFixed(1)} to ${own.speed.from.max.toFixed(1)}.` : ""}
                 </p>
@@ -251,7 +251,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
   });
   const ownSentence = own && own.status !== "too_few"
     ? (own.status === "applied"
-      ? `Your own results moved ${own.best!.level === "finish" ? own.best!.name : own.best!.name.toLowerCase()} to the top. The counts are under Why this setup.`
+      ? `Your own results moved ${own.best!.level === "finish" ? own.best!.name : own.best!.name.toLowerCase()} to the top.${HOME_HIDDEN.setupWhy ? "" : " The counts are under Why this setup."}`
       : `${own.passes} passes at this depth, near here, around this time of year. The rules' order stands.`) + (own.speed ? ` Speed narrowed to ${own.speed.band.min.toFixed(1)} to ${own.speed.band.max.toFixed(1)} mph, inside the rules' ${own.speed.from.min.toFixed(1)} to ${own.speed.from.max.toFixed(1)}.` : "")
     : null;
   // Every lure type in the spread with its reasons, for Why this setup's comparison.

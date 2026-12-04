@@ -223,6 +223,7 @@ test.describe("Home details", () => {
   });
 
   test("Why this setup: own reasons against the spread, this card alone in lume, and Show and Hide by tap and keyboard", async ({ page }) => {
+    test.skip(HOME_HIDDEN.setupWhy, "Why this setup is hidden for now");
     await details(page, "night", 390);
     const card = page.locator("[data-setup-why][open]").first();
     await expect(card.locator(".hd-why-count")).toHaveText(/^\d+ of its own$/);

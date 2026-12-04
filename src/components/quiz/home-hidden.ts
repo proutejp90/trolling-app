@@ -9,6 +9,8 @@ export const HOME_HIDDEN = {
   speed: true,
   /** "Good to know" at the foot of Lure details. */
   goodToKnow: true,
+  /** Each setup card's "Why this setup" fold, inside Lure details (owner, Dec 4 2026). */
+  setupWhy: true,
   /** The "Ask about today" card under the answer. The Ask Waypoint button at the foot of the screen stays. */
   askToday: true,
 } as const;

@@ -1431,6 +1431,7 @@ Built new: the spec's rod picker, spread builder and `profiles` table did not ex
 - **Speed by lure type:** both the one-line speed and the chart at the top of Lure details are hidden. Each setup card still gives its own speed at the lure, and the answer card gives the spread's speed.
 - **Good to know:** hidden from the foot of Lure details, including the "no DNR report in 21 days" line, the four standing lines and the "A starting setup…" footer.
 - **Ask about today (added the same day):** the card under the answer is hidden too, flag `askToday`. The Ask Tern button at the foot of the screen stays, so Ask is still one tap away; only the card's three ready questions go.
+- **Why this setup (added Dec 4):** each setup card's own "Why this setup" fold, inside Lure details, is hidden too, flag `setupWhy`. With it goes the "The counts are under Why this setup." clause after "Your own results moved … to the top."; the rest of that sentence stays. So no part of Home now lists the rules' reasons; the setup itself and its confidence are unchanged.
 - e2e: checks of the hidden content skip behind the same flags (`e2e/hidden.ts`). The Reduce motion test now waits for the theme menu to finish opening before it taps: a tap mid-animation could miss, and Playwright's retry scrolled the page, which closes that menu.
 
 ## Home H1·C: answer first, then Start a trip (Dec 2026)
