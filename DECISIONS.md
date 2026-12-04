@@ -1483,6 +1483,23 @@ Built from `docs/TRIP-EDIT-RODS.md`. Its open questions, and what the spec left 
 - The owner asked for the logo on the top bar of every screen, taking you Home. Home, the map, the list and the port pages had it; Your log, My boat and Privacy showed the page's name there instead.
 - The bar now always starts with the Waypoint logo, a link to Home named "Waypoint, Home" with a 48px target (docs/HOME-H1C.md, 8). The page's name moves out of the bar: My boat and Privacy keep their own headings; Your log keeps its screen-reader heading and its tab title. At very narrow widths (under 300px) the mark stays and the word drops, as before.
 
+## My boat, D2 (Dec 2026)
+
+Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the build:
+- **Diver setting, model, Mono, line weight; an on-today flag**: not built (section 9, 1 and 2). Tiles mean "in this setup".
+- **Quick sheet scope**: it changes the row in every setup that has it (section 9, 3).
+- **Tiles and counts**: a setup stores how many of a row it runs, not which rods, so a row's first N tiles show on. Tapping an on tile takes one out; tapping an off tile puts one in. With one setup, taking a rod out makes the row smaller, because the boat keeps no list of rods apart from its setups; off tiles show when another setup runs more of that row.
+- **Tile words**: inside a card that already names the type, a tile says "Port", "Starboard" or "#3"; one rod keeps its short name ("Copper 300"). Screen readers hear the full line name ("Port high braid diver").
+- **Card words**: names are plural with more than one rod ("Downriggers", "Low divers", "Copper"), and the line under says the details ("Wire · standard · low", "300 ft · on a board", "Ball depth set on each pass", "Not on a board").
+- **Setups**: the name field, New setup, Make default and Remove sit under the setups control, so they show only with more than one setup. With one, New setup sits under the rod cards as the spec says.
+- **More settings and Add a rod** are views inside `/boat`, not routes; each opens at its top with focus on its title, and its back arrow returns to My boat. Downriggers, torpedoes and flat lines open More settings from the card head.
+- **Remove rod** asks "Take downriggers out of My rods?" with Remove and Keep.
+- **First visit**: People shows as one full-width tile under Add your rods.
+- **Signed in**: the line under the heading is left off (it was "Kept with your account.").
+- **Home port**: the row is the existing port list, a native select laid over it.
+- **Privacy**: the site footer's link serves; the page doesn't add a second.
+- **Ember**: the home port pin uses `ember-soft` like Home's pin tile, and the Yours dot is Waterline's `.wl-ember-dot`. `tests/ember-usage.test.ts` lists the pin.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
