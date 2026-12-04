@@ -1431,6 +1431,7 @@ Built new: the spec's rod picker, spread builder and `profiles` table did not ex
 - **Speed by lure type:** both the one-line speed and the chart at the top of Lure details are hidden. Each setup card still gives its own speed at the lure, and the answer card gives the spread's speed.
 - **Good to know:** hidden from the foot of Lure details, including the "no DNR report in 21 days" line, the four standing lines and the "A starting setup…" footer.
 - **Ask about today (added the same day):** the card under the answer is hidden too, flag `askToday`. The Ask Tern button at the foot of the screen stays, so Ask is still one tap away; only the card's three ready questions go.
+- **Why this setup (added Dec 4):** each setup card's own "Why this setup" fold, inside Lure details, is hidden too, flag `setupWhy`. With it goes the "The counts are under Why this setup." clause after "Your own results moved … to the top."; the rest of that sentence stays. So no part of Home now lists the rules' reasons; the setup itself and its confidence are unchanged.
 - e2e: checks of the hidden content skip behind the same flags (`e2e/hidden.ts`). The Reduce motion test now waits for the theme menu to finish opening before it taps: a tap mid-animation could miss, and Playwright's retry scrolled the page, which closes that menu.
 
 ## Home H1·C: answer first, then Start a trip (Dec 2026)
@@ -1462,8 +1463,8 @@ Built from docs/HOME-H1C.md. The choices that doc left open, and the ones made w
 
 Built from `docs/TRIP-EDIT-RODS.md`. Its open questions, and what the spec left to the build:
 - **A rod-length field**: not added. Set a rod has the same fields as before, so the board's ember "your rod" mark has nothing to sit on. This needs its own spec and a schema change.
-- **A rod turned off and on again**: it comes back on its own line with its last setup as the starting point, and isn't labelled "from today's setup". Today's setup fills in only when the rod has no last setup.
-- **Sort order**: a rod put down from Edit rods sorts first, in the rod list and the Fish on pads, with "Just down" under its time. Any other tap on the trip (Change, Pull, Fish on, Set a rod from Rods up) ends that, and the list goes back to the trip's order.
+- **A rod turned off and on again**: it comes back on its own line, starting from today's setup and labelled "from today's setup"; its last setup fills in only when today has nothing for it. Settled by the owner on 3 Dec 2026 (it was last setup first).
+- **Sort order**: rods added mid-trip sit at the top of the rod list for the rest of the trip, newest first, with the rods the trip started with under them in their own order. Settled by the owner on 3 Dec 2026 (it was "first until the next tap"). Left to the build: a rod turned off and on again counts as added and goes to the top; the Fish on pads follow the same order; "Just down" shows for a minute after an added rod goes in.
 - **Rods not on the boat**: names on the trip that aren't in My boat (a trip started with "Pick lines one by one") are listed after the boat's rods.
 - **Which boat**: the sheet lists the rods of the setup the trip started with, else the default setup. With no rods set up, it lists the trip's names, then the app's default names.
 - **Today's setup for a rod**: read from the spread stored with today's recommendation on the phone. The spread lists one line per rod in the boat's order and fills a row's rods first to last, so each spread line goes to the next rod with its label. The rod's depth is the spread's depth. A spare rod gets no setup from today and falls back to the other lines' setup, as before.
@@ -1473,6 +1474,37 @@ Built from `docs/TRIP-EDIT-RODS.md`. Its open questions, and what the spec left 
 - **Not now** leaves the rod on the trip and in Rods up. Its starting setup stays on it, so Set a rod from Rods up opens with it.
 - **Line down** keeps the form's own button style, as Set a rod has today. Done is the sheet's one lume button.
 - **The rod drawings** (`RodIcon`, `rodIconFor`) are new, in `src/components/log/edit-rods.tsx`: a rigger, a diver, a board, a weighted line (lead core and copper) and a flat line, picked from words in the rod's name.
+
+## The app bar is a pill everywhere (Dec 2026)
+
+- The owner asked for Home's top bar to match the rest. Home, the lake map, the list and the port pages (all built on Home's `.home-top`) had 12px corners from docs/HOME-REFINE.md 4.1. The log, My boat and Privacy had Waterline's pill. Home also showed the pill while it loaded, then squared off.
+- The 12px rule is removed, so the bar is the floating glass pill on every screen in every theme. With glass turned off it's still the flat full-width bar. Its contents don't change: the logo links back to Home on Home, the map and the port pages, and the other screens show their title.
+
+## The logo on every screen (Dec 2026)
+- The owner asked for the logo on the top bar of every screen, taking you Home. Home, the map, the list and the port pages had it; Your log, My boat and Privacy showed the page's name there instead.
+- The bar now always starts with the Waypoint logo, a link to Home named "Waypoint, Home" with a 48px target (docs/HOME-H1C.md, 8). The page's name moves out of the bar: My boat and Privacy keep their own headings; Your log keeps its screen-reader heading and its tab title. At very narrow widths (under 300px) the mark stays and the word drops, as before.
+
+## My boat, D2 (Dec 2026)
+
+Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the build:
+- **Diver setting, model, Mono, line weight; an on-today flag**: not built (section 9, 1 and 2). Tiles mean "in this setup".
+- **Quick sheet scope**: it changes the row in every setup that has it (section 9, 3).
+- **Tiles and counts**: a setup stores how many of a row it runs, not which rods, so a row's first N tiles show on. Tapping an on tile takes one out; tapping an off tile puts one in. With one setup, taking a rod out makes the row smaller, because the boat keeps no list of rods apart from its setups; off tiles show when another setup runs more of that row.
+- **Tile words**: inside a card that already names the type, a tile says "Port", "Starboard" or "#3"; one rod keeps its short name ("Copper 300"). Screen readers hear the full line name ("Port high braid diver").
+- **Card words**: names are plural with more than one rod ("Downriggers", "Low divers", "Copper"), and the line under says the details ("Wire · standard · low", "300 ft · on a board", "Ball depth set on each pass", "Not on a board").
+- **Setups**: the name field, New setup, Make default and Remove sit under the setups control, so they show only with more than one setup. With one, New setup sits under the rod cards as the spec says.
+- **More settings and Add a rod** are views inside `/boat`, not routes; each opens at its top with focus on its title, and its back arrow returns to My boat. Downriggers, torpedoes and flat lines open More settings from the card head.
+- **Remove rod** asks "Take downriggers out of My rods?" with Remove and Keep.
+- **First visit**: People shows as one full-width tile under Add your rods.
+- **Signed in**: the line under the heading is left off (it was "Kept with your account.").
+- **Home port**: the row is the existing port list, a native select laid over it.
+- **Privacy**: the site footer's link serves; the page doesn't add a second.
+- **Ember**: the home port pin uses `ember-soft` like Home's pin tile, and the Yours dot is Waterline's `.wl-ember-dot`. `tests/ember-usage.test.ts` lists the pin.
+
+### The lake model's freshness (Dec 2026)
+- **What was wrong:** the top bar's light judged every water source by the buoys' 6 hours. With the deep-water buoys out for winter, the water comes from NOAA's lake model, whose run is about 3.5 hours old when it lands and is replaced 6 hours later. A model on time is up to about 9.5 hours old, so the light read Stale most of every day even with every reading in the cache fresh.
+- **Decided, then simplified the same day (owner: "it's just designed poorly"):** the top bar's light answers one question, is today's data up to date. **Live data** while the nearest readings, the depth source and the forecast are all current; **Stale** once any of them stopped updating. Where depth came from is not the light's business: the water card says "Modeled, not measured" next to the number. A short-lived "Lake model" state with its own ring was removed. The lake model is still judged by its own limit, `model_stale_hours` (12 h), because a run on time is up to about 9.5 h old; buoy and shore readings keep `obs_stale_hours` (6), and the forecast its own `forecast_stale_hours`. Logic in `conditionsLight` (`src/lib/status.ts`).
+- **Not changed:** the trip card's "Stale ·" still follows when the forecast was last checked. The model also runs less often than four times a day until `GITHUB_DISPATCH_TOKEN` is set in Netlify; that is the owner's to add, and with it unset a missed run will rightly show Stale.
 
 ## Still open for later phases
 
@@ -1527,3 +1559,8 @@ The owner asked for the species part of the result to be more visual and less in
 ## Start a trip before the questions are answered (Dec 2026)
 - **The problem.** Home showed Start a trip only once the day's questions were answered. Each new day asks some again (water clarity, wind), so the owner opened the app and found no way to start a trip from Home.
 - **The change (owner, 4 December 2026).** Once a port is on screen, Start a trip shows today whether or not the questions are answered. Before an answer it sits under the answer card, above Go deeper. The log then starts the trip without today's setups, because there are none yet; once the questions are answered it offers them as before. On another day the slot still holds Back to today. docs/HOME-H1C.md, section 4, says the same.
+
+## Airplane mode in the e2e tests (Dec 2026)
+- **The flake.** "A full trip logged with no signal" failed about half the time in CI after #141: a trip row was in the database before the test went back in range. It was not the app. With the service worker in charge, Chromium's offline switch (`context.setOffline`) now and then fires `online`, reads `navigator.onLine` as true and lets requests through for a few milliseconds before going offline again. The log answers `online` by sending its queue, as it should, and that one request went out with neither the offline switch nor a `page.route` on the log API stopping it. Traced by logging the page's `online` and `offline` events and every send with what `navigator.onLine` said at the time: each failure was a send 1 to 3 ms after a stray `online`.
+- **The fix, in the test only.** While the test says there is no signal, the page is told so throughout: `navigator.onLine` reads false and a stray `online` is stopped before the app hears it, as a phone in airplane mode behaves. The test also counts sends made while the phone said there was no signal and expects none, so an app that synced offline would still fail it. The app is unchanged: on a real phone an `online` event means there is a network.
+- **Two smaller fixes in the same describe.** Each worker's angler has its own address, because with `--repeat-each` the copies' `beforeAll` deleted each other's angler. The answers loop in its setup stops once the setup is saved, and each step has a 1 second timeout, because a question folding away left a step waiting on the departed control until the 15 second budget ran out.

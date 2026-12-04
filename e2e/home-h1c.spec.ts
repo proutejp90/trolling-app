@@ -240,6 +240,29 @@ test("the logo links to Home with a 48px target and the name Waypoint, Home", as
   expect((await logo.boundingBox())!.height).toBeGreaterThanOrEqual(48);
 });
 
+test("every screen's bar starts with the logo, and it takes you Home", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date(NOW));
+  const screens = ["/", "/map", "/map?view=list", "/port/muskegon", "/port/muskegon/reports", "/port/muskegon/catches", "/log", "/boat", "/privacy"];
+  for (const url of screens) {
+    await page.goto(url);
+    const logo = page.locator("header.wl-topbar").getByRole("link", { name: "Waypoint, Home" });
+    await expect(logo, url).toBeVisible();
+    await expect(logo, url).toHaveAttribute("href", "/");
+    expect((await logo.boundingBox())!.height, url).toBeGreaterThanOrEqual(48);
+  }
+  // Tapping it goes Home, from a screen deep in the app too.
+  for (const url of ["/log", "/port/muskegon/reports"]) {
+    await page.goto(url);
+    await page.locator("header.wl-topbar").getByRole("link", { name: "Waypoint, Home" }).click();
+    await expect(page).toHaveURL(/\/$/);
+  }
+  // At 150% zoom on a 375px phone the mark stays, without the word.
+  await page.setViewportSize({ width: 250, height: 700 });
+  await page.goto("/boat");
+  await expect(page.locator("header.wl-topbar").getByRole("link", { name: "Waypoint, Home" })).toBeVisible();
+});
+
 test("HOME_HIDDEN sections stay hidden", async ({ page }) => {
   await home(page);
   const text = await page.locator("main").innerText();
@@ -265,3 +288,16 @@ test("My boat is in Go deeper before the questions are answered, and opens the M
   await expect(page).toHaveURL(/\/boat$/);
   await expect(page.getByRole("heading", { level: 1, name: "My boat" })).toBeVisible();
 });
+
+for (const theme of ["night", "day", "red"]) {
+  test(`the app bar is the same floating pill on Home as on every other screen, in ${theme}`, async ({ page }) => {
+    const radius = () => page.locator("header.wl-topbar").evaluate((el) => getComputedStyle(el).borderRadius);
+    await home(page, 390, theme);
+    expect(await radius(), "Home").toBe("9999px");
+    for (const url of ["/map", "/map?view=list", "/port/muskegon", "/port/muskegon/reports", "/log", "/boat"]) {
+      await page.goto(url);
+      await expect(page.locator("header.wl-topbar")).toBeVisible();
+      expect(await radius(), url).toBe("9999px");
+    }
+  });
+}

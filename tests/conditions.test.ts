@@ -221,7 +221,7 @@ describe("the Conditions screen's station list", () => {
       obs({ station_name: "Airport", source: "nws", distance_mi: 6.5, observed_at: hoursAgo(1), air_temp_c: 12 }),
     ]);
     expect(c.readings.map((r) => [r.station, r.used_for])).toEqual([["Muskegon CG Station", ["wind"]], ["Muskegon Buoy", ["water"]], ["Airport", []]]);
-    expect(c.limits).toEqual({ fresh_hours: 3, stale_hours: 6, max_miles: 25, break_min_drop_f: 2 });
+    expect(c.limits).toEqual({ fresh_hours: 3, stale_hours: 6, model_stale_hours: 12, max_miles: 25, break_min_drop_f: 2 });
     // A trip weeks away uses no station at all.
     const far = build([...windRows("Muskegon CG Station", "ndbc", 0.1, 48, 20)], { date: "2026-08-20" });
     expect(far.readings[0]!.used_for).toEqual([]);

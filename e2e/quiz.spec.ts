@@ -227,6 +227,8 @@ test.describe("recommendation flow", () => {
     await expect(page.getByRole("group", { name: /^Speed at the lure by lure type/ })).toHaveCount(0);
     // Why this setup, against the spread (docs/HOME-DETAILS.md, 3): its own reasons, counted on its summary, and the shared ones counted by kind.
     const first = page.locator("#setup-flasher_fly");
+    if (HOME_HIDDEN.setupWhy) await expect(page.locator("[data-setup-why]")).toHaveCount(0); // hidden for now: no fold on any card
+    else {
     const ownCount = Number(/^(\d+) of its own$/.exec((await first.locator(".hd-why-count").textContent())!.trim())![1]);
     await expect(first.locator(".hd-apart-row[data-here] .hd-apart-reason p").filter({ hasNotText: "Nothing of its own" })).toHaveCount(ownCount);
     await expect(first.locator(".hd-apart-row")).toHaveCount(2);
@@ -235,6 +237,7 @@ test.describe("recommendation flow", () => {
       const sharedCount = Number(/^(\d+) more, shared with the spread$/.exec((await sharedLine.textContent())!.trim())![1]);
       await expect(first.locator("[data-shared] .hd-shared-head p").nth(1)).toHaveText(/^(Science|Reports|Experience|Your log) \d+( · (Science|Reports|Experience|Your log) \d+)*$/);
       await expect(first.locator(".hd-strip > .hd-block")).toHaveCount(sharedCount);
+    }
     }
     // The chart keeps a table, closed until asked for.
     expect(await column.locator("xpath=ancestor::figure").locator("details").evaluate((d) => (d as HTMLDetailsElement).open)).toBe(false);
@@ -551,6 +554,7 @@ test.describe("screens", () => {
 
   for (const theme of ["night", "day", "red"]) {
     test(`${theme}: Why this setup has a chevron, and the top card starts open`, async ({ page }) => {
+      test.skip(HOME_HIDDEN.setupWhy, "Why this setup is hidden for now");
       await start(page, "2027-08-15");
       await answer(page, { where: "Offshore" });
       await shown(page);
@@ -1578,6 +1582,12 @@ test.describe("lake model", () => {
     for (const [legend, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"]] as const) if (await group(page, legend).count()) await choose(page, legend, option);
     await shown(page);
   }
+
+  test("with the lake model on time, the top bar says Live data; modeled is said on the water card, not the top bar", async ({ page }) => {
+    await toResult(page);
+    await expect(page.locator("header.wl-topbar").getByRole("status")).toHaveText("Live data");
+    await expect(page.locator(".wl-light.model")).toHaveCount(0);
+  });
 
   test("with no buoy profile, depth comes from the model and is labeled modeled", async ({ page }) => {
     await toResult(page);

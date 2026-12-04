@@ -9,9 +9,9 @@ export const metadata: Metadata = { title: "Your log" };
 export default function LogPage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <AppBar title="Your log" link={{ href: "/", label: "Setups", icon: ArrowLeft }} />
+      <AppBar link={{ href: "/", label: "Setups", icon: ArrowLeft }} />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4">
-        {/* The page's one h1. The top bar already shows the words, so this one is for screen readers. */}
+        {/* The page's one h1, for screen readers: the top bar shows the logo, and the page's own headings follow. */}
         <h1 className="sr-only">Your log</h1>
         <LogHome />
       </main>

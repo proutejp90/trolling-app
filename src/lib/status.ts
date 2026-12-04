@@ -11,6 +11,23 @@ export type Status = "live" | "stale" | "failed" | "offline";
 const ORDER: Status[] = ["failed", "offline", "stale", "live"];
 export const STATUS_WORD: Record<Status, string> = { live: "Live data", stale: "Stale", failed: "Sync failed", offline: "Offline" };
 
+/**
+ * The conditions' light answers one question: is today's data up to date? Live while the nearest readings, the depth
+ * source and the forecast are all current; Stale once any of them stopped updating. Where depth came from (a buoy or
+ * NOAA's lake model) is not its business: the water card says that, next to the number. The lake model is judged by its
+ * own limit, because a run is already hours old when it lands and the next lands six hours later.
+ * None on another day, or with nothing measured or modeled.
+ */
+export function conditionsLight(c: {
+  is_today: boolean; level: 1 | "1m" | 2 | 5; age_minutes: number | null | undefined; stale_hours: number; model_stale_hours: number;
+  surface_age_minutes: number | null | undefined; forecast_stale: boolean;
+}): Status | null {
+  if (!c.is_today || (c.age_minutes == null && c.surface_age_minutes == null)) return null;
+  const old = (minutes: number | null | undefined, hours: number) => minutes != null && minutes > hours * 60;
+  const depthOld = old(c.age_minutes, c.level === "1m" ? c.model_stale_hours : c.stale_hours);
+  return depthOld || old(c.surface_age_minutes, c.stale_hours) || c.forecast_stale ? "stale" : "live";
+}
+
 export function mostSerious(states: Iterable<Status | null | undefined>): Status | null {
   const present = new Set([...states].filter((s): s is Status => Boolean(s)));
   return ORDER.find((s) => present.has(s)) ?? null;

@@ -20,7 +20,8 @@ export async function startLakeModel(env: Record<string, string | undefined>, fe
     headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "content-type": "application/json", "user-agent": "tern-lake-model-trigger" },
     body: JSON.stringify({ ref: "main" }),
   });
-  if (res.ok) return { ok: true, status: res.status, message: "Lake model job started on GitHub." };
+  // GitHub answers 204, which cannot carry a message; the function answers 200 with one.
+  if (res.ok) return { ok: true, status: 200, message: "Lake model job started on GitHub." };
   let why = "";
   try { why = String(((await res.json()) as { message?: unknown }).message ?? ""); } catch { /* no body */ }
   return { ok: false, status: res.status, message: `GitHub refused (${res.status}): ${why.replaceAll(token, "[token]").slice(0, 200)}` };

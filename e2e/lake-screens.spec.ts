@@ -34,7 +34,8 @@ async function oddCorners(page: Page): Promise<string[]> {
     const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || parseFloat(getComputedStyle(el).borderBottomLeftRadius);
     if (!r) return [];
     const dot = b.width <= 12 && b.height <= 12;
-    return [16, 12, 8, 2].includes(r) || dot ? [] : [`${el.tagName.toLowerCase()}.${el.className.toString().split(" ").slice(0, 2).join(".")}: ${r}px`];
+    const pill = el.matches("header.wl-topbar") && r === 9999; // the app bar is Waterline's pill on every screen (DECISIONS, Dec 2026)
+    return [16, 12, 8, 2].includes(r) || dot || pill ? [] : [`${el.tagName.toLowerCase()}.${el.className.toString().split(" ").slice(0, 2).join(".")}: ${r}px`];
   })))];
 }
 

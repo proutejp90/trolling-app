@@ -499,7 +499,10 @@ test.describe("a trip on the water", () => {
 // The one place the service worker is on: opening the app with no signal at all.
 test.describe("airplane mode", () => {
   let db: pg.Client;
-  const angler = { id: randomUUID(), email: "e2e-offline@example.com" };
+  // An angler of this worker's own: with --repeat-each, copies of this file run side by side, and one shared
+  // address let each copy's beforeAll delete the angler another copy was using.
+  const id = randomUUID();
+  const angler = { id, email: `e2e-offline-${id}@example.com` };
   test.beforeAll(async () => {
     db = new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/conditions" });
     await db.connect();
@@ -513,9 +516,38 @@ test.describe("airplane mode", () => {
     `select p.line_name, p.outcome, p.lure_type, p.lure_depth_ft::float as depth, p.speed_mph::float as speed, p.recommendation_id, p.lure_id, p.finish_id
      from public.passes p join public.trips t on t.id = p.trip_id where t.user_id = $1 order by p.line_name, p.ended_at`, [angler.id])).rows;
 
+  /**
+   * No signal, or the signal back. setOffline alone is not airplane mode: with the service worker in charge, Chromium
+   * now and then fires `online` and lets requests through for a few milliseconds before going offline again (Dec 2026).
+   * The log answers `online` by sending, as it should, and the trip reached the database before the test went back in
+   * range; a page.route on the log API did not catch that request either. So while there is no signal the page is
+   * told so throughout (see phone()), as a phone in airplane mode would be.
+   */
+  async function signal(context: import("@playwright/test").BrowserContext, page: Page, on: boolean) {
+    if (on) { await page.evaluate(() => sessionStorage.removeItem("e2e-no-signal")); await context.setOffline(false); }
+    else { await context.setOffline(true); await page.evaluate(() => sessionStorage.setItem("e2e-no-signal", "1")); }
+  }
+  /** How many times the log was sent while the phone said there was no signal. The app sends only with a signal, so this stays 0. */
+  const sentOffline = (page: Page) => page.evaluate(() => Number(sessionStorage.getItem("e2e-sent-offline") ?? 0));
+
   /** A phone that has used the app once with a signal: signed in, a setup for Ludington on screen, and the app's own files kept. */
   async function phone(browser: import("@playwright/test").Browser) {
     const context = await browser.newContext({ storageState: SEEN_SETUP, serviceWorkers: "allow", viewport: { width: 390, height: 844 } });
+    // While signal() says there is no signal, navigator.onLine reads false and a stray `online` stops here, before the app
+    // hears it. Sends of the log made while navigator.onLine is false are counted. Both are kept in sessionStorage, so a
+    // reload keeps them.
+    await context.addInitScript(() => {
+      const noSignal = () => sessionStorage.getItem("e2e-no-signal") === "1";
+      const onLine = Object.getOwnPropertyDescriptor(Navigator.prototype, "onLine")!;
+      Object.defineProperty(Navigator.prototype, "onLine", { configurable: true, get() { return noSignal() ? false : (onLine.get!.call(this) as boolean); } });
+      addEventListener("online", (e) => { if (noSignal()) e.stopImmediatePropagation(); }, true);
+      const send = window.fetch;
+      window.fetch = (input, init) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (!navigator.onLine && url.includes("/api/log/sync")) sessionStorage.setItem("e2e-sent-offline", String(Number(sessionStorage.getItem("e2e-sent-offline") ?? 0) + 1));
+        return send(input, init);
+      };
+    });
     const page = await context.newPage();
     await page.clock.setFixedTime(new Date(NOW));
     await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
@@ -526,13 +558,16 @@ test.describe("airplane mode", () => {
     // Answer whatever is asked. Which questions come up depends on what the cache holds for the port.
     const answers: [string, string][] = [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]];
     const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("last-recommendation") ?? "null")?.rec?.status === "ok");
+    // A question can fold away between finding it and answering it. Without a timeout of their own, the steps below then
+    // waited on the departed control until the whole budget was gone, so each step gives up quickly and the loop goes round again.
     await expect(async () => {
+      if (await saved()) return;
       for (const [group, option] of answers) {
         const choice = page.getByRole("group", { name: group, exact: true }).getByRole("radio", { name: option, exact: true });
-        if (await choice.count() && !(await choice.isChecked())) await choice.check({ force: true });
+        if (await choice.count() && !(await choice.isChecked({ timeout: 1000 }))) await choice.check({ force: true, timeout: 1000 });
       }
       const depth = page.getByLabel("Break depth, in feet");
-      if (await depth.count() && !(await depth.inputValue())) await depth.fill("60");
+      if (await depth.count() && !(await depth.inputValue({ timeout: 1000 }))) await depth.fill("60", { timeout: 1000 });
       expect(await saved()).toBe(true);
     }).toPass({ timeout: 15_000 });
     // Once the service worker is in charge, each screen is opened again so it has a copy to fall back on.
@@ -548,7 +583,7 @@ test.describe("airplane mode", () => {
 
   test("a full trip logged with no signal, from an app opened with no signal, syncs once with nothing lost or doubled", async ({ browser }) => {
     const { context, page } = await phone(browser);
-    await context.setOffline(true);
+    await signal(context, page, false);
 
     // The app opens: Home shows the last setup and says how old it is.
     await page.goto("/");
@@ -585,9 +620,10 @@ test.describe("airplane mode", () => {
     await page.getByRole("button", { name: "End trip" }).click();
     await expect(page.getByRole("heading", { name: "Trip ended" })).toBeVisible();
     expect((await db.query("select 1 from public.trips where user_id = $1", [angler.id])).rowCount).toBe(0);
+    expect(await sentOffline(page)).toBe(0);
 
     // Back in range.
-    await context.setOffline(false);
+    await signal(context, page, true);
     await expect(page.getByText("Synced", { exact: true })).toBeVisible();
     const rows = await passes();
     // The device clock is pinned, so the two Port rigger passes can carry the same start time and come back in either order.
@@ -613,7 +649,7 @@ test.describe("airplane mode", () => {
       const s = JSON.parse(localStorage.getItem("sb-e2e-auth-token")!);
       localStorage.setItem("sb-e2e-auth-token", JSON.stringify({ ...s, expires_at: Math.floor(Date.now() / 1000) - 3600 }));
     });
-    await context.setOffline(true);
+    await signal(context, page, false);
     await page.reload();
     await expect(page.getByRole("button", { name: "Start a trip" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Sign in to log" })).toHaveCount(0);
@@ -936,7 +972,7 @@ test.describe("personal results on the result screen", () => {
       await expect(group).toContainText("Based on your own logged trips.");
     }
     // On the card, it is this lure type's own reason, or one of its reasons when the spread has one lure type.
-    await expect(card.locator("[data-setup-why]").getByText(sentence).first()).toBeVisible();
+    if (!HOME_HIDDEN.setupWhy) await expect(card.locator("[data-setup-why]").getByText(sentence).first()).toBeVisible();
     if (process.env.SHOT_DIR) {
       await page.setViewportSize({ width: 390, height: 844 });
       for (const theme of ["night", "day", "red"]) {

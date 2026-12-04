@@ -18,7 +18,7 @@ export default async function PortReportsPage({ params }: { params: Promise<{ sl
   if (!port) notFound();
   return (
     <div className="flex min-h-screen flex-col">
-      <AppBar logo title="Waypoint" link={{ href: "/log", label: "Log", icon: NotebookPen }} />
+      <AppBar link={{ href: "/log", label: "Log", icon: NotebookPen }} />
       <main className="app-main mx-auto flex w-full min-w-0 max-w-md flex-1 flex-col p-4">
         <ReportsView port={port} />
       </main>

@@ -15,9 +15,12 @@ const MANY: readonly RodType[] = ["diver", "slide_diver", "lead_core", "copper"]
 const yesNo = [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] as const;
 const yn = (v: boolean | null | undefined) => (v ? "yes" : "no");
 
-/** The details of one rod: every one has a default, so nothing has to be filled in. */
-export function RodDetails({ row, onChange }: { row: RodRow; onChange: (change: Partial<RodRow>) => void }) {
-  const board = <Choice legend="On a board" options={yesNo} value={yn(row.on_board)} onChange={(v) => onChange({ on_board: v === "yes" })} />;
+/**
+ * The details of one rod: every one has a default, so nothing has to be filled in. `quick` keeps only what changes trip
+ * to trip (My boat's quick sheet, docs/MY-BOAT.md, 5): a diver's line, size, position and lead, a copper's length, colours.
+ */
+export function RodDetails({ row, onChange, quick = false }: { row: RodRow; onChange: (change: Partial<RodRow>) => void; quick?: boolean }) {
+  const board = quick ? null : <Choice legend="On a board" options={yesNo} value={yn(row.on_board)} onChange={(v) => onChange({ on_board: v === "yes" })} />;
   switch (row.rod_type) {
     case "downrigger": return (
       <>
