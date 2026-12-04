@@ -133,6 +133,25 @@ test("Start a trip is the only lume button and opens the log at Start a trip", a
   expect((await page.locator("[data-start-button]").boundingBox())!.height).toBeGreaterThanOrEqual(56);
 });
 
+test("before the questions are answered, Start a trip is already there today, and opens the log at Start a trip", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(NOW));
+  await page.goto("/");
+  await page.getByLabel("Port", { exact: true }).selectOption("Muskegon");
+  await page.getByRole("button", { name: "Get setup" }).click();
+  await expect(page.getByText(/^Answer the questions? above to see the setup\.$/)).toBeVisible();
+  const start = page.locator("[data-start-button]");
+  await expect(start).toBeVisible();
+  await expect(start).toHaveAttribute("href", "/log?start=1");
+  const lume = await page.locator(".wl-btn-primary").evaluateAll((all) => all.filter((el) => el.getClientRects().length > 0).map((el) => el.textContent));
+  expect(lume).toEqual(["Start a trip"]);
+  // Under the answer card, above Go deeper.
+  const y = async (sel: string) => (await page.locator(sel).first().boundingBox())!.y;
+  expect(await y("[data-answer]")).toBeLessThan(await y("[data-start-button]"));
+  expect(await y("[data-start-button]")).toBeLessThan(await y("[data-go-deeper]"));
+  await start.click();
+  await expect(page).toHaveURL(/\/log$/);
+});
+
 test("on another day Start a trip is gone and Back to today picks today", async ({ page }) => {
   await home(page);
   await page.locator("[data-port-button]").click();

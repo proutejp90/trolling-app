@@ -1523,3 +1523,7 @@ The owner asked for the species part of the result to be more visual and less in
 
 ## "Lore" becomes "Experience" (Nov 2026)
 - The owner doesn't like the word "lore". The evidence tag for captain and angler experience now shows as **Experience** everywhere an angler or the owner reads it: reason chips, the reason counts, the water column's evidence rows, the dashboard and admin. The stored key stays `lore`, so the rules, the engine and the agent prompt are unchanged and no migration is needed.
+
+## Start a trip before the questions are answered (Dec 2026)
+- **The problem.** Home showed Start a trip only once the day's questions were answered. Each new day asks some again (water clarity, wind), so the owner opened the app and found no way to start a trip from Home.
+- **The change (owner, 4 December 2026).** Once a port is on screen, Start a trip shows today whether or not the questions are answered. Before an answer it sits under the answer card, above Go deeper. The log then starts the trip without today's setups, because there are none yet; once the questions are answered it offers them as before. On another day the slot still holds Back to today. docs/HOME-H1C.md, section 4, says the same.

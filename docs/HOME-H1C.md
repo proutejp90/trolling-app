@@ -88,7 +88,7 @@ One `.wl-glass-panel`, 12px padding, a slightly brighter edge than the other car
   - Left, in `small` and `ink-2`: "Your default spread · 4 lines" (the default setup's line count). With no setups: "No rods set up yet".
   - Right: **Edit rods** in `lume-text`, opening the same rods sheet as Start a trip's Edit rods (docs/START-TRIP.md). With no setups it reads **Set up my rods**.
 - **Only for today.** A trip can only start today, so Start a trip and its line show only when the day picked is today. On any other day the slot holds a quiet secondary button (glass, not lume), **Back to today**, which picks today. That day's screen then has no lume button, which is fine: there's nothing to start.
-- Before an answer, Home's lume button is still Get setup, and Start a trip does not show.
+- Before a port is picked, Home's lume button is Get setup. Once a port is on screen, Start a trip shows today whether or not the questions are answered (owner, 4 December 2026): before an answer it starts a trip without today's setups.
 
 ## 5. On the water now
 
