@@ -26,9 +26,10 @@ describe("ember is used only as small marks", () => {
   it("ember-soft is the background of the Your log chip and nothing else", () => {
     expect(hits(/\bbg-ember-soft\b/g)).toEqual([]); // the chip uses Waterline's own .wl-chip-ember class
     // The generated waterline.css sets it on .wl-chip-ember. Home H1·C adds two marks the owner approved
-    // (docs/HOME-H1C.md, 2, trip card E2): the home port's pin tile and its Home port tag.
+    // (docs/HOME-H1C.md, 2, trip card E2): the home port's pin tile and its Home port tag. My boat's home port pin is the
+    // same mark (docs/MY-BOAT.md, 1 and 4).
     const soft = sources.flatMap(({ file, text }) => [...text.matchAll(/([^{}\n]*)\{[^{}]*var\(--ember-soft\)[^{}]*\}/g)].map((m) => `${file}: ${m[1]!.trim()}`));
-    expect(soft.sort()).toEqual(["src/styles/home.css: .h1c-home-tag", "src/styles/home.css: .h1c-tile-ember"]);
+    expect(soft.sort()).toEqual(["src/styles/boat.css: .mb-pin-set", "src/styles/home.css: .h1c-home-tag", "src/styles/home.css: .h1c-tile-ember"]);
     const chip = sources.filter(({ text }) => /wl-chip-ember|tone="ember"|tone: "ember"/.test(text)).map((s) => s.file).sort();
     // The test page, the result screen and the chip itself.
     expect(chip).toEqual(["src/app/dev/components/gallery.tsx", "src/components/quiz/result.tsx", "src/components/ui/chip.tsx"]);

@@ -28,7 +28,7 @@ export default async function BoatPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <AppBar link={{ href: "/log", label: "Log", icon: NotebookPen }} />
-      <main className="app-main mx-auto flex w-full min-w-0 max-w-md flex-1 flex-col p-4">
+      <main className="app-main mx-auto flex w-full min-w-0 max-w-md flex-1 flex-col px-3 pb-4 pt-3">
         <MyBoatScreen ports={ports} rodLimit={rodLimit} />
       </main>
     </div>
