@@ -128,6 +128,7 @@ The same tight grid as Home (docs/HOME-H1C.md, section 7):
 ## 10. Open questions
 
 - **A rod-length field.** The board shows "Copper out 300 ft · your rod", taken from the angler's rod in My boat with an ember mark. `SetLineForm` has no such field, and passes store no line length. Adding it (for copper, lead core and divers) needs a schema change and its own spec. Until then, the ember "your rod" mark has nothing to sit on.
+
 Settled by the owner on 3 December 2026:
 - **A rod turned off and on again** starts from today's setup (section 3).
 - **Rods added mid-trip** stay at the top of the list for the rest of the trip (section 4).
