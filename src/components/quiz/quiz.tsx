@@ -376,8 +376,11 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     // Only the draft restarts the wait.
   }, [dateDraft]);
 
-  // The top bar's light: Live while today's readings are fresh, Lake model when the water comes from NOAA's model, Stale once either is old.
-  const light = rec ? conditionsLight({ is_today: rec.day.is_today, level: rec.conditions.temp_source_level, age_minutes: rec.conditions.age_minutes, stale_hours: rec.conditions.limits.stale_hours, model_stale_hours: rec.conditions.limits.model_stale_hours }) : null;
+  // The top bar's light: is today's data up to date? Live, or Stale once the readings, the depth source or the forecast stopped updating.
+  const light = rec ? conditionsLight({
+    is_today: rec.day.is_today, level: rec.conditions.temp_source_level, age_minutes: rec.conditions.age_minutes, stale_hours: rec.conditions.limits.stale_hours,
+    model_stale_hours: rec.conditions.limits.model_stale_hours, surface_age_minutes: rec.conditions.surface_station?.age_minutes, forecast_stale: rec.conditions.forecast_panel.stale,
+  }) : null;
   useEffect(() => { reportStatus("conditions", light); return () => reportStatus("conditions", null); }, [light]);
 
   const needsDepth = rec?.questions.includes("depth") ?? false;

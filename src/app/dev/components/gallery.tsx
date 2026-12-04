@@ -311,7 +311,7 @@ export function ComponentGallery() {
         </Zone>
 
         <Zone label="StatusLight">
-          <div className="flex flex-wrap gap-5"><Light status="live" /><Light status="model" /><Light status="stale" /><Light status="failed" /><Light status="offline" /></div>
+          <div className="flex flex-wrap gap-5"><Light status="live" /><Light status="stale" /><Light status="failed" /><Light status="offline" /></div>
         </Zone>
       </main>
     </div>

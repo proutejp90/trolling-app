@@ -1583,11 +1583,10 @@ test.describe("lake model", () => {
     await shown(page);
   }
 
-  test("the top bar's light says Lake model, not Live data, when the water comes from the model", async ({ page }) => {
+  test("with the lake model on time, the top bar says Live data; modeled is said on the water card, not the top bar", async ({ page }) => {
     await toResult(page);
-    const light = page.locator("header.wl-topbar").getByRole("status");
-    await expect(light).toHaveText("Lake model");
-    await expect(light.locator(".wl-light.model")).toHaveCount(1);
+    await expect(page.locator("header.wl-topbar").getByRole("status")).toHaveText("Live data");
+    await expect(page.locator(".wl-light.model")).toHaveCount(0);
   });
 
   test("with no buoy profile, depth comes from the model and is labeled modeled", async ({ page }) => {
