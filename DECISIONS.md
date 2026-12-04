@@ -1474,6 +1474,11 @@ Built from `docs/TRIP-EDIT-RODS.md`. Its open questions, and what the spec left 
 - **Line down** keeps the form's own button style, as Set a rod has today. Done is the sheet's one lume button.
 - **The rod drawings** (`RodIcon`, `rodIconFor`) are new, in `src/components/log/edit-rods.tsx`: a rigger, a diver, a board, a weighted line (lead core and copper) and a flat line, picked from words in the rod's name.
 
+## The app bar is a pill everywhere (Dec 2026)
+
+- The owner asked for Home's top bar to match the rest. Home, the lake map, the list and the port pages (all built on Home's `.home-top`) had 12px corners from docs/HOME-REFINE.md 4.1. The log, My boat and Privacy had Waterline's pill. Home also showed the pill while it loaded, then squared off.
+- The 12px rule is removed, so the bar is the floating glass pill on every screen in every theme. With glass turned off it's still the flat full-width bar. Its contents don't change: the logo links back to Home on Home, the map and the port pages, and the other screens show their title.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

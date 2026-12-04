@@ -553,8 +553,7 @@ body.wl :is(.wl-label, .wl-unit, .wl-rank, .text-ink-3) { color: var(--on-scene-
  * status dot. Waterline's own --radius-md and --radius-lg stay as they are for every other screen.
  */
 .home-top { --radius-card: 16px; --radius-tile: 12px; --radius-control: 8px; }
-/* The app bar over Home: 12px corners in place of the pill. With glass off it stays the flat full-width bar. */
-:root:has(.home-top) { --topbar-radius: min(var(--topbar-radius-on, 12px), calc(var(--topbar-gap-x) * 999)); }
+/* The app bar keeps Waterline's pill over Home too, the same as every other screen (owner, Dec 2026; DECISIONS.md). */
 
 /* Mobile polish (docs/MOBILE-POLISH.md, 4), approved by the owner Dec 3 2026: no text under 12px, and uppercase only for
    section labels. Chips ("4 lines", "From the readings", "Low confidence") read in sentence case; the day strip's

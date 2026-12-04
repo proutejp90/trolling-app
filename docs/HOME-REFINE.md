@@ -31,7 +31,7 @@ Three sizes on Home, and no fully round shapes except status dots.
 | Size | Token (new, Home only) | Used for |
 | --- | --- | --- |
 | 16px | `--radius-card` | Glass panels: Run this today, the brief and digest, the closed panels, the Forecast toggle, question panels |
-| 12px | `--radius-tile` | The app bar, the advisory row, On the water now tiles |
+| 12px | `--radius-tile` | The advisory row, On the water now tiles |
 | 8px | `--radius-control` | Day buttons, Fishing for options, every chip (freshness, meta, Top pick, low confidence, rule chips), lure pictures, the round icon buttons become 8px squares |
 
 Add the three tokens to `src/styles/waterline-additions.css` under a Home scope (`.home-top`) with the owner's approval noted, and use them in `src/styles/home.css`. Waterline's own `--radius-md` and `--radius-lg` stay as they are for the other screens.
@@ -53,7 +53,7 @@ Order as in `docs/HOME-TOP.md`, with two moves: Fishing for stays directly under
 
 ### 4.1 App bar (`AppBar`, `.wl-topbar`)
 
-- 12px corners (was a pill), flush with the 12px margins in every theme. At Night it still floats as glass; in Day and Red light it still runs full width, now with 12px corners on its lower edge only.
+- **Replaced Dec 2026:** the bar keeps Waterline's pill on Home, the same as every other screen (DECISIONS.md, "The app bar is a pill everywhere"). It was 12px corners here.
 - Contents unchanged: the Fathom wordmark, Log, the theme control.
 
 ### 4.2 Port row (`.home-bar`)
@@ -174,7 +174,7 @@ The pieces: `src/components/ui/reveal.tsx` (`Reveal` and `useReveal`), and the m
 
 | Piece | Where |
 | --- | --- |
-| The three corner tokens, the species colours, the app bar's corners on Home | `src/styles/waterline-additions.css` (tested in `tests/waterline-additions.test.ts`) |
+| The three corner tokens, the species colours | `src/styles/waterline-additions.css` (tested in `tests/waterline-additions.test.ts`) |
 | Grid, corners, Fishing for, Targets, the answer card | `src/styles/home.css` |
 | Species colour by name | `src/lib/fish.ts` |
 | Fishing for and the Targets line | `src/components/quiz/target-picker.tsx` |
@@ -185,7 +185,7 @@ The pieces: `src/components/ui/reveal.tsx` (`Reveal` and `useReveal`), and the m
 
 Where the build differs from the text above, and why:
 
-- **The app bar.** Today's app floats the bar as glass in every theme, and runs it full width only when glass is off. On Home it now has 12px corners wherever it floats, and stays the flat full-width bar when glass is off.
+- **The app bar.** Today's app floats the bar as glass in every theme, and runs it full width only when glass is off. Its 12px corners on Home were dropped in Dec 2026: it is the pill on every screen.
 - **The depth line says where the lures run against the break.** "Above the {break} ft break" is true only when the spread sits above it; in summer the spread usually starts at the break and runs below. So the line reads "Above", "Below" or "Across the {break} ft break", from the same numbers. The break is the one the water column draws (a probe, a buoy's profile or the lake model); a break the angler typed is not drawn there, so with only that, the line falls back to the water depth or is left out.
 - **The depth bar's scale** runs to the water depth; with no water depth, to a quarter past the deepest number on the card (the lures or the break), rounded to a whole foot.
 - **The depth half's tint in Day is 10%, fading to 3%, not 20% to 5%.** Day's sonar is a dark blue, so its tint darkens the ground under the dark sonar number: at 20% the pair measures 4.0:1 against the worst-case glass, under AA; at 10% it is 4.6:1. Speed keeps 20% in every theme, and depth keeps it at Night and in Red light. The other way to keep 20% is a darker on-glass sonar for Day, which is a palette change for the owner.

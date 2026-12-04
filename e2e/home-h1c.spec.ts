@@ -246,3 +246,16 @@ test("My boat is in Go deeper before the questions are answered, and opens the M
   await expect(page).toHaveURL(/\/boat$/);
   await expect(page.getByRole("heading", { level: 1, name: "My boat" })).toBeVisible();
 });
+
+for (const theme of ["night", "day", "red"]) {
+  test(`the app bar is the same floating pill on Home as on every other screen, in ${theme}`, async ({ page }) => {
+    const radius = () => page.locator("header.wl-topbar").evaluate((el) => getComputedStyle(el).borderRadius);
+    await home(page, 390, theme);
+    expect(await radius(), "Home").toBe("9999px");
+    for (const url of ["/map", "/map?view=list", "/port/muskegon", "/port/muskegon/reports", "/log", "/boat"]) {
+      await page.goto(url);
+      await expect(page.locator("header.wl-topbar")).toBeVisible();
+      expect(await radius(), url).toBe("9999px");
+    }
+  });
+}

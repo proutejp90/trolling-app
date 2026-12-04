@@ -66,7 +66,7 @@ for (const width of [390, 360]) {
   }
 }
 
-test("only three corner sizes on Home: 16, 12 and 8, and full round only on a status dot", async ({ page }) => {
+test("only three corner sizes on Home: 16, 12 and 8, full round only on a status dot and the app bar's pill", async ({ page }) => {
   await home(page, "night", 390);
   const odd = await page.locator(".wl-topbar, .wl-topbar *, .home-top, .home-top *").evaluateAll((all) => all.flatMap((el) => {
     const b = el.getBoundingClientRect();
@@ -74,7 +74,8 @@ test("only three corner sizes on Home: 16, 12 and 8, and full round only on a st
     const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || parseFloat(getComputedStyle(el).borderBottomLeftRadius);
     if (!r) return [];
     const dot = b.width <= 12 && b.height <= 12 && r >= Math.min(b.width, b.height) / 2;
-    return [16, 12, 8, 2].includes(r) || dot ? [] : [`${el.tagName.toLowerCase()}.${el.className.toString().split(" ").slice(0, 3).join(".")}: ${r}px`];
+    const pill = el.matches("header.wl-topbar") && r === 9999; // the app bar is Waterline's pill on every screen (DECISIONS, Dec 2026)
+    return [16, 12, 8, 2].includes(r) || dot || pill ? [] : [`${el.tagName.toLowerCase()}.${el.className.toString().split(" ").slice(0, 3).join(".")}: ${r}px`];
   }));
   expect([...new Set(odd)]).toEqual([]);
 });
