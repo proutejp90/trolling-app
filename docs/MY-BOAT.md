@@ -16,7 +16,7 @@ Read `CLAUDE.md`, then `design-system/waterline/README.md`, then `docs/SETUP-FLO
 
 ## What stays the same
 
-- The data: `Boat`, `BoatSetup` and `RodRow` in `src/lib/boat.ts`, the zod inputs, `profiles`, `boat_setups`, `boat_rods`, `/api/account/boat`, device storage and the sign-in merge. **No migration.**
+- The data's shape: `Boat`, `BoatSetup` and `RodRow`, `profiles`, `boat_setups`, `boat_rods`, `/api/account/boat`, device storage and the sign-in merge. The one change is two new rod details, diver setting and line weight (section 12), with one new migration.
 - The engine's rod helpers in `packages/engine/src/rods.ts` (`ROD_TYPES`, `MORE_ROD_TYPES`, `rodWithDefaults`, `rodKey`, `rodLineNames`, `TYPICAL_BOAT`, `addRod`, `setRodCount`, `updateRod`, `MAX_RODS`) and `buildSpread`.
 - The rod details form, `RodDetails` in `src/components/boat/rods-list.tsx`: which fields each rod type has.
 - The first-time setup flow (`SetupFlow`), the Boat card and Go deeper's My boat row on Home.
@@ -42,7 +42,8 @@ Colour:
 |---|---|---|
 | Each rod as its own row, with a side (Port, Starboard) | Rows of one type and its details, with a **count** | A card per row; one tile per rod in its count, named by `rodLineNames` (section 4) |
 | "Tap a side to turn that rod on or off **today**", and an off rod that stays listed (Lead cores) | No on-today flag. Rods are on or off a trip at Start a trip. A **setup** holds the rods it runs; a boat can have several setups | Tiles show whether a rod is **in the setup you're looking at**. A rod in another setup but not this one shows off (section 4) |
-| Divers with Model and size, Setting and Mono; coppers and lead cores with Line weight | Divers: line (wire, braid), size (standard, magnum), position (low, high); copper length; lead core colours; boards, sliders, probe, weight, line out | The quick sheet and More settings show `RodDetails`' fields only. Don't add fields in this step (section 9) |
+| Divers with Setting; coppers and lead cores with Line weight | Not yet stored | **Added in this step** (section 12) |
+| Divers with Model and Mono line | Divers: line (wire, braid), size (standard, magnum), position (low, high) | Leave them out (section 9) |
 | More settings with Rod type and Side | A row's type is fixed; there are no sides | More settings has no type or side. To change type, remove the row and add one |
 | Default or Yours against "the build spec's default boat" | `rodWithDefaults(type)` for each row | **Yours** when any detail differs from `rodWithDefaults(rod_type)`; **Default** when none does |
 | People fishing kept on the phone | `people_fishing` on the boat and on each setup | Keep today's behaviour: the stepper sets both, as `MyBoatScreen` does |
@@ -94,9 +95,9 @@ From a card's head (`flow.png`, screen 2). A bottom sheet over My boat, 12px in 
 
 - Head: the type icon, the name, its count ("Both sides" for two, "All 3" for three, the line name for one), and the Default or Yours tag.
 - The fields from `RodDetails` for that type that change trip to trip:
-  - **Divers and slide divers**: Line, Size, Position (and lead length for slide divers).
-  - **Coppers**: Length.
-  - **Lead cores and SWR**: Colours.
+  - **Divers and slide divers**: Setting, Line, Size, Position (and lead length for slide divers), then Line weight.
+  - **Coppers**: Length, then Line weight.
+  - **Lead cores and SWR**: Colours, then Line weight.
   - **Downriggers, torpedoes and flat lines**: nothing changes trip to trip, so the head opens More settings directly.
 - Choices are tiles of two or three columns, chosen marked as on the cards (lume check). Steppers sit on the card's grid: label and hint across six, then minus, value and plus at two columns each, every button 48px.
 - **More settings** (a row with a chevron) opens section 6.
@@ -113,7 +114,7 @@ A screen titled by the row ("Low divers"), with "Only what this kind of rod need
 
 ## 7. People fishing
 
-A stepper sheet from the People tile: "People fishing", "Sets how many rods you can run.", minus, the count and plus at two columns each, 1 to 6. It sets `people_fishing` on the boat and on the chosen setup, as today. Rods allowed and Rods on update as it changes.
+A stepper sheet from the People tile: "People fishing", "Sets how many rods you can run.", "Setting", "Higher runs wider and a little shallower.", "Line weight", "N lb", minus, the count and plus at two columns each, 1 to 6. It sets `people_fishing` on the boat and on the chosen setup, as today. Rods allowed and Rods on update as it changes.
 
 ## 8. Where My boat opens from
 
@@ -121,10 +122,11 @@ Already built: Go deeper's My boat row on Home, the Boat card, and the setup flo
 
 ## 9. Open questions (build with the placeholder)
 
-1. **Diver setting, model, Mono and line weight.** The boards show them; the data has none. Adding them needs columns on `boat_rods`, the zod inputs, `buildSpread`'s dive tables and its own spec. Placeholder: leave them out.
-2. **An on-today flag.** The board's "turn that rod on or off today" isn't in the data; Start a trip and setups cover it. Placeholder: tiles mean "in this setup".
-3. **Quick sheet scope.** It changes the row in every setup that has it. The alternative is only the chosen setup, which would split the row into two keys.
-4. **New words** in section 10.
+1. **Diver model and Mono line.** The boards show them; the data has neither. Placeholder: leave them out. (Diver setting and line weight were settled: section 12.)
+2. **Using setting and line weight in the spread.** This step stores and shows them. `buildSpread` doesn't read them yet; turning them into depth needs dive tables and their own spec. Placeholder: stored, shown, not used by the engine.
+3. **An on-today flag.** The board's "turn that rod on or off today" isn't in the data; Start a trip and setups cover it. Placeholder: tiles mean "in this setup".
+4. **Quick sheet scope.** It changes the row in every setup that has it. The alternative is only the chosen setup, which would split the row into two keys.
+5. **New words** in section 10.
 
 ## 10. New words
 
@@ -143,7 +145,33 @@ Already built: Go deeper's My boat row on Home, the Boat card, and the setup flo
 - [ ] The quick sheet shows only that type's trip-to-trip fields and changes the row in every setup that has it; types with none open More settings.
 - [ ] More settings shows every `RodDetails` field for the type and How many; Remove rod confirms inline.
 - [ ] Fish you're after uses ember checks; none on means the season's targets.
-- [ ] No field, state or word from section 2's left column is built.
+- [ ] Diver setting and line weight save, sync, survive sign-in and show on the cards, sheet and More settings (section 12); no other field from section 2's left column is built.
+- [ ] The new migration adds `diver_setting` and `line_lb` with their checks, and the RLS tests still pass.
 - [ ] Every block sits on the page and card grids at 390px and 360px; nothing spills sideways at 150% zoom; every control is at least 48px.
 - [ ] Night, Day and Red light pass AA.
 - [ ] Unit tests cover `boatRows`, `inSetup`, `isYours`, `rodsAllowed` and `overBy`.
+
+## 12. Diver setting and line weight (settled by the owner, 4 December 2026)
+
+Two new rod details, stored, synced and shown. The engine doesn't use them yet (section 9, question 2).
+
+**Data**
+- A new migration (never edit an applied one) adds to `boat_rods`:
+  - `diver_setting integer check (diver_setting between 0 and 3)`: the diver's release setting, 0 straight down to 3 widest, for `diver` and `slide_diver` only.
+  - `line_lb integer check (line_lb between 6 and 80)`: the main line's breaking strength in pounds, for every type except `downrigger` (a rigger's depth comes from its cable and ball).
+- `RodRow` in `packages/engine/src/rods.ts`, `rodInput` in `src/lib/boat.ts`, the server's read and write in `src/server/boat.ts`, device storage and `encodeSetupParam` all carry both, as nullable fields like the others.
+- **Defaults** in `rodWithDefaults`, so nothing has to be filled in (placeholders, editable, record in DECISIONS.md):
+  - Diver setting: low divers 1, high divers 3, slide divers 3.
+  - Line weight: wire 30, braid 50, copper 45, lead core 27, SWR 30, torpedo 30, flat line 20.
+- `rodKey` adds `diver_setting` for divers and slide divers, so a setting-1 and a setting-3 diver are two rows. `line_lb` stays out of the key: changing it never splits a row.
+- `isYours` counts both: a rod whose setting or line weight differs from its default is Yours.
+- An existing row without them reads as its type's defaults; no backfill.
+
+**Screens**
+- **Card details line**: the setting and line weight join the details, "Wire · low · setting 1 · 30 lb", "300 ft · 45 lb".
+- **Setting**: a stepper on the card grid, 0 to 3, with the hint "Higher runs wider and a little shallower." and the default under the label ("Default 1").
+- **Line weight**: a stepper, in steps of 5 from 10 to 80 (6 is allowed by the data for light mono, set with the field's own input), unit "lb", default under the label.
+- Both show in the quick sheet (section 5) and More settings (section 6), and in the first-time setup's rod details through `RodDetails`, so every place rods are edited agrees.
+
+**Tests**: the zod limits, `rodWithDefaults`, `rodKey` with and without a setting, `isYours` for each, the server round trip, the sign-in merge, and an RLS test that the new columns follow the table's rules.
+
