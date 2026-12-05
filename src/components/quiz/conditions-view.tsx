@@ -12,7 +12,6 @@ import { ChartFrame } from "@/components/charts/frame";
 import { Line } from "@/components/charts/line";
 import { Sparkline } from "@/components/charts/sparkline";
 import { fromNorthOrEast, WindStrip } from "@/components/charts/wind-strip";
-import { StationCard } from "./station-card";
 import { Forecast, forecastSummaryLine } from "./forecast-panel";
 import { List, ListRow, TrailValue } from "@/components/ui/list-row";
 import { capBadges, isStale } from "@/lib/chips";
@@ -126,20 +125,21 @@ function Marine({ marine, timeZone }: { marine: NonNullable<Panel_["marine"]>; t
 }
 export { marineParagraphs } from "@/lib/marine";
 
-const SECTIONS = { forecast: true, depth: true, water: false, wind: false, wind48: false, marine: false, far: false };
+const SECTIONS = { depth: true, water: false, wind: false, wind48: false, marine: false, far: false };
 type Section = keyof typeof SECTIONS;
 
-/** The raw inputs, folded into sections. Each closed section still says its key reading. */
-export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: ProbeStatus | null }) {
-  const { open, toggle, setAll } = useSections<Section>("conditions-sections", SECTIONS);
-  // A station row opens that station's card: its last 48 hours, charted.
-  const [station, setStation] = useState<string | null>(null);
+/**
+ * The Forecast side of the Weather screen (docs/WEATHER-RADAR.md, 2): Home's forecast shown open, then the longer
+ * reads as rows that open in place, each still saying its key reading when closed. This was the Conditions screen.
+ */
+export function WeatherForecast({ c, probe = null, onStation }: { c: Conditions; probe?: ProbeStatus | null; /** The screen opens a station's card in its place, as the whole screen. */ onStation: (r: StationReading) => void }) {
+  const { open, toggle } = useSections<Section>("weather-sections", SECTIONS);
   const p = c.forecast_panel, tz = p.time_zone;
   const near = c.readings.filter((r) => r.in_range), far = c.readings.filter((r) => !r.in_range);
   // A station that reports both is listed under Water, with its wind on the same row.
   const water = near.filter(hasWater), wind = near.filter((r) => !hasWater(r) && hasWind(r));
   const rows = (list: StationReading[], farther = false) => (
-    <List>{list.map((r) => <StationRow key={`${r.source}/${r.station}`} r={r} staleHours={c.limits.stale_hours} farther={farther} onOpen={() => setStation(`${r.source}/${r.station}`)} />)}</List>
+    <List>{list.map((r) => <StationRow key={`${r.source}/${r.station}`} r={r} staleHours={c.limits.stale_hours} farther={farther} onOpen={() => onStation(r)} />)}</List>
   );
   // The station the engine read, or failing that the nearest one, with its reading.
   const pick = (list: StationReading[], use: string) => list.find((r) => r.used_for.some((u) => u === use)) ?? [...list].sort((a, b) => a.distance_mi - b.distance_mi)[0];
@@ -155,12 +155,7 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
   // The same line Home shows on its Forecast toggle.
   const forecastLine = forecastSummaryLine(c);
   const windSentence = windHistoryLine(c.wind_48h, c.days_to_trip);
-  const shown: Section[] = ["forecast", "depth", ...(water.length ? ["water" as const] : []), ...(wind.length ? ["wind" as const] : []), "wind48", ...(p.marine ? ["marine" as const] : []), ...(far.length ? ["far" as const] : [])];
-  const anyOpen = shown.some((k) => open[k]);
   const section = (id: Section) => ({ open: open[id], onToggle: () => toggle(id) });
-  const opened = station ? c.readings.find((r) => `${r.source}/${r.station}` === station) : undefined;
-  // A station opens as a screen of its own, deeper than the list; Back slides the list back in (docs/MOTION-SPEC.md).
-  if (opened) return <ScreenTransition id={`station-${station}`} dir="forward"><StationCard r={opened} timeZone={tz} onBack={() => setStation(null)} /></ScreenTransition>;
   // The 48 hours behind the wind sentence, as a strip: which hours came from the north or east.
   const strip = c.wind_strip, stripMissing = strip.hours.length ? 48 - strip.hours.length : 0;
   const stripCounted = strip.hours.filter((h) => fromNorthOrEast(h.dir_deg)).length;
@@ -171,19 +166,43 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
   const pointWord = { near: "near-shore", mid: "mid", off: "offshore" } as const;
   return (
     <ScreenTransition id="list" dir="back">
-    <div className="flex min-w-0 flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <h1 className="text-title-2" tabIndex={-1} data-screen-heading>Conditions at {c.port.name}</h1>
-        <Button variant="quiet" className="-mr-4" onClick={() => setAll(!anyOpen)}>{anyOpen ? "Close all" : "Open all"}</Button>
-      </div>
+    <div className="flex min-w-0 flex-col gap-3" data-weather-forecast>
       {/* The angler's chosen hours, when the day is not today. Ember means "yours": a dot, never a fill. */}
       <ChipRow>
         {yourTime ? <span className="wl-chip wl-glass-control" data-your-time><span className="wl-ember-dot" aria-hidden="true" />Your time {timeRange(yourTime, tz)}</span> : null}
         {p.hours.length ? <Chip kind="source" tone="sonar">Forecast · NWS</Chip> : null}
       </ChipRow>
-      {/* 1. Advisories: always shown, never folded. */}
-      {p.alerts.map((a) => <AlertNotice key={a.headline} alert={a} timeZone={tz} />)}
-      <Collapsible title="Forecast" summary={forecastLine} {...section("forecast")}><Forecast c={c} /></Collapsible>
+      {/* Home's Forecast, already open: a panel with the same heading and summary line, and no toggle. */}
+      <section className="wl-panel wl-glass-panel min-w-0 max-w-full" aria-labelledby="weather-forecast-head" data-forecast-open>
+        <div className="wl-collapse-head">
+          <span className="min-w-0 flex-1">
+            <h2 id="weather-forecast-head" className="m-0 block text-title-2 text-ink">Forecast</h2>
+            <span className="block text-small font-normal text-ink-2">{forecastLine}</span>
+          </span>
+        </div>
+        <div className="min-w-0 border-t border-border"><Forecast c={c} /></div>
+      </section>
+      {p.marine ? (
+        <Collapsible title="Nearshore marine forecast" summary={[p.marine.issued_at ? `Issued ${dayAndTime(p.marine.issued_at, tz)}` : null, `${marinePeriods(p.marine.text).periods.length} periods`].filter(Boolean).join(" · ")} {...section("marine")}>
+          <Marine marine={p.marine} timeZone={tz} />
+        </Collapsible>
+      ) : null}
+      <Collapsible title="Wind, last 48 hours" summary={windSentence} {...section("wind48")}>
+        {strip.hours.length ? (
+          <div className="p-4">
+            <ChartFrame
+              title="Wind direction by hour" hint="Tap an hour" source={`${strip.station}, measured. Filled hours had wind from the north or east.`}
+              table={{ caption: "Wind direction and speed by hour", head: ["Hour", "From", "Speed"], rows: strip.hours.map((h) => [hourAt(h.hours_ago), windFrom(h.dir_deg), h.speed_mph === null ? null : `${h.speed_mph} mph`]) }}
+            >
+              <WindStrip
+                hours={strip.hours} label={`Wind direction over the last 48 hours at ${strip.station}: ${stripCounted} of ${strip.hours.length} hours from the north or east`}
+                describe={(h) => `${hourAt(h.hours_ago)}: from ${windFrom(h.dir_deg)}${h.speed_mph === null ? "" : `, ${h.speed_mph} mph`}`}
+              />
+              <p className="text-ink-2">{stripCounted} of {strip.hours.length} hours from the north or east{stripMissing ? `. ${stripMissing} ${stripMissing === 1 ? "hour" : "hours"} missing` : ""}.</p>
+            </ChartFrame>
+          </div>
+        ) : <p className="p-4 text-ink-2">{windSentence}</p>}
+      </Collapsible>
       <Collapsible title="Temperature at depth" summary={depthLine} {...section("depth")}>
         {/* Where the depth came from, and what the app does not know, ahead of the profiles. */}
         {c.messages.length ? <ul className="flex list-disc flex-col gap-2 border-b border-border py-3 pl-9 pr-4 text-ink-2">{c.messages.map((m) => <li key={m}>{m}</li>)}</ul> : null}
@@ -217,27 +236,6 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
       </Collapsible>
       {water.length ? <Collapsible title="Water stations" summary={waterLine} {...section("water")}>{rows(water)}</Collapsible> : null}
       {wind.length ? <Collapsible title="Wind stations" summary={windLine} {...section("wind")}>{rows(wind)}</Collapsible> : null}
-      <Collapsible title="Wind, last 48 hours" summary={windSentence} {...section("wind48")}>
-        {strip.hours.length ? (
-          <div className="p-4">
-            <ChartFrame
-              title="Wind direction by hour" hint="Tap an hour" source={`${strip.station}, measured. Filled hours had wind from the north or east.`}
-              table={{ caption: "Wind direction and speed by hour", head: ["Hour", "From", "Speed"], rows: strip.hours.map((h) => [hourAt(h.hours_ago), windFrom(h.dir_deg), h.speed_mph === null ? null : `${h.speed_mph} mph`]) }}
-            >
-              <WindStrip
-                hours={strip.hours} label={`Wind direction over the last 48 hours at ${strip.station}: ${stripCounted} of ${strip.hours.length} hours from the north or east`}
-                describe={(h) => `${hourAt(h.hours_ago)}: from ${windFrom(h.dir_deg)}${h.speed_mph === null ? "" : `, ${h.speed_mph} mph`}`}
-              />
-              <p className="text-ink-2">{stripCounted} of {strip.hours.length} hours from the north or east{stripMissing ? `. ${stripMissing} ${stripMissing === 1 ? "hour" : "hours"} missing` : ""}.</p>
-            </ChartFrame>
-          </div>
-        ) : <p className="p-4 text-ink-2">{windSentence}</p>}
-      </Collapsible>
-      {p.marine ? (
-        <Collapsible title="Nearshore marine forecast" summary={[p.marine.issued_at ? `Issued ${dayAndTime(p.marine.issued_at, tz)}` : null, `${marinePeriods(p.marine.text).periods.length} periods`].filter(Boolean).join(" · ")} {...section("marine")}>
-          <Marine marine={p.marine} timeZone={tz} />
-        </Collapsible>
-      ) : null}
       {far.length ? <Collapsible title="Farther stations, not used" summary={`${far.length} ${far.length === 1 ? "station" : "stations"}`} {...section("far")}>{rows(far, true)}</Collapsible> : null}
       {/* The data credit is the screen's footer line. */}
       <footer className="border-t border-border pt-3 text-small text-ink-3">Buoy data from NOAA NDBC and GLOS. Forecast from the National Weather Service. This app gives no navigation or safety guidance.</footer>

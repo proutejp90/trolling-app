@@ -34,10 +34,12 @@ import { timeRange, timeWindow } from "@/lib/forecast-view";
 import { readLastRec, saveLastRec } from "@/lib/last-rec";
 import { accessToken } from "@/lib/supabase";
 import { conditionsLight, reportStatus } from "@/lib/status";
-import { ConditionsView } from "./conditions-view";
+import { weatherHref } from "@/lib/weather-view";
+import { homeSnapshot, RETURN_KEY, returningTo } from "@/lib/home-return";
+import { useRouter } from "next/navigation";
 import { Result } from "./result";
 
-type Step = "home" | "questions" | "conditions";
+type Step = "home" | "questions";
 type Window = "first_light" | "morning" | "midday" | "evening";
 type Clarity = "clear" | "stained" | "murky" | "unknown";
 type Sky = "bright" | "overcast" | "low_light";
@@ -71,6 +73,7 @@ const write = (key: string, value: string | null) => { try { if (value === null)
 const PORT_ORDER_KEY = "port-order";
 
 export function Quiz({ ports: listed }: { ports: PortOption[] }) {
+  const router = useRouter();
   const [step, setStep] = useState<Step>("home");
   // The port choice on the phone Home: closed until Change port is tapped, and closed again once a port is picked.
   const [portOpen, setPortOpen] = useState(false);
@@ -175,10 +178,18 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     } catch { /* no session storage: the list keeps its order */ }
     // A port named in the address (from a port page's "Get a setup"), then the home port, then the last port used.
     const asked = new URLSearchParams(window.location.search).get("port");
-    const first = [asked, readHomePort(), read(LAST_PORT)].find((name) => name && listed.some((p) => p.name === name));
+    // Back from the Weather screen: the port and answers Home had when Full conditions was tapped (docs/WEATHER-RADAR.md, 2).
+    const back = (() => { try { const raw = sessionStorage.getItem(RETURN_KEY); sessionStorage.removeItem(RETURN_KEY); const was = raw ? (JSON.parse(raw) as { port?: unknown }).port : null; return typeof was === "string" ? returningTo(raw, was, new Date()) : null; } catch { return null; } })();
+    const first = [asked, asked ? null : back?.port, readHomePort(), read(LAST_PORT)].find((name) => name && listed.some((p) => p.name === name));
     if (first) {
       openPort(first);
-      if (asked === first && new URLSearchParams(window.location.search).get("step") === "conditions") setStep("conditions");
+      if (back && back.port === first) {
+        setDate(back.date); setWindow(back.window as Window | null); setSky(back.sky as Sky | null); setWind(back.wind as "calm" | "breezy" | null);
+        setMode(back.mode as "offshore" | "staging" | null); setTarget(back.target as Target | null); setDepthKind(back.depthKind); setDepthValue(back.depthValue);
+        setWaterPoint(back.waterPoint as "near" | "mid" | "off" | null);
+      }
+      // An old address for the Conditions screen opens its replacement, the Weather screen's Forecast side.
+      if (asked === first && new URLSearchParams(window.location.search).get("step") === "conditions") router.replace(weatherHref({ port: first, side: "forecast" }));
       setReady(true);
       return;
     }
@@ -516,15 +527,6 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     );
   }
 
-  if (step === "conditions" && rec) {
-    return screen(
-      <div className="flex min-w-0 flex-1 flex-col gap-4">
-        {back("home")}
-        <ConditionsView c={rec.conditions} probe={rec.probe} />
-      </div>
-    );
-  }
-
   // ---- Home, before a port is known: the one screen with Get setup ----
   if (!portName) {
     if (!ready) return <LoadingLines label="Loading…" />;
@@ -680,11 +682,17 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   // Go deeper's My boat row: the setup the spread is built from, by name and lines (docs/HOME-H1C.md, 6).
   const chosenRods = chosen ? totalRods(chosen.rods) : 0;
   const boatLine = spreadLine(chosen && chosenRods ? { name: chosen.name, isDefault: chosen.is_default, lines: chosenRods } : null).text;
+  // Full conditions opens the Weather screen on Forecast, for this port and the day and hours chosen (docs/WEATHER-RADAR.md, 2).
+  const openWeather = () => {
+    if (!portName) return;
+    try { sessionStorage.setItem(RETURN_KEY, homeSnapshot({ port: portName, date, window: window_, sky, wind, mode, target: pickedTarget, depthKind, depthValue, waterPoint }, new Date())); } catch { /* Back starts Home afresh */ }
+    router.push(weatherHref({ port: portName, side: "forecast", date: isToday ? null : date, window: isToday ? null : window_ }));
+  };
   const result = () => (rec && rec.status === "ok" ? (
     <Result
       rec={rec} explanation={agentWords ?? rec.explanation} writing={explaining && !agentWords}
       modeAnswered={mode !== null && rec.engine.month === 8}
-      onConditions={() => setStep("conditions")}
+      onConditions={openWeather}
       date={date} isToday={isToday} brief={brief} from={from} startTrip={startTrip} checked={checked} readingsFrom={readingsFrom} boatLine={boatLine}
     />
   ) : null);
@@ -717,7 +725,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           {/* A trip can start before the questions are answered: the log then starts it without today's setups (DECISIONS, Dec 2026). */}
           {rec ? startTrip : null}
           {/* Before a setup exists, the readings the brief was written from. */}
-          {rec && rec.status !== "ok" ? <ReadingTiles rec={rec} onConditions={() => setStep("conditions")} /> : null}
+          {rec && rec.status !== "ok" ? <ReadingTiles rec={rec} onConditions={openWeather} /> : null}
           {/* My boat is always one tap away, before a setup exists too. */}
           {rec ? <GoDeeperBoat summary={boatLine} /> : null}
         </>

@@ -104,18 +104,17 @@ dialog.ask-sheet { max-height: 92vh; overflow-y: auto; }
 @media (prefers-reduced-motion: reduce) { .ask-pill { animation: none; transition: opacity var(--motion-base) linear; } .ask-pill[data-tucked] { transform: none; } }
 /* Room under the last card so it scrolls clear of the button. */
 html[data-ask-pill] main { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
-/* Phone: the button is the way in, so the bar's search icon goes and the Lake list icon comes back. Desktop: the
-   reverse, and no button. */
+/* Phone: the button is the way in, so the bar's search icon goes. Desktop: the search icon, and no button. */
 .appbar-icon.ask-icon { display: none; }
 @media (min-width: 1024px) {
   .appbar-icon.ask-icon { display: inline-grid; }
-  .appbar-list, .ask-pill { display: none; }
+  .ask-pill { display: none; }
   html[data-ask-pill] main { padding-bottom: 0; }
 }
 /* Very narrow screens, such as a phone with large text or zoom (docs/MOBILE-POLISH.md, checks): the top bar keeps its
-   48px buttons by dropping the Lake list icon (the map has its own List tab). */
+   48px buttons by dropping the Weather icon, which took the Lake list's place (Home's Full conditions still opens it). */
 @media (max-width: 339px) {
-  .appbar-list { display: none; }
+  .appbar-weather { display: none; }
 }
 /* At 150% zoom on a 375px phone (250 CSS px) the logo is the mark alone, so the three 48px buttons still fit. Its
    accessible name stays "Waypoint" (docs/BRAND.md). */
