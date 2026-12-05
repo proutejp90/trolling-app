@@ -164,7 +164,7 @@
   /* Day glass is see-through enough that, over the darkest part of the scene, these four fall
      under 4.5:1. On glass they are a shade darker. The tokens themselves are unchanged. */
   --on-glass-ink-3: #47505b;
-  --on-glass-lume-text: #3f5c00;
+  --on-glass-lume-text: #3a5500;
   --on-glass-sonar: #00566f;
   --on-glass-ember-text: #963200;
   /* Small grey text on the bare page: over Day's tinted scene ink-3 measured as low as 3.4:1, so it steps up to ink-2 there. */

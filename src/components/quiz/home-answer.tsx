@@ -155,7 +155,7 @@ export function WaterNow({ rec, date, onConditions }: { rec: Recommendation; dat
  * On the water now, on Home (docs/HOME-H1C.md, 5): the label row with Full conditions, then one card with the three
  * tiles (or one line when none has a reading), the readings note and the Forecast row. Same values as WaterNow.
  */
-export function WaterCard({ rec, date, checked, readingsFrom, onConditions, forecast }: { rec: Recommendation; date: string; checked: string | null; readingsFrom: string | null; onConditions: () => void; forecast: ReactNode }) {
+export function WaterCard({ rec, date, checked, readingsFrom, onConditions, forecast = null }: { rec: Recommendation; date: string; checked: string | null; readingsFrom: string | null; /** Absent on the Weather screen, which is where Full conditions goes. */ onConditions?: () => void; forecast?: ReactNode }) {
   const c = rec.conditions, p = c.forecast_panel;
   const t = waterNow(c);
   const none = noReadings(t);
@@ -166,7 +166,7 @@ export function WaterCard({ rec, date, checked, readingsFrom, onConditions, fore
   const label = p.is_today ? "On the water now" : `On the water, ${shortDate(date)}`;
   return (
     <section aria-label={label} className="h1c-section" data-water-now>
-      <SectionLabel action={<button type="button" className="home-link" onClick={onConditions}>Full conditions</button>}>{label}</SectionLabel>
+      <SectionLabel action={onConditions ? <button type="button" className="home-link" onClick={onConditions}>Full conditions</button> : undefined}>{label}</SectionLabel>
       <div className="wl-panel wl-glass-panel h1c-card">
         {none ? (
           <p className="h1c-none" data-no-readings><Clock aria-hidden="true" size={16} strokeWidth={2.5} className="shrink-0" />{words.line}</p>

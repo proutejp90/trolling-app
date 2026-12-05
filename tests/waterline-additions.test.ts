@@ -78,7 +78,7 @@ describe("glass", () => {
       "glass-rim-line": "rgb(5 7 10 / .06)",
       "glass-rim": "inset 0 0 0 1px rgb(255 255 255 / .55), inset 0 12px 24px -12px rgb(255 255 255 / .9), inset 0 -10px 20px -14px rgb(15 23 32 / .10)",
       "now-edge": "var(--lume-edge)",
-      "on-glass-ink-3": "#47505b", "on-glass-lume-text": "#3f5c00", "on-glass-sonar": "#00566f", "on-glass-ember-text": "#963200",
+      "on-glass-ink-3": "#47505b", "on-glass-lume-text": "#3a5500", "on-glass-sonar": "#00566f", "on-glass-ember-text": "#963200",
       "on-scene-ink-3": "var(--ink-2)", // small grey text on the bare tinted page measured under AA in ink-3
       ...PILL,
     });
@@ -142,7 +142,7 @@ describe("where raw colours may live", () => {
       "#a9c0d3", "#b5d4c3", "#c3c2dc", "#adc5d6", "#dde4ea", // the Day scene
       "#220606", "#1c0505", "#1e0606", "#1a0404", "#000000", // the Red light scene
       "#ffd23f", "#b8c4ff", "#9a6700", "#4552b0", "#ffb3aa", "#e05a4c", // sun and moon
-      "#47505b", "#3f5c00", "#00566f", "#963200", // text on Day glass
+      "#47505b", "#3a5500", "#00566f", "#963200", // text on Day glass
       "#9fb4ff", "#c9a6ff", "#ff9eb5", "#e0b070", "#a8c4b8", // species squares (docs/HOME-REFINE.md)
       ...TEMP.night, ...TEMP.day, ...TEMP.red, // the lake map's temperature ramp (docs/PORT-MAP-REPORTS.md, 3.3)
       ...RATE.night, ...RATE.day, ...RATE.red, // Stats' depth by speed gradient (docs/LOG-SCREENS.md, section 4)

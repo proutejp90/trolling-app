@@ -7,6 +7,7 @@ import { BANNED, numbers, SAFETY, TACKLE, words } from "../agent/checks";
 import type { LookupName, LookupResult } from "./lookups";
 import type { PlaceTime } from "./place-time";
 import { todayLine, type Working } from "./working";
+import { weatherHref } from "@/lib/weather-view";
 
 export type QuestionKind = "working" | "conditions" | "fishable" | "log" | "why" | "lures" | "setup";
 export interface PlanCall { lookup: LookupName; args: Record<string, unknown> }
@@ -120,7 +121,7 @@ export function buildCards(rs: readonly LookupResult[]): AskCard[] {
       { label: "Surface", value: c.surface ? `${c.surface.temp_f} °F` : "—" },
       { label: "Waves", value: c.waves ? `${c.waves.ft} ft` : "—" },
     ],
-    link: { href: `/?port=${encodeURIComponent(c.port)}&step=conditions`, label: "Conditions" },
+    link: { href: weatherHref({ port: c.port, side: "forecast" }), label: "Conditions" },
   });
   if (r && r.setups[0]) cards.push({
     kind: "setup", lookup: "get_recommendation", title: "Today's setup", header: `${r.port} · ${r.confidence} confidence`,

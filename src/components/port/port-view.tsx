@@ -17,6 +17,7 @@ import { LookAtLake } from "./look-at-lake";
 import { ago } from "@/lib/format";
 import { todayAt } from "@/lib/home";
 import { useHomePort } from "@/lib/home-port";
+import { LAST_PORT_KEY, weatherHref } from "@/lib/weather-view";
 import { defaultTarget } from "@/lib/target";
 import type { StationReading } from "@/server/conditions";
 import type { PortInfo } from "@/server/ports";
@@ -59,6 +60,8 @@ export function PortView({ port }: { port: PortInfo }) {
   const date = useMemo(() => todayAt(port.time_zone), [port.time_zone]);
   const target = defaultTarget(date);
   const request = useMemo(() => ({ port: port.name, date, target, answers: {} }), [port.name, date, target]);
+  // The port looked at last: the Weather screen opens on it (docs/WEATHER-RADAR.md, 2).
+  useEffect(() => { try { localStorage.setItem(LAST_PORT_KEY, port.name); } catch { /* not remembered */ } }, [port.name]);
   useEffect(() => {
     fetch("/api/recommend", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...request, device_time: new Date().toISOString() }) })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then(setRec).catch(() => setFailed(true));
@@ -80,7 +83,7 @@ export function PortView({ port }: { port: PortInfo }) {
         <div role="tabpanel" aria-label="Today" className="home-top">
           {rec.season ? <TargetsLine targets={rec.season.targets} /> : null}
           {showAi ? <BriefCard brief={ai?.brief ?? null} loading={loading} heading={`Today at ${port.name}`} timeZone={port.time_zone} onReadings={() => document.querySelector("[data-water-now]")?.scrollIntoView({ block: "start" })} /> : null}
-          <WaterNow rec={rec} date={date} onConditions={() => router.push(home("&step=conditions"))} />
+          <WaterNow rec={rec} date={date} onConditions={() => router.push(weatherHref({ port: port.name, side: "forecast" }))} />
           <LookAtLake port={port.name} />
           {showAi ? <DigestCard digest={ai?.digest ?? null} loading={loading} short onReports={() => router.push(reportsHref)} reportsLabel={ai?.digest ? `All ${ai.digest.report_count} reports` : undefined} /> : null}
           <Link href={`/port/${port.slug}/catches`} className="wl-btn wl-glass-control" data-catches-link>Anglers&apos; catches this week</Link>

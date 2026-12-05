@@ -1530,6 +1530,16 @@ Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the bu
 - **Closed card keeps its entries in the page, hidden**, as every Collapsible does; links load nothing, so nothing is fetched until the angler taps Open camera, which opens the operator's page in a new tab.
 - **Cached by the phone only.** `/api/webcams?port=` first sent `public, max-age=300`; on the live site Pentwater showed Muskegon's cameras, because Netlify's CDN leaves `?port` out of its cache key and served the first port's answer to every port. It now sends `private, max-age=300`. Any later public route that answers by a query parameter needs a path parameter or the same.
 
+## Weather screen, step 1 (Dec 2026)
+- **What.** Step 1 of `docs/WEATHER-RADAR.md`: Weather replaces Lake list in the top bar, and `/weather?port=<slug>` shows the port's weather with no questions answered: title, port and time, any marine warning, the water now, then the Forecast side (Home's forecast shown open, then the nearshore marine forecast, wind over 48 hours, temperature at depth, water stations, wind stations and farther stations). Full conditions on Home and the port page, and Ask's Conditions link, open it on Forecast. The old Conditions step is gone; an old `/?port=…&step=conditions` address opens Weather.
+- **No switch yet.** The Radar | Forecast switch is built but hidden until the Radar side exists (step 3, `RADAR_READY` in `src/lib/weather-view.ts`), so the screen never shows an empty Radar tab.
+- **Home's day and hours come along.** Full conditions on another day adds `date` and `window` to the address, so Weather shows that day's forecast and "During your time" as the Conditions step did.
+- **Home keeps its answers on the way back.** Weather is its own page, so Back starts Home again. Home saves the day's answers in session storage when Full conditions is tapped and takes them back for the same port within the hour (`src/lib/home-return.ts`). Without this, Back lost the sky, wind and depth answers. A page change doesn't move focus to Home's heading; Next's route announcer reads the new page.
+- **Port it opens on.** The address's port, then the port looked at last (Home's own `last-port`, which the port page and Weather now also write), then the home port, then the first port. Writing it from the port page means Home, when no home port is set, opens on the port page last visited.
+- **Signed in, the probe still shows.** Weather sends the sign-in token, so the angler's own probe reading is in Temperature at depth as before. Temperature at depth is open the first time, as it was; Open all and Close all are gone, since Forecast no longer folds.
+- **Narrow screens.** Below 340px wide the bar drops the Weather icon to keep its 48px buttons, as it dropped Lake list; Full conditions still opens Weather. The screen you are on gets a soft ring on its icon (Lake map and Weather), never lime.
+- **Day lime on glass, one shade darker.** On Weather the NOW hour's time sat over a lighter part of the Day scene and measured 4.45:1. The Day `--on-glass-lume-text` goes from `#3f5c00` to `#3a5500` (`src/styles/waterline-additions.css`); the `--lume-text` token is unchanged.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
