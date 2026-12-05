@@ -1,5 +1,6 @@
 "use client";
 
+import { GoogleSignIn } from "@/components/google-sign-in";
 import { LoadingLines, ScreenTransition } from "@/components/ui/motion";
 import type { ReactNode } from "react";
 import { useHeldVoice } from "./voice";
@@ -76,17 +77,6 @@ function SignIn() {
     } finally { setBusy(false); }
   }
 
-  // Google signs the angler in and comes straight back here; nothing is emailed.
-  async function google() {
-    setBusy(true); setError(null);
-    try {
-      const { error: failed } = await supabase()!.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/log` } });
-      if (failed) { setError(signInError(failed, navigator.onLine)); setBusy(false); }
-    } catch {
-      setError(signInError(null, navigator.onLine)); setBusy(false);
-    }
-  }
-
   // The form and "Check your email" crossfade into each other over --motion-slow (Sign-in link sent).
   if (sentTo) {
     return (
@@ -108,6 +98,7 @@ function SignIn() {
       <PanelHeader title="Sign in to log" level="h2" />
       <form onSubmit={send} noValidate className="flex flex-col gap-3 p-4">
         <p className="text-ink-2">Your log is yours alone, so it needs a sign-in. Setups work without one.</p>
+        <GoogleSignIn redirectTo={() => `${window.location.origin}/log`} />
         <label className="flex flex-col gap-1">
           <span className="wl-label">Email</span>
           <input
@@ -118,8 +109,6 @@ function SignIn() {
         </label>
         <div id={help} className="text-small">{error ? <p role="alert" className="text-alert">{error}</p> : <p className="text-ink-3">No password. A link is emailed to you.</p>}</div>
         <Button type="submit" variant="primary" disabled={busy}><span key={busy ? "busy" : "idle"} className="m-value">{busy ? "Sending…" : "Email me a sign-in link"}</span></Button>
-        <p className="text-center text-small text-ink-3" aria-hidden="true">or</p>
-        <Button disabled={busy} onClick={google}>Continue with Google</Button>
         <p className="text-small text-ink-2">What is kept and who sees it: <Link href="/privacy" className="inline-flex h-touch items-center text-lume-text underline underline-offset-2">privacy page</Link>.</p>
       </form>
     </Panel>

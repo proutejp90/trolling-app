@@ -4,6 +4,12 @@ Cut from the full build spec on 2026-11-30.
 
 Three things that belong together: a privacy page, a way for an angler to delete their account, and the rules for using anglers' logs to build a better catalog and better advice. The first two go in before anyone outside the owner is invited.
 
+**Sign-in**
+
+Two ways in, on both sign-in screens (Your log's "Sign in to log" and setup step 4): **Continue with Google**, then a thin "or" rule, then the email link form. Google's button is secondary, so the email button keeps the screen's one lume fill. Google's G keeps its own colours, as Google's sign-in rules ask; in Red light it takes the text colour. Google returns to the same address the email link would: `/log` from Your log, and `/?setup=…` from setup, so a setup made before sign-in rides along the same way. The Google client lives in its own Google Cloud project, "Waypoint", published to production with only the email and profile scopes, so no Google review is needed. Supabase keeps the secret; the app holds only the public project key.
+
+Google also hands Supabase the angler's name and picture. They are never kept (owner, 5 December 2026): a database trigger takes `name`, `full_name`, `given_name`, `family_name`, `nickname`, `avatar_url` and `picture` out of `auth.users.raw_user_meta_data` and `auth.identities.identity_data` before each row is written, on first sign-in and every one after. The privacy page says so. Migration `20261228000000_strip_google_profile.sql`, test `tests/google-profile.db.test.ts`.
+
 **Privacy page**
 
 A short page at `/privacy`, in plain words, linked from the sign-in screen, My data and the footer. It carries a version and a date. The app records which version each angler saw at first sign-in.
@@ -12,7 +18,7 @@ Draft text for the owner to edit:
 
 > **What we keep.** Your email address, so you can sign in. Your trolling log: trips, passes, catches, lures, depths, speeds, probe readings and notes. The recommendations you were given. Your rod setup.
 >
-> **What we do not keep.** Your GPS position. Your password, because there is none. (With Continue with Google, Google tells the app your email, name and picture link; only the email is used.)
+> **What we do not keep.** Your GPS position. Your password, because there is none. (With Continue with Google, Google also sends your name and picture; they are thrown away before anything is stored.)
 >
 > **Who can see it.** Only you. The person who runs this app can reach the database to keep it working.
 >

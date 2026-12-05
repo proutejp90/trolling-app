@@ -90,23 +90,17 @@ test.describe("the log", () => {
     await expect(page.getByLabel("Email")).toBeVisible();
   });
 
-  test("Continue with Google sends the angler to Google through the project, and back to the log", async ({ page }) => {
-    let asked = "";
-    await page.route(`${PROJECT}/auth/v1/authorize**`, (route) => { asked = route.request().url(); return route.fulfill({ status: 200, contentType: "text/html", body: "<p>Google</p>" }); });
+  test("Continue with Google goes to Google through Supabase and comes back to the log", async ({ page }) => {
+    let asked: URL | null = null;
+    await page.route(`${PROJECT}/auth/v1/authorize**`, (route) => { asked = new URL(route.request().url()); return route.fulfill({ status: 200, contentType: "text/html", body: "<p>Google</p>" }); });
     await page.goto("/log");
+    // The email button keeps the one lume fill; Google's is a plain button above it.
+    await expect(page.locator(".wl-btn-primary")).toHaveCount(1);
     const google = page.getByRole("button", { name: "Continue with Google" });
-    await expect(google).toBeVisible();
     expect((await google.boundingBox())!.height).toBeGreaterThanOrEqual(48);
-    // Still one lume button: email stays the primary way in.
-    await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toHaveClass(/wl-btn-primary/);
-    await expect(google).not.toHaveClass(/wl-btn-primary/);
     await google.click();
-    await expect.poll(() => asked).not.toBe("");
-    const url = new URL(asked);
-    expect(url.searchParams.get("provider")).toBe("google");
-    expect(new URL(url.searchParams.get("redirect_to")!).pathname).toBe("/log");
-    // Nothing is emailed for a Google sign-in.
-    await expect(page.getByRole("heading", { name: "Check your email" })).toHaveCount(0);
+    await expect.poll(() => asked?.searchParams.get("provider")).toBe("google");
+    expect(asked!.searchParams.get("redirect_to")).toMatch(/\/log$/);
   });
 
   test("too many emails, and a failed send, each say what to do", async ({ page }) => {

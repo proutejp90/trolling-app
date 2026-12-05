@@ -1507,11 +1507,11 @@ Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the bu
 - **Not changed:** the trip card's "Stale ·" still follows when the forecast was last checked. The model also runs less often than four times a day until `GITHUB_DISPATCH_TOKEN` is set in Netlify; that is the owner's to add, and with it unset a missed run will rightly show Stale.
 
 ## Sign in with Google (Dec 2026)
-- **Why.** The owner asked for a second way in besides the emailed link. Google was picked over Apple because Apple needs a paid developer account.
-- **What it does.** The log's sign-in and the last step of first-time setup each show **Continue with Google** under the email button, after an "or". Email stays the one lume button. Google signs the angler in and sends them straight back: to `/log`, or from setup to `/?setup=…` so the setup made on the phone reaches the account as the emailed link already does. Nothing is emailed. An angler who used both with the same address gets one account, because Supabase links them by email.
-- **No Google logo.** The button is a plain Waterline button with words only; the coloured G would need hex colours the design lint forbids.
-- **Privacy.** Google tells the app the email, name and a profile picture link; the app uses only the email. The privacy page says so (version 2026-12-05.1).
-- **Setup, once, by the owner.** In Google Cloud: create an OAuth client (Web application) with authorised redirect URI `https://eyegnwclepsypoejhrmj.supabase.co/auth/v1/callback`, and set the consent screen's app name to Waypoint with waypointtrolling.com as its domain. In Supabase, Authentication, Sign In / Providers, Google: turn it on and paste the client ID and secret there (never in the repo). Until that is done the button reaches an error page from Supabase.
+- **Why.** The owner asked for a second way in besides the emailed link (5 December 2026). Google was picked over Apple because Apple needs a paid developer account. Email stays for anyone without a Google account.
+- **What it does.** Both sign-in screens (the log's and step 4 of first-time setup) show Continue with Google, with Google's G, above an "or" rule and the email form (docs/ACCOUNTS-PRIVACY.md, Sign-in). Email keeps the one lume button. Google returns to `/log`, or from setup to `/?setup=…`, so a setup made on the phone reaches the account as the emailed link does. Someone who used both with the same address gets one account, because Supabase links them by email.
+- **Its own Google project.** The OAuth client is in a new Google Cloud project, "Waypoint", not the one ABC Tracker uses, because a project has one consent-screen name. Published to production with email and profile only, redirect URI `https://eyegnwclepsypoejhrmj.supabase.co/auth/v1/callback`. Supabase holds the client secret.
+- **Name and picture are not kept (owner, 5 December 2026).** Google also sends them; triggers on `auth.users` and `auth.identities` strip them before each row is written (migration `20261228000000_strip_google_profile.sql`). Chosen over keeping them because Waypoint uses neither. The privacy page says they are thrown away (version 2026-12-05.2).
+- Built twice in parallel the same day (#158 and #159); #159's button and trigger were kept and #158's plain button removed.
 
 ## Still open for later phases
 

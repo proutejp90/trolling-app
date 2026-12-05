@@ -236,3 +236,10 @@ dialog.lg-sheet-float { width: calc(100% - 24px); margin: auto 12px 12px; border
 .er-new-name { font-size: 18px; line-height: 24px; font-weight: 700; }
 .er-quiet { display: flex; align-items: center; gap: 8px; min-height: var(--touch); padding: 0 12px; color: var(--ink); border-radius: var(--radius-control); }
 .er-quiet svg { flex: none; color: var(--lume-text); }
+
+/* Continue with Google, on both sign-in screens (docs/ACCOUNTS-PRIVACY.md, Sign-in). */
+.google-btn { gap: var(--space-2); }
+.google-g { width: 20px; height: 20px; flex: none; background: url("/google-g.svg") center / contain no-repeat; }
+[data-theme="red"] .google-g { background: currentColor; -webkit-mask: url("/google-g.svg") center / contain no-repeat; mask: url("/google-g.svg") center / contain no-repeat; }
+.or-rule { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
+.or-rule::before, .or-rule::after { content: ""; flex: 1; height: var(--stroke-hairline); background: var(--border); }

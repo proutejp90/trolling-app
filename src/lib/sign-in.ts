@@ -19,3 +19,9 @@ export function tripCounts(passes: number, hits: number): string {
   const n = (count: number, unit: string, plural = `${unit}s`) => `${count} ${count === 1 ? unit : plural}`;
   return `${n(passes, "pass", "passes")}, ${n(hits, "hit")}`;
 }
+
+/** What to tell the angler when Google sign-in could not start. */
+export function googleSignInError(online: boolean): string {
+  if (!online) return "You're offline. Sign in when you have a signal.";
+  return "Couldn't open Google sign-in. Try again, or use your email below.";
+}
