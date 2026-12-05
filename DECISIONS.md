@@ -1555,6 +1555,10 @@ The owner asked for the species part of the result to be more visual and less in
 - The top bar's logo goes from 17px to 20px, because the new lockup is shorter than the stacked one and the tern needs the size to read.
 - All the icons were regenerated together.
 
+## Logo: M9 tile and the Outfit wordmark (Dec 2026)
+- The owner swapped the Y6 logo for mark M9 (a lume rounded square with a dark four-point star) and wordmark J1 ("Waypoint" in Outfit ExtraBold, sentence case, tracked −30), after rounds of typefaces and marks on the logo canvas (docs/BRAND.md).
+- On light backgrounds the tile stays lime (option D1); the owner turned down a dark green tile.
+
 ## Renamed to Waypoint, logo Y6 (Dec 2026)
 - The app is now **Waypoint**, replacing Tern in the page title, the top bar, the admin screens, the web manifest, the icons, Ask Waypoint and the hands-free wake phrase ("Hey Waypoint"). The owner chose a full rename.
 - Logo: mark Y6, a lume ring and ticks around an ink star, beside WAYPOINT set as kerned outlines (docs/BRAND.md). Chosen by the owner on the logo canvas after rounds of names (Njord, Lodestar, Loon) and marks.

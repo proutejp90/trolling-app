@@ -1,9 +1,10 @@
-/* Waypoint's logo (docs/BRAND.md, src/components/waypoint-logo.tsx). Ring and ticks are lume, the star and word are ink. */
-.wp-logo { display: inline-flex; align-items: center; gap: 0.35em; line-height: 1; vertical-align: middle; }
+/* Waypoint's logo (docs/BRAND.md, src/components/waypoint-logo.tsx): a lume tile with a dark star, then the word in ink. */
+.wp-logo { display: inline-flex; align-items: center; gap: 0.315em; line-height: 1; vertical-align: middle; }
 .wp-logo-mark { width: 1.4em; height: 1.4em; flex: none; overflow: visible; }
-.wp-logo-word { height: 0.7em; width: 4.5450em; flex: none; fill: var(--ink); }
-.wp-ring { fill: none; stroke: var(--on-glass-lume-text); }
-.wp-star { fill: var(--ink); }
+/* The word's box includes the t's top and the y and p's tails; the shift puts the capitals' middle on the mark's. */
+.wp-logo-word { height: 0.9271em; width: 4.2444em; flex: none; fill: var(--ink); transform: translateY(0.0908em); }
+.wp-tile { fill: var(--lume); }
+.wp-star { fill: var(--lume-ink); }
 /* In the top bar: a 14px cap height (20px type), and 12.25px below 400px wide so the bar fits a 360px phone with its
    four 48px buttons. Never below the 12px minimum (docs/BRAND.md). */
 .appbar-logo { font-size: 20px; }
