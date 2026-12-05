@@ -124,6 +124,22 @@ function Flow({ ports, rodLimit = 3, startAt = 1, done, mine }: { ports: PortOpt
     } finally { setBusy(false); }
   }
 
+  // Google: the setup is kept on this phone and rides in the return address, as it does in the emailed link.
+  async function google() {
+    setBusy(true); setError(null);
+    try {
+      const { supabase } = await import("@/lib/supabase");
+      const sb = supabase();
+      if (!sb) { setError("Sign-in is not set up on this copy of the app. Your setup is kept on this device."); setBusy(false); return; }
+      const b = boatNow(new Set([...skipped].filter((x) => x !== 4)), { setup_completed_at: new Date().toISOString() });
+      keep(b);
+      const { error: failed } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/?setup=${encodeSetupParam(b)}` } });
+      if (failed) { setError(signInError(failed, navigator.onLine)); setBusy(false); }
+    } catch {
+      setError(signInError(null, navigator.onLine)); setBusy(false);
+    }
+  }
+
   const h = HEADINGS[step];
   return (
     <section className="setup-flow flex flex-1 flex-col gap-4" aria-labelledby="setup-heading" data-setup-flow data-step={step}>
@@ -164,6 +180,8 @@ function Flow({ ports, rodLimit = 3, startAt = 1, done, mine }: { ports: PortOpt
             aria-invalid={error ? true : undefined} aria-describedby={helpId} className="boat-select wl-glass-control" onChange={(e) => { setEmail(e.target.value); setError(null); }} />
           <div id={helpId} className="text-small">{error ? <p role="alert" className="text-alert">{error}</p> : <p className="text-ink-3">No password. Your account is made the first time you open the link.</p>}</div>
           <Button type="submit" variant="primary" disabled={busy}>{busy ? "Sending…" : "Send link"}</Button>
+          <p className="text-center text-small text-ink-3" aria-hidden="true">or</p>
+          <Button disabled={busy} onClick={google}>Continue with Google</Button>
           <p className="text-small text-ink-2">What is kept and who sees it: <Link href="/privacy" className="inline-flex h-touch items-center text-lume-text underline underline-offset-2">privacy page</Link>.</p>
         </form>
       )}

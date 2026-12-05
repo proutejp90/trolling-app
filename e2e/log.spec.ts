@@ -90,6 +90,25 @@ test.describe("the log", () => {
     await expect(page.getByLabel("Email")).toBeVisible();
   });
 
+  test("Continue with Google sends the angler to Google through the project, and back to the log", async ({ page }) => {
+    let asked = "";
+    await page.route(`${PROJECT}/auth/v1/authorize**`, (route) => { asked = route.request().url(); return route.fulfill({ status: 200, contentType: "text/html", body: "<p>Google</p>" }); });
+    await page.goto("/log");
+    const google = page.getByRole("button", { name: "Continue with Google" });
+    await expect(google).toBeVisible();
+    expect((await google.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    // Still one lume button: email stays the primary way in.
+    await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toHaveClass(/wl-btn-primary/);
+    await expect(google).not.toHaveClass(/wl-btn-primary/);
+    await google.click();
+    await expect.poll(() => asked).not.toBe("");
+    const url = new URL(asked);
+    expect(url.searchParams.get("provider")).toBe("google");
+    expect(new URL(url.searchParams.get("redirect_to")!).pathname).toBe("/log");
+    // Nothing is emailed for a Google sign-in.
+    await expect(page.getByRole("heading", { name: "Check your email" })).toHaveCount(0);
+  });
+
   test("too many emails, and a failed send, each say what to do", async ({ page }) => {
     let status = 429;
     await page.route(`${PROJECT}/auth/v1/otp**`, (route) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(status === 429 ? { code: 429, error_code: "over_email_send_rate_limit", msg: "email rate limit exceeded" } : { code: 500, msg: "boom" }) }));
