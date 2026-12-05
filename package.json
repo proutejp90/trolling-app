@@ -12,7 +12,7 @@
     "setup": "npm install && npm run tokens && npm run db:migrate && npm run db:seed && npm run build",
     "dev": "next dev",
     "build": "next build",
-    "build:e2e": "NEXT_PUBLIC_SUPABASE_URL=https://e2e.supabase.test NEXT_PUBLIC_SUPABASE_ANON_KEY=e2e-public-key next build",
+    "build:e2e": "NEXT_PUBLIC_SUPABASE_URL=https://e2e.supabase.test NEXT_PUBLIC_SUPABASE_ANON_KEY=e2e-public-key NEXT_PUBLIC_RADAR_URL=https://radar.e2e.test next build",
     "start": "next start",
     "tokens": "node scripts/gen-tokens.mjs",
     "tokens:check": "node scripts/gen-tokens.mjs --check",

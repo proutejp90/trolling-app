@@ -11,6 +11,7 @@ import { buildForecastPanel, localDate, type ForecastPanel, type MarineRow, type
 import { modelView, type BreakRow, type ModelRow, type ModelView, type PointLabel } from "./model";
 import { sunTimes } from "./sun";
 import { cToF, msToMph, mToFt, round } from "./units";
+import type { RadarFacts } from "@/lib/radar";
 
 /** The four windows of the first quiz. Still accepted, so stored requests and older clients keep working. */
 export type LegacyTime = "before_sunrise" | "early" | "day" | "after_sunset";
@@ -88,6 +89,17 @@ export interface Conditions {
   messages: string[];
   /** Latest reading per linked station, nearest first, for the Conditions screen. */
   readings: StationReading[];
+  /** The radar card's line, as the conditions job last stored it (docs/WEATHER-RADAR.md, 4). Absent without a database. */
+  radar?: RadarFacts | null;
+}
+
+/** The port's stored radar line, or null when the job has none. */
+export async function radarFor(q: Queryable, portId: string): Promise<RadarFacts | null> {
+  const { rows } = await q.query("select kind, source, at, hours, run_at, live_at, storm_miles, storm_bearing from public.radar_lines where port_id = $1 and kind is not null", [portId]);
+  const r = rows[0];
+  if (!r) return null;
+  const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
+  return { kind: r.kind, source: r.source, at: iso(r.at), hours: r.hours, run_at: iso(r.run_at), live_at: iso(r.live_at), storm_miles: r.storm_miles, storm_bearing: r.storm_bearing };
 }
 
 export interface PortRow { id: string | null; name: string; shore: "east" | "west"; lat: number; lon: number; time_zone?: string | null }
@@ -436,7 +448,8 @@ export async function loadConditions(q: Queryable, port: PortRow, date: string, 
      where mp.port_id = $1 and w.valid_at between $2 and $3`,
     [port.id, new Date(noon.getTime() - 18 * 3_600_000), new Date(noon.getTime() + 18 * 3_600_000)],
   );
-  return buildConditions({
+  const radar = port.id ? await radarFor(q, port.id) : null;
+  const built = buildConditions({
     port, date, timeOfDay, now, thresholds, connected: true, buoysInRange: linked.rows[0].n, marine: zone.rows[0] ?? null, waterPoint,
     waveForecasts: waves.rows.map((r) => ({ ...r, bottom_depth_m: Number(r.bottom_depth_m), wave_height_m: n(r.wave_height_m), peak_period_s: n(r.peak_period_s), direction_deg: n(r.direction_deg) })),
     breakRows: breaks.rows.map((r) => ({ label: r.label, bottom_depth_m: Number(r.bottom_depth_m), valid_at: r.valid_at, break_depth_m: n(r.break_depth_m), drop_f: n(r.drop_f) })),
@@ -444,4 +457,5 @@ export async function loadConditions(q: Queryable, port: PortRow, date: string, 
     observations: obs.rows.map((r) => ({ ...r, lat: Number(r.lat), lon: Number(r.lon), distance_mi: Number(r.distance_mi), wind_dir_deg: n(r.wind_dir_deg), wind_speed_ms: n(r.wind_speed_ms), wave_height_m: n(r.wave_height_m), wave_period_s: n(r.wave_period_s), air_temp_c: n(r.air_temp_c), water_temp_c: n(r.water_temp_c) })),
     forecasts: fc.rows.map((r) => ({ ...r, precip_pct: n(r.precip_pct), air_temp_c: n(r.air_temp_c), sky_cover_pct: n(r.sky_cover_pct), wind_dir_deg: n(r.wind_dir_deg), wind_speed_ms: n(r.wind_speed_ms) })),
   });
+  return { ...built, radar };
 }

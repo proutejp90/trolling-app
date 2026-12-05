@@ -10,7 +10,8 @@ test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date(NOW
 
 test("Muskegon's Today shows Look at the lake, closed, with link entries that open in a new tab and nothing embedded", async ({ page }) => {
   const outside: string[] = [];
-  page.on("request", (r) => { if (!r.url().startsWith("http://localhost:3210")) outside.push(r.url()); });
+  // The radar card below loads its own still from the radar host (docs/WEATHER-RADAR.md, 6); the cameras load nothing.
+  page.on("request", (r) => { if (!r.url().startsWith("http://localhost:3210") && !r.url().startsWith("https://radar.e2e.test/")) outside.push(r.url()); });
   await page.goto("/port/muskegon");
   const card = page.locator("[data-look-at-lake]");
   await expect(card).toBeVisible();

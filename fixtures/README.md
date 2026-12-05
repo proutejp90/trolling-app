@@ -1,6 +1,6 @@
 # Fixtures
 
-Recorded responses from NDBC, GLOS Seagull and the National Weather Service. Tests replay these and never call a live API.
+Recorded responses from NDBC, GLOS Seagull, the National Weather Service and the Iowa Environmental Mesonet. Tests replay these and never call a live API.
 
 | Set | Test clock | What it is |
 |---|---|---|
@@ -9,6 +9,8 @@ Recorded responses from NDBC, GLOS Seagull and the National Weather Service. Tes
 | `winter` | 2026-04-10T14:00Z | Every buoy answers the way a pulled buoy did on 2026-11-27. |
 | `ludington-july-2026.json` | 2026-07-15T16:00Z | Three days of real Ludington buoy readings from the GLOS archive, written in the shape of the `/api/v1/obs` response. The live API cannot serve July any more, so this one is assembled, not recorded. |
 | `discovery` | 2026-11-28T23:13Z | Seagull's dataset, parameter and latest-readings lists as recorded, cut to Lake Michigan and to the measurements the app reads, with a few hours of history for two Muskegon stations. The summer buoys are out and another buoy is covering Muskegon. |
+
+| `radar` | 2026-12-05T22:37:49Z | The Iowa Environmental Mesonet's HRRR run file (the 20:00 UTC run), its live-radar time file (22:35 UTC), and the zoom-7 tiles the radar step samples: 24 forecast frames and the live frame, three tiles each. Linked into `autumn` as `autumn/radar` for the end-to-end run. Record again with `FIXTURES=record:radar` and the radar step alone. |
 
 The three older sets carry empty Seagull lists, so discovery finds nothing in them and the seeded stations are read as before.
 

@@ -108,6 +108,12 @@ export const thresholds: Threshold[] = [
   t("forecast_horizon_days", 5, "d", "Forecasts are used for trips up to this many days ahead. Beyond it, month defaults.", true),
   t("clarity_answer_max_age_days", 3, "d", "An angler's clarity answer at a port is offered again for this many days.", true),
 
+  // The radar card (docs/WEATHER-RADAR.md, 4)
+  t("radar_near_miles", 10, "mi", "The radar summary line samples the forecast frames at the port and within this distance of it."),
+  t("radar_storm_miles", 25, "mi", "Heavy returns on live radar within this distance of the port make the line \"Storms near now\"."),
+  t("radar_light_dbz", 20, "dBZ", "A forecast frame at or above this, near the port, counts as light rain or snow."),
+  t("radar_heavy_dbz", 45, "dBZ", "At or above this counts as heavy: storms."),
+
   // The lake model
   t("break_min_drop_f", 2, "F", "A break is shown only when the water cools at least this much from the surface to the bottom. Less, and the column is mixed: its steepest step is noise, not a break. Applies to the lake model and a buoy's string.", true),
   t("break_max_ft", 150, "ft", "The lake map shows a break only down to this depth, in five equal steps. A deeper break is shown as no break, with mixed water.", true),
