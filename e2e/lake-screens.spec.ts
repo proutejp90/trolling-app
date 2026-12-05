@@ -197,17 +197,18 @@ test.describe("lake screens", () => {
     await screens(page, "reports", [390]);
   });
 
-  test("Home's port menu links to the port page; the app bar's list and map buttons are 48px and fit at 360px", async ({ page }) => {
+  test("Home's port menu links to the port page; the app bar's weather and map buttons are 48px and fit at 360px", async ({ page }) => {
     await go(page, "/", 360);
     await page.getByLabel("Port", { exact: true }).selectOption("Ludington");
     await page.getByRole("button", { name: "Get setup" }).click();
     await page.locator("[data-port-button]").click();
     await expect(page.getByRole("link", { name: "Port page for Ludington" })).toHaveAttribute("href", "/port/ludington");
-    // On the phone the Ask Waypoint button at the foot of the screen replaces the bar's search icon, and the Lake list
-    // icon is back in the bar (docs/ASK-TERN.md, Ask Waypoint button (N4)).
+    // On the phone the Ask Waypoint button at the foot of the screen replaces the bar's search icon (docs/ASK-TERN.md,
+    // Ask Waypoint button (N4)). Weather took the Lake list icon's place (docs/WEATHER-RADAR.md, 1).
     await expect(page.locator(".wl-topbar").getByRole("button", { name: "Ask Waypoint" })).toBeHidden();
     await expect(page.locator(".ask-pill")).toBeVisible();
-    for (const [role, name] of [["link", "Lake list"], ["link", "Lake map"]] as const) {
+    await expect(page.locator(".wl-topbar").getByRole("link", { name: "Lake list" })).toHaveCount(0);
+    for (const [role, name] of [["link", "Weather"], ["link", "Lake map"]] as const) {
       const link = page.locator(".wl-topbar").getByRole(role, { name });
       await expect(link).toBeVisible();
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(48);

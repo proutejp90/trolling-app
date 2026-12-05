@@ -1,0 +1,12 @@
+/* The Weather screen (docs/WEATHER-RADAR.md, 2). */
+.weather-head { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--space-3); align-items: center; min-height: var(--touch); }
+.weather-head > :first-child { grid-column: 1 / span 4; }
+/* The Port button is the native select laid over its face, so the phone's own picker opens. 48px tall. */
+.weather-port { grid-column: 5 / span 2; position: relative; min-height: var(--touch); gap: var(--space-2); justify-content: center; }
+.weather-port select { position: absolute; inset: calc(-1 * var(--stroke-control)); width: calc(100% + 2 * var(--stroke-control)); height: calc(100% + 2 * var(--stroke-control)); opacity: 0; cursor: pointer; font-size: 16px; }
+.weather-port:focus-within { outline: 2px solid var(--lume-text); outline-offset: 2px; }
+.weather .h1c-card:not(:has(.h1c-note)) { padding-bottom: var(--h1c-pad); }
+.weather-head[hidden] { display: none; }
+/* Open all / Close all sits on the bare page lower down here than on Conditions, over a lighter part of Day's scene:
+   the darker lume text keeps it at AA there. */
+.weather [data-weather-forecast] .wl-btn-ghost { color: var(--on-glass-lume-text, var(--lume-text)); }

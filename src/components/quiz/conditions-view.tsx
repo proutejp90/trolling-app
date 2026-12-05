@@ -2,7 +2,7 @@
 
 import { ScreenTransition } from "@/components/ui/motion";
 import { Check, Clock, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Conditions, StationReading } from "@/server/conditions";
 import type { ForecastPanel as Panel_ } from "@/server/forecast-panel";
 import { Chip, ChipRow } from "@/components/ui/chip";
@@ -128,10 +128,16 @@ export { marineParagraphs } from "@/lib/marine";
 
 const SECTIONS = { forecast: true, depth: true, water: false, wind: false, wind48: false, marine: false, far: false };
 type Section = keyof typeof SECTIONS;
+const WEATHER_SECTIONS: typeof SECTIONS = { ...SECTIONS };
 
 /** The raw inputs, folded into sections. Each closed section still says its key reading. */
-export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: ProbeStatus | null }) {
-  const { open, toggle, setAll } = useSections<Section>("conditions-sections", SECTIONS);
+/**
+ * `embedded` is the Weather screen's Forecast side (docs/WEATHER-RADAR.md, 2): the screen gives the heading and the
+ * advisories, so they are left out here. Forecast and Temperature at depth start open, as on Conditions; which are open
+ * is remembered on its own.
+ */
+export function ConditionsView({ c, probe = null, embedded = false, onStation }: { c: Conditions; probe?: ProbeStatus | null; embedded?: boolean; onStation?: (open: boolean) => void }) {
+  const { open, toggle, setAll } = useSections<Section>(embedded ? "weather-sections" : "conditions-sections", embedded ? WEATHER_SECTIONS : SECTIONS);
   // A station row opens that station's card: its last 48 hours, charted.
   const [station, setStation] = useState<string | null>(null);
   const p = c.forecast_panel, tz = p.time_zone;
@@ -159,6 +165,8 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
   const anyOpen = shown.some((k) => open[k]);
   const section = (id: Section) => ({ open: open[id], onToggle: () => toggle(id) });
   const opened = station ? c.readings.find((r) => `${r.source}/${r.station}` === station) : undefined;
+  // On Weather, a station's card is a screen of its own too, so the screen's heading and water card step aside.
+  useEffect(() => { onStation?.(Boolean(opened)); }, [opened, onStation]);
   // A station opens as a screen of its own, deeper than the list; Back slides the list back in (docs/MOTION-SPEC.md).
   if (opened) return <ScreenTransition id={`station-${station}`} dir="forward"><StationCard r={opened} timeZone={tz} onBack={() => setStation(null)} /></ScreenTransition>;
   // The 48 hours behind the wind sentence, as a strip: which hours came from the north or east.
@@ -173,8 +181,8 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
     <ScreenTransition id="list" dir="back">
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <h1 className="text-title-2" tabIndex={-1} data-screen-heading>Conditions at {c.port.name}</h1>
-        <Button variant="quiet" className="-mr-4" onClick={() => setAll(!anyOpen)}>{anyOpen ? "Close all" : "Open all"}</Button>
+        {embedded ? null : <h1 className="text-title-2" tabIndex={-1} data-screen-heading>Conditions at {c.port.name}</h1>}
+        <Button variant="quiet" className={embedded ? "-mr-4 ml-auto" : "-mr-4"} onClick={() => setAll(!anyOpen)}>{anyOpen ? "Close all" : "Open all"}</Button>
       </div>
       {/* The angler's chosen hours, when the day is not today. Ember means "yours": a dot, never a fill. */}
       <ChipRow>
@@ -182,7 +190,7 @@ export function ConditionsView({ c, probe = null }: { c: Conditions; probe?: Pro
         {p.hours.length ? <Chip kind="source" tone="sonar">Forecast · NWS</Chip> : null}
       </ChipRow>
       {/* 1. Advisories: always shown, never folded. */}
-      {p.alerts.map((a) => <AlertNotice key={a.headline} alert={a} timeZone={tz} />)}
+      {embedded ? null : p.alerts.map((a) => <AlertNotice key={a.headline} alert={a} timeZone={tz} />)}
       <Collapsible title="Forecast" summary={forecastLine} {...section("forecast")}><Forecast c={c} /></Collapsible>
       <Collapsible title="Temperature at depth" summary={depthLine} {...section("depth")}>
         {/* Where the depth came from, and what the app does not know, ahead of the profiles. */}

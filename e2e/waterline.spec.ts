@@ -167,7 +167,7 @@ test.describe("touch targets", () => {
     await shape(page, "Done", "Conditions in use");
     await page.getByRole("button", { name: "Done" }).click();
     await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().click();
-    await expect(page.getByRole("heading", { name: "Conditions at Muskegon" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Weather" })).toBeVisible();
     expect(await tooSmall(page), "Conditions").toEqual([]);
     await shape(page, null, "Conditions");
     await page.getByRole("button", { name: /^Theme:/ }).click();

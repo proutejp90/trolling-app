@@ -182,7 +182,10 @@ test.describe("recommendation flow", () => {
     await expect(page.getByText("60 to 80").first()).toBeVisible();
 
     await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().click();
-    await expect(page.getByRole("heading", { name: "Conditions at Muskegon" })).toBeVisible();
+    // Today, Full conditions opens the Weather screen on its Forecast side (docs/WEATHER-RADAR.md, 2).
+    await expect(page).toHaveURL(/\/weather\?port=muskegon&view=forecast$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Weather" })).toBeVisible();
+    await expect(page.locator("[data-weather-sub]")).toContainText("Muskegon");
     // Closed, the section still names the station the engine read and its reading.
     await expect(header(page, "Water stations")).toContainText("Muskegon Buoy, MI · 60.3 °F · used for water");
     await unfold(page, "Water stations");
@@ -466,19 +469,20 @@ test.describe("screens", () => {
     await shown(page);
     await expect(page.locator("[data-port-name]")).toHaveText("Muskegon");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run this today");
-    await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().scrollIntoViewIfNeeded();
-    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-    await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().click();
-    await atTop("Conditions at Muskegon");
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^Forecast/, /^Temperature at depth/, /^Water stations/, /^Wind stations/, /^Wind, last 48 hours/, /^Farther stations, not used/]);
-    await page.getByRole("button", { name: "Back" }).click();
-    await atTop("Run this today");
     await changeConditions(page);
     await atTop("Conditions in use");
     await page.getByRole("button", { name: "Done" }).click();
     await atTop("Run this today");
     await expect(page.getByRole("heading", { level: 2 })).toHaveText([...(HOME_HIDDEN.askToday ? [] : ["Ask about today"]), /^Forecast/, /^Water column/, ...(HOME_HIDDEN.why ? [] : [/^Why the app thinks so/]), /^Lure details/, /^Season notes/]); // the rows that open in place (docs/HOME-H1C.md, 5 and 6)
     expect((await page.locator("[data-spread-row] .h1c-count .wl-num").allTextContents()).reduce((n, t) => n + Number(t), 0)).toBe(4);
+    // Today Full conditions opens the Weather screen (docs/WEATHER-RADAR.md, 2), at the top with its one heading.
+    await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().click();
+    // Today it opens the Weather screen (docs/WEATHER-RADAR.md, 2), at the top with its heading.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Weather");
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^Forecast/, /^Temperature at depth/, /^Water stations/, /^Wind stations/, /^Wind, last 48 hours/, /^Farther stations, not used/]);
   });
 
   test("answering one question moves none of the others", async ({ page }) => {
@@ -1006,6 +1010,9 @@ test.describe("prefilled conditions and the forecast panel", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await toResult(page);
     await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().click();
+    // Today this opens Weather, which loads its own data (docs/WEATHER-RADAR.md, 2).
+    await expect(page.getByRole("heading", { level: 1, name: "Weather" })).toBeVisible();
+    await expect(header(page, "Temperature at depth")).toBeVisible();
     const titles = ["Forecast", "Temperature at depth", "Water stations", "Wind stations", "Wind, last 48 hours", "Nearshore marine forecast", "Farther stations, not used"];
     const states = async () => Object.fromEntries(await Promise.all(titles.filter((t) => t).map(async (t) => [t, (await header(page, t).count()) ? await header(page, t).getAttribute("aria-expanded") : "absent"])));
     const start = await states();
@@ -1023,15 +1030,14 @@ test.describe("prefilled conditions and the forecast panel", () => {
     // By tap, then away and back: the marine forecast stays open and the forecast stays closed.
     await header(page, "Nearshore marine forecast").click();
     await header(page, "Forecast").click();
-    await page.getByRole("button", { name: /^Back/ }).first().click();
-    await shown(page);
-    await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().click();
+    // Today this is the Weather screen (docs/WEATHER-RADAR.md, 2): coming back to it keeps the sections as left.
+    await page.reload();
     await expect(header(page, "Nearshore marine forecast")).toHaveAttribute("aria-expanded", "true");
     await expect(header(page, "Forecast")).toHaveAttribute("aria-expanded", "false");
-    // Close all: every section still shows its title and summary, in under 1,200px.
+    // Close all: every section still shows its title and summary, in under 1,500px with Weather's title and water card above.
     await page.getByRole("button", { name: "Close all" }).click();
     for (const t of titles) if (await header(page, t).count()) { await expect(header(page, t)).toHaveAttribute("aria-expanded", "false"); expect((await header(page, t).innerText()).split("\n").filter(Boolean).length).toBeGreaterThanOrEqual(2); }
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(1200);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(1500);
     await page.getByRole("button", { name: "Open all" }).click();
     for (const t of titles) if (await header(page, t).count()) await expect(header(page, t)).toHaveAttribute("aria-expanded", "true");
   });
@@ -1231,7 +1237,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
     if (await page.getByLabel("Break depth, in feet").count()) await page.getByLabel("Break depth, in feet").fill("60");
     await shown(page);
   }
-  const themedConditions = async (page: Page, theme: (typeof THEMES)[number], date?: string) => { await themedResult(page, theme, date); await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().click(); await expect(page.getByRole("heading", { level: 1, name: /^Conditions at/ })).toBeVisible(); };
+  const themedConditions = async (page: Page, theme: (typeof THEMES)[number], date?: string) => { await themedResult(page, theme, date); await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().click(); await expect(page.getByRole("heading", { level: 1, name: /^(Conditions at|Weather$)/ })).toBeVisible(); };
 
   test.describe("screens at Night", () => {
     test("Result: the scene is behind the page, panels are glass, the gauge track is glass, and the data stays solid", async ({ page }) => {

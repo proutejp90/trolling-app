@@ -4,6 +4,7 @@
  * Every number on it is one the app already gives for this port: the same result Home builds, its brief, its
  * digest and its stations, read from the cache.
  */
+import { weatherHref } from "@/components/weather/weather-view";
 import { LoadingLines, ScreenTransition } from "@/components/ui/motion";
 import { ArrowLeft, Check, ChevronRight, Star } from "lucide-react";
 import Link from "next/link";
@@ -80,7 +81,7 @@ export function PortView({ port }: { port: PortInfo }) {
         <div role="tabpanel" aria-label="Today" className="home-top">
           {rec.season ? <TargetsLine targets={rec.season.targets} /> : null}
           {showAi ? <BriefCard brief={ai?.brief ?? null} loading={loading} heading={`Today at ${port.name}`} timeZone={port.time_zone} onReadings={() => document.querySelector("[data-water-now]")?.scrollIntoView({ block: "start" })} /> : null}
-          <WaterNow rec={rec} date={date} onConditions={() => router.push(home("&step=conditions"))} />
+          <WaterNow rec={rec} date={date} onConditions={() => router.push(weatherHref(port.name))} />
           <LookAtLake port={port.name} />
           {showAi ? <DigestCard digest={ai?.digest ?? null} loading={loading} short onReports={() => router.push(reportsHref)} reportsLabel={ai?.digest ? `All ${ai.digest.report_count} reports` : undefined} /> : null}
           <Link href={`/port/${port.slug}/catches`} className="wl-btn wl-glass-control" data-catches-link>Anglers&apos; catches this week</Link>

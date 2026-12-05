@@ -3,6 +3,7 @@
  * question is read from its words; a plan of lookups follows from it; the template answer, the source line and the
  * cards are all built from what the lookups returned. The model's answer, when there is one, is held to the same check.
  */
+import { portSlug } from "@/lib/lake-map";
 import { BANNED, numbers, SAFETY, TACKLE, words } from "../agent/checks";
 import type { LookupName, LookupResult } from "./lookups";
 import type { PlaceTime } from "./place-time";
@@ -120,7 +121,7 @@ export function buildCards(rs: readonly LookupResult[]): AskCard[] {
       { label: "Surface", value: c.surface ? `${c.surface.temp_f} °F` : "—" },
       { label: "Waves", value: c.waves ? `${c.waves.ft} ft` : "—" },
     ],
-    link: { href: `/?port=${encodeURIComponent(c.port)}&step=conditions`, label: "Conditions" },
+    link: { href: `/weather?port=${portSlug(c.port)}&view=forecast`, label: "Weather" },
   });
   if (r && r.setups[0]) cards.push({
     kind: "setup", lookup: "get_recommendation", title: "Today's setup", header: `${r.port} · ${r.confidence} confidence`,

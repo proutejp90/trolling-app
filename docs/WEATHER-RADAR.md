@@ -40,13 +40,13 @@ Top to bottom:
    - It opens on the side you used last, kept on the phone. The first time it opens on Radar.
 5. The picked side:
    - **Radar** shows the full radar described in section 3, on the page rather than in a sheet.
-   - **Forecast** shows the same `Forecast` component Home's water card opens, already open. Under it come the longer reads as rows that open in place: the nearshore marine forecast, wind over the last 48 hours, temperature at depth, water stations and wind stations. These are the sections of today's Conditions screen.
+   - **Forecast** shows the same `Forecast` component Home's water card opens, already open. Under it come the longer reads as rows that open in place: the nearshore marine forecast, wind over the last 48 hours, temperature at depth, water stations and wind stations. These are the sections of today's Conditions screen. As on Conditions, Temperature at depth also starts open, and a signed-in angler's own probe reading is charted there. A station row opens the station's card as a screen of its own.
 
 Ways in:
 
 - **Top bar Weather:** opens on the side you used last.
 - **Home or port page radar card:** opens on Radar, with the slider at Now.
-- **Full conditions** (Home, the port page and Ask's "Conditions" link): opens on Forecast.
+- **Full conditions** (Home, the port page and Ask's "Weather" link): opens on Forecast. On Home, this applies when the day picked is today. For another day, Full conditions keeps opening the Conditions step, which shows that day's forecast and your time; Weather is today only.
 
 Back returns to where you came from.
 
@@ -168,6 +168,8 @@ All four lakes are inside the US radar and HRRR area, so the card works for Huro
 - Night, Day and Red all pass the design lint. In Red, the map keeps its data colours inside the map only.
 
 ## 9. Build order
+
+Step 1 is built (`/weather`, `src/components/weather/weather-view.tsx`, `src/server/weather.ts`, `GET /api/weather`). Its screenshots are in `docs/weather-radar/built/`.
 
 1. Top bar change and the Weather screen with the Forecast side: conditions without answers, plus the routing from Full conditions.
 2. The closed radar card: summary line, still, source line, thresholds, and the conditions job step.

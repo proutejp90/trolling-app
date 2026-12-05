@@ -3,6 +3,8 @@
 import { Banner, Disclosure, LoadingLines, reducedNow, ScreenTransition, Stagger, type Direction } from "@/components/ui/motion";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { weatherHref } from "@/components/weather/weather-view";
 import { readHomePort, useHomePort } from "@/lib/home-port";
 import { totalRods, type RodRow } from "@recommender/engine";
 import { defaultSetupOf, hasBoat } from "@/lib/boat";
@@ -77,6 +79,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const [ports, setPorts] = useState(listed);
   // No port until the device says which: the last one used, or the nearest when location is already allowed.
   const [portName, setPortName] = useState<string | null>(null);
+  const router = useRouter();
   const [picked, setPicked] = useState(listed.find((p) => p.name === "Muskegon")?.name ?? listed[0]!.name);
   const [ready, setReady] = useState(false);
   const [date, setDate] = useState("");
@@ -131,6 +134,9 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const timeZone = port?.time_zone ?? "America/Detroit";
   const today = port ? todayAt(timeZone) : "";
   const isToday = date === today;
+  // Full conditions (docs/WEATHER-RADAR.md, 2): today it opens the Weather screen on Forecast. Another day keeps the
+  // Conditions step, which shows that day's forecast and your time; Weather is today only.
+  const fullConditions = () => { if (isToday && portName) router.push(weatherHref(portName)); else setStep("conditions"); };
 
   // Each screen opens at the top with its main heading focused, as a new page would.
   const opened = useRef(false);
@@ -684,7 +690,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     <Result
       rec={rec} explanation={agentWords ?? rec.explanation} writing={explaining && !agentWords}
       modeAnswered={mode !== null && rec.engine.month === 8}
-      onConditions={() => setStep("conditions")}
+      onConditions={fullConditions}
       date={date} isToday={isToday} brief={brief} from={from} startTrip={startTrip} checked={checked} readingsFrom={readingsFrom} boatLine={boatLine}
     />
   ) : null);
@@ -717,7 +723,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
           {/* A trip can start before the questions are answered: the log then starts it without today's setups (DECISIONS, Dec 2026). */}
           {rec ? startTrip : null}
           {/* Before a setup exists, the readings the brief was written from. */}
-          {rec && rec.status !== "ok" ? <ReadingTiles rec={rec} onConditions={() => setStep("conditions")} /> : null}
+          {rec && rec.status !== "ok" ? <ReadingTiles rec={rec} onConditions={fullConditions} /> : null}
           {/* My boat is always one tap away, before a setup exists too. */}
           {rec ? <GoDeeperBoat summary={boatLine} /> : null}
         </>
