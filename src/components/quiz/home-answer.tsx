@@ -156,30 +156,40 @@ export function WaterNow({ rec, date, onConditions }: { rec: Recommendation; dat
  * tiles (or one line when none has a reading), the readings note and the Forecast row. Same values as WaterNow.
  */
 export function WaterCard({ rec, date, checked, readingsFrom, onConditions, forecast }: { rec: Recommendation; date: string; checked: string | null; readingsFrom: string | null; onConditions: () => void; forecast: ReactNode }) {
-  const c = rec.conditions, p = c.forecast_panel;
-  const t = waterNow(c);
-  const none = noReadings(t);
-  const words = readingsNote({ port: c.port.name, isToday: p.is_today, kind: rec.day.kind, none, checked, readingsFrom });
-  const now = p.is_today ? c.now : null;
-  const from = now ? Date.parse(now) - 3_600_000 : t.window ? t.window.from - 3_600_000 : 0;
-  const ahead = p.hours.filter((h) => Date.parse(h.valid_at) >= from).slice(0, 24);
-  const label = p.is_today ? "On the water now" : `On the water, ${shortDate(date)}`;
+  const label = rec.conditions.forecast_panel.is_today ? "On the water now" : `On the water, ${shortDate(date)}`;
   return (
     <section aria-label={label} className="h1c-section" data-water-now>
       <SectionLabel action={<button type="button" className="home-link" onClick={onConditions}>Full conditions</button>}>{label}</SectionLabel>
-      <div className="wl-panel wl-glass-panel h1c-card">
-        {none ? (
-          <p className="h1c-none" data-no-readings><Clock aria-hidden="true" size={16} strokeWidth={2.5} className="shrink-0" />{words.line}</p>
-        ) : (
-          <div className="home-now h1c-now">
-            <NowTile kind="wind" label="Wind" tile={t.wind} spark={t.wind.value !== "—" ? <Spark points={ahead.map((h) => ({ valid_at: h.valid_at, value: h.wind_speed_mph }))} now={now} /> : null} />
-            <NowTile kind="waves" label="Waves" tile={t.waves} spark={p.forecast_waves && t.waves.value !== "—" ? <Spark points={p.forecast_waves.hours.map((h) => ({ valid_at: h.valid_at, value: h.height_ft }))} now={now} /> : null} />
-            <NowTile kind="water" label="Water" tile={t.water} />
-          </div>
-        )}
-        {words.note ? <p className="h1c-note" data-readings-note>{words.note}</p> : null}
-        {forecast}
-      </div>
+      <WaterPanel c={rec.conditions} kind={rec.day.kind} checked={checked} readingsFrom={readingsFrom}>{forecast}</WaterPanel>
     </section>
+  );
+}
+
+/**
+ * The card inside On the water now: the three tiles (or one line when none has a reading) and the readings note,
+ * then whatever follows (Home's Forecast row). The Weather screen shows the same card (docs/WEATHER-RADAR.md, 2).
+ */
+export function WaterPanel({ c, kind, checked, readingsFrom, children }: { c: Recommendation["conditions"]; kind: Recommendation["day"]["kind"]; checked: string | null; readingsFrom: string | null; children?: ReactNode }) {
+  const p = c.forecast_panel;
+  const t = waterNow(c);
+  const none = noReadings(t);
+  const words = readingsNote({ port: c.port.name, isToday: p.is_today, kind, none, checked, readingsFrom });
+  const now = p.is_today ? c.now : null;
+  const from = now ? Date.parse(now) - 3_600_000 : t.window ? t.window.from - 3_600_000 : 0;
+  const ahead = p.hours.filter((h) => Date.parse(h.valid_at) >= from).slice(0, 24);
+  return (
+    <div className="wl-panel wl-glass-panel h1c-card">
+      {none ? (
+        <p className="h1c-none" data-no-readings><Clock aria-hidden="true" size={16} strokeWidth={2.5} className="shrink-0" />{words.line}</p>
+      ) : (
+        <div className="home-now h1c-now">
+          <NowTile kind="wind" label="Wind" tile={t.wind} spark={t.wind.value !== "—" ? <Spark points={ahead.map((h) => ({ valid_at: h.valid_at, value: h.wind_speed_mph }))} now={now} /> : null} />
+          <NowTile kind="waves" label="Waves" tile={t.waves} spark={p.forecast_waves && t.waves.value !== "—" ? <Spark points={p.forecast_waves.hours.map((h) => ({ valid_at: h.valid_at, value: h.height_ft }))} now={now} /> : null} />
+          <NowTile kind="water" label="Water" tile={t.water} />
+        </div>
+      )}
+      {words.note ? <p className="h1c-note" data-readings-note>{words.note}</p> : null}
+      {children}
+    </div>
   );
 }

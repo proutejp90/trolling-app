@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { List, Map as MapIcon, type LucideIcon } from "lucide-react";
+import { CloudSun, Map as MapIcon, type LucideIcon } from "lucide-react";
 import { AskButton, AskPill } from "@/components/ask/ask-sheet";
 import { StatusLight } from "@/components/status-light";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -10,7 +10,7 @@ import { WaypointLogo } from "@/components/waypoint-logo";
  * floating glass pill that stays put as the page scrolls (.wl-topbar, docs/WATERLINE-2.md B2). Its contents stay on the content column.
  */
 /** The Waypoint logo starts the bar on every screen, as a link to Home named "Waypoint, Home" (docs/HOME-H1C.md, 8; DECISIONS, Dec 2026). */
-export function AppBar({ link }: { link: { href: string; label: string; icon: LucideIcon } }) {
+export function AppBar({ link, active }: { link: { href: string; label: string; icon: LucideIcon }; active?: "weather" }) {
   const Icon = link.icon;
   return (
     <>
@@ -20,10 +20,11 @@ export function AppBar({ link }: { link: { href: string; label: string; icon: Lu
         <span className="flex items-center gap-1">
           <StatusLight />
           {/* Ask Waypoint (docs/ASK-TERN.md, Ways in): the search icon from 1024px; on the phone the Ask Waypoint button at the
-              foot of the screen is the way in and the Lake list icon comes back to the bar. */}
+              foot of the screen is the way in. Weather took the Lake list icon's place (docs/WEATHER-RADAR.md, 1); the list is
+              the lake map's List tab. */}
           <AskButton />
           <Link href="/map" aria-label="Lake map" title="Lake map" className="appbar-icon"><MapIcon size={20} strokeWidth={2.5} aria-hidden /></Link>
-          <Link href="/map?view=list" aria-label="Lake list" title="Lake list" className="appbar-icon appbar-list"><List size={20} strokeWidth={2.5} aria-hidden /></Link>
+          <Link href="/weather" aria-label="Weather" title="Weather" className="appbar-icon appbar-weather" aria-current={active === "weather" ? "page" : undefined}><CloudSun size={20} strokeWidth={2.5} aria-hidden /></Link>
           <Link href={link.href} className="inline-flex h-touch items-center gap-2 rounded-md px-3 text-body font-medium text-ink-2 transition-colors duration-fast ease-standard hover:bg-surface-3 hover:text-ink">
             <Icon size={20} strokeWidth={2.5} aria-hidden /> <span className="appbar-word">{link.label}</span>
           </Link>
