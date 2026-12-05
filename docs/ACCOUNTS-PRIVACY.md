@@ -8,7 +8,7 @@ Three things that belong together: a privacy page, a way for an angler to delete
 
 Two ways in, on both sign-in screens (Your log's "Sign in to log" and setup step 4): **Continue with Google**, then a thin "or" rule, then the email link form. Google's button is secondary, so the email button keeps the screen's one lume fill. Google's G keeps its own colours, as Google's sign-in rules ask; in Red light it takes the text colour. Google returns to the same address the email link would: `/log` from Your log, and `/?setup=…` from setup, so a setup made before sign-in rides along the same way. The Google client lives in its own Google Cloud project, "Waypoint", published to production with only the email and profile scopes, so no Google review is needed. Supabase keeps the secret; the app holds only the public project key.
 
-Open: Google hands Supabase the angler's name and picture as well as the email, and Supabase stores them with the sign-in. The privacy page says only the email is kept. Either the page says so, or the app clears those two fields after a Google sign-in.
+Google also hands Supabase the angler's name and picture. They are never kept (owner, 5 December 2026): a database trigger takes `name`, `full_name`, `given_name`, `family_name`, `nickname`, `avatar_url` and `picture` out of `auth.users.raw_user_meta_data` and `auth.identities.identity_data` before each row is written, on first sign-in and every one after. So the privacy page's "your email address" stays true. Migration `20261228000000_strip_google_profile.sql`, test `tests/google-profile.db.test.ts`.
 
 **Privacy page**
 

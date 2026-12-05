@@ -1568,4 +1568,4 @@ The owner asked for the species part of the result to be more visual and less in
 ## Sign in with Google (Dec 2026)
 - **The change (owner, 5 December 2026).** Both sign-in screens get Continue with Google above the email link form (docs/ACCOUNTS-PRIVACY.md, Sign-in). Email stays for anyone without a Google account.
 - **Its own Google project.** The client is in a new Google Cloud project, "Waypoint", not the one ABC Tracker uses, because a project has one consent-screen name. Published to production with email and profile only.
-- **Open.** Google also sends name and picture, which Supabase stores; the privacy page names only the email.
+- **Name and picture are not kept (owner, 5 December 2026).** Google also sends them; a trigger on the auth tables strips them before they are written, so the privacy page stays as it is. Chosen over rewording the page because Waypoint uses neither.
