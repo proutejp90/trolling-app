@@ -1273,13 +1273,14 @@ test.describe("prefilled conditions and the forecast panel", () => {
       expect(await advisory.evaluate((el) => { const s = getComputedStyle(el); return [s.backgroundColor, s.backgroundImage, s.backdropFilter]; })).toEqual([await token(page, "alert-soft"), "none", "none"]);
       const forecast = forecastPanel(page);
       expect(await forecast.evaluate((el) => getComputedStyle(el).backdropFilter)).toBe("blur(28px) saturate(1.7)");
-      // The header button sits on the glass strip, and its chevron in a 36px glass circle.
+      // The header sits on the glass strip. On the Weather screen the Forecast is shown open, so it has no chevron.
       expect(await forecast.locator(".wl-collapse-head").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(255, 255, 255, 0.035)");
-      expect(await forecast.locator(".wl-chev-wrap").evaluate((el) => { const b = el.getBoundingClientRect(), s = getComputedStyle(el); return [b.width, b.height, s.borderTopLeftRadius, s.backgroundColor]; })).toEqual([36, 36, "9999px", "rgba(255, 255, 255, 0.08)"]);
+      await expect(forecast.locator(".wl-chev-wrap")).toHaveCount(0);
       expect((await forecast.locator(".wl-collapse-head").boundingBox())!.height).toBeGreaterThanOrEqual(56);
       // The chart sits in an inner-glass frame; night hours are shaded, daylight hours are not; bars keep their colour.
       const frame = forecast.locator(".wl-chart-frame");
-      expect(await frame.evaluate((el) => { const s = getComputedStyle(el); return [s.borderTopLeftRadius, s.backdropFilter]; })).toEqual(["20px", "blur(28px) saturate(1.7)"]);
+      // Weather uses Home's corners (docs/HOME-REFINE.md): an inner tile is 12px.
+      expect(await frame.evaluate((el) => { const s = getComputedStyle(el); return [s.borderTopLeftRadius, s.backdropFilter]; })).toEqual(["12px", "blur(28px) saturate(1.7)"]);
       const grounds = await frame.locator("svg rect[data-ground]").evaluateAll((all) => [...new Set(all.map((r) => getComputedStyle(r).fill))].sort());
       expect(grounds).toEqual(["rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0.28)"].sort());
       // The wind is one line at full strength over a soft area that fades down; data is never glass.
@@ -1310,7 +1311,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       expect(cards.filter((c) => c.now)).toHaveLength(1);
       const lume = rgb(await token(page, "lume")), ink2 = await token(page, "ink-2");
       for (const c of cards) {
-        expect(c.radius).toBe("22px");
+        expect(c.radius).toBe("12px"); // Home's tile corner, as Home's own forecast draws it (docs/HOME-REFINE.md)
         if (c.now) { expect(c.edge).toMatch(new RegExp(`${lume.join(", ")}, 0\\.85\\)|color\\(srgb .* / 0\\.85\\)`)); expect(c.ring).toBe(true); expect(c.time).toBe(await token(page, "lume-text")); }
         else expect({ edge: c.edge, ring: c.ring, time: c.time }).toEqual({ edge: "rgba(255, 255, 255, 0.14)", ring: false, time: ink2 });
       }
@@ -1351,7 +1352,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
         expect(await pill.locator(".wl-ember-dot").evaluate((el) => [el.getBoundingClientRect().width, getComputedStyle(el).backgroundColor])).toEqual([8, ember]);
         const forecast = forecastPanel(page), frame = forecast.locator(".wl-chart-frame");
         // The section leads with the angler's hours, and a card gives the range of wind, waves and rain across them.
-        await expect(header(page, "Forecast")).toContainText(/^ForecastYour time: \d+(–\d+)? mph SW(, waves [\d.]+(–[\d.]+)? ft)?(, rain to \d+%)?$/);
+        await expect(page.locator("[data-forecast-open] .wl-collapse-head")).toContainText(/^ForecastYour time: \d+(–\d+)? mph SW(, waves [\d.]+(–[\d.]+)? ft)?(, rain to \d+%)?$/);
         const during = page.getByRole("region", { name: "During your time" });
         await expect(during.getByRole("heading", { name: "During your time" })).toBeVisible();
         await expect(during.locator(".wl-chip")).toHaveText(/^\d{1,2}( [AP]M)?–\d{1,2} [AP]M$/);
@@ -1360,7 +1361,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
         await expect(during.locator(".wl-field", { hasText: "Wind" })).toContainText(/^Wind\d+(–\d+)?mphSW$/);
         await expect(during.locator(".wl-field", { hasText: "Rain" })).toContainText(/^Rain\d+(–\d+)?%(Steady|Highest at \d{1,2} [AP]M)$/);
         // Its ground is inner glass in every theme; never ember.
-        expect(await during.evaluate((el) => { const c = getComputedStyle(el); return [c.backdropFilter !== "none", c.backgroundColor, c.borderTopLeftRadius]; })).toEqual([true, "rgba(0, 0, 0, 0)", "20px"]);
+        expect(await during.evaluate((el) => { const c = getComputedStyle(el); return [c.backdropFilter !== "none", c.backgroundColor, c.borderTopLeftRadius]; })).toEqual([true, "rgba(0, 0, 0, 0)", "12px"]); // Home's tile corner
         // On the chart: a 3px ember bar along the top of those hours, the words under it, and no band behind them in Day or Red light.
         const bar = frame.locator(".relative > .wl-ember-bar");
         expect(await bar.evaluate((el) => { const b = el.getBoundingClientRect(), p = el.parentElement!.getBoundingClientRect(), s = getComputedStyle(el); return [Math.round(b.height), s.backgroundColor, Math.round(b.top - p.top), b.width > 20]; })).toEqual([3, ember, 0, true]);
@@ -1395,7 +1396,8 @@ test.describe("prefilled conditions and the forecast panel", () => {
     for (const theme of ["day", "night", "red"] as const) {
       for (const [w, where] of [[390, "result"], [390, "conditions"], [1440, "result"]] as const) {
         await page.setViewportSize({ width: w, height: 900 });
-        await page.evaluate((seen) => { localStorage.clear(); localStorage.setItem("tern.setup", seen); }, SEEN_SETUP.origins[0]!.localStorage[0]!.value).catch(() => {});
+        // Session storage too: Home keeps its answers there across a visit to Weather (src/lib/home-return.ts).
+        await page.evaluate((seen) => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem("tern.setup", seen); }, SEEN_SETUP.origins[0]!.localStorage[0]!.value).catch(() => {});
         if (where === "conditions") await themedConditions(page, theme); else await themedResult(page, theme);
         // Pixels are sampled under each word: wait until nothing is fading or sliding.
         await expect(page.locator("[data-exiting]")).toHaveCount(0);
@@ -1504,7 +1506,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
         const w = WANT[theme];
         expect((await style(page, "body", ["background-image"]))["background-image"]).toMatch(/^radial-gradient\(.*radial-gradient\(.*radial-gradient\(.*radial-gradient\(.*radial-gradient\(/);
         const forecast = forecastPanel(page);
-        expect(await forecast.evaluate((el, panel) => { const c = getComputedStyle(el); return [c.backgroundImage.includes(panel), c.backdropFilter, c.borderTopLeftRadius]; }, w.panel)).toEqual([true, "blur(28px) saturate(1.7)", "28px"]);
+        expect(await forecast.evaluate((el, panel) => { const c = getComputedStyle(el); return [c.backgroundImage.includes(panel), c.backdropFilter, c.borderTopLeftRadius]; }, w.panel)).toEqual([true, "blur(28px) saturate(1.7)", "16px"]); // Home's card corner
         expect(await forecast.locator(".wl-collapse-head").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(w.strip);
         expect(await forecast.locator(".wl-fields > .wl-field + .wl-field").first().evaluate((el) => getComputedStyle(el).borderLeftColor)).toBe(w.hair);
         // A warning is never see-through.
@@ -1518,12 +1520,13 @@ test.describe("prefilled conditions and the forecast panel", () => {
         // Hour cards are inner glass at 22px. NOW alone has an edge: lume, or the ink edge on Day's white glass.
         const now = rgb(await token(page, theme === "day" ? "lume-edge" : "lume"));
         const cards = await forecast.locator(".wl-hour").evaluateAll((all) => all.map((el) => { const c = getComputedStyle(el); return { now: el.hasAttribute("data-now"), radius: c.borderTopLeftRadius, edge: c.borderTopColor, blur: c.backdropFilter }; }));
-        for (const c of cards) { expect(c.radius).toBe("22px"); expect(c.blur).toBe("blur(28px) saturate(1.7)"); if (c.now) expect(c.edge).toMatch(new RegExp(`${now.join(", ")}, 0\\.85\\)|color\\(srgb .* / 0\\.85\\)`)); }
+        // Home's tile corner (docs/HOME-REFINE.md).
+        for (const c of cards) { expect(c.radius).toBe("12px"); expect(c.blur).toBe("blur(28px) saturate(1.7)"); if (c.now) expect(c.edge).toMatch(new RegExp(`${now.join(", ")}, 0\\.85\\)|color\\(srgb .* / 0\\.85\\)`)); }
         expect(cards.filter((c) => c.now)).toHaveLength(1);
-        // Controls are glass pills; the table toggle is a text link in the on-glass lume.
+        // Controls are glass, with Home's corners; the table toggle is a text link in the on-glass lume.
         const controls = await page.locator(".wl-chip.wl-glass-control, .wl-btn.wl-glass-control").evaluateAll((all) => all.map((el) => { const c = getComputedStyle(el); return [c.borderTopLeftRadius, c.backgroundColor]; }));
         expect(controls.length).toBeGreaterThan(0);
-        for (const c of controls) expect(c).toEqual(["9999px", w.control]);
+        for (const c of controls) expect(c).toEqual(["8px", w.control]); // Home's control corner (docs/HOME-REFINE.md)
         expect(await forecast.locator("summary.wl-table-toggle").evaluate((el) => { const c = getComputedStyle(el); return [c.color, Math.round(el.getBoundingClientRect().height), c.backgroundColor]; })).toEqual([await token(page, "on-glass-lume-text"), 48, "rgba(0, 0, 0, 0)"]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
       });

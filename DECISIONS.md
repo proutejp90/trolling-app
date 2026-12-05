@@ -1537,6 +1537,7 @@ Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the bu
 - **Port it opens on.** The address's port, then the port looked at last (Home's own `last-port`, which the port page and Weather now also write), then the home port, then the first port. Writing it from the port page means Home, when no home port is set, opens on the port page last visited.
 - **Signed in, the probe still shows.** Weather sends the sign-in token, so the angler's own probe reading is in Temperature at depth as before. Temperature at depth is open the first time, as it was; Open all and Close all are gone, since Forecast no longer folds.
 - **Narrow screens.** Below 340px wide the bar drops the Weather icon to keep its 48px buttons, as it dropped Lake list; Full conditions still opens Weather. The screen you are on gets a soft ring on its icon (Lake map and Weather), never lime.
+- **Day lime on glass, one shade darker.** On Weather the NOW hour's time sat over a lighter part of the Day scene and measured 4.45:1. The Day `--on-glass-lume-text` goes from `#3f5c00` to `#3a5500` (`src/styles/waterline-additions.css`); the `--lume-text` token is unchanged.
 
 ## Still open for later phases
 
