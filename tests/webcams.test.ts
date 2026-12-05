@@ -54,3 +54,15 @@ describe("the seeded Lake Michigan cameras", () => {
     for (const c of seeded) expect(checkWebcam(c), c.name).toEqual([]);
   });
 });
+
+describe.runIf(process.env.DATABASE_URL)("the public cameras route", () => {
+  it("answers each port with its own cameras and never lets a shared cache hand one port's to another", async () => {
+    const { GET } = await import("@/app/api/webcams/route");
+    const muskegon = await GET(new Request("http://x/api/webcams?port=Muskegon"));
+    const pentwater = await GET(new Request("http://x/api/webcams?port=Pentwater"));
+    expect(((await muskegon.json()) as { cameras: { port: string }[] }).cameras.every((c) => c.port === "Muskegon")).toBe(true);
+    expect(((await pentwater.json()) as { cameras: unknown[] }).cameras).toEqual([]);
+    // Netlify's CDN leaves ?port out of its cache key, so a public answer for one port was served for every port.
+    for (const r of [muskegon, pentwater]) expect(r.headers.get("cache-control")).toMatch(/^private\b/);
+  });
+});
