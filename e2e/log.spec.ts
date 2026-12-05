@@ -96,7 +96,9 @@ test.describe("the log", () => {
     await page.goto("/log");
     // The email button keeps the one lume fill; Google's is a plain button above it.
     await expect(page.locator(".wl-btn-primary")).toHaveCount(1);
-    await page.getByRole("button", { name: "Continue with Google" }).click();
+    const google = page.getByRole("button", { name: "Continue with Google" });
+    expect((await google.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await google.click();
     await expect.poll(() => asked?.searchParams.get("provider")).toBe("google");
     expect(asked!.searchParams.get("redirect_to")).toMatch(/\/log$/);
   });

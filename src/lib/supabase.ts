@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * The phone's side of sign-in. Supabase emails a link; opening it signs the angler in on that
- * phone and the session is kept there. Only the public project address and key are used here.
+ * The phone's side of sign-in. Supabase emails a link, or Google signs the angler in and sends
+ * them back; either way the session is kept on that phone. Only the public project address and key are used here.
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
