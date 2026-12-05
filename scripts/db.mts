@@ -17,6 +17,7 @@ import { rules } from "../seed/rules";
 import { distanceMi } from "../seed/geo";
 import { PORT_STATION_LINK_MAX_MI, stations } from "../seed/stations";
 import { thresholds } from "../seed/thresholds";
+import { webcams } from "../seed/webcams";
 
 const root = join(import.meta.dirname, "..");
 const DATABASE_URL = process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/conditions";
@@ -65,6 +66,16 @@ async function seed(db: pg.Client) {
        values ($1, $2, $3, $4, $5, $6, $7)
        on conflict (name, state) do nothing`,
       [p.name, p.state, p.lake, p.lat, p.lon, p.shore, p.home_river],
+    );
+  }
+
+  // Cameras: a camera already there (by port and name) keeps whatever admin changed.
+  for (const w of webcams) {
+    await db.query(
+      `insert into public.port_webcams (port_id, name, operator, operator_type, view, url, embed_kind, sort, permission_note)
+       select id, $2, $3, $4, $5, $6, $7, $8, $9 from public.ports where name = $1
+       on conflict (port_id, name) do nothing`,
+      [w.port, w.name, w.operator, w.operator_type, w.view, w.url, w.embed_kind, w.sort, w.permission_note],
     );
   }
 

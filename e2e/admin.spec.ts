@@ -295,6 +295,40 @@ test.describe("admin", () => {
       await expect(page.locator("body")).not.toContainText("device-admin-ask");
     } finally { await db.query("delete from public.ask_queries where device_id like 'device-admin-ask%'"); }
   });
+  test("the Cameras tab lists each port's cameras; the owner adds one, is told what is wrong, and retires and brings one back", async ({ page }) => {
+    await db.query("delete from public.port_webcams where name = 'E2E harbor cam'");
+    try {
+      await signIn(page, owner);
+      await page.goto("/admin");
+      await page.getByRole("navigation", { name: "Admin" }).getByRole("button", { name: /^Cameras/ }).click();
+      const tab = page.locator("[data-admin-cameras]");
+      await expect(tab.getByRole("region", { name: "Muskegon" })).toContainText("NOAA Muskegon webcams");
+      await tab.getByRole("button", { name: "Add a camera" }).click();
+      const form = page.getByRole("form", { name: "Add a camera" });
+      await form.getByLabel("Port").selectOption("Pentwater");
+      await form.getByLabel("Name").fill("E2E harbor cam");
+      await form.getByLabel("Who runs it").fill("Village of Pentwater");
+      await form.getByLabel("What it shows").fill("The channel");
+      await form.getByLabel("The camera's page (https)").fill("http://example.com/cam");
+      await form.getByRole("button", { name: "Save" }).click();
+      await expect(form.getByRole("alert")).toContainText("The camera's page must start with https://.");
+      await form.getByLabel("Shows as").selectOption("youtube");
+      await form.getByLabel("The camera's page (https)").fill("https://example.com/cam");
+      await form.getByLabel("YouTube channel or video id").fill("abc123");
+      await form.getByRole("button", { name: "Save" }).click();
+      await expect(form.getByRole("alert")).toContainText("written permission");
+      await form.getByLabel("Shows as").selectOption("link");
+      await form.getByRole("button", { name: "Save" }).click();
+      await expect(tab.getByRole("status")).toHaveText("Saved E2E harbor cam.");
+      const row = tab.getByRole("region", { name: "Pentwater" }).locator("[data-cam-row='E2E harbor cam']");
+      await expect(row).toContainText("On the card");
+      await row.getByRole("button", { name: "Retire" }).click();
+      await expect(row).toContainText("Retired");
+      expect((await db.query("select active from public.port_webcams where name = 'E2E harbor cam'")).rows[0].active).toBe(false);
+      await row.getByRole("button", { name: "Bring back" }).click();
+      await expect(row).toContainText("On the card");
+    } finally { await db.query("delete from public.port_webcams where name = 'E2E harbor cam'"); }
+  });
   test("the lure queue lists lures anglers typed, most anglers first, and the owner approves, merges or rejects each", async ({ page }) => {
     await db.query("delete from public.catalog_submissions");
     await db.query(`insert into public.catalog_submissions (key, raw_name, lure_type, size_text, color_text, times_logged, anglers, built_at) values

@@ -1521,6 +1521,14 @@ Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the bu
 - **Base colours later.** None of the new patterns has one. 166 colours can be recommended on a plain colour word in their name, as the loader already allows; 184 cannot be recommended on colour until a proposal is approved. Two new Spin Doctors have a name colour that differs from their shared pattern's (Gold 42nd, White XUV Green Jeans) and are listed for review.
 - **Dive tables** (`dive_tables.csv`) are a separate change: the app has no table for them yet.
 
+## Lake Michigan cameras (Dec 2026)
+- **What.** The owner's spec of 5 December (`docs/PORT-CAMERAS.md`): a "Look at the lake" card on each port's Today view, under the water card, with at most three cameras: NOAA stills, then YouTube, then links. Steps 1 and 2 are built: the `port_webcams` table, the seed, the admin Cameras tab and the card with link entries. A port with no camera shows no card.
+- **Seven rows loaded, all links.** From `port_webcams.csv`, only rows already confirmed as an operator page or NOAA (`seed/webcams.ts`): St. Joseph, South Haven (2), Holland, Grand Haven, Muskegon (2). Rows marked "check" (South Haven 360 lighthouse, Grand Haven Steelheaders and WGHN, Frankfort, Leland's Cove) wait until someone opens the camera's page and records how it is delivered. Pentwater, Ludington and Manistee have none.
+- **`embed_ref` for a NOAA still is the full address of NOAA's latest image, not a station and camera number.** Building a NOAA address from a number would be guessing at an endpoint. The owner pastes the address from NOAA's page; the admin form refuses one not on noaa.gov. Until then the two NOAA rows are links to NOAA's camera list, so the image, its time and the "Camera offline since" line come in a later change. This session could not reach NOAA's site to look.
+- **Embedding needs written permission.** The admin form refuses a YouTube camera without a permission note, and the note names where the permission is recorded here. NOAA's images are public domain and need none. No camera is embedded yet.
+- **Retired cameras** stay in the table and in admin; `failed_checks` is ready for the weekly check (step 4), and bringing a camera back resets it.
+- **Closed card keeps its entries in the page, hidden**, as every Collapsible does; links load nothing, so nothing is fetched until the angler taps Open camera, which opens the operator's page in a new tab.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
