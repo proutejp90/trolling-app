@@ -4,6 +4,12 @@ Cut from the full build spec on 2026-11-30.
 
 Three things that belong together: a privacy page, a way for an angler to delete their account, and the rules for using anglers' logs to build a better catalog and better advice. The first two go in before anyone outside the owner is invited.
 
+**Sign-in**
+
+Two ways in, on both sign-in screens (Your log's "Sign in to log" and setup step 4): **Continue with Google**, then a thin "or" rule, then the email link form. Google's button is secondary, so the email button keeps the screen's one lume fill. Google's G keeps its own colours, as Google's sign-in rules ask; in Red light it takes the text colour. Google returns to the same address the email link would: `/log` from Your log, and `/?setup=…` from setup, so a setup made before sign-in rides along the same way. The Google client lives in its own Google Cloud project, "Waypoint", published to production with only the email and profile scopes, so no Google review is needed. Supabase keeps the secret; the app holds only the public project key.
+
+Open: Google hands Supabase the angler's name and picture as well as the email, and Supabase stores them with the sign-in. The privacy page says only the email is kept. Either the page says so, or the app clears those two fields after a Google sign-in.
+
 **Privacy page**
 
 A short page at `/privacy`, in plain words, linked from the sign-in screen, My data and the footer. It carries a version and a date. The app records which version each angler saw at first sign-in.

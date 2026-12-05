@@ -90,6 +90,17 @@ test.describe("the log", () => {
     await expect(page.getByLabel("Email")).toBeVisible();
   });
 
+  test("Continue with Google goes to Google through Supabase and comes back to the log", async ({ page }) => {
+    let asked: URL | null = null;
+    await page.route(`${PROJECT}/auth/v1/authorize**`, (route) => { asked = new URL(route.request().url()); return route.fulfill({ status: 200, contentType: "text/html", body: "<p>Google</p>" }); });
+    await page.goto("/log");
+    // The email button keeps the one lume fill; Google's is a plain button above it.
+    await expect(page.locator(".wl-btn-primary")).toHaveCount(1);
+    await page.getByRole("button", { name: "Continue with Google" }).click();
+    await expect.poll(() => asked?.searchParams.get("provider")).toBe("google");
+    expect(asked!.searchParams.get("redirect_to")).toMatch(/\/log$/);
+  });
+
   test("too many emails, and a failed send, each say what to do", async ({ page }) => {
     let status = 429;
     await page.route(`${PROJECT}/auth/v1/otp**`, (route) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(status === 429 ? { code: 429, error_code: "over_email_send_rate_limit", msg: "email rate limit exceeded" } : { code: 500, msg: "boom" }) }));

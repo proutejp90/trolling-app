@@ -1,5 +1,6 @@
 "use client";
 
+import { GoogleSignIn } from "@/components/google-sign-in";
 import { LoadingLines, ScreenTransition } from "@/components/ui/motion";
 import type { ReactNode } from "react";
 import { useHeldVoice } from "./voice";
@@ -97,6 +98,7 @@ function SignIn() {
       <PanelHeader title="Sign in to log" level="h2" />
       <form onSubmit={send} noValidate className="flex flex-col gap-3 p-4">
         <p className="text-ink-2">Your log is yours alone, so it needs a sign-in. Setups work without one.</p>
+        <GoogleSignIn redirectTo={() => `${window.location.origin}/log`} />
         <label className="flex flex-col gap-1">
           <span className="wl-label">Email</span>
           <input

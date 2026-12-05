@@ -1,5 +1,6 @@
 "use client";
 
+import { GoogleSignIn } from "@/components/google-sign-in";
 import { useHideAskPill } from "@/components/ask/ask-sheet";
 import { LocateFixed } from "lucide-react";
 import Link from "next/link";
@@ -159,6 +160,8 @@ function Flow({ ports, rodLimit = 3, startAt = 1, done, mine }: { ports: PortOpt
         </div>
       ) : (
         <form className="flex flex-col gap-3" noValidate onSubmit={send}>
+          {/* Google comes back to the same address the email link would, so the setup rides along the same way. */}
+          <GoogleSignIn redirectTo={() => { const b = boatNow(new Set([...skipped].filter((x) => x !== 4)), { setup_completed_at: new Date().toISOString() }); keep(b); return `${window.location.origin}/?setup=${encodeSetupParam(b)}`; }} />
           <label htmlFor={emailId} className="wl-label">Email</label>
           <input id={emailId} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={email}
             aria-invalid={error ? true : undefined} aria-describedby={helpId} className="boat-select wl-glass-control" onChange={(e) => { setEmail(e.target.value); setError(null); }} />
