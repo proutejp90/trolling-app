@@ -66,7 +66,7 @@ describe("the catalog file with the trout lures", () => {
     // Wally Diver "Chrome Blue" is a chrome body: silver, as approved, not the blue its name says.
     expect(trout.filter((c) => c.base_color_override)).toEqual([]);
     expect(pattern.get(trout.find((c) => c.maker_color_name === "Chrome Blue")!.pattern!)!.base_color).toBe("silver");
-    expect(colorSummary(plan)).toMatchObject({ patterns_proposed: 0, colors_proposed: 0, colors_recommendable: 294 });
+    expect(colorSummary(plan)).toMatchObject({ patterns_proposed: 0, colors_proposed: 0, colors_recommendable: 294 + 166 }); // + the flies of 2 December
   });
   it("files the brown, goby and perch colours as brown, now a base colour, and gives the dodger the size its photos show", () => {
     const brown = plan.patterns.filter((p) => p.base_color === "brown").map((p) => p.canonical_name).sort();

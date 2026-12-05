@@ -8,6 +8,8 @@
  * - A retailer's "Exclusive Color - " in front of a name is not the maker's: it is taken off and the
  *   colour is marked exclusive to that retailer.
  * - A maker or model already in the file is added to, never duplicated.
+ * - A model row with no size label adds the model with no size (some flies and meat rigs list none).
+ * - A shop's small swatch on its image server keeps a link to the same picture at full size.
  */
 import { makerName, parseCsv } from "./base-colors";
 export { makerName };
@@ -26,6 +28,11 @@ interface FileMaker { name: string; models: FileModel[]; [k: string]: unknown }
 interface CatalogFile { makers: FileMaker[]; [k: string]: unknown }
 
 export interface CsvMerge { file: CatalogFile; problems: string[]; notes: string[]; counts: { makers: number; models: number; sizes: number; colorways: number; photos: number } }
+
+/** FishUSA's image server serves each picture at several widths from one address; the 400px swatch has a 1280px twin. */
+export function fullSize(url: string): string | null {
+  return /^https:\/\/cdn11\.bigcommerce\.com\/.*\/stencil\/400w\//.test(url) ? url.replace("/stencil/400w/", "/stencil/1280w/") : null;
+}
 
 const num = (v: string | undefined) => { const n = Number(v); return v && Number.isFinite(n) && n > 0 ? n : undefined; };
 const compact = (s: string) => s.replace(/[^a-z0-9]/gi, "").toUpperCase();
@@ -54,7 +61,7 @@ export function mergeCatalogCsv(input: CatalogFile, modelsCsv: string, colorsCsv
     if (!model) {
       model = {
         name: first.model!, lure_type: first.lure_type!,
-        ...(first.lure_type === "attractor" && first.body_style === "dodger" ? { attractor_kind: "dodger" } : {}),
+        ...(first.lure_type === "attractor" && (first.body_style === "dodger" || first.body_style === "flasher") ? { attractor_kind: first.body_style } : {}),
         ...(first.body_style ? { body_style: first.body_style } : {}),
         ...(first.source_url ? { source_url: first.source_url } : {}),
         sizes: [], colorways: [],
@@ -63,6 +70,7 @@ export function mergeCatalogCsv(input: CatalogFile, modelsCsv: string, colorsCsv
     }
     model.sizes ??= []; model.colorways ??= [];
     for (const r of rows) {
+      if (!r.size_label?.trim()) continue;
       if (model.sizes.some((s) => s.label.toLowerCase() === r.size_label!.toLowerCase())) continue;
       // Retailers disagree on some of these, so none is marked as confirmed.
       model.sizes.push({ label: r.size_label!, ...(num(r.length_in) ? { length_in: num(r.length_in) } : {}), ...(num(r.weight_oz) ? { weight_oz: num(r.weight_oz) } : {}), verified: false });
@@ -88,7 +96,8 @@ export function mergeCatalogCsv(input: CatalogFile, modelsCsv: string, colorsCsv
       if (c.photo_url) {
         const credit = retailerOf(c.photo_url) ?? shop;
         if (c.photo_source_type === "retailer" && !credit) { problems.push(`${where}, ${name}: a retailer's photo needs the retailer named, and its link names none the importer knows.`); continue; }
-        colorway.photo = { url: c.photo_url, source_type: c.photo_source_type || "retailer", ...(credit ? { credit } : {}) };
+        const larger = fullSize(c.photo_url);
+        colorway.photo = { url: c.photo_url, ...(larger ? { larger_url: larger } : {}), source_type: c.photo_source_type || "retailer", ...(credit ? { credit } : {}) };
         counts.photos++;
       }
       model.colorways.push(colorway); counts.colorways++;

@@ -1513,6 +1513,14 @@ Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the bu
 - **Name and picture are not kept (owner, 5 December 2026).** Google also sends them; triggers on `auth.users` and `auth.identities` strip them before each row is written (migration `20261228000000_strip_google_profile.sql`). Chosen over keeping them because Waypoint uses neither. The privacy page says they are thrown away (version 2026-12-05.2).
 - Built twice in parallel the same day (#158 and #159); #159's button and trigger were kept and #158's plain button removed.
 
+## Flashers, flies and meat rigs in the catalog (Dec 2026)
+- **What.** The owner's files of 2 December add 350 colours: 102 more Spin Doctors, the Pro-Troll ProChip flasher, four trolling flies (A-TOM-MIK Tournament and Live Tournament, Howie Fly, Dreamweaver Action) and three meat rigs (A-TOM-MIK King and Terminator, Dreamweaver Cut Bait Meat Head). 340 have a photo link. Makers Pro-Troll, Howie Tackle and A-TOM-MIK are new. Files and notes in `seed/catalog/flies/`.
+- **The importer** (`npm run catalog:add-csv`) now files a `flasher` body style as a flasher, adds a model whose row has no size with no size (six of these list none), and gives each FishUSA 400px swatch the 1280px link from the same address, as the first spoons already had.
+- **Not from models.csv.** The owner's `models.csv` did not reach the session; each model's type is the collector's table of types. Nothing in it disagreed with `makers.csv` or `model_sizes.csv`.
+- **Approval.** The file's approval line is cleared, because these rows were not in what the owner approved on 29 November. Loading needs the owner's approval of the whole file again, then the Seed catalog workflow.
+- **Base colours later.** None of the new patterns has one. 166 colours can be recommended on a plain colour word in their name, as the loader already allows; 184 cannot be recommended on colour until a proposal is approved. Two new Spin Doctors have a name colour that differs from their shared pattern's (Gold 42nd, White XUV Green Jeans) and are listed for review.
+- **Dive tables** (`dive_tables.csv`) are a separate change: the app has no table for them yet.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
