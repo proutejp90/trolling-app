@@ -1,7 +1,7 @@
 {
  "approved": {
   "by": "proutejp90",
-  "on": "2026-11-29"
+  "on": "2026-12-05"
  },
  "patterns": [
   {
@@ -2070,9 +2070,1526 @@
         "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5503_source_1667165435.jpg"
        },
        "pattern": "Dreamweaver Double Chrome"
+      },
+      {
+       "name": "72 Monty",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5483_source_1660047449.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5483_source_1660047449.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Atommik Chrome Killer",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5331_source_1667165430.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5331_source_1667165430.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Atommik White Killer",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5285_source_1660047440.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5285_source_1660047440.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Black Dots",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5290_source_1660047440.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5290_source_1660047440.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Black-Double Glow Crush",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5216_source_1667165424.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5216_source_1667165424.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Black-Double Pearl Glow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5214_source_1660047433.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5214_source_1660047433.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Black-Green Dot",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5215_source_1667165424.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5215_source_1667165424.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Bloody Death",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5410_source_1667165432.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5410_source_1667165432.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Blue Chrome UV",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107886_source_1674481055.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107886_source_1674481055.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Blue Slice",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/147808_source_1735923676.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/147808_source_1735923676.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Burnt Bloody Nose",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/178347_source_1772802900.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/178347_source_1772802900.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Caramel Dolphin",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5467_source_1660047449.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5467_source_1660047449.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chartreuse-Orange Crush",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5487_source_1667165433.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5487_source_1667165433.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chin Music",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5549_source_1667165437.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5549_source_1667165437.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chrome Blue Stud",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107888_source_1763564489.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107888_source_1763564489.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chrome Blue-Blue",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5525_source_1667165435.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5525_source_1667165435.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chrome Crush Glow Wonderbread",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107884_source_1674481055.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107884_source_1674481055.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chrome Emerald Emerald",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5670_source_1660047463.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5670_source_1660047463.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chrome Frog UV",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5276_source_1667165429.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5276_source_1667165429.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chrome Green Stud",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107890_source_1763564489.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107890_source_1763564489.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chrome UV A-Bomb",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107892_source_1674481055.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107892_source_1674481055.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chrome XUV Green Jeans",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5636_source_1674583213.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5636_source_1674583213.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chrome-Black Dots",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5217_source_1660047433.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5217_source_1660047433.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chrome-Black UV",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5493_source_1763564489.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5493_source_1763564489.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Crazy B",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5475_source_1660047449.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5475_source_1660047449.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Death Wish",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5433_source_1660047446.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5433_source_1660047446.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Dragon Slayer",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5552_source_1763564489.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5552_source_1763564489.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Emerald Green-Crush Glow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5535_source_1660047453.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5535_source_1660047453.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Gator",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5212_source_1667165423.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5212_source_1667165423.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Glow Blade-Crush Glow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5465_source_1667165433.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5465_source_1667165433.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Glow Frog Racer",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5342_source_1660047442.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5342_source_1660047442.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Gold 42nd",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5555_source_1667165438.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5555_source_1667165438.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Gold WB UV",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5638_source_1674583213.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5638_source_1674583213.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Bikini Bottom",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5383_source_1667165431.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5383_source_1667165431.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Closer",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/108089_source_1674576257.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/108089_source_1674576257.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Dolphin",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5457_source_1660047448.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5457_source_1660047448.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Dot-Crush Glow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5224_source_1667165424.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5224_source_1667165424.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Frog Racer",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5354_source_1660047443.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5354_source_1660047443.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Holo-Crush Glow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5284_source_1660047440.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5284_source_1660047440.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Slice",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/147807_source_1735923676.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/147807_source_1735923676.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Kevorkian",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5424_source_1660047446.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5424_source_1660047446.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Kryptonite",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107894_source_1674481055.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107894_source_1674481055.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Lances Margarita",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5557_source_1667165438.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5557_source_1667165438.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Lemon Icicle",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5299_source_1660047441.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5299_source_1660047441.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Magic Man",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5559_source_1667165438.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5559_source_1667165438.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Marv's Fatty Green Dot",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/178346_source_1772802901.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/178346_source_1772802901.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Megatron",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/133597_source_1712170627.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/133597_source_1712170627.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Mountain Dew Pearl Glow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5682_source_1660047463.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5682_source_1660047463.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Mountain Dew-Chrome",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5443_source_1660047447.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5443_source_1660047447.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "NBK-Gerry Green",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5415_source_1660047446.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5415_source_1660047446.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "NBK-Mountain Dew Chrome",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5211_source_1667165423.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5211_source_1667165423.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Orange Crush-Pearl",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5496_source_1667165434.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5496_source_1667165434.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Orange Slice",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/147809_source_1735923676.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/147809_source_1735923676.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Orange Squiggles",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5624_source_1674583213.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5624_source_1674583213.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Orange WB UV",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5542_source_1667165437.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5542_source_1667165437.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Orange-Fire",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5208_source_1667165422.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5208_source_1667165422.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Orange-Gold Lines",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5209_source_1667165423.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5209_source_1667165423.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Orange-Orange Crush",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5381_source_1667165431.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5381_source_1667165431.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Pete's Secret",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/133598_source_1712089534.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/133598_source_1712089534.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Purple Glow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5667_source_1660047462.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5667_source_1660047462.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Purple Holo Crush Glow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5664_source_1660047462.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5664_source_1660047462.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Red Squiggles",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5626_source_1674583212.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5626_source_1674583212.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Sea Sick Waddler",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5349_source_1660047443.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5349_source_1660047443.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Seneca Special",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5229_source_1763564489.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5229_source_1763564489.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Soda",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/147806_source_1735923676.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/147806_source_1735923676.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Super Glow Blue Jeans",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5263_source_1667165427.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5263_source_1667165427.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Super Glow Green Jeans",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5264_source_1667165427.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5264_source_1667165427.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Super Glow UV Blue Jeans",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5265_source_1667165427.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5265_source_1667165427.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Super Glow UV Green Jeans",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5266_source_1667165427.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5266_source_1667165427.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Super Glow UV Hulk",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5508_source_1667165435.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5508_source_1667165435.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Two Face-Glow Frog",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5489_source_1667165433.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5489_source_1667165433.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Black Widow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5399_source_1660047446.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5399_source_1660047446.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Green Sparkler",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5480_source_1660047449.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5480_source_1660047449.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Green-Yellow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5453_source_1667165433.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5453_source_1667165433.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Lizard",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5427_source_1660047446.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5427_source_1660047446.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Naked Frog",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5366_source_1660047444.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5366_source_1660047444.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Showtime",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5499_source_1667165435.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5499_source_1667165435.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Slick",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5449_source_1660047447.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5449_source_1660047447.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Slick-UV Crush",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5356_source_1660047443.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5356_source_1660047443.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Spotted Richard",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5522_source_1660047452.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5522_source_1660047452.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Yellow Sparkler",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5446_source_1660047447.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5446_source_1660047447.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "VQ Blue Alewife",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5235_source_1660047434.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5235_source_1660047434.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "VQ Green Alewife",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5236_source_1660047434.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5236_source_1660047434.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "VQ Purple Alewife",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5295_source_1660047441.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5295_source_1660047441.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "VQ Purple Spots",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5312_source_1660047442.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5312_source_1660047442.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Watermelon",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5471_source_1660047449.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5471_source_1660047449.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "White Blue-Crush Glow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5256_source_1667165426.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5256_source_1667165426.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "White Crush Wonderbread",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5686_source_1660047464.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5686_source_1660047464.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "White Purple-Pearl Glow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5540_source_1660047453.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5540_source_1660047453.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "White UV-Black Dot",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5436_source_1660047447.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5436_source_1660047447.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "White UV-Green Dot",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5302_source_1667165429.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5302_source_1667165429.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "White XUV Green Jeans",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5640_source_1674583212.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5640_source_1674583212.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "White-Hammer Time",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5210_source_1667165423.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5210_source_1667165423.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Wonder Bomb",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/178348_source_1772802901.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/178348_source_1772802901.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Wonder Veggie",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/147805_source_1735923676.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/147805_source_1735923676.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "XUV Chrome Green Jeans",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05"
+      },
+      {
+       "name": "Yellow Bikini Bottom",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5386_source_1667165432.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5386_source_1667165432.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Yellow Crush Glow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5650_source_1660047461.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5650_source_1660047461.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Yellow Gator",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5261_source_1660047437.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5261_source_1660047437.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Yellow Squiggles",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5630_source_1674583213.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5630_source_1674583213.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Yellow-Mountain Dew-Crush Glow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5260_source_1667165427.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5260_source_1667165427.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Yellow-The Innovator",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Spin-Doctor-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/5237_source_1667165425.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/5237_source_1667165425.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
       }
      ],
      "colors_in_every_size_verified": false
+    },
+    {
+     "name": "Action Trolling Fly",
+     "lure_type": "fly",
+     "source_url": "https://www.fishusa.com/dreamweaver-trolling-action-fly",
+     "sizes": [],
+     "colorways": [
+      {
+       "name": "Blue Bubble",
+       "source_url": "https://www.fishusa.com/dreamweaver-trolling-action-fly",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36321_source_1761762499.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36321_source_1761762499.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Blue Bubble Glow",
+       "source_url": "https://www.fishusa.com/dreamweaver-trolling-action-fly",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36334_source_1761762499.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36334_source_1761762499.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Emerald Crystal",
+       "source_url": "https://www.fishusa.com/dreamweaver-trolling-action-fly",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36344_source_1761762499.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36344_source_1761762499.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Bubble",
+       "source_url": "https://www.fishusa.com/dreamweaver-trolling-action-fly",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36340_source_1761762500.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36340_source_1761762500.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Crinkle",
+       "source_url": "https://www.fishusa.com/dreamweaver-trolling-action-fly",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36329_source_1761762499.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36329_source_1761762499.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Glow",
+       "source_url": "https://www.fishusa.com/dreamweaver-trolling-action-fly",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36324_source_1761762499.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36324_source_1761762499.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Kryptonite",
+       "source_url": "https://www.fishusa.com/dreamweaver-trolling-action-fly",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36336_source_1761762500.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36336_source_1761762500.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Little Boy Blue",
+       "source_url": "https://www.fishusa.com/dreamweaver-trolling-action-fly",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/178363_source_1773250962.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/178363_source_1773250962.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Mirage Green",
+       "source_url": "https://www.fishusa.com/dreamweaver-trolling-action-fly",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36337_source_1761762500.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36337_source_1761762500.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Mirage Purple",
+       "source_url": "https://www.fishusa.com/dreamweaver-trolling-action-fly",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36327_source_1761762499.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36327_source_1761762499.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Monkey Puke",
+       "source_url": "https://www.fishusa.com/dreamweaver-trolling-action-fly",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36348_source_1761762500.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36348_source_1761762500.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Mountain Dew",
+       "source_url": "https://www.fishusa.com/dreamweaver-trolling-action-fly",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36335_source_1761762500.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36335_source_1761762500.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "No See Um",
+       "source_url": "https://www.fishusa.com/dreamweaver-trolling-action-fly",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36333_source_1761762499.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36333_source_1761762499.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Pickled Dolphin",
+       "source_url": "https://www.fishusa.com/dreamweaver-trolling-action-fly",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/178362_source_1773250962.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/178362_source_1773250962.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Pickled Sunshine",
+       "source_url": "https://www.fishusa.com/dreamweaver-trolling-action-fly",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36330_source_1761762500.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36330_source_1761762500.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Pixie Dust",
+       "source_url": "https://www.fishusa.com/dreamweaver-trolling-action-fly",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36339_source_1761762500.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36339_source_1761762500.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Seaweed",
+       "source_url": "https://www.fishusa.com/dreamweaver-trolling-action-fly",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36322_source_1761762500.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36322_source_1761762500.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Cut Bait Meat Head Rig",
+     "lure_type": "meat_rig",
+     "source_url": "https://www.fishusa.com/Dreamweaver-Cut-Bait-Meat-Head-Rigs/",
+     "sizes": [],
+     "colorways": [
+      {
+       "name": "A-Bomb",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Cut-Bait-Meat-Head-Rigs/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/131354_source_1763403692.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/131354_source_1763403692.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Black Widow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Cut-Bait-Meat-Head-Rigs/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36188_source_1754583440.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36188_source_1754583440.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Blue Bubble Glow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Cut-Bait-Meat-Head-Rigs/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36202_source_1667180902.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36202_source_1667180902.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Blue Mirage",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Cut-Bait-Meat-Head-Rigs/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36183_source_1763403692.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36183_source_1763403692.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chrome UV Two Face",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Cut-Bait-Meat-Head-Rigs/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36172_source_1667180901.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36172_source_1667180901.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Ghost",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Cut-Bait-Meat-Head-Rigs/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/178360_source_1776092802.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/178360_source_1776092802.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Glow Gasoline",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Cut-Bait-Meat-Head-Rigs/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36191_source_1667180902.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36191_source_1667180902.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Isotope",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Cut-Bait-Meat-Head-Rigs/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/178361_source_1775831869.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/178361_source_1775831869.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Kevin's Girlfriend",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Cut-Bait-Meat-Head-Rigs/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36180_source_1763403692.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36180_source_1763403692.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Kryptonite",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Cut-Bait-Meat-Head-Rigs/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36120_source_1667180899.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36120_source_1667180899.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Moo Moo",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Cut-Bait-Meat-Head-Rigs/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36130_source_1763403692.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36130_source_1763403692.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Pickled Sunshine",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Cut-Bait-Meat-Head-Rigs/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36134_source_1763403692.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36134_source_1763403692.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Purple Mirage",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Cut-Bait-Meat-Head-Rigs/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36137_source_1667180900.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36137_source_1667180900.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Blue Glow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Cut-Bait-Meat-Head-Rigs/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36162_source_1667180901.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36162_source_1667180901.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Gasoline",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Cut-Bait-Meat-Head-Rigs/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36151_source_1667180900.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36151_source_1667180900.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Green Gasoline",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Cut-Bait-Meat-Head-Rigs/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36195_source_1763403692.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36195_source_1763403692.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Showtime",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Cut-Bait-Meat-Head-Rigs/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36176_source_1754583440.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36176_source_1754583440.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Yellow Glow",
+       "source_url": "https://www.fishusa.com/Dreamweaver-Cut-Bait-Meat-Head-Rigs/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36166_source_1667180901.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36166_source_1667180901.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      }
+     ]
     }
    ]
   },
@@ -4930,6 +6447,2383 @@
       }
      ],
      "colors_in_every_size_verified": false
+    }
+   ]
+  },
+  {
+   "name": "Pro-Troll",
+   "models": [
+    {
+     "name": "ProChip Fin Flasher",
+     "lure_type": "attractor",
+     "attractor_kind": "flasher",
+     "body_style": "flasher",
+     "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+     "sizes": [
+      {
+       "label": "PC4",
+       "length_in": 4,
+       "verified": false
+      },
+      {
+       "label": "PC8",
+       "length_in": 8,
+       "verified": false
+      },
+      {
+       "label": "PC11",
+       "length_in": 11,
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "Big Fatty",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2501_source_1667163244.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2501_source_1667163244.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Bikini Green Dot",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2465_source_1667163242.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2465_source_1667163242.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Billy Goat",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/174429_source_1770225805.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/174429_source_1770225805.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Billy Goat Silver-Chartreuse-Chrome",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/156862_source_1749664547.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/156862_source_1749664547.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Black Eyed Peas",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/103798_source_1680101808.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103798_source_1680101808.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Black Jack",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/103800_source_1669738764.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103800_source_1669738764.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Blue Crush Hornet",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/174427_source_1770225805.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/174427_source_1770225805.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Blue Wave Pearl UV",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/156867_source_1759246388.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/156867_source_1759246388.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Bullfrog",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/103802_source_1667163247.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103802_source_1667163247.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Butcher Shop",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/103797_source_1669733357.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103797_source_1669733357.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chrome 2 Face",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2473_source_1667163242.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2473_source_1667163242.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chrome Black Eyed Peas",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2479_source_1667163243.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2479_source_1667163243.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chrome Green",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2384_source_1667163233.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2384_source_1667163233.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chrome Lightning",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2458_source_1667163241.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2458_source_1667163241.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chrome Valium",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2500_source_1667163244.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2500_source_1667163244.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Coyote Glow",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2433_source_1667163238.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2433_source_1667163238.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Dark Green Bubble-Chrome",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05"
+      },
+      {
+       "name": "Davy Jones",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2503_source_1667163244.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2503_source_1667163244.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Disco Ball-Chrome",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/156868_source_1749664547.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/156868_source_1749664547.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Double Glow Green",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2374_source_1667163233.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2374_source_1667163233.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Double Glow White",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2369_source_1667163232.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2369_source_1667163232.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Fluorescent Chrome Scale",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2368_source_1667163232.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2368_source_1667163232.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Glow 2 Face",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2468_source_1667163242.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2468_source_1667163242.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Glow Chartreuse",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2360_source_1667163230.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2360_source_1667163230.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Glow Green",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2359_source_1667163230.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2359_source_1667163230.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Glow Red",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2358_source_1667163230.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2358_source_1667163230.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Glow Traffic Light Green",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2431_source_1667163238.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2431_source_1667163238.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Glow White",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2357_source_1667163230.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2357_source_1667163230.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Bubble-Chrome Fishscale",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2438_source_1667163239.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2438_source_1667163239.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Fishscale UV",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/156861_source_1749664547.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/156861_source_1749664547.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Hornet",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2464_source_1667163242.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2464_source_1667163242.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Lightning",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/103795_source_1667163245.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103795_source_1667163245.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Herring Flash",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2463_source_1667163241.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2463_source_1667163241.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Honeymoon",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2505_source_1667163244.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2505_source_1667163244.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Hot Pink Glow",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2426_source_1667163237.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2426_source_1667163237.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Hot Tamale",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/103801_source_1669733357.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103801_source_1669733357.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Jack's Pretty Girl",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2492_source_1667163243.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2492_source_1667163243.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Jack's Top Secret",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2485_source_1667163243.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2485_source_1667163243.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Julie's Ladder",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/135853_source_1716295386.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/135853_source_1716295386.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Kokanee Kola-Glow White",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/156866_source_1749664547.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/156866_source_1749664547.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Ladder Jack",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2456_source_1667163241.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2456_source_1667163241.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Magic Mirror",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2515_source_1667163245.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2515_source_1667163245.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Magic Scale",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2506_source_1667163244.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2506_source_1667163244.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Moon Walker",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/135855_source_1727439329.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/135855_source_1727439329.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Moonbeam-Super UV Green Stripe",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2454_source_1667163241.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2454_source_1667163241.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Moonbeam-Super UV Pink Stripe",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2430_source_1667163238.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2430_source_1667163238.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Moonbeam-Super UV Red Stripe",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2453_source_1669738764.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2453_source_1669738764.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Mountain Dew-Chrome Fishscale",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05"
+      },
+      {
+       "name": "Mountain Dew-Glow-Chartreuse",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2371_source_1667163232.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2371_source_1667163232.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Night Rider",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2519_source_1667163245.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2519_source_1667163245.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Orange Crush",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2508_source_1667163245.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2508_source_1667163245.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Orange Crush UV",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/156865_source_1759246388.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/156865_source_1759246388.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Pig Pen",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/103806_source_1667163247.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103806_source_1667163247.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Pig Pen 1",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2497_source_1667163243.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2497_source_1667163243.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Plaid on Clear",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2392_source_1667163234.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2392_source_1667163234.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Plain Chrome",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2381_source_1716295386.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2381_source_1716295386.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Pollywog",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/103796_source_1669733357.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103796_source_1669733357.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Red Racer",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/135852_source_1716295387.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/135852_source_1716295387.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Red Sparkle",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2424_source_1667163237.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2424_source_1667163237.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Saturday Nite Fever Chrome Starburst UV",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/156863_source_1749664547.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/156863_source_1749664547.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Silver Hornet",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/174426_source_1770225805.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/174426_source_1770225805.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Snapp Dragon",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2455_source_1667163241.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2455_source_1667163241.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Solar Flare Chartreuse Scale-Mirror-Chartreuse",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/156864_source_1777397280.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/156864_source_1777397280.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Super UV-Chrome Blade",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2386_source_1667163233.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2386_source_1667163233.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Super UV-Chrome-Glow",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2448_source_1667163240.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2448_source_1667163240.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Super UV-Green-Glow",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2440_source_1723659115.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2440_source_1723659115.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Super UV-UV Blade",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2401_source_1667163235.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2401_source_1667163235.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Super UV-White Blade",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2441_source_1667163240.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2441_source_1667163240.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Sweet Caroline",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2510_source_1667163245.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2510_source_1667163245.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Plaid",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2396_source_1667163235.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2396_source_1667163235.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Plaid-Chartreuse Stripe",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2435_source_1667163239.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2435_source_1667163239.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Plaid-Green Stripe",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2406_source_1667163236.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2406_source_1667163236.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Plaid-Purple Stripe",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2405_source_1667163236.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2405_source_1667163236.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Plaid-Red Stripe",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2434_source_1667163239.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2434_source_1667163239.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Watermelon",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2428_source_1667163238.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2428_source_1667163238.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "White 2 Face",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/2470_source_1667163242.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/2470_source_1667163242.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "White Lightning",
+       "source_url": "https://www.fishusa.com/Pro-Troll-ProChip-Flashers/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/103799_source_1667163246.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/103799_source_1667163246.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      }
+     ],
+     "colors_in_every_size_verified": false
+    }
+   ]
+  },
+  {
+   "name": "Howie Tackle",
+   "models": [
+    {
+     "name": "Howie Fly",
+     "lure_type": "fly",
+     "source_url": "https://www.fishusa.com/Howie-Flies",
+     "sizes": [],
+     "colorways": [
+      {
+       "name": "57 Special Glow",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/108048_source_1674487025.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/108048_source_1674487025.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Aqua 5,000",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/108037_source_1674487025.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/108037_source_1674487025.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Aqua Frog",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/108042_source_1674487025.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/108042_source_1674487025.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Blue Donkey Glow",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/108049_source_1674487025.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/108049_source_1674487025.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Blue-Green-Silver",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/434_source_1667169559.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/434_source_1667169559.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Capt N Coke",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/108040_source_1674487025.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/108040_source_1674487025.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Donkey",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/108050_source_1674487025.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/108050_source_1674487025.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Double Aqua",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/108035_source_1674487025.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/108035_source_1674487025.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Glitter Black-Silver",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/431_source_1667169559.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/431_source_1667169559.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Glitter Blue-Light Green",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/448_source_1667169560.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/448_source_1667169560.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Glitter Bull Frog",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/108038_source_1674487025.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/108038_source_1674487025.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Glitter Green",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/423_source_1667169559.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/423_source_1667169559.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Glitter Super Frog",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/108039_source_1674487025.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/108039_source_1674487025.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Glitter-Aqua",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/444_source_1667169560.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/444_source_1667169560.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Glow",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/438_source_1667169559.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/438_source_1667169559.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green-White",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/427_source_1667169559.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/427_source_1667169559.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "JoJo",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/108043_source_1674487025.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/108043_source_1674487025.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "JoJo Frog",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/108044_source_1674487025.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/108044_source_1674487025.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Little Boy Blue",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/441_source_1667169560.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/441_source_1667169560.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Mistake Green-LBB",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/108047_source_1674487025.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/108047_source_1674487025.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Paper Belly",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/108051_source_1674487025.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/108051_source_1674487025.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Special",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/108046_source_1674487025.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/108046_source_1674487025.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Special Flat",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/108045_source_1674487025.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/108045_source_1674487025.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Stiffler",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/108041_source_1674487025.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/108041_source_1674487025.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Toad With Bling",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/108036_source_1674487025.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/108036_source_1674487025.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "White",
+       "source_url": "https://www.fishusa.com/Howie-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/420_source_1667169558.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/420_source_1667169558.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "A-TOM-MIK",
+   "models": [
+    {
+     "name": "Tournament Series Trolling Fly",
+     "lure_type": "fly",
+     "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+     "sizes": [
+      {
+       "label": "Standard",
+       "length_in": 3.5,
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "42nd Fly",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8751_source_1667170101.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8751_source_1667170101.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Aqua Glow",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8845_source_1667170105.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8845_source_1667170105.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Aqua Transparent",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8731_source_1667170099.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8731_source_1667170099.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Bam Fly",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8875_source_1679501558.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8875_source_1679501558.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Bam Glow",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107023_source_1679493633.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107023_source_1679493633.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Big Fin",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8760_source_1667170101.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8760_source_1667170101.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Big Fin Glow",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8764_source_1667170101.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8764_source_1667170101.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Big Fin Glow UV",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8768_source_1667170102.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8768_source_1667170102.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Big Fin Original",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8773_source_1667170102.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8773_source_1667170102.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Bloody Death",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8840_source_1667170105.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8840_source_1667170105.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chartreuse",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8857_source_1667170106.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8857_source_1667170106.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chasin Tail",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8735_source_1667170099.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8735_source_1667170099.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Crazy Bitch Glow",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8843_source_1667170105.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8843_source_1667170105.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Crinkle Green",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8670_source_1667170097.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8670_source_1667170097.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Crinkle Mirage",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8819_source_1667170103.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8819_source_1667170103.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Crushed Ice",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8820_source_1667170103.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8820_source_1667170103.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Dirty Goose",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107025_source_1679493527.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107025_source_1679493527.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Glow Frog",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8872_source_1667170106.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8872_source_1667170106.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Glow Hammer",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8673_source_1667170097.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8673_source_1667170097.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Glow Mirage",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8822_source_1667170103.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8822_source_1667170103.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Dolphin",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8748_source_1667170100.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8748_source_1667170100.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Hammer",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8736_source_1667170099.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8736_source_1667170099.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Hammer Glow",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8741_source_1667170100.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8741_source_1667170100.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Pearl",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8713_source_1667170099.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8713_source_1667170099.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Tiger",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8824_source_1667170103.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8824_source_1667170103.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Hammer Fly",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8674_source_1667170098.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8674_source_1667170098.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Hammered Stud",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/t/388/195254_source_1795533533.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/t/388/195254_source_1795533533.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Hammered Stud Glow",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/f/595/195255_source_1795533533.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/f/595/195255_source_1795533533.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "High Adventure",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107024_source_1683056348.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107024_source_1683056348.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Mirage",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8693_source_1667170098.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8693_source_1667170098.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Mooneye",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8877_source_1667170107.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8877_source_1667170107.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "NBK",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8749_source_1667170101.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8749_source_1667170101.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Powder Blue",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8862_source_1667170106.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8862_source_1667170106.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Pro-Am Fly",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8746_source_1667170100.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8746_source_1667170100.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Pro-Am Glow",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8696_source_1667170098.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8696_source_1667170098.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Screamer 2",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8827_source_1667170104.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8827_source_1667170104.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Screamer 2 Glow",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8698_source_1667170098.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8698_source_1667170098.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Seasick Glow",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/q/423/195251_source_1795533533.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/q/423/195251_source_1795533533.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Silver Hammer",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8745_source_1667170100.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8745_source_1667170100.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "SS Stud",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8873_source_1667170106.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8873_source_1667170106.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Steel Gator",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8876_source_1667170107.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8876_source_1667170107.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Super Wonderbread Glow",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8839_source_1667170105.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8839_source_1667170105.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Sweet Pea",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8747_source_1667170100.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8747_source_1667170100.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Ultra Glow Green",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8718_source_1667170099.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8718_source_1667170099.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Ultra White Glow",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8709_source_1667170098.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8709_source_1667170098.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Blue",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8832_source_1667170104.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8832_source_1667170104.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Glow Stud",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8874_source_1667170107.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8874_source_1667170107.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Green Glow Fly",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8756_source_1667170101.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8756_source_1667170101.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Hellbent",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/n/566/195252_source_1795618506.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/n/566/195252_source_1795618506.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Legacy Krypto",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/m/607/195253_source_1795533533.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/m/607/195253_source_1795533533.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Orange Glow",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8825_source_1667170104.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8825_source_1667170104.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Watermelon",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8838_source_1667170104.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8838_source_1667170104.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "White Halo",
+       "source_url": "https://www.fishusa.com/ATOMMIK-Tournament-Series-Trolling-Flies/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/8852_source_1667170105.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/8852_source_1667170105.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Live Tournament Series Trolling Fly",
+     "lure_type": "fly",
+     "source_url": "https://www.fishusa.com/A-TOM-MIK-Live-Tournament-Series-Trolling-Flies",
+     "sizes": [],
+     "colorways": [
+      {
+       "name": "Crazy Bitch",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Live-Tournament-Series-Trolling-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36078_source_1667180890.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36078_source_1667180890.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Crinkle",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Live-Tournament-Series-Trolling-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36063_source_1667180889.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36063_source_1667180889.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Hammer Fly",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Live-Tournament-Series-Trolling-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36046_source_1667180888.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36046_source_1667180888.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Hat Trick",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Live-Tournament-Series-Trolling-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/133089_source_1711999751.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/133089_source_1711999751.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Hat Trick Glow",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Live-Tournament-Series-Trolling-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/133090_source_1711999751.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/133090_source_1711999751.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "LBB",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Live-Tournament-Series-Trolling-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36081_source_1667180890.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36081_source_1667180890.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Lime Mirage UV",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Live-Tournament-Series-Trolling-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36074_source_1667180889.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36074_source_1667180889.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "LOC",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Live-Tournament-Series-Trolling-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36076_source_1667180889.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36076_source_1667180889.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Mirage Pearl",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Live-Tournament-Series-Trolling-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36071_source_1667180889.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36071_source_1667180889.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Vision Quest",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Live-Tournament-Series-Trolling-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36060_source_1667180888.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36060_source_1667180888.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "White Halo",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Live-Tournament-Series-Trolling-Flies",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/36077_source_1667180889.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/36077_source_1667180889.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Terminator Meat Rig",
+     "lure_type": "meat_rig",
+     "source_url": "https://www.fishusa.com/A-TOM-MIK-Terminator-Meat-Rig",
+     "sizes": [],
+     "colorways": [
+      {
+       "name": "Double Glow",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Terminator-Meat-Rig",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/146760_source_1736370567.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/146760_source_1736370567.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Frog UV",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Terminator-Meat-Rig",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/146759_source_1736370568.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/146759_source_1736370568.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Glow",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Terminator-Meat-Rig",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/146764_source_1736370568.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/146764_source_1736370568.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Green Jeans",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Terminator-Meat-Rig",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/146767_source_1736370567.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/146767_source_1736370567.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Seasick Glow",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Terminator-Meat-Rig",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/146766_source_1736370567.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/146766_source_1736370567.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Seasick UV",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Terminator-Meat-Rig",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/146762_source_1736370567.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/146762_source_1736370567.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Stud Glow",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Terminator-Meat-Rig",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/146761_source_1736370567.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/146761_source_1736370567.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Lance",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Terminator-Meat-Rig",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/146763_source_1736370567.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/146763_source_1736370567.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Shenster",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Terminator-Meat-Rig",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/146765_source_1736370567.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/146765_source_1736370567.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Stud",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Terminator-Meat-Rig",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/146757_source_1736430148.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/146757_source_1736430148.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "VQ Cow",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Terminator-Meat-Rig",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/146758_source_1736370567.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/146758_source_1736370567.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Warship Glow",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Terminator-Meat-Rig",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/146768_source_1736370567.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/146768_source_1736370567.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      }
+     ]
+    },
+    {
+     "name": "King Meat Rig",
+     "lure_type": "meat_rig",
+     "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+     "sizes": [],
+     "colorways": [
+      {
+       "name": "Bam",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107006_source_1678725541.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107006_source_1678725541.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Black Glow Green",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/52818_source_1667181156.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/52818_source_1667181156.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Black-Purple Glow",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05"
+      },
+      {
+       "name": "Chartreuse UV Frog",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05"
+      },
+      {
+       "name": "Chicken Gator",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/133092_source_1712146229.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/133092_source_1712146229.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chrome Glow Scale (Pro/Am C)",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/52869_source_1667181158.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/52869_source_1667181158.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Chrome Jaxson",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/129120_source_1707940267.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/129120_source_1707940267.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Cook Daddy",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/129118_source_1707940267.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/129118_source_1707940267.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Crush Glow Green",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/52873_source_1667181158.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/52873_source_1667181158.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Davis Destroyer",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/52902_source_1667181160.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/52902_source_1667181160.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Dirty Goose",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107004_source_1678725540.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107004_source_1678725540.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Hammered Stud",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05"
+      },
+      {
+       "name": "Jack's Pretty Girl",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/133093_source_1712146229.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/133093_source_1712146229.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Jaxson Warship",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/133091_source_1712146229.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/133091_source_1712146229.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Lance 2 Face",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/133095_source_1712146229.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/133095_source_1712146229.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Ozzy Ozzy Ozzy",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05"
+      },
+      {
+       "name": "Pro-Am Dew",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/52830_source_1667181157.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/52830_source_1667181157.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Seasick",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/133094_source_1712146229.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/133094_source_1712146229.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Shenster",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/52877_source_1667181158.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/52877_source_1667181158.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "SS Stud",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/52899_source_1667181159.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/52899_source_1667181159.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "SS Stud Glow",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/52852_source_1667181157.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/52852_source_1667181157.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Sweet Pea",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/107005_source_1678725540.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/107005_source_1678725540.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "TA Secret",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/129119_source_1707940267.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/129119_source_1707940267.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Glow Frog",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/52878_source_1667181159.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/52878_source_1667181159.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Green",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/52880_source_1667181159.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/52880_source_1667181159.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Green Jeans",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05"
+      },
+      {
+       "name": "UV Grinch",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/52856_source_1667181157.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/52856_source_1667181157.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Soda Spots",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05"
+      },
+      {
+       "name": "UV White Glow",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/52886_source_1667181159.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/52886_source_1667181159.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "UV Yellow Jeans",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05"
+      },
+      {
+       "name": "UV190",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/52896_source_1667181159.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/52896_source_1667181159.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Warship Glow",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/52862_source_1667181158.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/52862_source_1667181158.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "Warship UV",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/52858_source_1667181158.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/52858_source_1667181158.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      },
+      {
+       "name": "White Double Glow",
+       "source_url": "https://www.fishusa.com/A-TOM-MIK-Meat-Rig/",
+       "checked_on": "2026-12-05",
+       "photo": {
+        "url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/400w/attribute_rule_images/52823_source_1667181157.jpg",
+        "larger_url": "https://cdn11.bigcommerce.com/s-s2ydjd5yv9/images/stencil/1280w/attribute_rule_images/52823_source_1667181157.jpg",
+        "source_type": "retailer",
+        "credit": "FishUSA"
+       }
+      }
+     ]
     }
    ]
   }

@@ -93,9 +93,11 @@ describe("the catalog file with the proposed base colors", () => {
     // The salmon catalog's patterns are approved, and so, since, are the trout ones (tests/trout-catalog.test.ts).
     const salmon = new Set(rows.map((r) => r.shared_pattern || ownPatternName(r.maker, r.maker_color_name)));
     expect(plan.patterns.filter((p) => p.base_color && salmon.has(p.canonical_name)).every((p) => p.review_status === "reviewed")).toBe(true);
-    expect(colorSummary(plan)).toEqual({ patterns_approved: 250, patterns_proposed: 0, colors_blank: 5, colors_proposed: 0, colors_recommendable: 294 });
+    // The flashers, flies and meat rigs of 2 December add 350 colours with no base colour yet: 166 stand on a plain
+    // colour word in the name, 184 have none (tests/flies-meat-catalog.test.ts).
+    expect(colorSummary(plan)).toEqual({ patterns_approved: 250, patterns_proposed: 0, colors_blank: 5 + 184, colors_proposed: 0, colors_recommendable: 294 + 166 });
   });
   it("lists the colors whose name's color word differs from the pattern's", () => {
-    expect(nameColorDisagreements(plan).map((d) => d.color)).toEqual(["Blue Leopard Double UV", "Chrome-Green Dots", "Black Fin Tuna", "RED DOT GLO WHITE"]);
+    expect(nameColorDisagreements(plan).map((d) => d.color)).toEqual(["Blue Leopard Double UV", "Chrome-Green Dots", "Gold 42nd", "White XUV Green Jeans", "Black Fin Tuna", "RED DOT GLO WHITE"]);
   });
 });
