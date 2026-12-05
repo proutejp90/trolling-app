@@ -255,6 +255,31 @@ test.describe("setup and the account", () => {
     await laptop.close();
   });
 
+  test("Continue with Google at the last step keeps the setup on the phone and carries it in the return address", async ({ browser }) => {
+    const phone = await browser.newContext({ storageState: FRESH_DEVICE });
+    const a = await phone.newPage();
+    await a.clock.setFixedTime(new Date(NOW));
+    let asked = "";
+    await a.route(`${PROJECT}/**`, (route) => {
+      if (new URL(route.request().url()).pathname.endsWith("/authorize")) { asked = route.request().url(); return route.fulfill({ status: 200, contentType: "text/html", body: "<p>Google</p>" }); }
+      return route.fulfill({ status: 500, body: "{}" });
+    });
+    await a.goto("/");
+    await a.getByLabel("Home port").selectOption("Ludington");
+    await a.getByRole("button", { name: "Next" }).click();
+    await a.getByRole("button", { name: "Use a typical boat" }).click();
+    await a.getByRole("button", { name: "Next" }).click();
+    await a.getByRole("button", { name: "Next" }).click();
+    await a.getByRole("button", { name: "Continue with Google" }).click();
+    await expect.poll(() => asked).not.toBe("");
+    const url = new URL(asked);
+    expect(url.searchParams.get("provider")).toBe("google");
+    const back = new URL(url.searchParams.get("redirect_to")!);
+    expect(back.pathname).toBe("/");
+    expect(back.search).toMatch(/^\?setup=[A-Za-z0-9_-]+$/);
+    await phone.close();
+  });
+
   test("an angler with an existing account never sees the flow", async ({ browser }) => {
     const device = await browser.newContext({ storageState: FRESH_DEVICE });
     const page = await device.newPage();

@@ -424,7 +424,7 @@ Phase 5 is split into parts, one pull request each: sign-in and the log API (thi
 - **Tests.** The e2e run builds the app against a made-up Supabase project (`npm run build:e2e`) and makes a throwaway signing key pair at the start of each run. The public half is written as the fixture the server reads in replay mode; the private half signs the tests' tokens. No key is committed.
 
 ### Needs the owner
-- In Supabase, under Authentication, URL Configuration: set **Site URL** to `https://evanstism.netlify.app` and add `https://evanstism.netlify.app/log` to **Redirect URLs**. Until then the emailed link points at `localhost`.
+- In Supabase, under Authentication, URL Configuration: set **Site URL** to `https://waypointtrolling.com` and add `https://waypointtrolling.com/**` to **Redirect URLs** (the log returns to `/log`, first-time setup to `/?setup=…`). Until then the emailed link points at `localhost`. The site moved from evanstism.netlify.app to waypointtrolling.com in December 2026.
 - Supabase's built-in email sender allows only a few sign-in emails an hour. Fine for the owner's own testing; real anglers need a custom SMTP sender set in Supabase.
 
 ## Phase 5, part two: the Active trip screen
@@ -1505,6 +1505,13 @@ Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the bu
 - **What was wrong:** the top bar's light judged every water source by the buoys' 6 hours. With the deep-water buoys out for winter, the water comes from NOAA's lake model, whose run is about 3.5 hours old when it lands and is replaced 6 hours later. A model on time is up to about 9.5 hours old, so the light read Stale most of every day even with every reading in the cache fresh.
 - **Decided, then simplified the same day (owner: "it's just designed poorly"):** the top bar's light answers one question, is today's data up to date. **Live data** while the nearest readings, the depth source and the forecast are all current; **Stale** once any of them stopped updating. Where depth came from is not the light's business: the water card says "Modeled, not measured" next to the number. A short-lived "Lake model" state with its own ring was removed. The lake model is still judged by its own limit, `model_stale_hours` (12 h), because a run on time is up to about 9.5 h old; buoy and shore readings keep `obs_stale_hours` (6), and the forecast its own `forecast_stale_hours`. Logic in `conditionsLight` (`src/lib/status.ts`).
 - **Not changed:** the trip card's "Stale ·" still follows when the forecast was last checked. The model also runs less often than four times a day until `GITHUB_DISPATCH_TOKEN` is set in Netlify; that is the owner's to add, and with it unset a missed run will rightly show Stale.
+
+## Sign in with Google (Dec 2026)
+- **Why.** The owner asked for a second way in besides the emailed link. Google was picked over Apple because Apple needs a paid developer account.
+- **What it does.** The log's sign-in and the last step of first-time setup each show **Continue with Google** under the email button, after an "or". Email stays the one lume button. Google signs the angler in and sends them straight back: to `/log`, or from setup to `/?setup=…` so the setup made on the phone reaches the account as the emailed link already does. Nothing is emailed. An angler who used both with the same address gets one account, because Supabase links them by email.
+- **No Google logo.** The button is a plain Waterline button with words only; the coloured G would need hex colours the design lint forbids.
+- **Privacy.** Google tells the app the email, name and a profile picture link; the app uses only the email. The privacy page says so (version 2026-12-05.1).
+- **Setup, once, by the owner.** In Google Cloud: create an OAuth client (Web application) with authorised redirect URI `https://eyegnwclepsypoejhrmj.supabase.co/auth/v1/callback`, and set the consent screen's app name to Waypoint with waypointtrolling.com as its domain. In Supabase, Authentication, Sign In / Providers, Google: turn it on and paste the client ID and secret there (never in the repo). Until that is done the button reaches an error page from Supabase.
 
 ## Still open for later phases
 

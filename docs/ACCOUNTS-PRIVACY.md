@@ -12,7 +12,7 @@ Draft text for the owner to edit:
 
 > **What we keep.** Your email address, so you can sign in. Your trolling log: trips, passes, catches, lures, depths, speeds, probe readings and notes. The recommendations you were given. Your rod setup.
 >
-> **What we do not keep.** Your GPS position. Your password, because there is none.
+> **What we do not keep.** Your GPS position. Your password, because there is none. (With Continue with Google, Google tells the app your email, name and picture link; only the email is used.)
 >
 > **Who can see it.** Only you. The person who runs this app can reach the database to keep it working.
 >
