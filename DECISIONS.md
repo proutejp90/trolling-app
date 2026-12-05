@@ -1528,6 +1528,7 @@ Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the bu
 - **Embedding needs written permission.** The admin form refuses a YouTube camera without a permission note, and the note names where the permission is recorded here. NOAA's images are public domain and need none. No camera is embedded yet.
 - **Retired cameras** stay in the table and in admin; `failed_checks` is ready for the weekly check (step 4), and bringing a camera back resets it.
 - **Closed card keeps its entries in the page, hidden**, as every Collapsible does; links load nothing, so nothing is fetched until the angler taps Open camera, which opens the operator's page in a new tab.
+- **Cached by the phone only.** `/api/webcams?port=` first sent `public, max-age=300`; on the live site Pentwater showed Muskegon's cameras, because Netlify's CDN leaves `?port` out of its cache key and served the first port's answer to every port. It now sends `private, max-age=300`. Any later public route that answers by a query parameter needs a path parameter or the same.
 
 ## Still open for later phases
 
