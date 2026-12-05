@@ -81,7 +81,11 @@ test("with the radar host down, the line stays, the still gives way, and the res
   await page.goto("/port/muskegon");
   const card = page.getByRole("region", { name: "Radar" });
   await expect(card.locator("[data-radar-line]")).toHaveText("Rain likely around 4:30 PM");
-  await expect(card.locator("[data-radar-still]")).toHaveCount(0);
+  // The still keeps its place, without a radar picture, and says so.
+  await expect(card.locator("[data-radar-still]")).toHaveAttribute("data-radar-still", "unavailable");
+  await expect(card.locator("[data-radar-unavailable]")).toHaveText("Radar picture unavailable");
+  await expect(card.locator("[data-radar-tile]")).toHaveCount(0);
+  expect((await card.locator("[data-radar-still]").boundingBox())!.height).toBe(160);
   for (const t of ["wind", "waves", "water"]) await expect(page.locator(`[data-now-tile="${t}"]`)).toBeVisible();
 });
 

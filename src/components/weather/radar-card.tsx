@@ -74,20 +74,20 @@ export function RadarCard({ facts, port, lat, lon, timeZone, alert }: { facts: R
           <span>{words.line}</span>
         </span>
         <span className="text-small radar-source" data-radar-source>{words.source}</span>
-        {!mapFailed ? (
-          <span className="radar-still" data-radar-still>
-            <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label={at ? `Radar ${at}, ${port} marked` : `Map of the lake around ${port}`}>
-              <path d={frame.lake} className="radar-water" fillRule="evenodd" />
-              {layer ? frame.tiles.map((t) => (
-                <image key={`${t.x}/${t.y}`} href={`${BASE}/cache/tile.py/1.0.0/${layer}/${t.z}/${t.x}/${t.y}.png`} x={t.left} y={t.top} width={TILE} height={TILE} onError={() => setMapFailed(true)} data-radar-tile />
-              )) : null}
-              <path d={frame.lake} className="radar-shore" fillRule="evenodd" />
-              <circle cx={frame.port.x} cy={frame.port.y} r={4.5} className="radar-port" />
-              <text x={frame.port.x + 10} y={frame.port.y + 4} className="radar-port-name">{port}</text>
-            </svg>
-            {at ? <span className="text-small radar-time" data-radar-time>Radar {at}</span> : null}
-          </span>
-        ) : null}
+        {/* The still keeps its place when a picture fails, so nothing below moves; it says so rather than look clear. */}
+        <span className="radar-still" data-radar-still={mapFailed ? "unavailable" : "shown"}>
+          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label={at && !mapFailed ? `Radar ${at}, ${port} marked` : `Map of the lake around ${port}`}>
+            <path d={frame.lake} className="radar-water" fillRule="evenodd" />
+            {layer && !mapFailed ? frame.tiles.map((t) => (
+              <image key={`${t.x}/${t.y}`} href={`${BASE}/cache/tile.py/1.0.0/${layer}/${t.z}/${t.x}/${t.y}.png`} x={t.left} y={t.top} width={TILE} height={TILE} onError={() => setMapFailed(true)} data-radar-tile />
+            )) : null}
+            <path d={frame.lake} className="radar-shore" fillRule="evenodd" />
+            <circle cx={frame.port.x} cy={frame.port.y} r={4.5} className="radar-port" />
+            <text x={frame.port.x + 10} y={frame.port.y + 4} className="radar-port-name">{port}</text>
+          </svg>
+          {mapFailed ? <span className="text-small radar-time" data-radar-unavailable>Radar picture unavailable</span>
+            : at ? <span className="text-small radar-time" data-radar-time>Radar {at}</span> : null}
+        </span>
       </Link>
     </section>
   );
