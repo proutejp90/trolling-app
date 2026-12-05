@@ -1,7 +1,7 @@
 "use client";
 
 import { LoadingLines } from "@/components/ui/motion";
-import { ArrowLeft, ClipboardList, MessageCircleQuestion, GitCompareArrows, Inbox, ListChecks, Menu, Moon, Search, SlidersHorizontal, Sun, TriangleAlert, X } from "lucide-react";
+import { ArrowLeft, Camera, ClipboardList, MessageCircleQuestion, GitCompareArrows, Inbox, ListChecks, Menu, Moon, Search, SlidersHorizontal, Sun, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AdminAudit, AdminConflict, AdminModel, AdminRule, AdminSubmission, AdminThreshold } from "@/server/admin";
@@ -10,8 +10,9 @@ import { supabase } from "@/lib/supabase";
 import { call, day } from "./call";
 import { RulePanel } from "./rule-panel";
 import { AskTab } from "./ask-tab";
+import { CamerasTab } from "./cameras-tab";
 
-type View = "rules" | "thresholds" | "conflicts" | "audit" | "queue" | "ask";
+type View = "rules" | "thresholds" | "conflicts" | "audit" | "queue" | "ask" | "cameras";
 interface Overview { rules: AdminRule[]; thresholds: AdminThreshold[]; conflicts: AdminConflict[]; audit: AdminAudit[]; submissions: AdminSubmission[]; models: AdminModel[]; owner: string | null }
 type Gate = { state: "loading" } | { state: "signed_out" } | { state: "forbidden" } | { state: "unavailable"; message: string } | { state: "ready" };
 const VIEWS: { id: View; label: string; icon: typeof ListChecks; key: string }[] = [
@@ -19,6 +20,7 @@ const VIEWS: { id: View; label: string; icon: typeof ListChecks; key: string }[]
   { id: "audit", label: "Rule audit", icon: ClipboardList, key: "A" },
   { id: "queue", label: "Lure queue", icon: Inbox, key: "Q" },
   { id: "ask", label: "Ask", icon: MessageCircleQuestion, key: "S" },
+  { id: "cameras", label: "Cameras", icon: Camera, key: "M" },
 ];
 const MONTH = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const TYPE_WORD: Record<string, string> = { spoon: "Spoons", flasher_fly: "Flasher and fly", meat_rig: "Meat rigs", plug: "Plugs" };
@@ -113,7 +115,7 @@ export function AdminApp() {
   }
 
   const title = VIEWS.find((v) => v.id === view)!.label;
-  const counts: Record<View, number> = { rules: data.rules.length, thresholds: data.thresholds.length, conflicts: data.conflicts.length, audit: data.audit.length, queue: data.submissions.filter((x) => x.status === "new").length, ask: 0 };
+  const counts: Record<View, number> = { rules: data.rules.length, thresholds: data.thresholds.length, conflicts: data.conflicts.length, audit: data.audit.length, queue: data.submissions.filter((x) => x.status === "new").length, ask: 0, cameras: 0 };
   return (
     <div className="mr adm" data-mr-theme={theme} data-panel={panel ? "open" : "closed"} data-nav={nav ? "open" : "closed"}>
       <nav className="mr-sidebar adm-side" aria-label="Admin">
@@ -124,7 +126,7 @@ export function AdminApp() {
         <div className="mr-section-label">Logic</div>
         {VIEWS.map((v) => (
           <button key={v.id} type="button" className={`mr-navitem ${view === v.id ? "is-active" : ""}`} aria-current={view === v.id ? "page" : undefined} style={{ border: 0, background: view === v.id ? undefined : "none", width: "100%", font: "inherit", textAlign: "left" }} onClick={() => go(v.id)}>
-            <v.icon aria-hidden="true" /> {v.label} {v.id === "ask" ? null : <span className="mr-navcount">{counts[v.id]}</span>}
+            <v.icon aria-hidden="true" /> {v.label} {v.id === "ask" || v.id === "cameras" ? null : <span className="mr-navcount">{counts[v.id]}</span>}
           </button>
         ))}
         <div style={{ marginTop: "auto" }}>
@@ -140,7 +142,7 @@ export function AdminApp() {
         <div className="adm-top">
           <button type="button" className="mr-btn mr-btn-ghost mr-btn-icon adm-menu" aria-label="Open the menu" aria-expanded={nav} onClick={() => setNav(!nav)}><Menu aria-hidden="true" /></button>
           <h1>{title}</h1>
-          {view !== "conflicts" && view !== "audit" && view !== "queue" && view !== "ask" ? <input ref={search} className="mr-input" type="search" aria-label={`Filter ${title.toLowerCase()}`} placeholder="Filter  /" value={filter} onChange={(e) => setFilter(e.target.value)} /> : null}
+          {view !== "conflicts" && view !== "audit" && view !== "queue" && view !== "ask" && view !== "cameras" ? <input ref={search} className="mr-input" type="search" aria-label={`Filter ${title.toLowerCase()}`} placeholder="Filter  /" value={filter} onChange={(e) => setFilter(e.target.value)} /> : null}
         </div>
 
         {view === "rules" ? (
@@ -220,6 +222,8 @@ export function AdminApp() {
         ) : <div className="adm-empty"><h2>The queue is empty</h2><p>This lists lures anglers who said yes to improving the app logged that the catalog lacks. None has been logged yet.</p><button type="button" className="mr-btn mr-btn-secondary" onClick={() => go("rules")}>Go to rules</button></div>) : null}
 
         {view === "ask" ? <AskTab /> : null}
+
+        {view === "cameras" ? <CamerasTab /> : null}
 
         {view === "audit" ? (data.audit.length ? (
           <>

@@ -6,6 +6,7 @@
 import { ruleSchema, thresholdSchema } from "@recommender/engine";
 import { lures } from "../seed/lures";
 import { ports } from "../seed/ports";
+import { webcams } from "../seed/webcams";
 import { rules } from "../seed/rules";
 import { distanceMi } from "../seed/geo";
 import { PORT_STATION_LINK_MAX_MI, stations } from "../seed/stations";
@@ -19,6 +20,11 @@ select name, state, lake, lat, lon, shore, home_river from jsonb_to_recordset(${
   as x(name text, state text, lake text, lat float8, lon float8, shore text, home_river text)
 on conflict (name, state) do nothing;`);
 
+out.push(`insert into public.port_webcams (port_id, name, operator, operator_type, view, url, embed_kind, sort, permission_note)
+select p.id, w.name, w.operator, w.operator_type, w.view, w.url, w.embed_kind, w.sort, w.permission_note
+from jsonb_to_recordset(${lit(webcams)}) as w(port text, name text, operator text, operator_type text, view text, url text, embed_kind text, sort int, permission_note text)
+join public.ports p on p.name = w.port
+on conflict (port_id, name) do nothing;`);
 out.push(`insert into public.stations (source, external_id, name, lake, lat, lon, has_temp_profile, seasonal, meta)
 select source, external_id, name, lake, lat, lon, has_temp_profile, seasonal, meta from jsonb_to_recordset(${lit(stations)})
   as x(source text, external_id text, name text, lake text, lat float8, lon float8, has_temp_profile bool, seasonal bool, meta jsonb)
