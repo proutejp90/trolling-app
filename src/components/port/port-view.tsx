@@ -14,6 +14,7 @@ import { StationCard } from "@/components/quiz/station-card";
 import { TargetsLine } from "@/components/quiz/target-picker";
 import { WaterNow } from "@/components/quiz/home-answer";
 import { LookAtLake } from "./look-at-lake";
+import { RadarForRec } from "@/components/weather/radar-card";
 import { ago } from "@/lib/format";
 import { todayAt } from "@/lib/home";
 import { useHomePort } from "@/lib/home-port";
@@ -84,6 +85,7 @@ export function PortView({ port }: { port: PortInfo }) {
           {rec.season ? <TargetsLine targets={rec.season.targets} /> : null}
           {showAi ? <BriefCard brief={ai?.brief ?? null} loading={loading} heading={`Today at ${port.name}`} timeZone={port.time_zone} onReadings={() => document.querySelector("[data-water-now]")?.scrollIntoView({ block: "start" })} /> : null}
           <WaterNow rec={rec} date={date} onConditions={() => router.push(weatherHref({ port: port.name, side: "forecast" }))} />
+          <RadarForRec c={rec.conditions} />
           <LookAtLake port={port.name} />
           {showAi ? <DigestCard digest={ai?.digest ?? null} loading={loading} short onReports={() => router.push(reportsHref)} reportsLabel={ai?.digest ? `All ${ai.digest.report_count} reports` : undefined} /> : null}
           <Link href={`/port/${port.slug}/catches`} className="wl-btn wl-glass-control" data-catches-link>Anglers&apos; catches this week</Link>

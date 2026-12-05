@@ -1,5 +1,6 @@
 "use client";
 
+import { RadarForRec } from "@/components/weather/radar-card";
 import { portSlug } from "@/lib/lake-map";
 import { AskHomeCard } from "@/components/ask/ask-sheet";
 import { setAskPort, whyQuestion } from "@/lib/ask";
@@ -270,6 +271,8 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
       {/* Ask about today (docs/ASK-TERN.md, Ways in N3): the plain card, until the owner picks K1, K2 or K3. */}
       {HOME_HIDDEN.askToday ? null : <AskHomeCard port={c.port.name} why={whyQuestion(groups[0] ? typeName(groups[0].type, groups[0].setups[0]!.body_style) : null)} />}
       <WaterCard rec={rec} date={date} checked={checked} readingsFrom={readingsFrom} onConditions={onConditions} forecast={<ForecastRow c={c} />} />
+      {/* The radar card, its own card right after the water card (docs/WEATHER-RADAR.md, 3). */}
+      <RadarForRec c={c} />
 
       {/* Go deeper (docs/HOME-H1C.md, 6): one card, one list. Rows that open in place keep their home-*-open keys. */}
       <section aria-label="Go deeper" className="h1c-section" data-go-deeper>

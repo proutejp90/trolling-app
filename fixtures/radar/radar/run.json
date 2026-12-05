@@ -1,0 +1,6 @@
+{
+ "url": "https://mesonet.agron.iastate.edu/data/gis/images/4326/hrrr/refd_1080.json",
+ "recorded_at": "2026-12-05T22:37:49.873Z",
+ "status": 200,
+ "body": "{\"model_init_utc\": \"2026-12-05T20:00:00Z\", \"forecast_minute\": 1080.0, \"model_forecast_utc\": \"2026-12-06T14:00:00Z\"}"
+}

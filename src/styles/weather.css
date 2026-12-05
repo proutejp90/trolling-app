@@ -19,3 +19,23 @@
 .weather-port-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .weather-port-option { width: 100%; min-height: var(--touch); }
 .weather-port-option[aria-pressed="true"] { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--border-strong); }
+
+/* The radar card (docs/WEATHER-RADAR.md, 3). Ink on glass; the radar's own colours stay inside the map. */
+.radar-card { display: grid; gap: var(--space-1); padding: var(--space-3); color: var(--ink); text-decoration: none; border-radius: var(--radius-card); }
+.radar-card:focus-visible { outline: 2px solid var(--lume-text); outline-offset: 2px; }
+.radar-label { display: inline-flex; align-items: center; gap: 6px; }
+.radar-line { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }
+/* Storms are amber like the warning, always with the word and the storm icon. */
+.radar-line-storm { color: var(--warn); }
+.radar-source { padding-left: 28px; color: var(--ink-2); }
+.radar-alert { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-1); padding: var(--space-2) var(--space-3); border-radius: var(--radius-tile); background: var(--warn-soft); color: var(--warn); border: var(--stroke-hairline) solid color-mix(in srgb, var(--warn) 45%, transparent); }
+.radar-alert-event { display: block; font-weight: 700; }
+.radar-alert-from { display: block; color: var(--ink-2); }
+.radar-still { position: relative; display: block; height: 160px; margin-top: var(--space-2); overflow: hidden; border-radius: var(--radius-tile); background: var(--surface-1); box-shadow: inset 0 0 0 var(--stroke-hairline) var(--glass-edge); }
+.radar-still svg { display: block; width: 100%; height: 100%; }
+.radar-water { fill: var(--surface-3); }
+.radar-shore { fill: none; stroke: var(--ink-3); stroke-width: 1; opacity: .7; }
+/* Every port gets the card, so the port is an ink dot, not ember. */
+.radar-port { fill: var(--ink); stroke: var(--bg); stroke-width: 2; }
+.radar-port-name { fill: var(--ink); font-size: 12px; font-weight: 700; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+.radar-time { position: absolute; left: var(--space-2); bottom: var(--space-2); padding: 2px 8px; border-radius: var(--radius-control); background: var(--bg); color: var(--ink); font-weight: 700; }
