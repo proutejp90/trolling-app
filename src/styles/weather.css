@@ -64,7 +64,9 @@
 .radar-map svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .radar-map svg:active { cursor: grabbing; }
 .radar-map .radar-port, .radar-map .radar-port-name { vector-effect: non-scaling-stroke; }
-.radar-frame { transition: opacity var(--motion-fast) var(--ease-standard); }
+/* Frames cross-fade over --motion-fast (Drawing the radar, 4): the old one out as the new one comes in, linear so
+   they are half each halfway; inside the layer's one opacity, so the overlap doesn't dim. */
+.radar-frame { transition: opacity var(--motion-fast) var(--ease-crossfade); }
 .radar-ring { fill: none; stroke: var(--map-ink-2); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .radar-frame-time { margin: var(--space-1) 0 0; min-height: 1.4em; color: var(--ink); font-weight: 700; }
 .radar-slider-row { display: flex; align-items: flex-start; gap: var(--space-3); margin-top: var(--space-1); }

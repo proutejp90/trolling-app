@@ -76,6 +76,11 @@
       "use": "Anything leaving"
     },
     {
+      "name": "ease-crossfade",
+      "value": "linear",
+      "use": "The radar's frames, one fading out as the next fades in: equal halfway, so the map never looks like either frame alone mid-fade"
+    },
+    {
       "name": "shift-1",
       "value": "4px",
       "reduce": "0px",

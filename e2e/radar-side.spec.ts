@@ -109,6 +109,37 @@ test("play starts by itself once the frame is in, and dragging the slider stops 
   await expect(slider).toHaveAttribute("aria-valuetext", "8:55 AM, observed");
 });
 
+test("frames cross-fade: the old one out and the new one in together, each over --motion-fast", async ({ page }) => {
+  await radarHost(page);
+  await page.goto("/weather?port=muskegon&side=radar");
+  const play = page.locator("[data-radar-play]");
+  await expect(play).toHaveAttribute("data-radar-play", "playing");
+  await play.click();
+  const slider = page.getByRole("slider", { name: "Radar time" });
+  await slider.focus();
+  await page.keyboard.press("End");
+  await expect.poll(() => page.locator("[data-radar-frame]").count()).toBeGreaterThan(1);
+  await page.waitForTimeout(500);
+  await page.keyboard.press("ArrowLeft");
+  const fades = await page.evaluate(() => {
+    const fast = getComputedStyle(document.documentElement).getPropertyValue("--motion-fast").trim();
+    const runs = document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.target instanceof Element && ((a.effect as KeyframeEffect).target as Element).matches("[data-radar-frame]"));
+    runs.forEach((a) => a.pause());
+    // Halfway through, the two frames are at half each: a linear cross-fade, not an eased one that has all but
+    // swapped by then.
+    runs.forEach((a) => { a.currentTime = Number((a.effect as KeyframeEffect).getTiming().duration) / 2; });
+    const half = runs.map((a) => Number(getComputedStyle((a.effect as KeyframeEffect).target as Element).opacity));
+    return { half, fast, runs: runs.map((a) => ({ prop: (a as CSSTransition).transitionProperty, ms: Number((a.effect as KeyframeEffect).getTiming().duration), to: ((a.effect as KeyframeEffect).target as SVGGElement).style.opacity })) };
+  });
+  const fast = fades.fast.endsWith("ms") ? parseFloat(fades.fast) : parseFloat(fades.fast) * 1000;
+  expect(fast).toBe(100);
+  expect(fades.runs).toHaveLength(2);
+  expect(fades.runs.every((r) => r.prop === "opacity" && r.ms === fast)).toBe(true);
+  // One frame on its way out as the next comes in, so the radar never blinks to the bare map between frames.
+  expect(fades.runs.map((r) => r.to).sort()).toEqual(["0", "1"]);
+  for (const o of fades.half) expect(o).toBeCloseTo(0.5, 1);
+});
+
 test("nothing radar loads on Forecast; Radar loads the shown frame first; Radar, Forecast, Radar loads no tile twice", async ({ page }) => {
   const seen = await radarHost(page);
   await page.goto("/weather?port=muskegon&side=forecast");
