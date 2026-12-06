@@ -3,8 +3,8 @@
  * simulated reflectivity, as 256px map tiles. Only the conditions job calls this; the phone loads its own tiles.
  *
  * Tiles arrive as RGBA pictures, so a pixel's strength is read back from its colour:
- * - Live radar (n0q) is drawn from a 256-colour palette where index i is (i - 1) / 2 - 32 dBZ and index 0 is nothing.
- *   The palette is the Mesonet's own, copied from USCOMP/n0q_0.png.
+ * - Live radar (n0q) is drawn from a 256-colour palette where index i is (i - 1) / 2 - 32 dBZ and index 0 is nothing
+ *   (src/lib/radar-palette.ts, which the phone uses too).
  * - The forecast (REFP) colours each precipitation type with its own ramp of 22 colours, one per 2.5 dBZ from 0,
  *   as the Mesonet's hrrr_ref2raster.py and pyIEM's radar_ptype() draw it. A colour gives the lower edge of its step.
  */
@@ -18,17 +18,8 @@ export const SAMPLE_ZOOM = 7;
 /** The slider's forecast frames: every 30 minutes for 6 hours, then hourly to 18 hours (24 frames). */
 export const FORECAST_MINUTES = [...Array.from({ length: 12 }, (_, i) => (i + 1) * 30), ...Array.from({ length: 12 }, (_, i) => 420 + i * 60)];
 
-const N0Q_PALETTE = "00000085718f85728f86738d87758b87768b887789897987897a878a7b858b7d848b7e848c7f828d81808d82808e837e8f847c8f857c90877b918879918979928b77938d759691539894579b975b9d9a60a09d64a3a068a5a36da8a671aaa976adac7ab0af7eb2b283b7b88cbabb90bdbe94bfc199c2c49dc4c7a2c7caa6cacdaaccd0afd2d4b4cfd2b4c9ccb4c6c9b4c3c7b4c0c4b4bdc1b4b9beb4b6bbb4b3b9b4b0b6b4adb3b4aab0b4a4abb4a0a8b49da5b49aa2b497a0b4949db4919ab4949bb59098b48c95b38892b2808cb07c89af7886ae7483ac7080ab6c7daa6779a96376a85f73a75b70a6576da44f67a24b64a14761a0435e9f415b9e4361a24568a6486faa4a76ae4d7db24f84b6518bbb5699c3599fc75ba6cb5eadcf60b4d462bbd865c2dc67c9e06ad0e46fd6e868d6d759d6b352d6a24bd69043d67e3cd66d35d65b11d51811d11710cd1710c81610c4160fbc150fb7140eb3140eaf130eab130da6120da2120d9e110c99110c95100c91100b880f0b840e0a800e0a7c0d0a770d09730c096f0c096b0b08660b08620a095e09327308467d085b88076f9207849d0698a806adb205c1bd05d6c704ead204ffe200ffd800ffd300ffce00ffc900ffc400ffc000ffbb00ffb600ffb100ffac00ffa700ffa200ff9900ff9400ff8f00ff8a00ff8500ff8000ff0000f80000f10000ea0000e30000d50000cd0000c60000bf0000b80000b10000aa0000a300009b00009400008d00007f0000780000710000fffffffff5ffffeaffffdfffffd4ffffc9ffffbeffffb3ffff9dffff92ffff75fffc6bfdf960faf656f7f34bf4f040f1ed36efea2bece720e9e10be3b200ffac00fca400f79b00f49300ef8800ea8300e87900e27200dd6900db05ecf005ebf005eaf005dde005dce005dbe005cdd005ccd004bdc004bcc004bbc004aeb004adb0049ea0049da0049ca0038e90038d90038c90037e80037d80036f70036e70036d70025f60025e60024f50024e50024d50023f40023e40023d40013030012f30012020011f20011e203a67b53a66b53a65b53a64b53a63b53a62b5";
-const live = new Map<number, number>();
-for (let i = 1; i < 256; i++) {
-  const c = parseInt(N0Q_PALETTE.slice(i * 6, i * 6 + 6), 16);
-  if (!live.has(c)) live.set(c, i);
-}
-/** A live radar pixel's dBZ, or null for no return. */
-export function liveDbz(r: number, g: number, b: number): number | null {
-  const i = live.get((r << 16) | (g << 8) | b);
-  return i === undefined ? null : (i - 1) / 2 - 32;
-}
+/** A live radar pixel's dBZ, or null for no return: the palette is shared with the phone (src/lib/radar-palette.ts). */
+export { liveDbz } from "@/lib/radar-palette";
 
 export type Precip = "rain" | "snow" | "frzr" | "icep";
 const RAMPS: Record<Precip, string> = {

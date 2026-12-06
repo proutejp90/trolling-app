@@ -4,6 +4,9 @@
  * from the data with its icon, the source under it, and a still of the newest live radar with the port marked and the
  * frame's time. Nothing moves. Tapping it opens Weather on Radar.
  *
+ * The still is recoloured on the phone like the Radar side's map (Drawing the radar, 6): returns below
+ * radar_light_dbz dropped, the rest in the theme's ramp.
+ *
  * Cost on the water (section 6): nothing loads until the card scrolls into view; then one small time file and the few
  * tiles of one frame, which the browser caches for 5 minutes as the Mesonet sends them.
  */
@@ -15,6 +18,7 @@ import { blurFor } from "@/lib/radar-draw";
 import { stillFrame } from "@/lib/radar-still";
 import { liveLayer, TILE } from "@/lib/radar-tiles";
 import { weatherHref } from "@/lib/weather-view";
+import { useRadarTiles } from "./use-radar-tiles";
 
 const ICONS: Record<RadarIcon, typeof Sun> = { sun: Sun, rain: CloudRain, storm: CloudLightning, snow: CloudSnow };
 const W = 360, H = 160, Z = 9;
@@ -31,7 +35,8 @@ export function RadarCard({ facts, port, lat, lon, timeZone, alert }: { facts: R
   const soft = `radar-soft-${useId().replace(/:/g, "")}`;
   const [seen, setSeen] = useState(false);
   const [frameAt, setFrameAt] = useState<string | null>(null);
-  const [mapFailed, setMapFailed] = useState(false);
+  const still = useRef<HTMLSpanElement>(null);
+  const radar = useRadarTiles(still, facts.light_dbz, facts.heavy_dbz);
   const words = radarLine(facts, timeZone);
   const Icon = ICONS[words.icon];
   const storm = words.icon === "storm";
@@ -65,6 +70,15 @@ export function RadarCard({ facts, port, lat, lon, timeZone, alert }: { facts: R
   const frame = stillFrame(lat, lon, { width: W, height: H, z: Z });
   const layer = frameAt ? liveLayer(new Date(frameAt)) : null;
   const at = frameAt ? clock(frameAt, timeZone) : null;
+  const tileHref = (t: { z: number; x: number; y: number }) => `${BASE}/cache/tile.py/1.0.0/${layer}/${t.z}/${t.x}/${t.y}.png`;
+  const hrefs = layer ? frame.tiles.map(tileHref) : [];
+  // The frame's few tiles, fetched once and recoloured (Drawing the radar, 6); again when the theme changes.
+  const want = hrefs.join(" ");
+  useEffect(() => {
+    if (!radar.ready || !want) return;
+    for (const h of want.split(" ")) radar.load(h);
+  }, [want, radar.ready, radar.load]);
+  const mapFailed = hrefs.some((h) => radar.get(h)?.failed);
 
   return (
     <section ref={ref} aria-label="Radar" className="h1c-section" data-radar-card={facts.kind}>
@@ -85,15 +99,16 @@ export function RadarCard({ facts, port, lat, lon, timeZone, alert }: { facts: R
         </span>
         <span className="text-small radar-source" data-radar-source>{words.source}</span>
         {/* The still keeps its place when a picture fails, so nothing below moves; it says so rather than look clear. */}
-        <span className="radar-still" data-radar-still={mapFailed ? "unavailable" : "shown"}>
+        <span ref={still} className="radar-still" data-radar-still={mapFailed ? "unavailable" : "shown"}>
           <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label={at && !mapFailed ? `Radar ${at}, ${port} marked` : `Map of the lake around ${port}`}>
             <defs><filter id={soft}><feGaussianBlur stdDeviation={blurFor(TILE)} /></filter></defs>
             <path d={frame.lake} className="radar-water" fillRule="evenodd" />
             {layer && !mapFailed ? (
               <g className="radar-layer" filter={`url(#${soft})`} data-radar-layer>
-                {frame.tiles.map((t) => (
-                  <image key={`${t.x}/${t.y}`} href={`${BASE}/cache/tile.py/1.0.0/${layer}/${t.z}/${t.x}/${t.y}.png`} x={t.left} y={t.top} width={TILE} height={TILE} onError={() => setMapFailed(true)} data-radar-tile />
-                ))}
+                {frame.tiles.map((t, n) => {
+                  const url = radar.get(hrefs[n]!)?.url;
+                  return url ? <image key={`${t.x}/${t.y}`} href={url} x={t.left} y={t.top} width={TILE} height={TILE} data-radar-tile data-radar-src={hrefs[n]} /> : null;
+                })}
               </g>
             ) : null}
             <path d={frame.lake} className="radar-shore" fillRule="evenodd" />

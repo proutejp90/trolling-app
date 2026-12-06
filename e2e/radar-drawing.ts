@@ -42,3 +42,27 @@ export function base(map: Locator): Promise<Base> {
     };
   });
 }
+
+/** The ramp the map is painted with, as `rgb(...)` strings, read from --map-rain-1 to --map-rain-7 inside `scope`. */
+export function ramp(scope: Locator): Promise<string[]> {
+  return scope.evaluate((el) => Array.from({ length: 7 }, (_, i) => {
+    const p = document.createElement("span"); p.style.color = `var(--map-rain-${i + 1})`; el.append(p); const c = getComputedStyle(p).color; p.remove(); return c;
+  }));
+}
+
+/** Every colour painted in the shown radar pictures inside `map`, with how many pixels each, read back from their
+ *  (same-origin, blob:) URLs. */
+export function painted(map: Locator): Promise<{ urls: string[]; colours: Record<string, number> }> {
+  return map.evaluate(async (root) => {
+    const imgs = [...root.querySelectorAll<SVGImageElement>("[data-radar-tile]")].filter((i) => getComputedStyle(i.closest("[data-radar-frame]") ?? i).opacity !== "0");
+    const colours: Record<string, number> = {};
+    for (const i of imgs) {
+      const img = new Image(); img.src = i.href.baseVal; await img.decode();
+      const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+      const x = c.getContext("2d")!; x.drawImage(img, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height).data;
+      for (let p = 0; p < d.length; p += 4) if (d[p + 3]) { const k = `rgb(${d[p]}, ${d[p + 1]}, ${d[p + 2]})`; colours[k] = (colours[k] ?? 0) + 1; }
+    }
+    return { urls: imgs.map((i) => i.href.baseVal), colours };
+  });
+}

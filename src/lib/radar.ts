@@ -18,6 +18,10 @@ export interface RadarFacts {
   storm_bearing: string | null;
   /** The distance around the port the line samples (the radar_near_miles threshold), ringed on the Radar side. */
   near_miles?: number | null;
+  /** The radar_light_dbz and radar_heavy_dbz thresholds: the phone drops returns below light and draws its ramp from
+   *  light to heavy (docs/WEATHER-RADAR.md, Drawing the radar, 6). */
+  light_dbz?: number | null;
+  heavy_dbz?: number | null;
 }
 export type RadarIcon = "sun" | "rain" | "storm" | "snow";
 

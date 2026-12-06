@@ -6,7 +6,8 @@
  */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page, type Request } from "@playwright/test";
-import { base, drawing } from "./radar-drawing";
+import { stillFrame } from "../src/lib/radar-still";
+import { base, drawing, painted, ramp } from "./radar-drawing";
 import { answerHome } from "./answer-home";
 
 const NOW = "2026-10-14T14:00:00Z";
@@ -20,7 +21,7 @@ async function radarHost(page: Page, opts: { down?: boolean } = {}) {
     seen.push(route.request());
     if (opts.down) return route.abort();
     if (route.request().url().endsWith("n0q_0.json")) return route.fulfill({ json: { meta: { product: "N0Q", valid: "2026-10-14T13:55:00Z" } } });
-    return route.fulfill({ body: tile, contentType: "image/png", headers: { "cache-control": "public, max-age=300" } });
+    return route.fulfill({ body: tile, contentType: "image/png", headers: { "cache-control": "public, max-age=300", "access-control-allow-origin": "*" } });
   });
   return seen;
 }
@@ -42,7 +43,16 @@ test("the port page: the radar card right after the water card, with the line, i
   await expect(card.getByRole("img", { name: "Radar 9:55 AM, Muskegon marked" })).toBeVisible();
   const tiles = card.locator("[data-radar-tile]");
   expect(await tiles.count()).toBeGreaterThan(0);
-  expect(await tiles.first().getAttribute("href")).toMatch(/^https:\/\/radar\.e2e\.test\/cache\/tile\.py\/1\.0\.0\/ridge::USCOMP-N0Q-202610141355\/9\/\d+\/\d+\.png$/);
+  expect(await tiles.first().getAttribute("data-radar-src")).toMatch(/^https:\/\/radar\.e2e\.test\/cache\/tile\.py\/1\.0\.0\/ridge::USCOMP-N0Q-202610141355\/9\/\d+\/\d+\.png$/);
+  // The still is recoloured like the Radar side's map: blob pictures painted only in the ramp (Drawing the radar, 6).
+  const still = card.locator(".radar-still");
+  // All of the frame's tiles, each painted (they arrive one by one as their recolouring finishes).
+  const all = stillFrame(43.227, -86.341, { width: 360, height: 160, z: 9 }).tiles.length; // Muskegon, as seeded
+  await expect.poll(async () => (await painted(still)).urls.length).toBe(all);
+  const colours = await ramp(still), got = await painted(still);
+  expect(got.urls.every((u) => u.startsWith("blob:"))).toBe(true);
+  expect(Object.keys(got.colours).length).toBeGreaterThan(0);
+  expect(Object.keys(got.colours).every((c) => colours.includes(c))).toBe(true);
   // The radar is smoothed and slightly blurred, so the data's squares don't show (Drawing the radar, 1).
   const d = await drawing(card.locator(".radar-still"));
   expect(d.rendering.every((r) => r === "auto")).toBe(true);

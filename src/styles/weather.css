@@ -43,6 +43,16 @@
   --map-land: var(--surface-1); --map-water: var(--surface-3); --map-shore: var(--border-strong);
   --map-ink: var(--ink); --map-ink-2: var(--ink-2); --map-halo: var(--bg);
 }
+/* The radar's ramp (Drawing the radar, 6), read by the recolouring (src/components/weather/use-radar-tiles.ts) and the
+   legend: Night's in Night and Day, Red light's own in Red. */
+.radar-still, .radar-side {
+  --map-rain-1: var(--radar-rain-1); --map-rain-2: var(--radar-rain-2); --map-rain-3: var(--radar-rain-3); --map-rain-4: var(--radar-rain-4);
+  --map-rain-5: var(--radar-rain-5); --map-rain-6: var(--radar-rain-6); --map-rain-7: var(--radar-rain-7);
+}
+[data-theme="red"] :is(.radar-still, .radar-side) {
+  --map-rain-1: var(--viz-1); --map-rain-2: var(--viz-2); --map-rain-3: var(--viz-3); --map-rain-4: var(--viz-4);
+  --map-rain-5: var(--viz-5); --map-rain-6: var(--warn); --map-rain-7: var(--alert);
+}
 .radar-water { fill: var(--map-water); }
 /* The radar pictures are smoothed when scaled, never drawn as hard squares (Drawing the radar, 1); the layer's blur is
    an SVG filter sized in the map's units (src/lib/radar-draw.ts). */

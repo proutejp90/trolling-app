@@ -95,15 +95,19 @@ export interface Conditions {
 
 /** The port's stored radar line, or null when the job has none. */
 export async function radarFor(q: Queryable, portId: string): Promise<RadarFacts | null> {
-  // The distance the line samples rides along, for the ring the Radar side draws around the port.
+  // The distance the line samples rides along, for the ring the Radar side draws around the port; so do the light
+  // and heavy thresholds, which the phone draws the radar's ramp between.
   const { rows } = await q.query(
     `select kind, source, at, hours, run_at, live_at, storm_miles, storm_bearing,
-            (select value::numeric from public.thresholds where name = 'radar_near_miles') as near_miles
+            (select value::numeric from public.thresholds where name = 'radar_near_miles') as near_miles,
+            (select value::numeric from public.thresholds where name = 'radar_light_dbz') as light_dbz,
+            (select value::numeric from public.thresholds where name = 'radar_heavy_dbz') as heavy_dbz
        from public.radar_lines where port_id = $1 and kind is not null`, [portId]);
   const r = rows[0];
   if (!r) return null;
   const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
-  return { kind: r.kind, source: r.source, at: iso(r.at), hours: r.hours, run_at: iso(r.run_at), live_at: iso(r.live_at), storm_miles: r.storm_miles, storm_bearing: r.storm_bearing, near_miles: r.near_miles === null ? null : Number(r.near_miles) };
+  const num = (v: string | null) => (v === null ? null : Number(v));
+  return { kind: r.kind, source: r.source, at: iso(r.at), hours: r.hours, run_at: iso(r.run_at), live_at: iso(r.live_at), storm_miles: r.storm_miles, storm_bearing: r.storm_bearing, near_miles: num(r.near_miles), light_dbz: num(r.light_dbz), heavy_dbz: num(r.heavy_dbz) };
 }
 
 export interface PortRow { id: string | null; name: string; shore: "east" | "west"; lat: number; lon: number; time_zone?: string | null }
