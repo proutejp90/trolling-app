@@ -6,6 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { drawing } from "./radar-drawing";
 
 const NOW = "2026-10-14T14:00:00Z";
 const HOST = "https://radar.e2e.test";
@@ -48,6 +49,11 @@ test.describe("with Reduce motion on", () => {
     await expect(slider).toHaveAttribute("aria-valuemax", "6");
     await expect(side.locator(".radar-track-labels")).toHaveText("−1 hrNow");
     expect(await shownTile(page).first().getAttribute("href")).toMatch(/\/ridge::USCOMP-N0Q-202610141355\/9\/\d+\/\d+\.png$/);
+    // The radar is smoothed and slightly blurred, so the data's squares don't show (Drawing the radar, 1).
+    const d = await drawing(side.locator("[data-radar-map]"));
+    expect(d.rendering.every((r) => r === "auto")).toBe(true);
+    expect(d.screenBlur).toBeGreaterThan(0.3);
+    expect(d.screenBlur).toBeLessThan(1.5);
     // The map is the card's width and about 300px tall; the play button is a full touch target.
     const map = await side.locator("[data-radar-map]").boundingBox();
     expect(map!.height).toBe(300);

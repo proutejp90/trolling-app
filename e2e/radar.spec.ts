@@ -6,6 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page, type Request } from "@playwright/test";
+import { drawing } from "./radar-drawing";
 import { answerHome } from "./answer-home";
 
 const NOW = "2026-10-14T14:00:00Z";
@@ -42,6 +43,11 @@ test("the port page: the radar card right after the water card, with the line, i
   const tiles = card.locator("[data-radar-tile]");
   expect(await tiles.count()).toBeGreaterThan(0);
   expect(await tiles.first().getAttribute("href")).toMatch(/^https:\/\/radar\.e2e\.test\/cache\/tile\.py\/1\.0\.0\/ridge::USCOMP-N0Q-202610141355\/9\/\d+\/\d+\.png$/);
+  // The radar is smoothed and slightly blurred, so the data's squares don't show (Drawing the radar, 1).
+  const d = await drawing(card.locator(".radar-still"));
+  expect(d.rendering.every((r) => r === "auto")).toBe(true);
+  expect(d.screenBlur).toBeGreaterThan(0.3);
+  expect(d.screenBlur).toBeLessThan(1.5);
   // Screen readers hear the line first: the label is for the eye only.
   const link = card.getByRole("link");
   expect((await link.textContent())?.startsWith("Radar")).toBe(true);

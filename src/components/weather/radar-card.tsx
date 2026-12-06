@@ -9,8 +9,9 @@
  */
 import Link from "next/link";
 import { CloudLightning, CloudRain, CloudSnow, Radar, Sun, TriangleAlert } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { radarLine, type RadarFacts, type RadarIcon } from "@/lib/radar";
+import { blurFor } from "@/lib/radar-draw";
 import { stillFrame } from "@/lib/radar-still";
 import { liveLayer, TILE } from "@/lib/radar-tiles";
 import { weatherHref } from "@/lib/weather-view";
@@ -27,6 +28,7 @@ export interface RadarAlert { event: string; ends_at: string | null }
 
 export function RadarCard({ facts, port, lat, lon, timeZone, alert }: { facts: RadarFacts; port: string; lat: number; lon: number; timeZone: string; alert?: RadarAlert | null }) {
   const ref = useRef<HTMLElement>(null);
+  const soft = `radar-soft-${useId().replace(/:/g, "")}`;
   const [seen, setSeen] = useState(false);
   const [frameAt, setFrameAt] = useState<string | null>(null);
   const [mapFailed, setMapFailed] = useState(false);
@@ -85,10 +87,15 @@ export function RadarCard({ facts, port, lat, lon, timeZone, alert }: { facts: R
         {/* The still keeps its place when a picture fails, so nothing below moves; it says so rather than look clear. */}
         <span className="radar-still" data-radar-still={mapFailed ? "unavailable" : "shown"}>
           <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label={at && !mapFailed ? `Radar ${at}, ${port} marked` : `Map of the lake around ${port}`}>
+            <defs><filter id={soft}><feGaussianBlur stdDeviation={blurFor(TILE)} /></filter></defs>
             <path d={frame.lake} className="radar-water" fillRule="evenodd" />
-            {layer && !mapFailed ? frame.tiles.map((t) => (
-              <image key={`${t.x}/${t.y}`} href={`${BASE}/cache/tile.py/1.0.0/${layer}/${t.z}/${t.x}/${t.y}.png`} x={t.left} y={t.top} width={TILE} height={TILE} onError={() => setMapFailed(true)} data-radar-tile />
-            )) : null}
+            {layer && !mapFailed ? (
+              <g className="radar-layer" filter={`url(#${soft})`} data-radar-layer>
+                {frame.tiles.map((t) => (
+                  <image key={`${t.x}/${t.y}`} href={`${BASE}/cache/tile.py/1.0.0/${layer}/${t.z}/${t.x}/${t.y}.png`} x={t.left} y={t.top} width={TILE} height={TILE} onError={() => setMapFailed(true)} data-radar-tile />
+                ))}
+              </g>
+            ) : null}
             <path d={frame.lake} className="radar-shore" fillRule="evenodd" />
             <circle cx={frame.port.x} cy={frame.port.y} r={4.5} className="radar-port" />
             <text x={frame.port.x + 10} y={frame.port.y + 4} className="radar-port-name">{port}</text>

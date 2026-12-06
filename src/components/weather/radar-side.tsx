@@ -11,9 +11,10 @@
  * fetches no frame twice.
  */
 import { CloudLightning, CloudRain, CloudSnow, Pause, Play, Sun } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useReduced } from "@/components/ui/motion";
 import { radarLine, type RadarFacts, type RadarIcon } from "@/lib/radar";
+import { blurFor } from "@/lib/radar-draw";
 import {
   frameCaption, initialView, lakeBounds, lakePath, liveFrames, loadOrder, MAP_H, MAP_W, nearestStop, panView, sliderLabels,
   sliderStops, stepText, tilesForView, viewBox, zoomView, LOOP_Z, type View,
@@ -37,6 +38,7 @@ export function RadarSide({ facts, port, lat, lon, timeZone, active }: { facts: 
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const [playing, setPlaying] = useState(false);
   const autoStarted = useRef(false);
+  const soft = `radar-soft-${useId().replace(/:/g, "")}`;
   const bounds = useMemo(() => lakeBounds(), []);
   const shore = useMemo(() => lakePath(), []);
 
@@ -146,15 +148,20 @@ export function RadarSide({ facts, port, lat, lon, timeZone, active }: { facts: 
           aria-label={caption && !shownFailed ? `Radar map around ${port}, ${caption}. Pinch or drag to move it.` : `Map of the lake around ${port}`}
           onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
         >
+          <defs><filter id={soft}><feGaussianBlur stdDeviation={blurFor(tiles[0]?.size)} /></filter></defs>
           <path d={shore} className="radar-water" fillRule="evenodd" />
-          {!shownFailed ? requested.map((i) => (
-            <g key={frames[i]!.toISOString()} className="radar-frame" style={{ opacity: i === shown ? 1 : 0 }} data-radar-frame={i} aria-hidden="true">
-              {tiles.map((t, n) => {
-                const href = hrefs(i)[n]!;
-                return <image key={href} href={href} x={t.left} y={t.top} width={t.size} height={t.size} onLoad={() => settle(href, false)} onError={() => settle(href, true)} data-radar-tile />;
-              })}
+          {!shownFailed ? (
+            <g className="radar-layer" filter={`url(#${soft})`} data-radar-layer>
+              {requested.map((i) => (
+                <g key={frames[i]!.toISOString()} className="radar-frame" style={{ opacity: i === shown ? 1 : 0 }} data-radar-frame={i} aria-hidden="true">
+                  {tiles.map((t, n) => {
+                    const href = hrefs(i)[n]!;
+                    return <image key={href} href={href} x={t.left} y={t.top} width={t.size} height={t.size} onLoad={() => settle(href, false)} onError={() => settle(href, true)} data-radar-tile />;
+                  })}
+                </g>
+              ))}
             </g>
-          )) : null}
+          ) : null}
           <path d={shore} className="radar-shore" fillRule="evenodd" vectorEffect="non-scaling-stroke" />
           {facts?.near_miles ? <circle cx={port0.x} cy={port0.y} r={facts.near_miles * ppm} className="radar-ring" vectorEffect="non-scaling-stroke" data-radar-ring /> : null}
           <circle cx={port0.x} cy={port0.y} r={4.5 * k} className="radar-port" />
