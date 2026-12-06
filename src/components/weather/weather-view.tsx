@@ -1,8 +1,8 @@
 "use client";
 /**
  * The Weather screen (docs/WEATHER-RADAR.md, 2): the port's weather with no questions answered. Title, port and time;
- * any marine warning; the water now; then the Radar | Forecast switch and the picked side. The Radar side arrives in
- * the spec's step 3, so until then the switch is hidden and the screen shows Forecast.
+ * any marine warning; the water now; then the Radar | Forecast switch and the picked side. The Radar side stays on the
+ * page once shown, hidden while Forecast is picked, so switching back loads no radar frame twice.
  */
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -11,6 +11,7 @@ import { LoadingLines, ScreenTransition, Sheet } from "@/components/ui/motion";
 import { StationCard } from "@/components/quiz/station-card";
 import { AlertNotice, WeatherForecast } from "@/components/quiz/conditions-view";
 import { WaterCard } from "@/components/quiz/home-answer";
+import { RadarSide } from "@/components/weather/radar-side";
 import { readHomePort } from "@/lib/home-port";
 import { accessToken } from "@/lib/supabase";
 import { todayAt } from "@/lib/home";
@@ -32,6 +33,8 @@ export function WeatherView({ ports, asked }: { ports: PortInfo[]; asked: { port
   const [failed, setFailed] = useState(false);
   const [picking, setPicking] = useState(false);
   const [station, setStation] = useState<StationReading | null>(null);
+  const [radarSeen, setRadarSeen] = useState(false);
+  useEffect(() => { if (side === "radar") setRadarSeen(true); }, [side]);
   const heading = useRef<HTMLHeadingElement>(null);
 
   // The port and side need the phone's memory, so they are picked once the page is on the phone.
@@ -108,6 +111,11 @@ export function WeatherView({ ports, asked }: { ports: PortInfo[]; asked: { port
           ) : null}
           <div id="weather-side" {...(RADAR_READY ? { role: "tabpanel", "aria-labelledby": `weather-tab-${side}` } : {})}>
             {side === "forecast" ? <WeatherForecast c={c} probe={rec.probe} onStation={setStation} /> : null}
+            {RADAR_READY && radarSeen ? (
+              <div hidden={side !== "radar"}>
+                <RadarSide facts={c.radar ?? null} port={port.name} lat={port.lat} lon={port.lon} timeZone={tz} active={side === "radar"} />
+              </div>
+            ) : null}
           </div>
         </>
       ) : null}

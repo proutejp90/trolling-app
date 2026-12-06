@@ -52,14 +52,32 @@ test("the port page: the radar card right after the water card, with the line, i
   expect(dot).toBe(ink);
 });
 
-test("Home: nothing radar loads until On the water now scrolls into view; then one time file and one frame's tiles", async ({ page }) => {
-  const seen = await radarHost(page);
+test("Home: nothing radar loads until On the water now scrolls into view; then one time file and one frame's tiles", async ({ page, context }) => {
+  // Answering Home's questions scrolls the page, often far enough to bring the card on screen, where loading is right.
+  // So the answers are given once, kept as Full conditions keeps them, and Home opens afresh in a new tab with them
+  // in place, at the top of the page with the card below the fold.
   await page.goto("/?port=Muskegon");
   await answerHome(page);
-  await expect(page.locator("[data-radar-card]")).toHaveCount(1);
+  await page.locator("[data-water-now]").getByRole("button", { name: "Full conditions" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Weather" })).toBeVisible();
+  const saved = await page.evaluate(() => sessionStorage.getItem("home-return"));
+  expect(saved).toBeTruthy();
+  await page.close();
+
+  const home = await context.newPage();
+  await home.clock.setFixedTime(new Date(NOW));
+  await home.addInitScript((v) => { if (!sessionStorage.getItem("radar-test-seeded")) { sessionStorage.setItem("home-return", v); sessionStorage.setItem("radar-test-seeded", "1"); } }, saved!);
+  const seen = await radarHost(home);
+  await home.goto("/?port=Muskegon");
+  await expect(home.locator("[data-answer-speed]")).toBeVisible();
+  const card = home.locator("[data-radar-card]");
+  await expect(card).toHaveCount(1);
+  expect(await home.evaluate(() => scrollY)).toBe(0);
+  expect((await card.boundingBox())!.y).toBeGreaterThan(home.viewportSize()!.height);
+  await home.waitForTimeout(1000);
   expect(seen).toHaveLength(0);
-  await page.locator("[data-radar-card]").scrollIntoViewIfNeeded();
-  await expect(page.locator("[data-radar-time]")).toHaveText("Radar 9:55 AM");
+  await card.scrollIntoViewIfNeeded();
+  await expect(home.locator("[data-radar-time]")).toHaveText("Radar 9:55 AM");
   const urls = seen.map((r) => r.url());
   expect(urls.filter((u) => u.endsWith("n0q_0.json"))).toHaveLength(1);
   const tileUrls = urls.filter((u) => u.endsWith(".png"));

@@ -1,6 +1,6 @@
 /**
  * The Weather screen and the top bar (docs/WEATHER-RADAR.md, 1 and 2, build step 1). Fixtures and clock as in
- * quiz.spec.ts: autumn, 2026-10-14 14:00 UTC. The Radar side comes in a later step, so the screen shows Forecast.
+ * quiz.spec.ts: autumn, 2026-10-14 14:00 UTC. The Radar side has its own spec, radar-side.spec.ts.
  */
 import { expect, test } from "@playwright/test";
 
@@ -30,6 +30,11 @@ test("Weather opens with no questions answered, on the port looked at last, with
   await expect(page.getByRole("group", { name: "Water clarity" })).toHaveCount(0);
   for (const tile of ["wind", "waves", "water"]) await expect(page.locator(`[data-now-tile="${tile}"]`)).toBeVisible();
   await expect(page.locator("[data-water-now]").getByRole("button", { name: "Full conditions" })).toHaveCount(0);
+  // The first time, the switch opens on Radar; Forecast is one tap away, and the phone remembers it.
+  const tabs = page.getByRole("tablist", { name: "Weather view" });
+  await expect(tabs.getByRole("tab", { name: "Radar" })).toHaveAttribute("aria-selected", "true");
+  await tabs.getByRole("tab", { name: "Forecast" }).click();
+  await expect(tabs.getByRole("tab", { name: "Forecast" })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("[data-forecast-open]")).toBeVisible();
   await expect(page.locator("[data-weather-forecast]").getByRole("heading", { level: 2 }).first()).toHaveText("Forecast");
   // The longer reads open in place.
@@ -37,8 +42,8 @@ test("Weather opens with no questions answered, on the port looked at last, with
   await expect(row).toHaveAttribute("aria-expanded", "false");
   await row.click();
   await expect(row).toHaveAttribute("aria-expanded", "true");
-  // Until the radar is built there is no switch.
-  await expect(page.getByRole("tablist", { name: "Weather view" })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("tab", { name: "Forecast" })).toHaveAttribute("aria-selected", "true");
 });
 
 test("the Port button changes the port, and the address follows", async ({ page }) => {

@@ -16,6 +16,8 @@ export interface RadarFacts {
   live_at: string | null;
   storm_miles: number | null;
   storm_bearing: string | null;
+  /** The distance around the port the line samples (the radar_near_miles threshold), ringed on the Radar side. */
+  near_miles?: number | null;
 }
 export type RadarIcon = "sun" | "rain" | "storm" | "snow";
 

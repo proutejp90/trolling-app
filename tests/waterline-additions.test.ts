@@ -134,6 +134,9 @@ const RATE = {
   red: ["#3d0f0b", "#7f231b", "#98322a", "#b03c30", "#ffe1dc", "#00000099"],
 };
 
+/** The Mesonet's live radar colours at 20 to 50 dBZ (src/server/sources/mesonet.ts). */
+const RADAR = ["#43d67e", "#0eb314", "#0b840e", "#327308", "#ffe200", "#ffac00", "#f80000"];
+
 describe("where raw colours may live", () => {
   it("only the three scenes, the sun and moon, Day's four on-glass text colours and the species squares are hexes in the additions file", () => {
     const hexes = [...new Set([...additions.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map((m) => m[0].toLowerCase()))].sort();
@@ -146,7 +149,14 @@ describe("where raw colours may live", () => {
       "#9fb4ff", "#c9a6ff", "#ff9eb5", "#e0b070", "#a8c4b8", // species squares (docs/HOME-REFINE.md)
       ...TEMP.night, ...TEMP.day, ...TEMP.red, // the lake map's temperature ramp (docs/PORT-MAP-REPORTS.md, 3.3)
       ...RATE.night, ...RATE.day, ...RATE.red, // Stats' depth by speed gradient (docs/LOG-SCREENS.md, section 4)
+      ...RADAR, // the radar legend's data colours (docs/WEATHER-RADAR.md)
     ])].sort());
+  });
+
+  it("the radar legend has the live mosaic's seven colours, the same in every theme, Red included", () => {
+    // In one :root block outside the themes, so no theme changes them and Red light's own block stays all red.
+    expect(vars(additions, ":root")).toEqual(Object.fromEntries(RADAR.map((v, i) => [`radar-rain-${i + 1}`, v])));
+    for (const theme of ["night", "day", "red"] as const) expect(Object.keys(vars(additions, SELECTOR[theme])).some((k) => k.startsWith("radar-")), theme).toBe(false);
   });
 
   it("the lake map's temperature ramp has seven steps in each theme; in Red light every step is red", () => {
