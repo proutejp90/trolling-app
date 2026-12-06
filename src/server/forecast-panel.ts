@@ -33,6 +33,8 @@ export interface ForecastPanel {
   forecast_waves: { point: "near" | "mid" | "off"; water_depth_ft: number; hours: { valid_at: string; height_ft: number; period_s: number | null; direction_deg: number | null }[] } | null;
   /** Measured at the nearest buoy, today only. */
   observed_waves: { station: string; height_ft: number; period_s: number | null; age_minutes: number } | null;
+  /** A steep wave is described from this height up at this port (steep_wave_min_ft). Null: never. */
+  steep_wave_min_ft?: number | null;
   /** Where to read the current forecast and any alert in full. */
   more_url: string;
 }
@@ -44,7 +46,7 @@ export function buildForecastPanel(input: {
   date: string; now: Date; timeZone: string; forecasts: PanelForecastRow[]; marine: MarineRow | null; waves: WaveRow[];
   /** Forecast waves at the port's sample points, and the point the angler fishes. */
   waveForecasts?: WaveForecastRow[]; waterPoint?: "near" | "mid" | "off";
-  limits: { forecastStaleHours: number; alertsStaleMinutes: number; maxMiles: number; maxAgeHours: number; marineTextDays: number };
+  limits: { forecastStaleHours: number; alertsStaleMinutes: number; maxMiles: number; maxAgeHours: number; marineTextDays: number; steepWaveMinFt?: number | null };
 }): ForecastPanel {
   const { date, now, timeZone, marine, limits } = input;
   const today = localDate(now, timeZone);
@@ -86,6 +88,7 @@ export function buildForecastPanel(input: {
     alerts,
     alerts_fetched_at: marine?.alerts_fetched_at?.toISOString() ?? null,
     alerts_stale: isToday && Boolean(marine?.alerts_fetched_at) && now.getTime() - marine!.alerts_fetched_at!.getTime() > limits.alertsStaleMinutes * 60_000,
+    steep_wave_min_ft: limits.steepWaveMinFt ?? null,
     observed_waves: wave ? { station: wave.station_name, height_ft: round(mToFt(wave.wave_height_m!)), period_s: wave.wave_period_s ?? null, age_minutes: Math.round((now.getTime() - wave.observed_at.getTime()) / 60_000) } : null,
     more_url: marine ? `https://forecast.weather.gov/shmrn.php?mz=${marine.zone.toLowerCase()}` : "https://www.weather.gov/",
   };

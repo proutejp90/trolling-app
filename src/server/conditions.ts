@@ -391,7 +391,7 @@ export function buildConditions(input: {
   const forecastPanel = buildForecastPanel({
     date, now, timeZone: port.time_zone ?? "America/Detroit", forecasts: input.forecasts, marine: input.marine ?? null,
     waves: past.filter((o) => o.source !== "nws"), waveForecasts: input.waveForecasts, waterPoint: input.waterPoint,
-    limits: { forecastStaleHours: num(thresholds, "forecast_stale_hours", 3), alertsStaleMinutes: num(thresholds, "alerts_stale_minutes", 30), maxMiles, maxAgeHours, marineTextDays: 6 },
+    limits: { forecastStaleHours: num(thresholds, "forecast_stale_hours", 3), alertsStaleMinutes: num(thresholds, "alerts_stale_minutes", 30), maxMiles, maxAgeHours, marineTextDays: 6, steepWaveMinFt: thresholds.some((t) => t.name === "steep_wave_min_ft" && typeof t.value === "number") ? num(thresholds, "steep_wave_min_ft", 2) : null },
   });
 
   return {

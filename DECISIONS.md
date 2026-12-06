@@ -1601,6 +1601,15 @@ Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the bu
 - **The per-lake fishable cutoffs are not built.** The spec gives walleye-lake cutoffs for "caution" and "not fishable" and calls the Lake Michigan ones "existing". There are none: the build spec says "Give no go or no-go advice, no comfort rating, and no color that implies safe or unsafe conditions", and Ask Waypoint reports the forecast only. Stopped and asked the owner.
 - The admin screen does not edit scoped values yet; there are none to edit.
 
+## Steep waves are described, not rated (Dec 2026)
+`docs/LAKES-WALLEYE-SPEC.md`, build step 2, the second half. The owner chose "Describe, don't judge" (2026-12-06).
+- The spec's "caution" and "not fishable" cutoffs are not built, on any lake. The build spec's rule stands: no go or no-go advice, no comfort rating.
+- What is built: a wave is steep when its height in feet is more than half its period in seconds. The forecast names it in the spec's words, "2 ft at 3 seconds: short, steep chop", for the buoy's reading now ("Measured ...") and for the tallest steep hour of the forecast ("Forecast for 2 PM, ..."). No colour, no icon, no verdict.
+- It is said from `steep_wave_min_ft` up: 2 ft by default, which is the spec's figure for Erie's Central and Eastern Basins and is used for Lake Michigan and Lake Huron's main lake too, since the spec gives those no number. 1.5 ft on Erie's Western Basin, Lake St. Clair and Saginaw Bay (scoped rows). All owner estimates, for the captains to confirm.
+- This is on every lake, Lake Michigan included: a new line appears there when a wave of 2 ft or more is steep.
+- The spec's 3 ft and 4 ft "not fishable" heights are not stored anywhere.
+- The acceptance check "the same wave height reads fishable at a Lake Michigan port and caution at a Western Basin port" becomes: the same steep wave is described at a shallow-water port and not at a Lake Michigan port (`e2e/wave-chop.spec.ts`).
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

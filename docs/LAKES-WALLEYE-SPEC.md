@@ -195,6 +195,8 @@ Table `dive_observations`: `user_id`, `lure_model_id` or `device_id`, `line_type
 
 ### Fishable cutoffs per lake
 
+(Owner's decision, 2026-12-06: describe, don't judge. The caution and not-fishable labels below are not built; the app names a steep wave and rates nothing. See DECISIONS.md, "Steep waves are described, not rated".)
+
 - Thresholds gain optional `lake` and `basin` scope, alongside `species`. Lookup order: basin, lake, default (today's Lake Michigan values).
 - Add wave period to the fishable check everywhere. A wave is "steep" when height in feet is more than half the period in seconds.
 - Starting values:
