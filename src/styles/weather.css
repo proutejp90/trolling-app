@@ -31,31 +31,41 @@
 .radar-alert { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-1); padding: var(--space-2) var(--space-3); border-radius: var(--radius-tile); background: var(--warn-soft); color: var(--warn); border: var(--stroke-hairline) solid color-mix(in srgb, var(--warn) 45%, transparent); }
 .radar-alert-event { display: block; font-weight: 700; }
 .radar-alert-from { display: block; color: var(--ink-2); }
-.radar-still { position: relative; display: block; height: 160px; margin-top: var(--space-2); overflow: hidden; border-radius: var(--radius-tile); background: var(--surface-1); box-shadow: inset 0 0 0 var(--stroke-hairline) var(--glass-edge); }
+.radar-still { position: relative; display: block; height: 160px; margin-top: var(--space-2); overflow: hidden; border-radius: var(--radius-tile); background: var(--map-land); box-shadow: inset 0 0 0 var(--stroke-hairline) var(--glass-edge); }
 .radar-still svg { display: block; width: 100%; height: 100%; }
-.radar-water { fill: var(--surface-3); }
+/* The radar map's base is plain and dark in every theme (Drawing the radar, 3): land, slightly lighter water, the
+   shore and the port, no roads or place names. Night's colours in Night and Day; Red light keeps to its reds. */
+.radar-still, .radar-map {
+  --map-land: var(--radar-map-land); --map-water: var(--radar-map-water); --map-shore: var(--radar-map-shore);
+  --map-ink: var(--radar-map-ink); --map-ink-2: var(--radar-map-ink-2); --map-halo: var(--radar-map-halo);
+}
+[data-theme="red"] :is(.radar-still, .radar-map) {
+  --map-land: var(--surface-1); --map-water: var(--surface-3); --map-shore: var(--border-strong);
+  --map-ink: var(--ink); --map-ink-2: var(--ink-2); --map-halo: var(--bg);
+}
+.radar-water { fill: var(--map-water); }
 /* The radar pictures are smoothed when scaled, never drawn as hard squares (Drawing the radar, 1); the layer's blur is
    an SVG filter sized in the map's units (src/lib/radar-draw.ts). */
 .radar-layer image { image-rendering: auto; }
 /* At 70% the lake, the shore and the ring show through the radar (Drawing the radar, 2). One opacity on the whole
    layer, so the frames inside it can cross-fade without dimming where they overlap. */
 .radar-layer { opacity: .7; }
-.radar-shore { fill: none; stroke: var(--ink-3); stroke-width: 1; opacity: .7; }
+.radar-shore { fill: none; stroke: var(--map-shore); stroke-width: 1; }
 /* Every port gets the card, so the port is an ink dot, not ember. */
-.radar-port { fill: var(--ink); stroke: var(--bg); stroke-width: 2; }
-.radar-port-name { fill: var(--ink); font-size: 12px; font-weight: 700; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
-.radar-time { position: absolute; left: var(--space-2); bottom: var(--space-2); padding: 2px 8px; border-radius: var(--radius-control); background: var(--bg); color: var(--ink); font-weight: 700; }
+.radar-port { fill: var(--map-ink); stroke: var(--map-halo); stroke-width: 2; }
+.radar-port-name { fill: var(--map-ink); font-size: 12px; font-weight: 700; paint-order: stroke; stroke: var(--map-halo); stroke-width: 3px; stroke-linejoin: round; }
+.radar-time { position: absolute; left: var(--space-2); bottom: var(--space-2); padding: 2px 8px; border-radius: var(--radius-control); background: var(--map-halo); color: var(--map-ink); font-weight: 700; }
 
 /* The Radar side (docs/WEATHER-RADAR.md, 3, build step 3). Ink on glass around the map; data colours only inside it. */
 .radar-side { display: grid; gap: var(--space-1); padding: var(--space-3); color: var(--ink); border-radius: var(--radius-card); }
 .radar-side .radar-line { margin: 0; }
 .radar-side .radar-source { margin: 0; }
-.radar-map { position: relative; height: 300px; margin-top: var(--space-2); overflow: hidden; border-radius: var(--radius-tile); background: var(--surface-1); box-shadow: inset 0 0 0 var(--stroke-hairline) var(--glass-edge); }
+.radar-map { position: relative; height: 300px; margin-top: var(--space-2); overflow: hidden; border-radius: var(--radius-tile); background: var(--map-land); box-shadow: inset 0 0 0 var(--stroke-hairline) var(--glass-edge); }
 .radar-map svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .radar-map svg:active { cursor: grabbing; }
 .radar-map .radar-port, .radar-map .radar-port-name { vector-effect: non-scaling-stroke; }
 .radar-frame { transition: opacity var(--motion-fast) var(--ease-standard); }
-.radar-ring { fill: none; stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.radar-ring { fill: none; stroke: var(--map-ink-2); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .radar-frame-time { margin: var(--space-1) 0 0; min-height: 1.4em; color: var(--ink); font-weight: 700; }
 .radar-slider-row { display: flex; align-items: flex-start; gap: var(--space-3); margin-top: var(--space-1); }
 .radar-play { flex: none; display: grid; place-items: center; width: var(--touch); height: var(--touch); padding: 0; border-radius: 9999px; color: var(--ink); }

@@ -13,7 +13,8 @@
  * The lake map's temperature ramp (docs/PORT-MAP-REPORTS.md, 3.3, approved by the owner 2026-12-01): --temp-1 to --temp-7.
  *
  * The radar's data colours (docs/WEATHER-RADAR.md, Notes for the build): --radar-rain-1 to --radar-rain-7, the
- * Mesonet's own live radar colours at 20 to 50 dBZ, used only in the Radar side's legend beside the map they match.
+ * Mesonet's own live radar colours at 20 to 50 dBZ, used only in the Radar side's legend beside the map they match;
+ * and --radar-map-*, the radar map's dark base, Night's own colours, so Day draws the map dark too.
  *
  * Glass is used in all three themes. Each theme has its own glass values and its own scene.
  * Glass turns off, to that theme's flat surfaces, at the foot of the variables below.
@@ -30,6 +31,15 @@
   --radar-rain-5: #ffe200;
   --radar-rain-6: #ffac00;
   --radar-rain-7: #f80000;
+  /* The radar map's plain dark base (docs/WEATHER-RADAR.md, Drawing the radar, 3): Night's own land, water, shore and
+     label colours, so the radar's colours read the same over Day as over Night. Red light maps these to its own
+     reds in src/styles/weather.css. */
+  --radar-map-land: #0c0e11;
+  --radar-map-water: #212730;
+  --radar-map-shore: #5f6b79;
+  --radar-map-ink: #f4f6f8;
+  --radar-map-ink-2: #a9b2bd;
+  --radar-map-halo: #000000;
 }
 
 :root, [data-theme="night"] {

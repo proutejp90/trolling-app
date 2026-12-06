@@ -136,6 +136,9 @@ const RATE = {
 
 /** The Mesonet's live radar colours at 20 to 50 dBZ (src/server/sources/mesonet.ts). */
 const RADAR = ["#43d67e", "#0eb314", "#0b840e", "#327308", "#ffe200", "#ffac00", "#f80000"];
+/** The radar map's plain dark base (docs/WEATHER-RADAR.md, Drawing the radar, 3): Night's own colours, by token. */
+const MAP_BASE = { "radar-map-land": "surface-1", "radar-map-water": "surface-3", "radar-map-shore": "border-strong", "radar-map-ink": "ink", "radar-map-ink-2": "ink-2", "radar-map-halo": "bg" };
+const night = vars(tokens, ':root, [data-theme="night"]');
 
 describe("where raw colours may live", () => {
   it("only the three scenes, the sun and moon, Day's four on-glass text colours and the species squares are hexes in the additions file", () => {
@@ -150,13 +153,25 @@ describe("where raw colours may live", () => {
       ...TEMP.night, ...TEMP.day, ...TEMP.red, // the lake map's temperature ramp (docs/PORT-MAP-REPORTS.md, 3.3)
       ...RATE.night, ...RATE.day, ...RATE.red, // Stats' depth by speed gradient (docs/LOG-SCREENS.md, section 4)
       ...RADAR, // the radar legend's data colours (docs/WEATHER-RADAR.md)
+      ...Object.values(MAP_BASE).map((t) => night[t]!), // the radar map's dark base, Night's own colours
     ])].sort());
   });
 
   it("the radar legend has the live mosaic's seven colours, the same in every theme, Red included", () => {
     // In one :root block outside the themes, so no theme changes them and Red light's own block stays all red.
-    expect(vars(additions, ":root")).toEqual(Object.fromEntries(RADAR.map((v, i) => [`radar-rain-${i + 1}`, v])));
+    const root = vars(additions, ":root");
+    expect(Object.fromEntries(Object.entries(root).filter(([k]) => k.startsWith("radar-rain-")))).toEqual(Object.fromEntries(RADAR.map((v, i) => [`radar-rain-${i + 1}`, v])));
     for (const theme of ["night", "day", "red"] as const) expect(Object.keys(vars(additions, SELECTOR[theme])).some((k) => k.startsWith("radar-")), theme).toBe(false);
+  });
+
+  it("the radar map's base is plain and dark in every theme: Night's own land, water, shore and label colours", () => {
+    // Beside the radar colours in the :root block, so Day draws the map dark too; Red light maps them to its reds in
+    // src/styles/weather.css, so its own block stays all red.
+    const root = vars(additions, ":root");
+    expect(Object.keys(root).sort()).toEqual([...RADAR.map((_, i) => `radar-rain-${i + 1}`), ...Object.keys(MAP_BASE)].sort());
+    for (const [name, token] of Object.entries(MAP_BASE)) expect(root[name], name).toBe(night[token]);
+    const weather = readFileSync("src/styles/weather.css", "utf8");
+    for (const name of Object.keys(MAP_BASE)) expect(weather, name).toMatch(new RegExp(`\\[data-theme="red"\\][^{]*\\{[^}]*--${name.replace("radar-", "")}:\\s*var\\(--`));
   });
 
   it("the lake map's temperature ramp has seven steps in each theme; in Red light every step is red", () => {

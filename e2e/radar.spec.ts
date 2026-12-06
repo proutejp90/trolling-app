@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page, type Request } from "@playwright/test";
-import { drawing } from "./radar-drawing";
+import { base, drawing } from "./radar-drawing";
 import { answerHome } from "./answer-home";
 
 const NOW = "2026-10-14T14:00:00Z";
@@ -54,10 +54,11 @@ test("the port page: the radar card right after the water card, with the line, i
   const link = card.getByRole("link");
   expect((await link.textContent())?.startsWith("Radar")).toBe(true);
   await expect(card.locator(".radar-label")).toHaveAttribute("aria-hidden", "true");
-  // The port is an ink dot, not ember.
+  // The port is the dark map's own light ink, not ember (the map is dark in every theme: Drawing the radar, 3).
   const dot = await card.locator(".radar-port").evaluate((el) => getComputedStyle(el).fill);
-  const ink = await page.evaluate(() => { const p = document.createElement("p"); p.style.color = "var(--ink)"; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
-  expect(dot).toBe(ink);
+  const colour = (v: string) => page.evaluate((x) => { const p = document.createElement("p"); p.style.color = `var(${x})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }, v);
+  expect(dot).toBe(await colour("--radar-map-ink"));
+  expect(dot).not.toBe(await colour("--ember"));
 });
 
 test("Home: nothing radar loads until On the water now scrolls into view; then one time file and one frame's tiles", async ({ page, context }) => {
@@ -174,6 +175,15 @@ for (const theme of ["night", "day", "red"] as const) {
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     const card = page.getByRole("region", { name: "Radar" });
     await expect(card.locator("[data-radar-time]")).toBeVisible();
+    // The still's base is plain and dark in every theme: land, a little lighter water, the shore and the port's
+    // name, no roads or place names (Drawing the radar, 3).
+    const b = await base(card.locator(".radar-still"));
+    expect(b.land).toBeLessThan(0.02);
+    expect(b.water).toBeLessThan(0.05);
+    expect(b.water).toBeGreaterThan(b.land);
+    expect(b.label).toBeGreaterThan(0.3);
+    expect(b.texts).toBe(1);
+    expect(b.paths).toBe(2);
     // No lime on the card. (In Red, lume, ink and warn are one colour, so there is nothing to tell apart.)
     if (theme === "red") return;
     const lime = await card.evaluate((el) => {

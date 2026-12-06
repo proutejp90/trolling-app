@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { drawing } from "./radar-drawing";
+import { base, drawing } from "./radar-drawing";
 
 const NOW = "2026-10-14T14:00:00Z";
 const HOST = "https://radar.e2e.test";
@@ -175,6 +175,15 @@ for (const theme of ["night", "day", "red"] as const) {
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     const side = page.locator("[data-radar-side]");
     await expect(side.locator("[data-radar-frame-time]")).toHaveText(/Radar \d/);
+    // The map's base is plain and dark in every theme: land, a little lighter water, the shore and the port's name,
+    // no roads or place names (Drawing the radar, 3).
+    const b = await base(side.locator("[data-radar-map]"));
+    expect(b.land).toBeLessThan(0.02);
+    expect(b.water).toBeLessThan(0.05);
+    expect(b.water).toBeGreaterThan(b.land);
+    expect(b.label).toBeGreaterThan(0.3);
+    expect(b.texts).toBe(1);
+    expect(b.paths).toBe(2);
     if (theme === "red") return; // In Red, lume, ink and warn are one colour, so there is nothing to tell apart.
     const lime = await side.evaluate((el) => {
       const p = document.createElement("p"); p.style.color = "var(--lume)"; document.body.append(p); const l = getComputedStyle(p).color; p.remove();
