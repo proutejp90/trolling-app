@@ -129,3 +129,15 @@ html {
 }
 
 /* Motion: every pattern is in src/styles/motion.css, from the tokens (docs/MOTION-SPEC.md). */
+
+/* A sign-in that failed, said under the top bar on whichever page the angler lands (src/components/sign-in-return.tsx). */
+/* Glass sets its own position, so this names both classes to stay fixed. */
+.signin-return.wl-glass-panel {
+  position: fixed; z-index: var(--z-menu); top: calc(var(--topbar-gap-top, 10px) + 68px); left: 12px; right: 12px;
+  box-sizing: border-box; width: auto; max-width: min(480px, calc(100vw - 24px)); margin: 0 auto; display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-3);
+  padding: var(--space-3); border-radius: var(--radius-card, 16px);
+}
+.signin-return-icon { color: var(--warn); margin-top: 2px; }
+.signin-return-words { display: flex; flex-direction: column; gap: var(--space-1); }
+.signin-return-actions { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.signin-return-actions .wl-btn { justify-content: center; text-decoration: none; }
