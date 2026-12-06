@@ -163,6 +163,24 @@ def test_surface_grid_averages_nodes_into_cells_and_keeps_lake_michigan_only():
     assert cells == [[43.225, -86.725, 11.0], [43.275, -86.725, 14.0]]
 
 
+def test_surface_grid_keeps_the_box_it_is_given():
+    # The bounds come from the app's lakes table (docs/LAKES-WALLEYE-SPEC.md, section 2). Given Lake Huron's, the
+    # same nodes give Huron's cells and none of Lake Michigan's.
+    lat = np.array([43.21, 45.0, 45.5])
+    lon = np.array([-86.71, -82.5, -84.0])
+    temps = np.array([10.0, 5.0, 6.0])
+    huron = {"lat": (43.0, 46.4), "lon": (-84.75, -79.6)}
+    assert lm.surface_grid(lat, lon, temps, cell_deg=0.05, bounds=huron) == [[45.025, -82.475, 5.0], [45.525, -83.975, 6.0]]
+
+
+def test_lake_bounds_come_from_the_app_and_fall_back_to_lake_michigan():
+    setup = {"lakes": [{"id": "michigan", "model_source": "lmhofs", "lat": [41.0, 46.0], "lon": [-88.0, -85.0]}]}
+    assert lm.lake_bounds(setup) == {"lat": (41.0, 46.0), "lon": (-88.0, -85.0)}
+    # An app that has not been updated sends no lakes.
+    assert lm.lake_bounds({"ports": []}) == lm.MICHIGAN
+    assert lm.lake_bounds({"lakes": []}) == lm.MICHIGAN
+
+
 def test_surface_grid_skips_missing_values():
     lat = np.array([43.21, 43.22])
     lon = np.array([-86.71, -86.71])

@@ -1577,6 +1577,21 @@ Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the bu
 - **A guard, not a limit.** `MAX_RODS` is 99. It only refuses a mistyped or made-up count before it is stored or planned: the same number checks a setup, the rods sent to `/api/recommend`, a trip's lines in the log sync, and `boat_rods.count` (migration `20270101000000_rod_count.sql`). At 99 the list still says "99 rods at most in one spread."
 - **Left alone.** The Lines stepper for an angler with no rods saved still runs 1 to 12, as does the admin sample's lines: those are the default boat's lines, not the angler's rods.
 
+## More than one lake: the data model (Dec 2026)
+`docs/LAKES-WALLEYE-SPEC.md`, build step 1. Tables and columns only; no screen, rule or number on Lake Michigan changes.
+- The spec says Tern. The app is Waypoint and stays Waypoint; the spec's own Open list says not to rename.
+- `lakes` holds each lake's bounds and model source. Only Michigan is active. The map and the lake model job are to share these bounds; in this step the job reads them (`modelSetup` returns `lakes`, `lake_bounds` in the Python job) and falls back to its built-in Lake Michigan box if a setup carries none. The map still uses its own outline until step 10.
+- The job still runs once, for Lake Michigan: `modelSetup` returns only active lakes whose source is `lmhofs`. One run per lake and `lake_id` on its output come with step 10.
+- Home port: the spec asks for `profiles.home_port_id`. `profiles.default_port_id` already is the home port, so no second column was added. `last_port_by_lake` is new.
+- `ports.jurisdiction` allows MI, WI, IL, IN, OH, PA, NY and ON (the spec lists five; the existing ports are in Wisconsin, Illinois and Indiana too). It is filled from `state` for every existing port.
+- `ports.target_species` defaults to chinook, brown trout and lake trout, which is what every existing port offers. Walleye ports will say walleye when they are seeded (step 4).
+- Thresholds gain `species`, `lake` and `basin` columns, all null on today's rows. The name stays unique for now; scoped rows and the lookup order (basin, lake, default) are step 2.
+- New thresholds `border_notice_miles` 2, `clarity_port_miles` 5 and `clarity_max_age_days` 5 are the spec's starting values. Nothing reads them yet.
+- Recommendations get no new columns: a recommendation's delivery record will sit inside its stored engine output. `passes` has the columns.
+- The walleye spoon tier is a size label on `model_sizes`, not a new column.
+- `dive_observations`: an angler's row needs their id; a maker's figure has no angler and must carry `source_url`. No Precision Trolling figure may ever be stored.
+- Left for their own steps: walleye rod types (5), the engine and sync reading the new lure types and delivery fields (6), Ticked bottom (7), regulation links and notices content (12).
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
