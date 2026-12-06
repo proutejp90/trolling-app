@@ -27,7 +27,7 @@ import { localDate } from "./forecast-panel";
 import { latestProbe, probeMessage, type ProbeStatus } from "./log/probe";
 import { lurePhotos, type LurePhoto } from "./lure-photos";
 import type { Look } from "@/lib/swatch";
-import { bundledRuleset, loadRuleset, type Ruleset } from "./ruleset";
+import { bundledRuleset, loadRuleset, rulesetForPort, type Ruleset } from "./ruleset";
 import { sunTimes } from "./sun";
 
 export const recommendInput = z.object({
@@ -165,9 +165,11 @@ export class UnknownPortError extends Error {}
 
 export async function recommend(raw: RecommendInput, deps: { db: Queryable | null; now: Date; store?: boolean; user?: { id: string } | null }): Promise<Recommendation> {
   const input = recommendInput.parse(raw);
-  const ruleset = deps.db ? await loadRuleset(deps.db) : bundledRuleset();
-  const port = ruleset.ports.find((p) => p.id === input.port || p.name.toLowerCase() === input.port.toLowerCase());
+  const all = deps.db ? await loadRuleset(deps.db) : bundledRuleset();
+  const port = all.ports.find((p) => p.id === input.port || p.name.toLowerCase() === input.port.toLowerCase());
   if (!port) throw new UnknownPortError(`Unknown port: ${input.port}`);
+  // Thresholds are the port's own: its basin's value, else its lake's, else the default (docs/LAKES-WALLEYE-SPEC.md, 8).
+  const ruleset = rulesetForPort(all, port, input.target ?? "chinook");
   const a = { ...input.answers };
   const month = Number(input.date.slice(5, 7));
   // A remembered clarity answer is offered again only while it is recent. Water clears and muddies in days.

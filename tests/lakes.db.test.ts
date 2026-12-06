@@ -4,7 +4,7 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { activeLakes, readLakes } from "../src/server/lakes";
 import { modelSetup } from "../src/server/jobs/model";
-import { loadRuleset } from "../src/server/ruleset";
+import { loadRuleset, rulesetForPort } from "../src/server/ruleset";
 
 const url = process.env.DATABASE_URL;
 
@@ -100,13 +100,26 @@ describe.skipIf(!url)("lakes", () => {
     expect((await db.query("select relrowsecurity from pg_class where oid = 'public.dive_observations'::regclass")).rows[0].relrowsecurity).toBe(true);
   });
 
-  it("thresholds can be scoped, and the three new ones are seeded for every lake", async () => {
-    const cols = await columns("thresholds");
-    for (const c of ["species", "lake", "basin"]) expect(cols).toContain(c);
-    const { rows } = await db.query("select name, value, species, lake, basin from public.thresholds where name in ('border_notice_miles', 'clarity_port_miles', 'clarity_max_age_days') order by name");
-    expect(rows.map((r) => [r.name, Number(r.value), r.species, r.lake, r.basin])).toEqual([["border_notice_miles", 2, null, null, null], ["clarity_max_age_days", 5, null, null, null], ["clarity_port_miles", 5, null, null, null]]);
-    // Nothing that was there before is scoped.
-    expect(Number((await db.query("select count(*) from public.thresholds where species is not null or lake is not null or basin is not null")).rows[0].count)).toBe(0);
+  it("the three new thresholds are seeded as defaults; scoped values sit in threshold_scopes, which starts empty", async () => {
+    expect(await columns("thresholds")).not.toContain("lake");
+    const { rows } = await db.query("select name, value from public.thresholds where name in ('border_notice_miles', 'clarity_port_miles', 'clarity_max_age_days') order by name");
+    expect(rows.map((r) => [r.name, Number(r.value)])).toEqual([["border_notice_miles", 2], ["clarity_max_age_days", 5], ["clarity_port_miles", 5]]);
+    expect(Number((await db.query("select count(*) from public.threshold_scopes")).rows[0].count)).toBe(0);
+  });
+
+  it("a scoped threshold needs a scope and an existing name, is unique per scope, and a port reads its basin, then its lake, then the default", async () => {
+    expect(await refuses("insert into public.threshold_scopes (name, value) values ('station_max_miles', '9')")).toBe(true);
+    expect(await refuses("insert into public.threshold_scopes (name, lake, value) values ('no_such_threshold', 'erie', '9')")).toBe(true);
+    await db.query("insert into public.threshold_scopes (name, lake, basin, value) values ('station_max_miles', 'erie', null, '40'), ('station_max_miles', 'erie', 'erie_west', '15')");
+    expect(await refuses("insert into public.threshold_scopes (name, lake, value) values ('station_max_miles', 'erie', '41')")).toBe(true);
+    const ruleset = await loadRuleset(db);
+    const read = (port: { lake: string; basin: string | null }) => Number(rulesetForPort(ruleset, port).thresholds.find((t) => t.name === "station_max_miles")!.value);
+    expect(read({ lake: "erie", basin: "erie_west" })).toBe(15);
+    expect(read({ lake: "erie", basin: "erie_central" })).toBe(40);
+    expect(read({ lake: "michigan", basin: null })).toBe(25);
+    // A Lake Michigan port reads the defaults (an earlier test in this file adds one Erie port).
+    for (const p of ruleset.ports.filter((x) => x.lake === "michigan")) expect(rulesetForPort(ruleset, p).thresholds).toEqual(ruleset.thresholds);
+    await db.query("delete from public.threshold_scopes");
   });
 
   it("regulation links and lake notices are link-only tables the public can read", async () => {
