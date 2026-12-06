@@ -55,6 +55,6 @@ describe.skipIf(!url)("the radar line from the recorded run", () => {
   it("reaches a request as the port's radar facts", async () => {
     await refreshRadar(db, NOW);
     const port = (await db.query("select id from public.ports where name = 'Muskegon'")).rows[0];
-    expect(await radarFor(db, port.id)).toMatchObject({ kind: "rain", source: "model", at: "2026-12-05T23:00:00.000Z", run_at: "2026-12-05T20:00:00.000Z", live_at: "2026-12-05T22:35:00.000Z" });
+    expect(await radarFor(db, port.id)).toMatchObject({ kind: "rain", source: "model", at: "2026-12-05T23:00:00.000Z", run_at: "2026-12-05T20:00:00.000Z", live_at: "2026-12-05T22:35:00.000Z", near_miles: 10 });
   });
 });

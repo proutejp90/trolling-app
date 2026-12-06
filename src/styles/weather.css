@@ -12,7 +12,7 @@
 
 /* Radar | Forecast: two parts, 48px tall, the picked side filled with ink on glass. */
 .weather-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; padding: 3px; border-radius: var(--radius-control); background: var(--glass-control); border: var(--stroke-hairline) solid var(--glass-edge); }
-.weather-switch-part { min-height: calc(var(--touch) - 6px); border: 0; border-radius: 6px; background: none; color: var(--ink-2); font: inherit; font-weight: 600; cursor: pointer; }
+.weather-switch-part { min-height: var(--touch); border: 0; border-radius: 6px; background: none; color: var(--ink-2); font: inherit; font-weight: 600; cursor: pointer; }
 .weather-switch-part[aria-selected="true"] { background: var(--surface-3); color: var(--ink); box-shadow: inset 0 0 0 var(--stroke-hairline) var(--border-strong); }
 .weather-switch-part:focus-visible { outline: 2px solid var(--lume-text); outline-offset: 2px; }
 
@@ -39,3 +39,33 @@
 .radar-port { fill: var(--ink); stroke: var(--bg); stroke-width: 2; }
 .radar-port-name { fill: var(--ink); font-size: 12px; font-weight: 700; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
 .radar-time { position: absolute; left: var(--space-2); bottom: var(--space-2); padding: 2px 8px; border-radius: var(--radius-control); background: var(--bg); color: var(--ink); font-weight: 700; }
+
+/* The Radar side (docs/WEATHER-RADAR.md, 3, build step 3). Ink on glass around the map; data colours only inside it. */
+.radar-side { display: grid; gap: var(--space-1); padding: var(--space-3); color: var(--ink); border-radius: var(--radius-card); }
+.radar-side .radar-line { margin: 0; }
+.radar-side .radar-source { margin: 0; }
+.radar-map { position: relative; height: 300px; margin-top: var(--space-2); overflow: hidden; border-radius: var(--radius-tile); background: var(--surface-1); box-shadow: inset 0 0 0 var(--stroke-hairline) var(--glass-edge); }
+.radar-map svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.radar-map svg:active { cursor: grabbing; }
+.radar-map .radar-port, .radar-map .radar-port-name { vector-effect: non-scaling-stroke; }
+.radar-frame { transition: opacity var(--motion-fast) var(--ease-standard); }
+.radar-ring { fill: none; stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.radar-frame-time { margin: var(--space-1) 0 0; min-height: 1.4em; color: var(--ink); font-weight: 700; }
+.radar-slider-row { display: flex; align-items: flex-start; gap: var(--space-3); margin-top: var(--space-1); }
+.radar-play { flex: none; display: grid; place-items: center; width: var(--touch); height: var(--touch); padding: 0; border-radius: 9999px; color: var(--ink); }
+.radar-slider { flex: 1; min-width: 0; padding-top: 4px; }
+.radar-track { position: relative; height: var(--touch); margin: 0 10px; touch-action: none; cursor: pointer; }
+.radar-track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--glass-track); }
+.radar-track:focus-visible { outline: 2px solid var(--lume-text); outline-offset: 4px; border-radius: var(--radius-control); }
+.radar-track-observed { position: absolute; left: 0; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--ink); }
+.radar-track-observed > span { position: absolute; left: 0; bottom: 8px; color: var(--ink-2); white-space: nowrap; }
+.radar-track-now { position: absolute; top: 50%; width: 2px; height: 16px; margin: -8px 0 0 -1px; background: var(--ink); }
+.radar-thumb { position: absolute; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 9999px; background: var(--ink); box-shadow: 0 0 0 3px var(--bg); }
+.radar-track-labels { position: relative; height: 1.4em; margin: 0 10px; color: var(--ink-2); }
+.radar-track-labels > span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.radar-track-labels > span[data-at="start"] { transform: translateX(-10px); }
+.radar-track-labels > span[data-at="end"] { transform: translateX(calc(-100% + 10px)); }
+.radar-legend { display: grid; gap: 4px; margin-top: var(--space-2); }
+.radar-ramp { display: grid; grid-template-columns: repeat(7, 1fr); height: 10px; overflow: hidden; border-radius: 5px; }
+.radar-ramp-words { display: flex; justify-content: space-between; color: var(--ink-2); }
+.radar-credit { margin: var(--space-1) 0 0; color: var(--ink-2); }

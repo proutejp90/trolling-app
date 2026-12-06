@@ -5,8 +5,8 @@
 import { portSlug } from "@/lib/lake-map";
 
 export type WeatherSide = "radar" | "forecast";
-/** The Radar side arrives in the spec's step 3. Until then the screen shows Forecast and no switch. */
-export const RADAR_READY = false;
+/** The Radar side (the spec's step 3). Off, the screen shows Forecast and no switch. */
+export const RADAR_READY = true;
 /** Kept on the phone: the side used last. The port looked at last is Home's own key, "last-port". */
 export const SIDE_KEY = "weather-side";
 export const LAST_PORT_KEY = "last-port";
