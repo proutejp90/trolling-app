@@ -44,6 +44,13 @@ describe.skipIf(!url)("log sync", () => {
     expect(new Date(full!.passes[1]!.hit_at!).toISOString()).toBe("2026-08-20T10:31:00.000Z");
   });
 
+  it("saves a trip of 18 rods: a trip's lines are not held to 12", async () => {
+    const lines = Array.from({ length: 18 }, (_, i) => `Rigger #${i + 1}`);
+    const t = trip({ lines });
+    expect(statuses(await send(anglerA, [t]))).toEqual(["saved"]);
+    expect((await listTrips(db, anglerA))[0]!.lines).toEqual(lines);
+  });
+
   it("a later entry for the same pass replaces the earlier one: hit, then landed with the species", async () => {
     const t = trip(), p = pass(t.id, { outcome: "hit", hit_at: "2026-08-20T10:50:00Z" });
     await send(anglerA, [t, p]);

@@ -30,6 +30,13 @@ describe("the boat in a recommendation", () => {
     expect(depths).toHaveLength(2);
     expect(depths[0]).not.toBe(depths[1]);
   });
+  it("18 rods, six anglers' worth, make a spread of 18: the rods are not held to 12", async () => {
+    const r = await ask({ rods: [{ rod_type: "downrigger", count: 6 }, { rod_type: "diver", count: 6, line_type: "wire", diver_size: "standard", diver_position: "low" }, { rod_type: "torpedo", count: 6 }] });
+    expect(r.boat.rods).toBe(18);
+    expect(r.engine.lines).toBe(18);
+    expect(r.engine.setups).toHaveLength(18);
+    expect(r.spread).toHaveLength(18);
+  });
   it("a typical boat is 8 rods", async () => {
     expect((await ask({ rods: TYPICAL_BOAT })).spread).toHaveLength(8);
   });

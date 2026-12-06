@@ -116,6 +116,23 @@ test.describe("My boat", () => {
     expect((await stored(page)).people_fishing).toBe(2);
   });
 
+  test("six people run 18 rods: 12 is not a limit, and How many goes past it", async ({ page }) => {
+    await open(page, boatWith([{ ...setup("My rods", [RIGGERS(12), COPPER(6)], true), people_fishing: 6 }], 6));
+    await expect(page.locator("[data-people]")).toContainText("18 rods allowed");
+    await expect(page.locator("[data-rods-on] .mb-num")).toHaveText("18");
+    await expect(page.locator("[data-rods-on]")).toContainText("of 18 allowed");
+    await expect(page.locator("[data-over]")).toHaveCount(0);
+    await card(page, "downrigger").locator(".mb-rod-head").click();
+    const many = page.locator("[data-rod-settings]").getByRole("group", { name: "How many" });
+    await expect(many.locator("output")).toHaveText("12");
+    await many.getByRole("button", { name: "More: How many" }).click();
+    await expect(many.locator("output")).toHaveText("13");
+    await page.getByRole("button", { name: "Save rod" }).click();
+    await expect(page.locator("[data-rods-on] .mb-num")).toHaveText("19");
+    await expect(page.locator("[data-over]")).toHaveText("Over by 1");
+    expect((await stored(page)).setups[0].rods[0].count).toBe(13);
+  });
+
   test("the quick sheet changes a copper's length in every setup; Yours until Back to default", async ({ page }) => {
     await open(page, boatWith([setup("Full", [RIGGERS(2), COPPER(2)], true), setup("Solo", [COPPER(1)])]));
     await expect(card(page, "copper:300").locator("[data-tag]")).toHaveAttribute("data-tag", "default");
