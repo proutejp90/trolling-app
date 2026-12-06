@@ -7,11 +7,13 @@ import { REPORTER_HASH_SQL } from "./catches";
 import type { Queryable } from "./db";
 
 export type YesNo = "yes" | "no";
-export interface Choices { improve_app: YesNo | null; shared_reports: YesNo | null; privacy_version_seen: string | null; answered_at: string | null; home_port: string | null; recaps: "on" | "off" | null }
+export interface Choices { improve_app: YesNo | null; shared_reports: YesNo | null; privacy_version_seen: string | null; answered_at: string | null; home_port: string | null; recaps: "on" | "off" | null; last_port_by_lake: Record<string, string> }
 
 export async function readChoices(q: Queryable, userId: string): Promise<Choices> {
   const row = (await q.query("select improve_app, shared_reports, privacy_version_seen, answered_at, home_port, recaps from public.angler_choices where user_id = $1", [userId])).rows[0];
+  const last = (await q.query("select last_port_by_lake from public.profiles where user_id = $1", [userId])).rows[0]?.last_port_by_lake;
   return {
+    last_port_by_lake: last && typeof last === "object" ? (last as Record<string, string>) : {},
     improve_app: row?.improve_app ?? null, shared_reports: row?.shared_reports ?? null, home_port: row?.home_port ?? null, recaps: row?.recaps ?? null,
     privacy_version_seen: row?.privacy_version_seen ?? null, answered_at: row?.answered_at ? new Date(row.answered_at).toISOString() : null,
   };
@@ -30,6 +32,15 @@ export async function saveRecaps(q: Queryable, userId: string, value: "on" | "of
   await q.query(
     `insert into public.angler_choices (user_id, recaps) values ($1, $2)
      on conflict (user_id) do update set recaps = excluded.recaps`, [userId, value]);
+}
+
+/** The port last used on each lake (docs/LAKES-WALLEYE-SPEC.md, 2). Only real lakes and real ports on them are kept. */
+export async function saveLastPorts(q: Queryable, userId: string, last: Record<string, string>): Promise<void> {
+  const { rows } = await q.query("select name, lake from public.ports where active and name = any($1)", [Object.values(last)]);
+  const kept = Object.fromEntries(Object.entries(last).filter(([lake, name]) => rows.some((r) => r.name === name && r.lake === lake)));
+  await q.query(
+    `insert into public.profiles (user_id, last_port_by_lake) values ($1, $2::jsonb)
+     on conflict (user_id) do update set last_port_by_lake = excluded.last_port_by_lake`, [userId, JSON.stringify(kept)]);
 }
 
 /** The home port, set from a port page or the lake map; null clears it. */

@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { readChoices, saveLastPorts } from "../src/server/account";
 import { activeLakes, readLakes } from "../src/server/lakes";
 import { modelSetup } from "../src/server/jobs/model";
 import { loadRuleset, rulesetForPort } from "../src/server/ruleset";
@@ -126,6 +127,14 @@ describe.skipIf(!url)("lakes", () => {
     // A Lake Michigan port reads the defaults (an earlier test in this file adds one Erie port).
     for (const p of ruleset.ports.filter((x) => x.lake === "michigan")) expect(rulesetForPort(ruleset, p).thresholds).toEqual(ruleset.thresholds);
     await db.query("delete from public.threshold_scopes where name = 'station_max_miles'");
+  });
+
+  it("the port last used on each lake is kept on the account, and only real ports on their own lake are kept", async () => {
+    await db.query("insert into public.ports (name, state, lake, lat, lon, jurisdiction) values ('Lakes Test Erie Port', 'OH', 'erie', 41.5, -82.5, 'OH')");
+    await saveLastPorts(db, A, { michigan: "Ludington", erie: "Lakes Test Erie Port", huron: "Ludington", superior: "Nowhere" });
+    expect((await readChoices(db, A)).last_port_by_lake).toEqual({ michigan: "Ludington", erie: "Lakes Test Erie Port" });
+    await saveLastPorts(db, A, { michigan: "Holland" });
+    expect((await readChoices(db, A)).last_port_by_lake).toEqual({ michigan: "Holland" });
   });
 
   it("regulation links and lake notices are link-only tables the public can read", async () => {

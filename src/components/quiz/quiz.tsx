@@ -1,9 +1,13 @@
 "use client";
 
-import { Banner, Disclosure, LoadingLines, reducedNow, ScreenTransition, Stagger, type Direction } from "@/components/ui/motion";
+import { Banner, Disclosure, LoadingLines, reducedNow, ScreenTransition, Stagger, Toast, type Direction } from "@/components/ui/motion";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { readHomePort, useHomePort } from "@/lib/home-port";
+import { PortPicker } from "@/components/ports/port-picker";
+import { firstSwitchThisVisit, readLastPorts, recordLastPort } from "@/lib/last-ports";
+import { lakeOf, lakeTabs, pickerPort, switchToast, type PickerLake, type PickerPort } from "@/lib/port-picker";
+import { useOfferedPorts } from "@/lib/use-ports";
 import { totalRods, type RodRow } from "@recommender/engine";
 import { defaultSetupOf, hasBoat } from "@/lib/boat";
 import { useMyBoat } from "@/lib/my-boat";
@@ -72,12 +76,27 @@ const write = (key: string, value: string | null) => { try { if (value === null)
 /** The port order after "Use my location", kept for this browser session. It holds port names, never coordinates. */
 const PORT_ORDER_KEY = "port-order";
 
-export function Quiz({ ports: listed }: { ports: PortOption[] }) {
+/** Home. An admin who is signed in is offered the lakes in testing too; the list everyone else gets never changes. */
+export function Quiz({ ports, lakes = MICHIGAN_ONLY }: { ports: PortOption[]; lakes?: PickerLake[] }) {
+  const picker = useMemo(() => ports.map(pickerPort), [ports]);
+  const offered = useOfferedPorts(picker, lakes, "south");
+  return <QuizScreens ports={offered.ports} lakes={offered.lakes} />;
+}
+const MICHIGAN_ONLY: PickerLake[] = [{ id: "michigan", name: "Lake Michigan" }];
+
+function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort)[]; lakes: PickerLake[] }) {
   const router = useRouter();
+  // More than one lake has a port: the picker with lake tabs replaces the list, and the lake is named under the port.
+  const tabs = useMemo(() => lakeTabs(lakes, listed), [lakes, listed]);
+  const [lastByLake, setLastByLake] = useState<Record<string, string>>({});
+  const [lakeToast, setLakeToast] = useState<string | null>(null);
+  useEffect(() => { setLastByLake(readLastPorts()); }, []);
   const [step, setStep] = useState<Step>("home");
   // The port choice on the phone Home: closed until Change port is tapped, and closed again once a port is picked.
   const [portOpen, setPortOpen] = useState(false);
   const [ports, setPorts] = useState(listed);
+  // An admin's list grows once the lakes in testing arrive; the screen stays as it is.
+  useEffect(() => { setPorts(listed); }, [listed]);
   // No port until the device says which: the last one used, or the nearest when location is already allowed.
   const [portName, setPortName] = useState<string | null>(null);
   const [picked, setPicked] = useState(listed.find((p) => p.name === "Muskegon")?.name ?? listed[0]!.name);
@@ -128,7 +147,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const chosenIdx = boat ? (setupIdx !== null && boat.setups[setupIdx] ? setupIdx : Math.max(0, boat.setups.findIndex((x) => x === defaultSetupOf(boat)))) : 0;
   const chosen = boat?.setups[chosenIdx] ?? null;
   const prefs = boat?.preferred_targets ?? [];
-  const [homePort] = useHomePort();
+  const [homePort, setHomePort] = useHomePort();
 
   const port = useMemo(() => listed.find((p) => p.name === portName) ?? null, [listed, portName]);
   const timeZone = port?.time_zone ?? "America/Detroit";
@@ -172,7 +191,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     try {
       const order: unknown = JSON.parse(sessionStorage.getItem(PORT_ORDER_KEY) ?? "null");
       if (Array.isArray(order) && order.length) {
-        const sorted = order.map((name) => listed.find((p) => p.name === name)).filter((p): p is PortOption => Boolean(p));
+        const sorted = order.map((name) => listed.find((p) => p.name === name)).filter((p): p is PortOption & PickerPort => Boolean(p));
         if (sorted.length === listed.length) { setPorts(sorted); setPicked(sorted[0]!.name); }
       }
     } catch { /* no session storage: the list keeps its order */ }
@@ -450,7 +469,9 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
     );
 
   // Port and location on one row, so the recommendation starts high on the screen.
-  const portField = (value: string, onChange: (name: string) => void) => (
+  const portField = (value: string, onChange: (name: string) => void) => tabs.length ? (
+    <PortPicker ports={listed} lakes={lakes} value={value || null} onPick={(p) => onChange(p.name)} home={boat?.default_port ?? homePort} onHome={(p) => setHomePort(p.name)} lastByLake={lastByLake} />
+  ) : (
     <div className="flex flex-col gap-1">
       <div className="flex items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col gap-1">
@@ -471,7 +492,7 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
 
   // ---- First-time setup (docs/SETUP-FLOW-SPEC.md), and its step 4 again from "Save your setup" ----
   if (flow !== null) {
-    return screen(<SetupFlow ports={ports} startAt={flow} done={(name) => { setFlow(null); if (name !== portName) openPort(name); }} />);
+    return screen(<SetupFlow ports={ports} lakes={lakes} startAt={flow} done={(name) => { setFlow(null); if (name !== portName) openPort(name); }} />);
   }
 
   // ---- Conditions in use: every value, where it came from, and a way to change it ----
@@ -633,6 +654,13 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   const hours = rec && (!isToday || window_) ? timeWindow(rec.conditions.time_window, rec.conditions.sunrise, rec.conditions.sunset) : null;
   const timeWord = isToday && !window_ ? "Now" : `${valueName(window_ ?? "first_light")}${hours ? ` ${timeRange(hours, timeZone)}` : ""}`;
   const pickPort = (name: string) => {
+    const to = listed.find((p) => p.name === name);
+    if (to && tabs.length) {
+      // The first move to another lake in a visit is said once (docs/LAKES-WALLEYE-SPEC.md, 2).
+      const said = switchToast(lakeOf(listed, portName), to, lakes);
+      if (said && firstSwitchThisVisit()) setLakeToast(said);
+      setLastByLake(recordLastPort(to));
+    }
     setPortOpen(false);
     openPort(name);
     // Back to the top of the page, where the new port's name now is.
@@ -699,7 +727,8 @@ export function Quiz({ ports: listed }: { ports: PortOption[] }) {
   return screen(
     <div className="home-top h1c">
       {/* 1. Where, when and what: one row opens the port and day sheet; the fish under it. */}
-      <TripCard port={portName} home={isHome} dateLine={dateLine} stale={stale} open={portOpen} onOpen={() => setPortOpen(true)} onClose={() => setPortOpen(false)} sheet={tripSheet} fish={targetPicker} />
+      {lakeToast ? <Toast onDone={() => setLakeToast(null)} className="wl-glass-panel pp-toast"><span data-lake-toast>{lakeToast}</span></Toast> : null}
+      <TripCard port={portName} lake={tabs.find((t) => t.id === lakeOf(listed, portName))?.name ?? null} home={isHome} dateLine={dateLine} stale={stale} open={portOpen} onOpen={() => setPortOpen(true)} onClose={() => setPortOpen(false)} sheet={tripSheet} fish={targetPicker} />
       {/* Off the sheet, the status still reaches screen readers when the day changes. */}
       {portOpen ? null : <div className="sr-only">{statusText}</div>}
 
