@@ -17,6 +17,8 @@ import { weatherHref } from "@/lib/weather-view";
 
 const ICONS: Record<RadarIcon, typeof Sun> = { sun: Sun, rain: CloudRain, storm: CloudLightning, snow: CloudSnow };
 const W = 360, H = 160, Z = 9;
+/** How long the card stays in view before its still loads. */
+const DWELL_MS = 300;
 /** The phone's radar host: the Mesonet, or the made-up host the end-to-end build answers itself. */
 const BASE = process.env.NEXT_PUBLIC_RADAR_URL || "https://mesonet.agron.iastate.edu";
 const clock = (iso: string, timeZone: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone });
@@ -36,9 +38,15 @@ export function RadarCard({ facts, port, lat, lon, timeZone, alert }: { facts: R
     const el = ref.current;
     if (!el || seen) return;
     if (typeof IntersectionObserver === "undefined") { setSeen(true); return; }
-    const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { setSeen(true); io.disconnect(); } }, { rootMargin: "120px" });
+    // In view for a moment, not just passing: while Home lays out its answer, the card can sit near the top for a
+    // frame or two before the content above it arrives, and a fast scroll carries it past. Neither should load radar.
+    let timer: number | undefined;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) timer ??= window.setTimeout(() => { setSeen(true); io.disconnect(); }, DWELL_MS);
+      else { window.clearTimeout(timer); timer = undefined; }
+    }, { rootMargin: "120px" });
     io.observe(el);
-    return () => io.disconnect();
+    return () => { window.clearTimeout(timer); io.disconnect(); };
   }, [seen]);
 
   // The newest live frame's time, so the still and its label always match; the job's last frame if that can't be read.
