@@ -177,6 +177,13 @@ test("the map pans and zooms, and stays over the lake", async ({ page }) => {
   expect(x1!).toBeGreaterThan(x0!); // dragged left, the view moved east
   await page.mouse.wheel(0, -300);
   await expect.poll(async () => (await box(page))[2]!).toBeLessThan(w0!);
+  // Zoomed in as far as it goes, one radar cell (0.005°, 2.5 world pixels tall here) is 4 screen pixels: the map
+  // stops where the radar's detail does (Drawing the radar, 5).
+  for (let i = 0; i < 20; i++) await page.mouse.wheel(0, -300);
+  await expect.poll(async () => {
+    const [, , w] = await box(page), cell = (256 * 2 ** 9 / 360) * 0.005 / Math.cos((43.2342 * Math.PI) / 180);
+    return Number(((cell * b.width) / w!).toFixed(2));
+  }).toBeCloseTo(4, 1);
   // Dragged far away, the centre stops at the lake's edge.
   for (let i = 0; i < 8; i++) { await page.mouse.move(b.x + 10, b.y + 10); await page.mouse.down(); await page.mouse.move(b.x + b.width - 10, b.y + b.height - 10, { steps: 2 }); await page.mouse.up(); }
   const [x2, y2, w2, h2] = await box(page);

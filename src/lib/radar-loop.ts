@@ -12,8 +12,14 @@ import { pxPerMile, TILE, worldPx } from "./radar-tiles";
 export const MAP_W = 342, MAP_H = 300;
 /** The view is kept in whole-world pixels at this zoom, the closest the tiles go. */
 export const LOOP_Z = 9;
-/** Framed to about 60 miles across at first; pinch no closer than 15. */
-const START_MILES = 60, MIN_MILES = 15;
+/** Framed to about 60 miles across at first. */
+const START_MILES = 60;
+/** NOAA's mosaic, as the Mesonet draws it, is a grid of 0.005° cells: about 1.8 by 2.5 tile pixels at zoom 9 over the
+ *  lake, which is as fine as its tiles get (zoom 10 and 11 tiles only repeat each cell over more pixels). */
+const DATA_CELL_DEG = 0.005;
+/** Zoom stops where one cell would be drawn taller than this many screen pixels: past it the map only shows bigger
+ *  squares, not more weather (Drawing the radar, 5). */
+export const MAX_CELL_PX = 4;
 /** The past hour: every second 5-minute frame, six plus the newest. */
 const PAST_FRAMES = 6, STEP_MIN = 10;
 /** Observed frames take the left 30% of the track once forecast frames follow (never drawn to time scale). */
@@ -78,9 +84,17 @@ export function frameCaption(s: SliderStop, timeZone: string, runAt: string | nu
 export interface View { cx: number; cy: number; w: number; minW: number }
 export interface Bounds { minX: number; minY: number; maxX: number; maxY: number }
 
+/** One radar cell's size in world pixels at LOOP_Z: wide by the longitude step, tall by the latitude step, which
+ *  Mercator stretches by 1/cos(latitude). */
+export function cellPx(lat: number): { w: number; h: number } {
+  const perDeg = (TILE * 2 ** LOOP_Z) / 360;
+  return { w: perDeg * DATA_CELL_DEG, h: (perDeg * DATA_CELL_DEG) / Math.cos((lat * Math.PI) / 180) };
+}
+
 export function initialView(lat: number, lon: number): View {
   const c = worldPx(lat, lon, LOOP_Z), ppm = pxPerMile(lat, LOOP_Z);
-  return { cx: c.x, cy: c.y, w: START_MILES * ppm, minW: MIN_MILES * ppm };
+  // The closest view: the map's width, MAP_W screen pixels, holds MAP_W / MAX_CELL_PX cells.
+  return { cx: c.x, cy: c.y, w: START_MILES * ppm, minW: (cellPx(lat).h * MAP_W) / MAX_CELL_PX };
 }
 
 export const viewBox = (v: View) => { const h = (v.w * MAP_H) / MAP_W; return `${v.cx - v.w / 2} ${v.cy - h / 2} ${v.w} ${h}`; };
@@ -103,7 +117,7 @@ export function lakePath(): string {
   });
 }
 
-/** Keeps the width between 15 miles and the lake's width, and the centre inside the lake's box. */
+/** Keeps the width between the radar's detail (minW) and the lake's width, and the centre inside the lake's box. */
 export function clampView(v: View, b: Bounds): View {
   const w = Math.min(Math.max(v.w, v.minW), b.maxX - b.minX);
   return { ...v, w, cx: Math.min(Math.max(v.cx, b.minX), b.maxX), cy: Math.min(Math.max(v.cy, b.minY), b.maxY) };
