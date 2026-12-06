@@ -107,7 +107,7 @@ From a card's head (`flow.png`, screen 2). A bottom sheet over My boat, 12px in 
 A screen titled by the row ("Low divers"), with "Only what this kind of rod needs." under it (`flow.png`, screens 3 and 4).
 
 - Every `RodDetails` field for that type, in its order: the quick sheet's fields, then On a board, Runs sliders, Probe on one, Weight and Line out where the type has them.
-- **How many**: a stepper for the row's count in the chosen setup, 1 to what `MAX_RODS` allows.
+- **How many**: a stepper for the row's count in the chosen setup, from 1 up. Rods are not capped (DECISIONS.md, "Rods are not capped"); `MAX_RODS`, 99, is only a guard against a mistyped count.
 - **Save rod** (full width, lume), then **Back to default** and **Remove rod** (three columns each). Remove rod is in alert text, takes the row out of the chosen setup, and confirms inline as today.
 - No Rod type and no Side (section 2).
 

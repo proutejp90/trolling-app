@@ -7,6 +7,7 @@
  * here names that id, because the server's database connection is not held back by row-level security.
  */
 import { shareFromPass, unsharePass } from "../catches";
+import { MAX_RODS } from "@recommender/engine";
 import { z } from "zod";
 import type { Queryable } from "../db";
 import { probeBreakFt, recordProbeCheck } from "./probe";
@@ -22,7 +23,7 @@ const tripOp = z.object({
   /** The port's name, as the phone's cached port list has it. */
   port: text(80),
   started_at: when, ended_at: when.nullish(),
-  lines: z.array(text(40)).max(12).default([]),
+  lines: z.array(text(40)).max(MAX_RODS).default([]),
   clarity: clarity.nullish(), speed_source: speedSource.nullish(), notes: text(2000).nullish(),
   /** The angler's boat setup the trip used (docs/SETUP-FLOW-SPEC.md). Kept only when it is theirs. */
   setup_id: id.nullish(),

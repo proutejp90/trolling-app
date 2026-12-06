@@ -1570,6 +1570,13 @@ Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the bu
 - **Recolouring needs no proxy.** Checked first, as asked: the Mesonet's tiles and time file send `Access-Control-Allow-Origin: *`, and Chromium reads a tile's pixels from a canvas without error. The phone fetches each tile once, reads each pixel back to dBZ through the palette the conditions job already used (moved to `src/lib/radar-palette.ts` so both share it), drops returns below `radar_light_dbz` (20), and paints the rest with `viz-1` to `viz-5` from light to `radar_heavy_dbz` (45), `warn` from heavy and `alert` from 55. Both thresholds now ride along with the radar facts. A theme change repaints from the tiles already fetched. If the Mesonet ever stopped sending the header, the map would say the picture is unavailable rather than show uncoloured radar.
 - **The ramp.** Night's `viz` ramp in Night and Day, because Day's own runs dark on light and the map is dark. The old `--radar-rain-*` values (the Mesonet's own colours) now hold that ramp; the legend shows it. In Red light the radar is red like everything else, which it wasn't before. The `viz` ramp is all blue, so light and moderate rain are close in colour: an open point for the owner.
 
+## Rods are not capped (Dec 2026)
+
+- **What.** The owner, 6 December 2026: rods don't need to be capped. A setup was held to 12 rods while My boat showed 15 and 18 rods allowed for five and six people, so a full boat could not enter what the law lets it run.
+- **Now.** A setup holds as many rods as the angler enters, and the recommendation plans one line a rod. "Rods allowed" (people × lines per angler) stays as information, with "Over by N" past it; nothing stops the angler there either.
+- **A guard, not a limit.** `MAX_RODS` is 99. It only refuses a mistyped or made-up count before it is stored or planned: the same number checks a setup, the rods sent to `/api/recommend`, a trip's lines in the log sync, and `boat_rods.count` (migration `20270101000000_rod_count.sql`). At 99 the list still says "99 rods at most in one spread."
+- **Left alone.** The Lines stepper for an angler with no rods saved still runs 1 to 12, as does the admin sample's lines: those are the default boat's lines, not the angler's rods.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

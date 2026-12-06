@@ -51,6 +51,11 @@ describe.skipIf(!url)("my boat on the account", () => {
     expect(Number((await db.query("select count(*) from public.boat_rods r join public.boat_setups s on s.id = r.setup_id where s.user_id = $1", [A])).rows[0].count)).toBe(1);
   });
 
+  it("keeps 18 rods of one kind: a row's count is not held to 12", async () => {
+    await saveBoat(db, A, { ...emptyBoat(), setups: [{ id: null, name: "Six aboard", is_default: true, people_fishing: 6, rods: [{ rod_type: "downrigger", count: 18, runs_sliders: false, has_probe: false }] }] });
+    expect((await readBoat(db, A)).setups[0]!.rods.map((r) => r.count)).toEqual([18]);
+  });
+
   it("writes a device's setup only to an account that has none", async () => {
     await saveBoat(db, A, { ...emptyBoat(), default_port: "Pentwater" });
     expect(await saveBoat(db, A, full, { onlyIfEmpty: true })).toEqual({ written: false });

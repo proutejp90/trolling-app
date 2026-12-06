@@ -51,7 +51,7 @@ export const recommendInput = z.object({
    * The angler's chosen boat setup (docs/SETUP-FLOW-SPEC.md): its rods, and its name. Given, the spread uses only
    * these rods, one setup a rod. Left out, the default boat, as before.
    */
-  rods: z.array(rodInput).max(20).optional(),
+  rods: z.array(rodInput).max(20).refine((rows) => totalRods(rows as RodRow[]) <= MAX_RODS, `At most ${MAX_RODS} rods.`).optional(),
   boat_name: z.string().trim().min(1).max(40).optional(),
   /** The angler's preferred targets. With no target picked, the first the season offers is used. */
   preferred_targets: z.array(z.enum(["salmon", "steelhead", "brown_trout", "lake_trout"])).max(4).optional(),
@@ -198,7 +198,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const prefs = input.preferred_targets ?? [];
   const target: Target = input.target ?? (prefs.length ? preferredTarget(season.targets, prefs) ?? defaultTarget(input.date) : "chinook");
   const trout = target !== "chinook";
-  // The angler's rods: as many lines as rods, up to the most the engine plans.
+  // The angler's rods: as many lines as rods.
   const rods = (input.rods ?? []) as RodRow[];
   const rodCount = totalRods(rods);
   // C01: in cold water the water fished is the model's near point, unless the angler chose another.

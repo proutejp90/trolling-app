@@ -21,8 +21,11 @@ export const MORE_ROD_TYPES: readonly RodType[] = ["slide_diver", "swr", "torped
 export const LEADCORE_COLORS = [2, 3, 5, 7, 10] as const;
 export const SWR_COLORS = [2, 3, 5] as const;
 export const COPPER_FT = [100, 150, 200, 250, 300, 400, 450] as const;
-/** The most rods one spread holds: the most lines the engine plans. */
-export const MAX_RODS = 12;
+/**
+ * Not a limit an angler meets: a boat runs as many rods as it has, and the rules plan a line for each. This is only
+ * the most a setup's count may say, so that a mistyped or made-up number is refused before it is stored or planned.
+ */
+export const MAX_RODS = 99;
 
 const TYPE_NAME: Record<RodType, string> = {
   downrigger: "Downrigger", diver: "Diver", slide_diver: "Slide diver", lead_core: "Lead core", copper: "Copper", swr: "Secret weapon rig", torpedo: "Torpedo or weighted braid", flat_line: "Flat line",

@@ -72,3 +72,15 @@ describe("Use my location", () => {
     expect(nearestPort(ports, { lat: 43.9, lon: -86.4 })).toBe("Ludington");
   });
 });
+
+describe("how many rods a setup holds", () => {
+  const setupOf = (count: number) => ({ setups: [{ name: "Big boat", rods: [{ rod_type: "downrigger", count }] }] });
+  it("takes 18 rods, three each for six anglers, and more: 12 is not a limit", () => {
+    expect(boatInput.safeParse(setupOf(18)).success).toBe(true);
+    expect(boatInput.safeParse({ setups: [{ name: "Big boat", rods: [{ rod_type: "downrigger", count: 9 }, { rod_type: "copper", count: 9, copper_ft: 300 }, { rod_type: "flat_line", count: 6 }] }] }).success).toBe(true);
+  });
+  it("still refuses a count no boat runs, as a guard on what the server stores", () => {
+    expect(boatInput.safeParse(setupOf(100)).success).toBe(false);
+    expect(boatInput.safeParse(setupOf(0)).success).toBe(false);
+  });
+});
