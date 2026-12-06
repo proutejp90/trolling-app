@@ -48,6 +48,8 @@ test("the port page: the radar card right after the water card, with the line, i
   expect(d.rendering.every((r) => r === "auto")).toBe(true);
   expect(d.screenBlur).toBeGreaterThan(0.3);
   expect(d.screenBlur).toBeLessThan(1.5);
+  // The radar sits at 70% so the lake and shore show through it (Drawing the radar, 2).
+  expect(d.opacity).toBeCloseTo(0.7, 2);
   // Screen readers hear the line first: the label is for the eye only.
   const link = card.getByRole("link");
   expect((await link.textContent())?.startsWith("Radar")).toBe(true);

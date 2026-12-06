@@ -54,6 +54,8 @@ test.describe("with Reduce motion on", () => {
     expect(d.rendering.every((r) => r === "auto")).toBe(true);
     expect(d.screenBlur).toBeGreaterThan(0.3);
     expect(d.screenBlur).toBeLessThan(1.5);
+    // The radar sits at 70% so the lake and shore show through it (Drawing the radar, 2).
+    expect(d.opacity).toBeCloseTo(0.7, 2);
     // The map is the card's width and about 300px tall; the play button is a full touch target.
     const map = await side.locator("[data-radar-map]").boundingBox();
     expect(map!.height).toBe(300);

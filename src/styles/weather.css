@@ -37,6 +37,9 @@
 /* The radar pictures are smoothed when scaled, never drawn as hard squares (Drawing the radar, 1); the layer's blur is
    an SVG filter sized in the map's units (src/lib/radar-draw.ts). */
 .radar-layer image { image-rendering: auto; }
+/* At 70% the lake, the shore and the ring show through the radar (Drawing the radar, 2). One opacity on the whole
+   layer, so the frames inside it can cross-fade without dimming where they overlap. */
+.radar-layer { opacity: .7; }
 .radar-shore { fill: none; stroke: var(--ink-3); stroke-width: 1; opacity: .7; }
 /* Every port gets the card, so the port is an ink dot, not ember. */
 .radar-port { fill: var(--ink); stroke: var(--bg); stroke-width: 2; }
