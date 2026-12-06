@@ -17,3 +17,4 @@ __pycache__/
 
 # Made by the e2e run: a throwaway signing key pair standing in for the Supabase project's
 fixtures/autumn/supabase
+.shots/

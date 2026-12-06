@@ -16,6 +16,7 @@ describe("motion tokens", () => {
     const want: Record<string, string> = {
       "motion-fast": "100ms", "motion-base": "150ms", "motion-slow": "200ms", "motion-max": "250ms", "motion-attn": "600ms",
       "ease-standard": "cubic-bezier(0.25, 0.1, 0.25, 1)", "ease-enter": "cubic-bezier(0.16, 1, 0.3, 1)", "ease-exit": "cubic-bezier(0.4, 0, 1, 1)",
+      "ease-crossfade": "linear", // the radar's frames: equal halfway (docs/WEATHER-RADAR.md, Drawing the radar, 4)
       "shift-1": "4px", "shift-2": "8px", "shift-3": "16px", "scale-enter": "0.98", "scale-press": "0.97", stagger: "30ms",
     };
     for (const [name, value] of Object.entries(want)) expect(tokens, name).toContain(`--${name}: ${value};`);

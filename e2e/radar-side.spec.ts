@@ -6,6 +6,10 @@
  */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
+import { liveDbz } from "../src/lib/radar-palette";
+import { rampStep } from "../src/lib/radar-recolor";
+import { base, drawing, painted, ramp } from "./radar-drawing";
 
 const NOW = "2026-10-14T14:00:00Z";
 const HOST = "https://radar.e2e.test";
@@ -18,7 +22,7 @@ async function radarHost(page: Page) {
     const url = route.request().url();
     seen.push(url);
     if (url.endsWith("n0q_0.json")) return route.fulfill({ json: { meta: { product: "N0Q", valid: "2026-10-14T13:55:00Z" } } });
-    return route.fulfill({ body: tile, contentType: "image/png", headers: { "cache-control": "public, max-age=300" } });
+    return route.fulfill({ body: tile, contentType: "image/png", headers: { "cache-control": "public, max-age=300", "access-control-allow-origin": "*" } });
   });
   return seen;
 }
@@ -47,7 +51,14 @@ test.describe("with Reduce motion on", () => {
     await expect(slider).toHaveAttribute("aria-valuetext", "9:55 AM, observed");
     await expect(slider).toHaveAttribute("aria-valuemax", "6");
     await expect(side.locator(".radar-track-labels")).toHaveText("−1 hrNow");
-    expect(await shownTile(page).first().getAttribute("href")).toMatch(/\/ridge::USCOMP-N0Q-202610141355\/9\/\d+\/\d+\.png$/);
+    expect(await shownTile(page).first().getAttribute("data-radar-src")).toMatch(/\/ridge::USCOMP-N0Q-202610141355\/9\/\d+\/\d+\.png$/);
+    // The radar is smoothed and slightly blurred, so the data's squares don't show (Drawing the radar, 1).
+    const d = await drawing(side.locator("[data-radar-map]"));
+    expect(d.rendering.every((r) => r === "auto")).toBe(true);
+    expect(d.screenBlur).toBeGreaterThan(0.3);
+    expect(d.screenBlur).toBeLessThan(1.5);
+    // The radar sits at 70% so the lake and shore show through it (Drawing the radar, 2).
+    expect(d.opacity).toBeCloseTo(0.7, 2);
     // The map is the card's width and about 300px tall; the play button is a full touch target.
     const map = await side.locator("[data-radar-map]").boundingBox();
     expect(map!.height).toBe(300);
@@ -71,7 +82,7 @@ test.describe("with Reduce motion on", () => {
     await page.keyboard.press("ArrowLeft");
     await expect(slider).toHaveAttribute("aria-valuetext", "9:45 AM, observed");
     await expect(page.locator("[data-radar-frame-time]")).toHaveText("Radar 9:45 AM · Observed");
-    await expect.poll(async () => shownTile(page).first().getAttribute("href")).toMatch(/N0Q-202610141345\//);
+    await expect.poll(async () => shownTile(page).first().getAttribute("data-radar-src")).toMatch(/N0Q-202610141345\//);
     await page.keyboard.press("Home");
     await expect(slider).toHaveAttribute("aria-valuetext", "8:55 AM, observed");
     await page.keyboard.press("End");
@@ -100,6 +111,72 @@ test("play starts by itself once the frame is in, and dragging the slider stops 
   await expect(play).toHaveAttribute("data-radar-play", "paused");
   await expect(slider).toHaveAttribute("aria-valuetext", "8:55 AM, observed");
 });
+
+test("frames cross-fade: the old one out and the new one in together, each over --motion-fast", async ({ page }) => {
+  await radarHost(page);
+  await page.goto("/weather?port=muskegon&side=radar");
+  const play = page.locator("[data-radar-play]");
+  await expect(play).toHaveAttribute("data-radar-play", "playing");
+  await play.click();
+  const slider = page.getByRole("slider", { name: "Radar time" });
+  await slider.focus();
+  await page.keyboard.press("End");
+  await expect.poll(() => page.locator("[data-radar-frame]").count()).toBeGreaterThan(1);
+  await page.waitForTimeout(500);
+  await page.keyboard.press("ArrowLeft");
+  const fades = await page.evaluate(() => {
+    const fast = getComputedStyle(document.documentElement).getPropertyValue("--motion-fast").trim();
+    const runs = document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.target instanceof Element && ((a.effect as KeyframeEffect).target as Element).matches("[data-radar-frame]"));
+    runs.forEach((a) => a.pause());
+    // Halfway through, the two frames are at half each: a linear cross-fade, not an eased one that has all but
+    // swapped by then.
+    runs.forEach((a) => { a.currentTime = Number((a.effect as KeyframeEffect).getTiming().duration) / 2; });
+    const half = runs.map((a) => Number(getComputedStyle((a.effect as KeyframeEffect).target as Element).opacity));
+    return { half, fast, runs: runs.map((a) => ({ prop: (a as CSSTransition).transitionProperty, ms: Number((a.effect as KeyframeEffect).getTiming().duration), to: ((a.effect as KeyframeEffect).target as SVGGElement).style.opacity })) };
+  });
+  const fast = fades.fast.endsWith("ms") ? parseFloat(fades.fast) : parseFloat(fades.fast) * 1000;
+  expect(fast).toBe(100);
+  expect(fades.runs).toHaveLength(2);
+  expect(fades.runs.every((r) => r.prop === "opacity" && r.ms === fast)).toBe(true);
+  // One frame on its way out as the next comes in, so the radar never blinks to the bare map between frames.
+  expect(fades.runs.map((r) => r.to).sort()).toEqual(["0", "1"]);
+  for (const o of fades.half) expect(o).toBeCloseTo(0.5, 1);
+});
+
+for (const theme of ["night", "red"] as const) {
+  test(`${theme}: the radar is recoloured from the tokens, nothing below radar_light_dbz, and the legend shows the same ramp`, async ({ page }) => {
+    // The recorded tile, read here the way the phone reads it: how many pixels are at or above 20 dBZ, and in which step.
+    const { data } = await sharp(tile).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const steps = new Map<number, number>();
+    for (let p = 0; p < data.length; p += 4) {
+      if (!data[p + 3]) continue;
+      const z = liveDbz(data[p]!, data[p + 1]!, data[p + 2]!), st = z === null ? null : rampStep(z, 20, 45);
+      if (st !== null) steps.set(st, (steps.get(st) ?? 0) + 1);
+    }
+    const kept = [...steps.values()].reduce((a, b) => a + b, 0);
+    expect(kept).toBeGreaterThan(0);
+    expect(kept).toBeLessThan(256 * 256);
+
+    await radarHost(page);
+    await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+    await page.goto("/weather?port=muskegon&side=radar");
+    const side = page.locator("[data-radar-side]"), map = side.locator("[data-radar-map]");
+    await expect(side.locator("[data-radar-frame-time]")).toHaveText(/Radar \d/);
+    await expect.poll(async () => (await painted(map)).urls.length, { timeout: 10000 }).toBeGreaterThan(0);
+    const colours = await ramp(side), got = await painted(map);
+    expect(got.urls.every((u) => u.startsWith("blob:"))).toBe(true);
+    // Every painted pixel is a ramp colour, and each step has as many pixels as the tile has returns in it.
+    expect(Object.keys(got.colours).every((c) => colours.includes(c))).toBe(true);
+    for (const [st, n] of steps) expect(got.colours[colours[st]!], `step ${st + 1}`).toBe(n * got.urls.length);
+    // The legend is the same seven colours, in order.
+    const legend = await side.locator("[data-radar-ramp]").evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+    expect(legend).toEqual(colours);
+    // Night's viz ramp, warn and alert in Night; Red light's own in Red, so nothing on it is any other hue.
+    const token = (v: string) => side.evaluate((el, x) => { const p = document.createElement("span"); p.style.color = `var(${x})`; el.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }, v);
+    const want = await Promise.all(["--viz-1", "--viz-2", "--viz-3", "--viz-4", "--viz-5", "--warn", "--alert"].map(token));
+    expect(colours).toEqual(want);
+  });
+}
 
 test("nothing radar loads on Forecast; Radar loads the shown frame first; Radar, Forecast, Radar loads no tile twice", async ({ page }) => {
   const seen = await radarHost(page);
@@ -138,6 +215,13 @@ test("the map pans and zooms, and stays over the lake", async ({ page }) => {
   expect(x1!).toBeGreaterThan(x0!); // dragged left, the view moved east
   await page.mouse.wheel(0, -300);
   await expect.poll(async () => (await box(page))[2]!).toBeLessThan(w0!);
+  // Zoomed in as far as it goes, one radar cell (0.005°, 2.5 world pixels tall here) is 4 screen pixels: the map
+  // stops where the radar's detail does (Drawing the radar, 5).
+  for (let i = 0; i < 20; i++) await page.mouse.wheel(0, -300);
+  await expect.poll(async () => {
+    const [, , w] = await box(page), cell = (256 * 2 ** 9 / 360) * 0.005 / Math.cos((43.2342 * Math.PI) / 180);
+    return Number(((cell * b.width) / w!).toFixed(2));
+  }).toBeCloseTo(4, 1);
   // Dragged far away, the centre stops at the lake's edge.
   for (let i = 0; i < 8; i++) { await page.mouse.move(b.x + 10, b.y + 10); await page.mouse.down(); await page.mouse.move(b.x + b.width - 10, b.y + b.height - 10, { steps: 2 }); await page.mouse.up(); }
   const [x2, y2, w2, h2] = await box(page);
@@ -167,6 +251,15 @@ for (const theme of ["night", "day", "red"] as const) {
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     const side = page.locator("[data-radar-side]");
     await expect(side.locator("[data-radar-frame-time]")).toHaveText(/Radar \d/);
+    // The map's base is plain and dark in every theme: land, a little lighter water, the shore and the port's name,
+    // no roads or place names (Drawing the radar, 3).
+    const b = await base(side.locator("[data-radar-map]"));
+    expect(b.land).toBeLessThan(0.02);
+    expect(b.water).toBeLessThan(0.05);
+    expect(b.water).toBeGreaterThan(b.land);
+    expect(b.label).toBeGreaterThan(0.3);
+    expect(b.texts).toBe(1);
+    expect(b.paths).toBe(2);
     if (theme === "red") return; // In Red, lume, ink and warn are one colour, so there is nothing to tell apart.
     const lime = await side.evaluate((el) => {
       const p = document.createElement("p"); p.style.color = "var(--lume)"; document.body.append(p); const l = getComputedStyle(p).color; p.remove();

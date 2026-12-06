@@ -6,14 +6,19 @@
  * Step 3 plays the past hour of live radar: the newest frame and six more, ten minutes apart, each a timestamped
  * layer so a cached tile always shows the time it says. Forecast frames join the slider in step 4.
  *
+ * The tiles are recoloured on the phone (Drawing the radar, 6, src/components/weather/use-radar-tiles.ts): returns
+ * below radar_light_dbz dropped, the rest in the theme's ramp, which the legend shows.
+ *
  * Cost on the water (section 6): nothing loads until the side is shown; then the shown frame first and the rest
  * outward from it, one frame at a time. Hidden, it loads nothing more and keeps what it has, so switching back
  * fetches no frame twice.
  */
 import { CloudLightning, CloudRain, CloudSnow, Pause, Play, Sun } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useReduced } from "@/components/ui/motion";
 import { radarLine, type RadarFacts, type RadarIcon } from "@/lib/radar";
+import { blurFor } from "@/lib/radar-draw";
+import { useRadarTiles } from "./use-radar-tiles";
 import {
   frameCaption, initialView, lakeBounds, lakePath, liveFrames, loadOrder, MAP_H, MAP_W, nearestStop, panView, sliderLabels,
   sliderStops, stepText, tilesForView, viewBox, zoomView, LOOP_Z, type View,
@@ -33,12 +38,13 @@ export function RadarSide({ facts, port, lat, lon, timeZone, active }: { facts: 
   const [index, setIndex] = useState<number | null>(null);
   const [view, setView] = useState<View>(() => initialView(lat, lon));
   const [requested, setRequested] = useState<number[]>([]);
-  const [settled, setSettled] = useState<Set<string>>(() => new Set());
-  const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const [playing, setPlaying] = useState(false);
   const autoStarted = useRef(false);
+  const soft = `radar-soft-${useId().replace(/:/g, "")}`;
   const bounds = useMemo(() => lakeBounds(), []);
   const shore = useMemo(() => lakePath(), []);
+  const side = useRef<HTMLElement>(null);
+  const radar = useRadarTiles(side, facts?.light_dbz, facts?.heavy_dbz);
 
   // A new port starts again at its own view.
   useEffect(() => { setView(initialView(lat, lon)); }, [lat, lon]);
@@ -59,7 +65,14 @@ export function RadarSide({ facts, port, lat, lon, timeZone, active }: { facts: 
   const shown = index ?? stops.length - 1; // the slider opens at Now
   const tiles = useMemo(() => tilesForView(view), [view]);
   const hrefs = useCallback((i: number) => tiles.map((t) => tileHref(liveLayer(frames[i]!), t)), [tiles, frames]);
-  const ready = useCallback((i: number) => requested.includes(i) && hrefs(i).every((h) => settled.has(h)), [requested, hrefs, settled]);
+  // radar.version marks a tile painted, so readiness is worked out again.
+  const ready = useCallback((i: number) => requested.includes(i) && hrefs(i).every((h) => radar.get(h) !== undefined), [requested, hrefs, radar.get, radar.version]);
+
+  // Each requested frame's tiles, fetched once and recoloured; again from what was fetched when the theme changes.
+  useEffect(() => {
+    if (!radar.ready) return;
+    for (const i of requested) for (const h of hrefs(i)) radar.load(h);
+  }, [requested, hrefs, radar.ready, radar.load]);
 
   // One frame at a time, nearest the slider first, and only while the side is shown.
   useEffect(() => {
@@ -83,10 +96,6 @@ export function RadarSide({ facts, port, lat, lon, timeZone, active }: { facts: 
     return () => window.clearTimeout(t);
   }, [playing, active, shown, frames.length, ready]);
 
-  const settle = (href: string, bad: boolean) => {
-    setSettled((s) => (s.has(href) ? s : new Set(s).add(href)));
-    if (bad) setFailed((s) => (s.has(href) ? s : new Set(s).add(href)));
-  };
   const choose = (i: number) => { setPlaying(false); setIndex(Math.max(0, Math.min(stops.length - 1, i))); };
 
   // Pinch and pan inside the lake's bounds; a mouse wheel zooms too.
@@ -127,11 +136,11 @@ export function RadarSide({ facts, port, lat, lon, timeZone, active }: { facts: 
   const Icon = words ? ICONS[words.icon] : null;
   const stop = stops[shown];
   const caption = stop ? frameCaption(stop, timeZone, null) : null;
-  const shownFailed = frames.length > 0 && requested.includes(shown) && hrefs(shown).some((h) => failed.has(h));
+  const shownFailed = frames.length > 0 && requested.includes(shown) && hrefs(shown).some((h) => radar.get(h)?.failed);
   const port0 = worldPx(lat, lon, LOOP_Z), ppm = pxPerMile(lat, LOOP_Z), k = view.w / MAP_W;
 
   return (
-    <section aria-label="Radar" className="wl-panel wl-glass-panel radar-side" data-radar-side>
+    <section ref={side} aria-label="Radar" className="wl-panel wl-glass-panel radar-side" data-radar-side>
       {words && Icon ? (
         <>
           <p className={`text-title-2 radar-line${words.icon === "storm" ? " radar-line-storm" : ""}`} data-radar-line>
@@ -146,15 +155,20 @@ export function RadarSide({ facts, port, lat, lon, timeZone, active }: { facts: 
           aria-label={caption && !shownFailed ? `Radar map around ${port}, ${caption}. Pinch or drag to move it.` : `Map of the lake around ${port}`}
           onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
         >
+          <defs><filter id={soft}><feGaussianBlur stdDeviation={blurFor(tiles[0]?.size)} /></filter></defs>
           <path d={shore} className="radar-water" fillRule="evenodd" />
-          {!shownFailed ? requested.map((i) => (
-            <g key={frames[i]!.toISOString()} className="radar-frame" style={{ opacity: i === shown ? 1 : 0 }} data-radar-frame={i} aria-hidden="true">
-              {tiles.map((t, n) => {
-                const href = hrefs(i)[n]!;
-                return <image key={href} href={href} x={t.left} y={t.top} width={t.size} height={t.size} onLoad={() => settle(href, false)} onError={() => settle(href, true)} data-radar-tile />;
-              })}
+          {!shownFailed ? (
+            <g className="radar-layer" filter={`url(#${soft})`} data-radar-layer>
+              {requested.map((i) => (
+                <g key={frames[i]!.toISOString()} className="radar-frame" style={{ opacity: i === shown ? 1 : 0 }} data-radar-frame={i} aria-hidden="true">
+                  {tiles.map((t, n) => {
+                    const href = hrefs(i)[n]!, url = radar.get(href)?.url;
+                    return url ? <image key={href} href={url} x={t.left} y={t.top} width={t.size} height={t.size} data-radar-tile data-radar-src={href} /> : null;
+                  })}
+                </g>
+              ))}
             </g>
-          )) : null}
+          ) : null}
           <path d={shore} className="radar-shore" fillRule="evenodd" vectorEffect="non-scaling-stroke" />
           {facts?.near_miles ? <circle cx={port0.x} cy={port0.y} r={facts.near_miles * ppm} className="radar-ring" vectorEffect="non-scaling-stroke" data-radar-ring /> : null}
           <circle cx={port0.x} cy={port0.y} r={4.5 * k} className="radar-port" />
@@ -171,7 +185,7 @@ export function RadarSide({ facts, port, lat, lon, timeZone, active }: { facts: 
         </div>
       ) : null}
       <div className="radar-legend" data-radar-legend>
-        <span className="radar-ramp" aria-hidden="true">{[1, 2, 3, 4, 5, 6, 7].map((n) => <span key={n} style={{ background: `var(--radar-rain-${n})` }} />)}</span>
+        <span className="radar-ramp" aria-hidden="true">{[1, 2, 3, 4, 5, 6, 7].map((n) => <span key={n} style={{ background: `var(--map-rain-${n})` }} data-radar-ramp={n} />)}</span>
         <span className="text-small radar-ramp-words"><span>Light</span><span>Moderate</span><span>Heavy</span></span>
         <p className="text-small radar-credit">Radar: NOAA, via Iowa Environmental Mesonet. Radar coverage is weaker far from shore.</p>
       </div>

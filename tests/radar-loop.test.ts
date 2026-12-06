@@ -1,8 +1,8 @@
 /** The Radar side's arithmetic (docs/WEATHER-RADAR.md, 3 and 5, build step 3): frames, slider, map view, tiles. */
 import { describe, expect, it } from "vitest";
 import {
-  clampView, frameCaption, initialView, lakeBounds, lakePath, liveFrames, loadOrder, nearestStop, panView, sliderLabels, sliderStops,
-  stepText, tilesForView, viewBox, zoomView, LOOP_Z, MAP_H, MAP_W,
+  cellPx, clampView, frameCaption, initialView, lakeBounds, lakePath, liveFrames, loadOrder, nearestStop, panView, sliderLabels, sliderStops,
+  stepText, tilesForView, viewBox, zoomView, LOOP_Z, MAP_H, MAP_W, MAX_CELL_PX,
 } from "@/lib/radar-loop";
 import { pxPerMile, worldPx } from "@/lib/radar-tiles";
 
@@ -69,13 +69,26 @@ describe("the map's view", () => {
     expect(x! + w! / 2).toBeCloseTo(v.cx);
     expect(y! + h! / 2).toBeCloseTo(v.cy);
   });
-  it("zooms about the pinch point, no closer than 15 miles and no wider than the lake", () => {
+  it("knows how big one radar cell is: the mosaic's 0.005° grid, about 1.8 by 2.5 tile pixels at zoom 9 here", () => {
+    const c = cellPx(MUSKEGON.lat);
+    expect(c.w).toBeCloseTo(1.82, 2);
+    expect(c.h).toBeCloseTo(2.5, 1);
+  });
+  it("zooms in no further than a radar cell 4 screen pixels tall, about 30 miles across at Muskegon", () => {
+    const v = initialView(MUSKEGON.lat, MUSKEGON.lon);
+    const closest = zoomView(v, 0.01, { x: v.cx, y: v.cy }, bounds);
+    expect(cellPx(MUSKEGON.lat).h * (MAP_W / closest.w)).toBeCloseTo(MAX_CELL_PX, 5);
+    expect(closest.w / pxPerMile(MUSKEGON.lat, LOOP_Z)).toBeGreaterThan(28);
+    expect(closest.w / pxPerMile(MUSKEGON.lat, LOOP_Z)).toBeLessThan(32);
+    // Still room to zoom in from the opening view: about twice.
+    expect(v.w / closest.w).toBeGreaterThan(1.8);
+  });
+  it("zooms about the pinch point, no closer than the radar's detail and no wider than the lake", () => {
     const v = initialView(MUSKEGON.lat, MUSKEGON.lon);
     const anchor = { x: v.cx + 100, y: v.cy };
     const z = zoomView(v, 0.5, anchor, bounds);
     expect(z.w).toBeCloseTo(v.w / 2);
     expect(z.cx).toBeCloseTo(v.cx + 50); // the point under the fingers stays put
-    expect(zoomView(v, 0.01, anchor, bounds).w / pxPerMile(MUSKEGON.lat, LOOP_Z)).toBeCloseTo(15, 0);
     expect(zoomView(v, 100, anchor, bounds).w).toBeLessThanOrEqual(bounds.maxX - bounds.minX + 1e-6);
   });
   it("draws the shoreline in the same pixels as the view, inside the lake's box", () => {

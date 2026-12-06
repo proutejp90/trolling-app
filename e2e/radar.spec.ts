@@ -6,6 +6,8 @@
  */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page, type Request } from "@playwright/test";
+import { stillFrame } from "../src/lib/radar-still";
+import { base, drawing, painted, ramp } from "./radar-drawing";
 import { answerHome } from "./answer-home";
 
 const NOW = "2026-10-14T14:00:00Z";
@@ -19,7 +21,7 @@ async function radarHost(page: Page, opts: { down?: boolean } = {}) {
     seen.push(route.request());
     if (opts.down) return route.abort();
     if (route.request().url().endsWith("n0q_0.json")) return route.fulfill({ json: { meta: { product: "N0Q", valid: "2026-10-14T13:55:00Z" } } });
-    return route.fulfill({ body: tile, contentType: "image/png", headers: { "cache-control": "public, max-age=300" } });
+    return route.fulfill({ body: tile, contentType: "image/png", headers: { "cache-control": "public, max-age=300", "access-control-allow-origin": "*" } });
   });
   return seen;
 }
@@ -41,15 +43,32 @@ test("the port page: the radar card right after the water card, with the line, i
   await expect(card.getByRole("img", { name: "Radar 9:55 AM, Muskegon marked" })).toBeVisible();
   const tiles = card.locator("[data-radar-tile]");
   expect(await tiles.count()).toBeGreaterThan(0);
-  expect(await tiles.first().getAttribute("href")).toMatch(/^https:\/\/radar\.e2e\.test\/cache\/tile\.py\/1\.0\.0\/ridge::USCOMP-N0Q-202610141355\/9\/\d+\/\d+\.png$/);
+  expect(await tiles.first().getAttribute("data-radar-src")).toMatch(/^https:\/\/radar\.e2e\.test\/cache\/tile\.py\/1\.0\.0\/ridge::USCOMP-N0Q-202610141355\/9\/\d+\/\d+\.png$/);
+  // The still is recoloured like the Radar side's map: blob pictures painted only in the ramp (Drawing the radar, 6).
+  const still = card.locator(".radar-still");
+  // All of the frame's tiles, each painted (they arrive one by one as their recolouring finishes).
+  const all = stillFrame(43.227, -86.341, { width: 360, height: 160, z: 9 }).tiles.length; // Muskegon, as seeded
+  await expect.poll(async () => (await painted(still)).urls.length).toBe(all);
+  const colours = await ramp(still), got = await painted(still);
+  expect(got.urls.every((u) => u.startsWith("blob:"))).toBe(true);
+  expect(Object.keys(got.colours).length).toBeGreaterThan(0);
+  expect(Object.keys(got.colours).every((c) => colours.includes(c))).toBe(true);
+  // The radar is smoothed and slightly blurred, so the data's squares don't show (Drawing the radar, 1).
+  const d = await drawing(card.locator(".radar-still"));
+  expect(d.rendering.every((r) => r === "auto")).toBe(true);
+  expect(d.screenBlur).toBeGreaterThan(0.3);
+  expect(d.screenBlur).toBeLessThan(1.5);
+  // The radar sits at 70% so the lake and shore show through it (Drawing the radar, 2).
+  expect(d.opacity).toBeCloseTo(0.7, 2);
   // Screen readers hear the line first: the label is for the eye only.
   const link = card.getByRole("link");
   expect((await link.textContent())?.startsWith("Radar")).toBe(true);
   await expect(card.locator(".radar-label")).toHaveAttribute("aria-hidden", "true");
-  // The port is an ink dot, not ember.
+  // The port is the dark map's own light ink, not ember (the map is dark in every theme: Drawing the radar, 3).
   const dot = await card.locator(".radar-port").evaluate((el) => getComputedStyle(el).fill);
-  const ink = await page.evaluate(() => { const p = document.createElement("p"); p.style.color = "var(--ink)"; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
-  expect(dot).toBe(ink);
+  const colour = (v: string) => page.evaluate((x) => { const p = document.createElement("p"); p.style.color = `var(${x})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }, v);
+  expect(dot).toBe(await colour("--radar-map-ink"));
+  expect(dot).not.toBe(await colour("--ember"));
 });
 
 test("Home: nothing radar loads until On the water now scrolls into view; then one time file and one frame's tiles", async ({ page, context }) => {
@@ -166,6 +185,15 @@ for (const theme of ["night", "day", "red"] as const) {
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     const card = page.getByRole("region", { name: "Radar" });
     await expect(card.locator("[data-radar-time]")).toBeVisible();
+    // The still's base is plain and dark in every theme: land, a little lighter water, the shore and the port's
+    // name, no roads or place names (Drawing the radar, 3).
+    const b = await base(card.locator(".radar-still"));
+    expect(b.land).toBeLessThan(0.02);
+    expect(b.water).toBeLessThan(0.05);
+    expect(b.water).toBeGreaterThan(b.land);
+    expect(b.label).toBeGreaterThan(0.3);
+    expect(b.texts).toBe(1);
+    expect(b.paths).toBe(2);
     // No lime on the card. (In Red, lume, ink and warn are one colour, so there is nothing to tell apart.)
     if (theme === "red") return;
     const lime = await card.evaluate((el) => {

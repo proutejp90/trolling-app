@@ -86,7 +86,18 @@ Back returns to where you came from.
 
 ### Colour
 
-The radar uses the standard rain and snow reflectivity ramps, as data colours inside the map only. Everything around the map is ink on glass. There is no lime on any of these screens, except links that already use it.
+The radar uses a ramp from Waterline's tokens (see Drawing the radar, 6), as data colours inside the map only. (This replaced the standard reflectivity ramps on 2026-12-06.) Everything around the map is ink on glass. There is no lime on any of these screens, except links that already use it.
+
+### Drawing the radar
+
+Added 2026-12-06 at the owner's request. Applies to the card's still and the Radar side's map.
+
+1. **Smooth and slightly blurred.** The radar pictures are smoothed when scaled and blurred by about a third of a radar cell (`src/lib/radar-draw.ts`), so the data's squares don't show.
+2. **70% opacity.** The radar layer sits at 70%, so the lake, the shore and the ring show through. One opacity on the whole layer, so frames cross-fading inside it don't dim where they overlap.
+3. **A plain dark base.** Land, slightly lighter water, the shore and the port, with no roads or place names. Night's own colours in Night and Day (`--radar-map-*`); Red light keeps to its reds.
+4. **Cross-fade.** Frames cross-fade over `--motion-fast`, linearly (`--ease-crossfade`), so halfway both frames are at half.
+5. **Zoom stops at the data's detail.** NOAA's mosaic is a grid of 0.005° cells, about 1.8 by 2.5 tile pixels at zoom 9 over the lake; zoom 10 and 11 tiles only repeat each cell. The Radar side zooms in until one cell is 4 screen pixels tall (about 30 miles across at Muskegon).
+6. **Recoloured on the phone.** The Mesonet's tiles send `Access-Control-Allow-Origin: *`, so the phone reads their pixels (`src/components/weather/use-radar-tiles.ts`, arithmetic in `src/lib/radar-recolor.ts`). Each pixel is read back to dBZ through the Mesonet's palette (`src/lib/radar-palette.ts`), returns below `radar_light_dbz` are dropped, and the rest take a seven-step ramp: `viz-1` to `viz-5` in equal steps from `radar_light_dbz` to `radar_heavy_dbz`, `warn` from `radar_heavy_dbz`, `alert` from 10 dBZ above it. Night's ramp in Night and Day (the map is dark in both), Red light's own in Red. The legend shows the same seven colours. A tile that can't be read leaves the map saying "Radar picture unavailable"; nothing is proxied.
 
 ### Times
 
