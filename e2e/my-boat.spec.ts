@@ -117,7 +117,7 @@ test.describe("My boat", () => {
   });
 
   test("six people run 18 rods: 12 is not a limit, and How many goes past it", async ({ page }) => {
-    await open(page, boatWith([setup("My rods", [RIGGERS(12), COPPER(6)], true)], 6));
+    await open(page, boatWith([{ ...setup("My rods", [RIGGERS(12), COPPER(6)], true), people_fishing: 6 }], 6));
     await expect(page.locator("[data-people]")).toContainText("18 rods allowed");
     await expect(page.locator("[data-rods-on] .mb-num")).toHaveText("18");
     await expect(page.locator("[data-rods-on]")).toContainText("of 18 allowed");
