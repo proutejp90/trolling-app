@@ -9,11 +9,11 @@ export const LINE_NAMES = ["Port rigger", "Starboard rigger", "Port diver", "Sta
 export const SPECIES = [{ value: "chinook", label: "Chinook" }, { value: "coho", label: "Coho" }, { value: "steelhead", label: "Steelhead" }, { value: "lake_trout", label: "Lake trout" }, { value: "brown_trout", label: "Brown trout" }, { value: "other", label: "Other" }];
 
 /** Which catalog rows a setup-level lure type draws its lure from. A flasher and fly is an attractor with a fly. */
-const CATALOG_TYPE: Record<LureType, string> = { spoon: "spoon", plug: "plug", flasher_fly: "fly", meat_rig: "meat_rig" };
+const CATALOG_TYPE: Record<LureType, string> = { spoon: "spoon", plug: "plug", flasher_fly: "fly", meat_rig: "meat_rig", crankbait: "crankbait", crawler_harness: "crawler_harness" };
 export const luresFor = (catalog: Catalog | null, type: LureType) => (catalog?.lures ?? []).filter((l) => l.lure_type === CATALOG_TYPE[type]);
 export const attractors = (catalog: Catalog | null) => (catalog?.lures ?? []).filter((l) => l.lure_type === "attractor");
 export const takesAttractor = (type: LureType) => type === "flasher_fly" || type === "meat_rig";
-const DEFAULT_LEADER: Record<LureType, number | null> = { spoon: null, plug: null, flasher_fly: 24, meat_rig: 48 };
+const DEFAULT_LEADER: Record<LureType, number | null> = { spoon: null, plug: null, flasher_fly: 24, meat_rig: 48, crankbait: null, crawler_harness: null };
 
 /** The setup a line's form opens with: its own last setup, else the last on any line, else a plain spoon. */
 export function defaultSetup(own: Setup | null, others: (Setup | null)[]): Setup {

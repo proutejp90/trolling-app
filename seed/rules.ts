@@ -45,6 +45,12 @@ const brown: typeof rule = (code, stage, priority, when, recommend, tags, source
   rule(code, stage, priority, when, recommend, tags, source_note, { ...opts, species: "brown_trout" });
 const laker: typeof rule = (code, stage, priority, when, recommend, tags, source_note, opts = {}) =>
   rule(code, stage, priority, when, recommend, tags, source_note, { ...opts, species: "lake_trout" });
+const WALLEYE_SPEC = "docs/LAKES-WALLEYE-SPEC.md";
+/** Walleye rules run on Lake Huron and Lake Erie unless a rule names its own lakes. */
+const walleye: typeof rule = (code, stage, priority, when, recommend, tags, source_note, opts = {}) =>
+  rule(code, stage, priority, when, recommend, tags, source_note, { lakes: ["huron", "erie"], ...opts, species: "walleye" });
+/** The walleye year by month. Starting values. */
+const SPRING = [3, 4, 5, 6], SUMMER = [7, 8], FALL = [9, 10, 11, 12, 1, 2];
 /** Low light: an overcast or dim sky, or before sunrise or after sunset. */
 const lowLight: Condition = { any: [f("sky", "in", ["overcast", "low_light"]), f("light_period", "in", ["before_sunrise", "after_sunset"])] };
 const DNR = "Michigan DNR weekly fishing report";
@@ -278,4 +284,70 @@ export const rules: Rule[] = [
   laker("L08", "tip", 35, f("month", "in", [10, 11]),
     { tip: "In October and November lake trout gather on rocky shoals and reefs to spawn. Check this season's regulations before targeting them." },
     ["science"], "Michigan DNR lake trout species page; USGS Mid-Lake Reef Complex"),
+
+  // Walleye (docs/LAKES-WALLEYE-SPEC.md, section 10). Starting rules for the captains to confirm; they run only with walleye as the
+  // target, on Lake Huron and Lake Erie. Lake St. Clair has one rule, off, so nothing is recommended there.
+  walleye("W01", "location", 10, always,
+    { note: "Walleye are often suspended and spread out. Cover water with a staggered spread." },
+    ["lore"], WALLEYE_SPEC + ", What is different about walleye"),
+  walleye("W02", "location", 20, f("month", "in", [3, 4, 5, 10, 11]),
+    { note: "Spring and fall walleye are shallow." },
+    ["lore"], WALLEYE_SPEC + ", What is different about walleye"),
+  walleye("W03", "depth", 40, f("has_marks", "eq", true),
+    { depth_from: "marks", above_threshold: "walleye_above_marks_ft" },
+    ["lore"], WALLEYE_SPEC + ", section 10: lures at and just above the marks, never below"),
+  walleye("W04", "depth", 10, f("month", "in", SPRING),
+    { depth_range_threshold: "walleye_spring_depth_ft" },
+    ["lore"], WALLEYE_SPEC + ", section 10: the season calendar. Waits for a captain's range."),
+  walleye("W05", "depth", 10, f("month", "in", SUMMER),
+    { depth_range_threshold: "walleye_summer_depth_ft" },
+    ["lore"], WALLEYE_SPEC + ", section 10: the season calendar. Waits for a captain's range."),
+  walleye("W06", "depth", 10, f("month", "in", FALL),
+    { depth_range_threshold: "walleye_fall_depth_ft" },
+    ["lore"], WALLEYE_SPEC + ", section 10: the season calendar. Waits for a captain's range."),
+  walleye("W07", "presentation", 40, th("surface_temp_f", "lt", "walleye_cold_water_f"),
+    { allow_only: ["crankbait"], rank_first: ["crankbait"], body_styles: { crankbait: ["stickbait"] }, note: "Cold water: stickbaits, run slow." },
+    ["lore"], "walleye.com, Crankbait Trolling on Erie: stickbaits run slow in water under 48 F"),
+  walleye("W08", "presentation", 30, f("clarity", "in", ["stained", "murky"]),
+    { rank_first: ["crankbait"] },
+    ["lore"], WALLEYE_SPEC + ", section 10: stained or muddy water, crankbaits"),
+  walleye("W09", "presentation", 20, f("month", "in", SPRING),
+    { rank_first: ["crankbait"], rank_second: ["crawler_harness"] },
+    ["lore"], "Game and Fish, Cranking Up Lake Erie Walleyes: crankbaits lead in spring after the spawn"),
+  walleye("W10", "presentation", 20, f("month", "in", SUMMER),
+    { rank_first: ["crawler_harness"], rank_second: ["spoon"], add: { lure_type: "crankbait" } },
+    ["lore"], "In-Fisherman, Summer Great Lakes Walleyes: harnesses, spoons and high-action crankbaits in warm water"),
+  walleye("W11", "presentation", 20, f("month", "in", FALL),
+    { rank_first: ["crankbait"], rank_second: ["spoon"] },
+    ["lore"], "Pure Michigan Great Lakes Bay, fall walleye: crankbaits lead again"),
+  walleye("W12", "speed", 30, th("surface_temp_f", "lt", "walleye_cold_water_f"),
+    { speed_threshold: "walleye_cold_speed_mph" },
+    ["lore"], WALLEYE_SPEC + ", section 10: 1.0 to 1.5 mph below about 48 F"),
+  walleye("W13", "speed", 20, f("lure_type", "eq", "crawler_harness"),
+    { speed_threshold: "walleye_harness_speed_mph" },
+    ["lore"], WALLEYE_SPEC + ", section 10: harnesses at 1.0 to 1.8 mph"),
+  walleye("W14", "speed", 10, f("lure_type", "in", ["spoon", "crankbait"]),
+    { speed_threshold: "walleye_warm_speed_mph" },
+    ["lore"], WALLEYE_SPEC + ", section 10: spoons and crankbaits at 2.0 to 3.0 mph in warm water"),
+  walleye("W15", "color", 20, f("clarity", "in", ["stained", "murky"]),
+    { rank_first_colors: ["chartreuse", "orange", "black", "purple"] },
+    ["lore"], WALLEYE_SPEC + ", section 10: brighter or darker contrast colors in stained or muddy water"),
+  walleye("W16", "color", 20, f("clarity", "eq", "clear"),
+    { rank_first_colors: ["silver", "white"] },
+    ["lore"], WALLEYE_SPEC + ", section 10: natural colors in clear water"),
+  walleye("W17", "tip", 20, f("clarity", "eq", "clear"),
+    { tip: "Clear water: run longer leads." },
+    ["lore"], WALLEYE_SPEC + ", section 10: longer leads in clear water"),
+  walleye("W18", "tip", 10, always,
+    { tip: "Stagger depth across the board lines: shallowest outside, deepest inside." },
+    ["lore"], WALLEYE_SPEC + ", section 10: spread"),
+  walleye("W19", "tip", 30, { all: [f("night_trip", "eq", true), f("month", "in", [10, 11, 12])] },
+    { tip: "Late fall nights on Erie: walleye come in near shore." },
+    ["lore"], "BoatUS, Trophy Walleyes: late fall night fishing near shore. Shown only when the angler picks a night trip.", { lakes: ["erie"] }),
+  walleye("W20", "depth", 50, { all: [f("basin", "eq", "erie_central"), f("month", "in", [6, 7, 8, 9, 10])] },
+    { depth_max_threshold: "erie_central_summer_max_ft" },
+    ["science"], WALLEYE_SPEC + ", section 10: Central Basin summer. A placeholder, off until a captain confirms how depth should be capped.", { lakes: ["erie"], enabled: false }),
+  walleye("W21", "location", 10, always,
+    { note: "Lake St. Clair is too shallow for depth bands. Fish weed edges, the shipping channel and speed." },
+    ["lore"], WALLEYE_SPEC + ", section 10: Lake St. Clair. Off unless a captain who fishes it reviews it.", { lakes: ["st_clair"], enabled: false }),
 ];

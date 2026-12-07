@@ -9,7 +9,7 @@
 
 import type { Delivery } from "@recommender/engine";
 
-export type LureType = "spoon" | "flasher_fly" | "meat_rig" | "plug";
+export type LureType = "spoon" | "flasher_fly" | "meat_rig" | "plug" | "crankbait" | "crawler_harness";
 export type Clarity = "clear" | "stained" | "murky" | "unknown";
 export type SpeedSource = "gps" | "probe";
 export type Outcome = "no_hit" | "hit" | "landed" | "lost";

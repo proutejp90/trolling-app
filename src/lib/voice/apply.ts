@@ -25,7 +25,7 @@ const TYPE_WORDS: [RegExp, LureType][] = [
   [/\b(flies|fly|flashers?|squids?)\b/, "flasher_fly"],
   [/\b(meat|cut bait|herring|bait head|meat rig)\b/, "meat_rig"],
 ];
-const CATALOG_TYPE: Record<LureType, string> = { spoon: "spoon", plug: "plug", flasher_fly: "fly", meat_rig: "meat_rig" };
+const CATALOG_TYPE: Record<LureType, string> = { spoon: "spoon", plug: "plug", flasher_fly: "fly", meat_rig: "meat_rig", crankbait: "crankbait", crawler_harness: "crawler_harness" };
 const IGNORE = new Set(["the", "a", "an", "with", "on", "and", "spoon", "spoons", "plug", "plugs", "fly", "flies", "flasher", "rig", "meat", "back", "feet", "ft", "setting"]);
 const wordsOf = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
 

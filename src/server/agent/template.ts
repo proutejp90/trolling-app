@@ -16,7 +16,8 @@ export const coldRules = (engine: EngineResult): boolean => Boolean(engine.seaso
 
 /** A trout target's own speed rules say why for every lure type, so no fixed line is added. */
 export const speedReason = (type: SetupLureType, cold = false, trout = false): Reason | null =>
-  trout ? null : type === "plug" ? (cold ? { text: COLD_SPEED_REASON.text, rule_codes: [], tags: COLD_SPEED_REASON.tags } : null) : { text: TYPE_SPEED_REASON[type].text, rule_codes: [], tags: TYPE_SPEED_REASON[type].tags };
+  // The walleye rules, like the trout rules, say why for every lure type.
+  trout || type === "crankbait" || type === "crawler_harness" ? null : type === "plug" ? (cold ? { text: COLD_SPEED_REASON.text, rule_codes: [], tags: COLD_SPEED_REASON.tags } : null) : { text: TYPE_SPEED_REASON[type].text, rule_codes: [], tags: TYPE_SPEED_REASON[type].tags };
 
 export function templateExplanation(engine: EngineResult, _conditions: Conditions, confidenceReason: string, reports: ReportRow[] = []): Explanation {
   return {

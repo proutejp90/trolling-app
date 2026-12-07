@@ -52,7 +52,8 @@ describe("seed rules", () => {
   });
 
   it("seeds Lake Ontario-only evidence disabled and everything else enabled", () => {
-    for (const r of rules) expect(r.enabled, r.code).toBe(r.lakes.includes("michigan"));
+    // The walleye rules run on other lakes; which of them are off is checked in packages/engine/test/walleye-rules.test.ts.
+    for (const r of rules.filter((x) => x.species !== "walleye")) expect(r.enabled, r.code).toBe(r.lakes.includes("michigan"));
   });
 
   it("matches the spec's example shape for R10", () => {

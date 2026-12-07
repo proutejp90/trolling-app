@@ -11,7 +11,7 @@ export type Verdict = "agrees" | "conflicts" | null;
 /** A usable row, with how far its port is from the one asked about (0 for the port itself). */
 export interface NearbyRow extends ReportRow { distance_mi: number }
 
-export const LURE_WORDS: Record<SetupLureType, RegExp> = { spoon: /spoon/i, plug: /plug|j-?plug/i, flasher_fly: /flasher|fly|flies|dodger/i, meat_rig: /meat|herring|cut bait/i };
+export const LURE_WORDS: Record<SetupLureType, RegExp> = { spoon: /spoon/i, plug: /plug|j-?plug/i, flasher_fly: /flasher|fly|flies|dodger/i, meat_rig: /meat|herring|cut bait/i, crankbait: /crankbait|crank bait|body bait/i, crawler_harness: /harness|crawler/i };
 
 /**
  * A report conflicts when it says how deep the lures ran and that range does not touch the

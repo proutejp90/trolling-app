@@ -1,7 +1,7 @@
 import type { Season, SeasonTemp } from "./season";
-import type { CATALOG_LURE_TYPES, COLOR_FAMILIES, FINISH_TYPES, SETUP_LURE_TYPES, TAGS } from "./schema";
+import type { CATALOG_LURE_TYPES, COLOR_FAMILIES, FINISH_TYPES, SETUP_LURE_TYPES, TAGS, WALLEYE_LURE_TYPES } from "./schema";
 
-export type SetupLureType = (typeof SETUP_LURE_TYPES)[number];
+export type SetupLureType = (typeof SETUP_LURE_TYPES)[number] | (typeof WALLEYE_LURE_TYPES)[number];
 export type CatalogLureType = (typeof CATALOG_LURE_TYPES)[number];
 export type FinishType = (typeof FINISH_TYPES)[number];
 export type Tag = (typeof TAGS)[number];
@@ -11,7 +11,7 @@ export interface Range { min: number; max: number }
 
 /** Everything the engine reads. All lengths in feet, speeds in mph, temperatures in °F. */
 /** The fish the setup is for. Chinook is the default and keeps the Chinook and cold-water rules; a trout target uses that species' rules. */
-export type Target = "chinook" | "brown_trout" | "lake_trout";
+export type Target = "chinook" | "brown_trout" | "lake_trout" | "walleye";
 
 export interface EngineContext {
   /** Trip date, YYYY-MM-DD. */
@@ -63,6 +63,13 @@ export interface EngineContext {
   app_stats?: AppStat[];
   /** The fish the angler is after. Left out, Chinook. */
   target?: Target;
+  /** The port's lake and basin. Given, a rule runs only on the lakes it names. Left out, no rule is held back by lake. */
+  lake?: string;
+  basin?: string;
+  /** Where the fish are marking on the angler's sonar, in feet down. Walleye lures run at and just above it, never below. */
+  marks_depth_ft?: number;
+  /** The angler picked a night trip. */
+  night_trip?: boolean;
 }
 
 /** One combined hit rate: a pattern on a lure type, from at least the minimum number of anglers. No angler is named. */
@@ -141,13 +148,13 @@ export interface EngineResult {
   status: "ok" | "needs_input";
   /** Which rules applied, the Chinook rules or the cold-water rules, what decided it, and the period's targets. */
   season: Season;
-  question?: { field: "break_depth_ft"; text: string };
+  question?: { field: "break_depth_ft" | "marks_depth_ft"; text: string };
   month: number;
   mode: Mode | null;
   alternative_mode: Mode | null;
   location_note: string | null;
   depth_ft: Range | null;
-  /** What set the depth: a rule code, or "angler" when the angler gave the lure depth. */
+  /** What set the depth: a rule code, or "angler" when the angler gave the lure depth. A rule that reads the angler's sonar marks is still a rule code. */
   depth_source: string | null;
   water_depth_ft: Range | null;
   upwelling_likely: boolean;

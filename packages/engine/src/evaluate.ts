@@ -5,7 +5,7 @@
  * Stages run in order and each narrows the next:
  * Location, Depth, Presentation, Speed, then Color per line.
  */
-import type { Rule, Threshold } from "./schema";
+import { WALLEYE_SPREAD_TYPES, type Rule, type Threshold } from "./schema";
 import { applyPersonal } from "./personal";
 import { BODY_BAIT_STYLES, isBodyBait, monthDay, seasonFor } from "./season";
 import { evalCondition, readRange, readThreshold, referencesField, thresholdMap, type Fields, type ThresholdMap } from "./conditions";
@@ -21,14 +21,16 @@ const TAG_ORDER: Tag[] = ["science", "reports", "lore"];
 const FALLBACK_ORDER: SetupLureType[] = ["spoon", "plug", "flasher_fly", "meat_rig"];
 /** The thresholds a murky-water rule rescales: how deep each color still shows. */
 const COLOR_BANDS = ["red_max_ft", "orange_max_ft", "yellow_max_ft", "green_max_ft", "blue_max_ft"];
-const TYPE_LABEL: Record<SetupLureType, string> = { spoon: "Spoons", flasher_fly: "Flasher and fly", meat_rig: "Meat rigs", plug: "Plugs" };
+const TYPE_LABEL: Record<SetupLureType, string> = { spoon: "Spoons", flasher_fly: "Flasher and fly", meat_rig: "Meat rigs", plug: "Plugs", crankbait: "Crankbaits", crawler_harness: "Crawler harnesses" };
+/** A walleye spread's types, used the same way. */
+const WALLEYE_ORDER: SetupLureType[] = [...WALLEYE_SPREAD_TYPES];
 /** The species the cold-water rules are filed under. Every other rule belongs to the Chinook set. */
 export const COLD_SPECIES = "cold_water";
 /** Stages whose Chinook rules stand down in the cold season. Color and speed rules run all year. */
 const SUMMER_ONLY_STAGES = ["location", "depth", "presentation", "tip"];
 const SUMMER_MODES: Mode[] = ["staging", "offshore"];
-/** The trout targets, with the species their rules are filed under and the name the angler reads. */
-const TROUT_TARGETS: Record<string, string> = { brown_trout: "Brown trout", lake_trout: "Lake trout" };
+/** The targets with a rule set of their own, with the species their rules are filed under and the name the angler reads. */
+const TROUT_TARGETS: Record<string, string> = { brown_trout: "Brown trout", lake_trout: "Lake trout", walleye: "Walleye" };
 const MONTH_NAME = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const fmt = (r: Range) => `${r.min.toFixed(1)} to ${r.max.toFixed(1)} mph`;
@@ -185,6 +187,8 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   const month = Number(context.date.slice(5, 7));
   const target = context.target ?? "chinook";
   const troutTarget = target !== "chinook";
+  const walleye = target === "walleye";
+  const fallbackOrder = walleye ? WALLEYE_ORDER : FALLBACK_ORDER;
   const seasonFound = seasonFor(context.date, context.season_temp, t);
   // A trout target names its fish; the season's own list stays for Chinook.
   const season = troutTarget ? { ...seasonFound, targets: [TROUT_TARGETS[target]!] } : seasonFound;
@@ -207,6 +211,8 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
     // Unknown clarity is a value, not a gap: a finish allowed only in clear water stays out until clarity is known.
     clarity: context.clarity ?? "unknown",
     light_period: context.light_period, hours_after_sunrise: context.hours_after_sunrise,
+    // What the walleye rules read: the surface temperature, the sonar marks, the basin and a night trip.
+    surface_temp_f: context.season_temp?.temp_f, has_marks: context.marks_depth_ft !== undefined, basin: context.basin, night_trip: context.night_trip ?? false,
   };
 
   const result: EngineResult = {
@@ -220,6 +226,8 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   if (ruleMonth !== month) notes.push(`${MONTH_NAME[month]} has no Chinook rules of its own. ${MONTH_NAME[ruleMonth]}'s are used, because the water is not yet cold.`);
   const live = rules.filter((r) => {
     if (!r.enabled) { skipped.push({ code: r.code, reason: "disabled" }); return false; }
+    // A rule runs only on the lakes it names, once the caller says which lake this is.
+    if (context.lake !== undefined && !r.lakes.includes(context.lake)) { skipped.push({ code: r.code, reason: "not for this lake" }); return false; }
     // A trout target runs that species' rules. Of the rest, only the color rules that rest on science still apply:
     // how deep a color shows does not depend on the fish. With no trout target, the trout rules stand down.
     if (TROUT_TARGETS[r.species]) {
@@ -262,8 +270,9 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   }
   fire(location);
   // The angler's choice of water is a summer question. In the cold season the location rule sets it.
-  const mode: Mode = (season.cold || troutTarget ? undefined : context.mode) ?? (location.recommend.mode as Mode);
-  fields.mode = mode;
+  // A walleye location rule names no mode: offshore, staging and near shore are Lake Michigan salmon water.
+  const mode: Mode | null = (season.cold || troutTarget ? undefined : context.mode) ?? (location.recommend.mode as Mode | undefined) ?? null;
+  fields.mode = mode ?? undefined;
   result.mode = mode;
   result.alternative_mode = (location.recommend.alternative_mode as Mode | undefined) ?? null;
   result.location_note = (location.recommend.note as string | undefined) ?? null;
@@ -271,11 +280,13 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   // --- Depth -----------------------------------------------------------------
   let depth: Range | null = null;
   const depthRules = stage("depth");
-  const declaresDepth = (r: Rule) => Boolean(r.recommend.depth_ft || r.recommend.depth_max_threshold || r.recommend.depth_fraction_of_water || r.recommend.depth_off_bottom_thresholds);
+  const declaresDepth = (r: Rule) => Boolean(r.recommend.depth_ft || r.recommend.depth_range_threshold || r.recommend.depth_max_threshold || r.recommend.depth_fraction_of_water || r.recommend.depth_off_bottom_thresholds);
   /** A depth a rule states outright: a range, the top of the water down to a threshold, or a share of the water fished. */
   const fixedDepth = (r: Rule): Range | null => {
     const stated = asRange(r.recommend.depth_ft);
     if (stated) return { ...stated };
+    // A range kept as a threshold, so the owner sets it without a deploy. With no value, the rule states no depth.
+    if (typeof r.recommend.depth_range_threshold === "string") { const kept = readRange(t, r.recommend.depth_range_threshold); return kept ? { ...kept } : null; }
     if (typeof r.recommend.depth_max_threshold === "string") {
       const max = readThreshold(t, r.recommend.depth_max_threshold);
       return max === null ? null : { min: 0, max };
@@ -304,7 +315,13 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   } else {
     const firedDepth = firing(depthRules);
     const base = firedDepth.find((r) => r.recommend.depth_from || fixedDepth(r));
-    if (base?.recommend.depth_from) {
+    if (base?.recommend.depth_from === "marks" && context.marks_depth_ft !== undefined) {
+      // At the marks and just above them, never below.
+      const above = typeof base.recommend.above_threshold === "string" ? readThreshold(t, base.recommend.above_threshold) ?? 0 : 0;
+      depth = { min: Math.max(0, Math.round(context.marks_depth_ft - above)), max: Math.round(context.marks_depth_ft) };
+      result.depth_source = base.code;
+      fire(base);
+    } else if (base?.recommend.depth_from) {
       const band = readRange(t, typeof base.recommend.band_threshold === "string" ? base.recommend.band_threshold : "temp_band_f");
       const start = (band ? bandEntry(context, band.max) : null) ?? breakDepth;
       const below = Number(base.recommend.extend_below_ft ?? 20);
@@ -348,7 +365,9 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   }
   if (!depth) {
     result.status = "needs_input";
-    result.question = { field: "break_depth_ft", text: "How deep is the temperature break, or what lure depth are you running? There is no depth default for this month without temperature data." };
+    result.question = walleye
+      ? { field: "marks_depth_ft", text: "How deep are the fish marking on your sonar? There is no walleye depth for this time of year until one is set." }
+      : { field: "break_depth_ft", text: "How deep is the temperature break, or what lure depth are you running? There is no depth default for this month without temperature data." };
     return result;
   }
   result.depth_ft = depth;
@@ -362,7 +381,7 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   }
 
   // --- Presentation ----------------------------------------------------------
-  const available = new Set<SetupLureType>(context.lure_types_available ?? FALLBACK_ORDER);
+  const available = new Set<SetupLureType>(context.lure_types_available ?? fallbackOrder);
   const pres = firing(stage("presentation"));
   pres.forEach((r) => fire(r));
 
@@ -370,7 +389,7 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   for (const r of pres) {
     for (const x of asArray<SetupLureType>(r.recommend.exclude)) if (!excludedTypes.has(x)) excludedTypes.set(x, r.code);
     const only = asArray<SetupLureType>(r.recommend.allow_only);
-    if (only.length) for (const x of FALLBACK_ORDER) if (!only.includes(x) && !excludedTypes.has(x)) excludedTypes.set(x, r.code);
+    if (only.length) for (const x of fallbackOrder) if (!only.includes(x) && !excludedTypes.has(x)) excludedTypes.set(x, r.code);
     const size = asRange(r.recommend.attractor_size_in);
     if (size) result.attractor_size_in = size;
     if (typeof r.recommend.note === "string") notes.push(r.recommend.note);
@@ -378,6 +397,8 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
 
   /** Body styles a rule asks of the plugs. With none asked, plugs are salmon plugs and body baits stay out. */
   const plugStyles = pres.flatMap((r) => asArray<string>(r.recommend.plug_body_styles));
+  /** Body styles a rule asks of another lure type: { crankbait: ["stickbait"] }. With none asked, every style of the type runs. */
+  const typeStyles = (catalogType: string) => pres.flatMap((r) => asArray<string>((r.recommend.body_styles as Record<string, unknown> | undefined)?.[catalogType]));
   const smaller = new Set<string>(pres.flatMap((r) => asArray<string>(r.recommend.prefer_smaller)));
 
   const order: SetupLureType[] = [];
@@ -454,7 +475,8 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   const mainType = (type: SetupLureType) => (type === "flasher_fly" ? "fly" : type);
   const needsAttractor = (type: SetupLureType) => type === "flasher_fly" || type === "meat_rig";
   const activeLures = (catalogType: string) => catalog.lures.filter((l) => l.lure_type === catalogType && l.active !== false && l.finishes.some((f) => f.active !== false) &&
-    (catalogType !== "plug" || (plugStyles.length ? plugStyles.includes(l.body_style ?? "") : !isBodyBait(l))));
+    (catalogType !== "plug" || (plugStyles.length ? plugStyles.includes(l.body_style ?? "") : !isBodyBait(l))) &&
+    (!typeStyles(catalogType).length || typeStyles(catalogType).includes(l.body_style ?? "")));
   const wantsBodyBaits = plugStyles.length > 0 && plugStyles.every((x) => BODY_BAIT_STYLES.includes(x));
   const label = (type: SetupLureType) => (type === "plug" && wantsBodyBaits ? "Body baits" : TYPE_LABEL[type]);
   const attractors = () => {
@@ -520,7 +542,7 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   if (chosen.length) for (const type of [...extras.keys()].filter(usable)) if (consider(type, true)) extraTypes.push(type);
   if (!chosen.length) {
     // No rule-ranked type can be run: fall back to whatever the angler has.
-    ranked = FALLBACK_ORDER.filter((x) => usable(x) && !tried.has(x));
+    ranked = fallbackOrder.filter((x) => usable(x) && !tried.has(x));
     for (const type of ranked) consider(type);
   }
   if (!chosen.length || !spread) {
@@ -556,7 +578,7 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
     let spare = have - cap;
     lines.set(type as SetupLureType, cap);
     const others = chosen.filter((c) => c.type !== type);
-    if (!others.length) for (const x of FALLBACK_ORDER.filter((y) => usable(y) && !tried.has(y))) if (consider(x, true)) { others.push(chosen[chosen.length - 1]!); break; }
+    if (!others.length) for (const x of fallbackOrder.filter((y) => usable(y) && !tried.has(y))) if (consider(x, true)) { others.push(chosen[chosen.length - 1]!); break; }
     if (others.length) { lines.set(others[0]!.type, (lines.get(others[0]!.type) ?? 0) + spare); spare = 0; }
     if (spare) notes.push(`${spare} line${spare === 1 ? "" : "s"} left open: ${TYPE_LABEL[type as SetupLureType].toLowerCase()} are capped at ${cap} of ${n} lines and nothing else fits the spread speed.`);
   }
@@ -564,6 +586,7 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
   result.spread_speed_mph = finalSpread;
 
   // --- Color, per line --------------------------------------------------------
+  if (walleye && fields.clarity === "unknown") notes.push("Water clarity unknown, so the colors are the pick for all conditions.");
   const colorRules = stage("color");
   // Stained water shortens how deep each color carries. A rule that says so rescales the color
   // bands before any other color rule reads them, so it is evaluated first, on the unscaled bands.

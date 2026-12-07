@@ -4,8 +4,8 @@ import type { EngineResult, PersonalOutcome, PersonalPass, Range, Setup, SetupLu
 export const DEPTH_BAND_FT = 10;
 export const SPEED_BAND_MPH = 0.2;
 
-const TYPE_WORD: Record<SetupLureType, string> = { spoon: "spoons", flasher_fly: "flasher and fly", meat_rig: "meat rigs", plug: "plugs" };
-const TYPE_NAME: Record<SetupLureType, string> = { spoon: "Spoon", flasher_fly: "Flasher and fly", meat_rig: "Meat rig", plug: "Plug" };
+const TYPE_WORD: Record<SetupLureType, string> = { spoon: "spoons", flasher_fly: "flasher and fly", meat_rig: "meat rigs", plug: "plugs", crankbait: "crankbaits", crawler_harness: "crawler harnesses" };
+const TYPE_NAME: Record<SetupLureType, string> = { spoon: "Spoon", flasher_fly: "Flasher and fly", meat_rig: "Meat rig", plug: "Plug", crankbait: "Crankbait", crawler_harness: "Crawler harness" };
 const round2 = (v: number) => Math.round(v * 100) / 100;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const counts = (o: { hits: number; passes: number }) => `${plural(o.hits, "hit")} in ${plural(o.passes, "pass", "passes")}`;

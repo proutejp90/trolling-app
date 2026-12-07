@@ -67,7 +67,7 @@ export const REASONS: Record<string, string> = {
 };
 
 export const TYPE_NAME: Record<SetupLureType, string> = {
-  spoon: "Spoon", flasher_fly: "Flasher and fly", meat_rig: "Meat rig", plug: "Plug",
+  spoon: "Spoon", flasher_fly: "Flasher and fly", meat_rig: "Meat rig", plug: "Plug", crankbait: "Crankbait", crawler_harness: "Crawler harness",
 };
 
 /** A plug that is a stickbait or crankbait is a body bait: the cold-water spread runs these and never a salmon plug. */
@@ -77,7 +77,7 @@ export const typeName = (type: string, bodyStyle?: string | null): string =>
 /** Said for plugs in cold water, where no speed has been set and the summer plug ranges stand in. */
 export const COLD_SPEED_REASON = { text: "No cold-water speed is set yet, so the range is the whole of the summer plug range.", tags: ["lore"] as Tag[] };
 
-export const TYPE_SPEED_REASON: Record<Exclude<SetupLureType, "plug">, { text: string; tags: Tag[] }> = {
+export const TYPE_SPEED_REASON: Record<Exclude<SetupLureType, "plug" | "crankbait" | "crawler_harness">, { text: string; tags: Tag[] }> = {
   spoon: { text: "Spoon speed comes from captain experience.", tags: ["lore"] },
   flasher_fly: { text: "Flasher and fly speed comes from captain experience.", tags: ["lore"] },
   meat_rig: { text: "Meat rig speed is an estimate: sources say only that meat runs slower than spoons.", tags: ["lore"] },

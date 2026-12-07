@@ -13,10 +13,14 @@ export const RULE_TAGS = ["science", "reports", "lore"] as const;
 export const TAGS = [...RULE_TAGS, "your_log"] as const;
 /** Setup-level lure types used in recommendations and passes. */
 export const SETUP_LURE_TYPES = ["spoon", "flasher_fly", "meat_rig", "plug"] as const;
+/** The lure types only a walleye spread runs (docs/LAKES-WALLEYE-SPEC.md, section 5). A walleye spread also runs spoons. */
+export const WALLEYE_LURE_TYPES = ["crankbait", "crawler_harness"] as const;
+/** A walleye spread's types, in the order used when no rule ranks one. */
+export const WALLEYE_SPREAD_TYPES = ["crankbait", "crawler_harness", "spoon"] as const;
 /** Catalog row types. A flasher_fly setup joins an attractor row and a fly row. */
 /** How a lure gets to depth (docs/LAKES-WALLEYE-SPEC.md, section 7). Each is supplied by a walleye rod type: see delivery.ts. */
 export const DELIVERY_METHODS = ["flat_line", "snap_weight", "inline_weight", "bottom_bouncer", "lead_core", "mini_diver", "downrigger"] as const;
-export const CATALOG_LURE_TYPES = ["spoon", "plug", "fly", "meat_rig", "attractor"] as const;
+export const CATALOG_LURE_TYPES = ["spoon", "plug", "fly", "meat_rig", "attractor", "crankbait", "crawler_harness"] as const;
 export const FINISH_TYPES = ["chrome", "glow", "fluorescent", "uv", "paint"] as const;
 export const COLOR_FAMILIES = [
   "red", "orange", "yellow", "chartreuse", "green", "blue", "purple", "silver", "white", "black",
@@ -54,7 +58,7 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
 
 export const ruleSchema = z
   .object({
-    code: z.string().regex(/^[RPCBL]\d{2}$/),
+    code: z.string().regex(/^[RPCBLW]\d{2}$/),
     stage: z.enum(STAGES),
     /** Higher wins within a stage. Ties go to the stronger tag: science, reports, lore. */
     priority: z.number().int(),
