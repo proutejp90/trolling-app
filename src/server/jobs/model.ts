@@ -40,13 +40,17 @@ export const modelUpload = z.object({
 }).strict();
 export type ModelUpload = z.infer<typeof modelUpload>;
 
-/** What the job needs to know before it reads anything: the ports and the top of the temperature band. */
+/** What the job needs to know before it reads anything: the lakes and their bounds, the ports and the top of the temperature band. */
 export async function modelSetup(q: Queryable, thresholds: Threshold[]) {
   const band = thresholds.find((t) => t.name === "temp_band_f")?.value;
-  const { rows } = await q.query("select id, name, lat, lon, shore from public.ports where active order by lat");
+  // The lakes NOAA's Lake Michigan and Huron model covers that are switched on for everyone, with their bounds, and
+  // their ports. Today that is Lake Michigan alone; a lake with another model waits for the job to learn to read it.
+  const lakes = (await q.query("select id, model_source, lat_min, lat_max, lon_min, lon_max from public.lakes where active and not admin_only and model_source = 'lmhofs' order by sort, id")).rows;
+  const { rows } = await q.query("select id, name, lat, lon, shore, lake from public.ports where active and lake = any($1) order by lat", [lakes.map((l) => l.id)]);
   return {
     temp_band_top_f: band !== null && typeof band === "object" ? band.max : 55,
-    ports: rows.map((r) => ({ id: r.id as string, name: r.name as string, lat: Number(r.lat), lon: Number(r.lon), shore: r.shore as "east" | "west" })),
+    lakes: lakes.map((l) => ({ id: l.id as string, model_source: l.model_source as string, lat: [Number(l.lat_min), Number(l.lat_max)] as [number, number], lon: [Number(l.lon_min), Number(l.lon_max)] as [number, number] })),
+    ports: rows.map((r) => ({ id: r.id as string, name: r.name as string, lat: Number(r.lat), lon: Number(r.lon), shore: r.shore as "east" | "west" | null, lake: r.lake as string })),
   };
 }
 

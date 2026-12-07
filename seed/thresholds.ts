@@ -142,4 +142,9 @@ export const thresholds: Threshold[] = [
   // The forecast panel
   t("forecast_stale_hours", 3, "h", "A forecast fetched longer ago than this is marked stale on the forecast panel."),
   t("alerts_stale_minutes", 30, "min", "Alerts fetched longer ago than this are marked stale on the forecast panel."),
+
+  // More than one lake (docs/LAKES-WALLEYE-SPEC.md). Starting values; nothing reads them yet.
+  t("border_notice_miles", 2, "mi", "With location on, the trip shows one notice when the boat is within this distance of the Ontario line or a state line.", true),
+  t("clarity_port_miles", 5, "mi", "The satellite clarity index is sampled within this distance of a port.", true),
+  t("clarity_max_age_days", 5, "days", "A satellite clarity reading older than this is not shown.", true),
 ];

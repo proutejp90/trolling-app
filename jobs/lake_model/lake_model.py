@@ -148,7 +148,16 @@ def sample_points(port: dict, lat: np.ndarray, lon: np.ndarray, h: np.ndarray, m
 # ---------- the surface grid ----------
 
 # Lake Michigan, Green Bay included. LMHOFS also covers Lake Huron, east of the Straits of Mackinac (about 84.75 W).
+# The app's lakes table holds these bounds and sends them with the ports; this copy is used only when it sends none.
 MICHIGAN = {"lat": (41.5, 46.2), "lon": (-88.2, -84.75)}
+
+
+def lake_bounds(setup: dict, lake_id: str = "michigan") -> dict:
+    """The lake's box as the app sent it, or Lake Michigan's own when the app sent none."""
+    for lake in setup.get("lakes") or []:
+        if lake.get("id") == lake_id:
+            return {"lat": tuple(lake["lat"]), "lon": tuple(lake["lon"])}
+    return MICHIGAN
 CELL_DEG = 0.05  # about 3.5 by 2.5 miles: some 2,000 cells over the lake
 
 
@@ -170,16 +179,17 @@ def node_breaks(siglay: np.ndarray, h: np.ndarray, zeta: np.ndarray, temps_c: np
 
 
 def surface_grid(lat: np.ndarray, lon: np.ndarray, temps_c: np.ndarray, cell_deg: float = CELL_DEG,
-                 breaks_m: np.ndarray | None = None, cooling_c: np.ndarray | None = None) -> list[list]:
+                 breaks_m: np.ndarray | None = None, cooling_c: np.ndarray | None = None, bounds: dict | None = None) -> list[list]:
     """
-    The surface temperature over Lake Michigan, averaged into square cells of cell_deg. Each cell is
+    The surface temperature over one lake (Lake Michigan unless bounds says otherwise), averaged into square cells of cell_deg. Each cell is
     [its centre's latitude, its centre's longitude, °C], rounded for a small upload; with breaks given, also the
     cell's average break in metres (None when no node in it has one) and its average top-to-bottom cooling in °C.
-    Lake Huron's nodes and missing values are left out.
+    Nodes outside the box and missing values are left out.
     """
+    box = bounds or MICHIGAN
     lat, lon, temps_c = np.asarray(lat, float), np.asarray(lon, float), np.asarray(temps_c, float)
     # The box's north and east edges are left out, so a node on them can't make a cell whose centre is outside it.
-    keep = (lat >= MICHIGAN["lat"][0]) & (lat < MICHIGAN["lat"][1]) & (lon >= MICHIGAN["lon"][0]) & (lon < MICHIGAN["lon"][1]) & np.isfinite(temps_c)
+    keep = (lat >= box["lat"][0]) & (lat < box["lat"][1]) & (lon >= box["lon"][0]) & (lon < box["lon"][1]) & np.isfinite(temps_c)
     idx = np.nonzero(keep)[0]
     rows = np.floor(lat[idx] / cell_deg + 1e-9).astype(int)
     cols = np.floor(lon[idx] / cell_deg + 1e-9).astype(int)
@@ -360,7 +370,7 @@ def main() -> int:
     if column is not None:
         temps, zeta = column
         breaks, cooling = node_breaks(siglay, h, zeta, temps)
-        cells = surface_grid(lat, lon, temps[0], breaks_m=breaks, cooling_c=cooling)
+        cells = surface_grid(lat, lon, temps[0], breaks_m=breaks, cooling_c=cooling, bounds=lake_bounds(setup))
         call(site, "POST", {"run_at": run, "points": [], "profiles": [], "surface": {"valid_at": run, "cell_deg": CELL_DEG, "cells": cells}})
         print(f"stored a lake grid of {len(cells)} cells", file=sys.stderr)
     return 0

@@ -15,8 +15,8 @@ import { thresholds } from "../seed/thresholds";
 const lit = (v: unknown) => `'${JSON.stringify(v).replace(/'/g, "''")}'::jsonb`;
 const out: string[] = [];
 
-out.push(`insert into public.ports (name, state, lake, lat, lon, shore, home_river)
-select name, state, lake, lat, lon, shore, home_river from jsonb_to_recordset(${lit(ports)})
+out.push(`insert into public.ports (name, state, lake, lat, lon, shore, home_river, jurisdiction)
+select name, state, lake, lat, lon, shore, home_river, state from jsonb_to_recordset(${lit(ports)})
   as x(name text, state text, lake text, lat float8, lon float8, shore text, home_river text)
 on conflict (name, state) do nothing;`);
 

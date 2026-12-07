@@ -62,8 +62,8 @@ async function seed(db: pg.Client) {
 
   for (const p of ports) {
     await db.query(
-      `insert into public.ports (name, state, lake, lat, lon, shore, home_river)
-       values ($1, $2, $3, $4, $5, $6, $7)
+      `insert into public.ports (name, state, lake, lat, lon, shore, home_river, jurisdiction)
+       values ($1, $2, $3, $4, $5, $6, $7, $2)
        on conflict (name, state) do nothing`,
       [p.name, p.state, p.lake, p.lat, p.lon, p.shore, p.home_river],
     );
