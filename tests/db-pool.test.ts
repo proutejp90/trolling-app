@@ -1,6 +1,6 @@
 /** The app's database pool: few connections per server, and a full pooler is waited out, not passed on (DECISIONS, "The database connection limit"). */
 import { describe, expect, it } from "vitest";
-import { POOL_OPTIONS, poolerFull, retryWhenFull } from "../src/server/db";
+import { POOL_OPTIONS, db, poolerFull, retryWhenFull } from "../src/server/db";
 
 const full = () => Object.assign(new Error("(EMAXCONNSESSION) max clients reached in session mode - max clients are limited to pool_size: 15"), { code: "XX000" });
 
@@ -37,5 +37,14 @@ describe("the database pool", () => {
     let calls = 0;
     await expect(retryWhenFull(async () => { calls++; throw new Error("duplicate key value"); }, async () => {})).rejects.toThrow(/duplicate key/);
     expect(calls).toBe(1);
+  });
+
+  it.skipIf(!process.env.DATABASE_URL)("the app's pool still answers: a query, parallel queries past its size, and a client of its own", async () => {
+    const pool = db();
+    expect((await pool.query("select 1 as n")).rows[0].n).toBe(1);
+    const many = await Promise.all([1, 2, 3, 4, 5].map((n) => pool.query("select $1::int as n", [n])));
+    expect(many.map((r) => r.rows[0].n)).toEqual([1, 2, 3, 4, 5]);
+    const client = await pool.connect();
+    try { expect((await client.query("select 2 as n")).rows[0].n).toBe(2); } finally { client.release(); }
   });
 });

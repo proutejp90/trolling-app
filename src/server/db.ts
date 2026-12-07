@@ -39,9 +39,10 @@ export function db(): pg.Pool {
     const made = new pg.Pool({ connectionString: process.env.DATABASE_URL, ...POOL_OPTIONS });
     // A full pooler refuses at connect, before any statement runs, so trying again repeats nothing.
     const query = made.query.bind(made) as (...args: unknown[]) => Promise<unknown>;
-    const connect = made.connect.bind(made) as () => Promise<pg.PoolClient>;
+    const connect = made.connect.bind(made) as (...args: unknown[]) => Promise<pg.PoolClient>;
     made.query = ((...args: unknown[]) => retryWhenFull(() => query(...args))) as typeof made.query;
-    made.connect = (() => retryWhenFull(connect)) as typeof made.connect;
+    // The pool's own query() calls connect() with a callback: that call goes straight through, and is retried as a query.
+    made.connect = ((...args: unknown[]) => (args.length ? connect(...args) : retryWhenFull(() => connect()))) as typeof made.connect;
     // An idle connection the pooler closes must not take the server down.
     made.on("error", (err) => console.error("idle database connection failed", err.message));
     pool = made;
