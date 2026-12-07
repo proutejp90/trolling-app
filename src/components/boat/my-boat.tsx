@@ -2,18 +2,20 @@
 
 import { AlertTriangle, ArrowLeft, Check, ChevronRight, Info, MapPin, Minus, Plus, Ship } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
-  addRod, MAX_RODS, MORE_ROD_TYPES, rodKey, ROD_TYPES, rodTypeName, rodWithDefaults, setRodCount, totalRods, TYPICAL_BOAT, updateRod,
-  type RodRow, type RodType,
+  addRod, MAX_RODS, rodKey, rodTypeName, rodTypesFor, rodWithDefaults, setRodCount, totalRods, typicalBoatFor, updateRod,
+  type RodRow, type RodType, type SetupTarget,
 } from "@recommender/engine";
 import { LoadingLines, Sheet } from "@/components/ui/motion";
 import { RodIcon } from "@/components/log/edit-rods";
-import { defaultSetupOf, PREFS, type Boat, type BoatSetup, type Pref } from "@/lib/boat";
+import { defaultSetupOf, makeDefault, PREFS, removeSetup, setupsFor, targetOf, type Boat, type BoatSetup, type Pref } from "@/lib/boat";
 import { rodIconFor } from "@/lib/edit-rods";
 import { fishColor } from "@/lib/fish";
 import type { PortOption } from "@/lib/home";
 import { useMyBoat } from "@/lib/my-boat";
+import { pickerPort, type PickerLake } from "@/lib/port-picker";
+import { useOfferedPorts } from "@/lib/use-ports";
 import { backToDefault, boatRows, changeEverywhere, countWords, inSetup, isYours, overBy, QUICK, rodsAllowed, rowDetails, rowTitle, tileLabel, tileNames } from "@/lib/my-boat-view";
 import { RodDetails } from "./rods-list";
 
@@ -27,42 +29,55 @@ const kindOf = (t: RodType) => rodIconFor(rodTypeName(t));
 const SQUARE: Record<Pref, string> = { salmon: "chinook", steelhead: "steelhead", brown_trout: "brown_trout", lake_trout: "lake_trout" };
 const detailsOf = (r: RodRow): Partial<RodRow> => Object.fromEntries(Object.entries(r).filter(([k]) => k !== "count" && k !== "rod_type"));
 
-export function MyBoatScreen({ ports, rodLimit }: { ports: PortOption[]; rodLimit: number }) {
+const TARGETS: readonly { value: SetupTarget; label: string }[] = [{ value: "salmon_trout", label: "Salmon and trout" }, { value: "walleye", label: "Walleye" }];
+const WORDS: Record<SetupTarget, { first: string; title: string; hint: string; typical: string }> = {
+  salmon_trout: { first: "My rods", title: "Add your rods", hint: "Most boats here run 2 riggers, 4 divers and 2 coppers. Start there and change what's different.", typical: "Use a typical boat" },
+  walleye: { first: "Walleye rods", title: "Add your walleye rods", hint: "Most walleye boats here run 4 board rods and 2 divers. Start there and change what's different.", typical: "Use a typical walleye boat" },
+};
+
+export function MyBoatScreen({ ports, lakes = [], rodLimit }: { ports: PortOption[]; lakes?: PickerLake[]; rodLimit: number }) {
   const mine = useMyBoat();
-  const [picked, setPicked] = useState(0);
+  // What the setups on screen are for. The choice is shown only where a walleye port is offered, or a walleye setup is already kept.
+  const [target, setTarget] = useState<SetupTarget>("salmon_trout");
+  const listed = useMemo(() => ports.map(pickerPort), [ports]);
+  const offered = useOfferedPorts(listed, lakes);
+  const [picked, setPicked] = useState(-1);
   const [view, setView] = useState<View>({ kind: "page" });
   const [quick, setQuick] = useState<string | null>(null);
   const [people, setPeople] = useState(false);
   const [status, setStatus] = useState<"idle" | "saved" | "failed">("idle");
   const boat = mine.boat;
-  // Opens on the default setup.
-  const loaded = boat !== null;
-  useEffect(() => { if (boat) setPicked(Math.max(0, boat.setups.findIndex((s) => s === defaultSetupOf(boat)))); }, [loaded]);
   if (!boat) return <LoadingLines label="Loading your boat…" lines={4} />;
 
   const put = (next: Boat) => { setStatus("idle"); void mine.save(next).then((ok) => setStatus(ok ? "saved" : "failed")); };
-  const setups = boat.setups, current: BoatSetup | null = setups[picked] ?? null;
+  const setups = boat.setups, words = WORDS[target];
+  // The chosen setup when it is one of this target's; else the target's default (the screen opens on it).
+  const chosen = setups[picked];
+  const at = chosen && targetOf(chosen) === target ? picked : setups.indexOf(defaultSetupOf(boat, target)!);
+  const current: BoatSetup | null = setups[at] ?? null;
+  const mineCount = setupsFor(boat, target).length;
+  const walleye = setups.some((s) => targetOf(s) === "walleye") || offered.ports.some((p) => p.target_species?.includes("walleye"));
   const setCurrentRods = (rods: RodRow[], b: Boat = boat) => {
-    if (!b.setups.length) put({ ...b, setups: [{ id: null, name: "My rods", is_default: true, people_fishing: b.people_fishing, rods }] });
-    else put({ ...b, setups: b.setups.map((s, i) => (i === picked ? { ...s, rods } : s)) });
+    if (at < 0) put({ ...b, setups: [...b.setups, { id: null, name: words.first, is_default: true, target, people_fishing: b.people_fishing, rods }] });
+    else put({ ...b, setups: b.setups.map((s, i) => (i === at ? { ...s, rods } : s)) });
   };
-  const rows = boatRows(boat);
+  const rows = boatRows({ setups: setupsFor(boat, target) });
   const peopleNow = current?.people_fishing ?? boat.people_fishing ?? 1;
   const allowed = rodsAllowed(peopleNow, rodLimit);
   const on = totalRods(current?.rods ?? []);
 
-  if (view.kind === "add") return <AddRod onBack={() => setView({ kind: "page" })} onPick={(t) => setView({ kind: "rod", key: null, draft: rodWithDefaults(t) })} />;
+  if (view.kind === "add") return <AddRod target={target} onBack={() => setView({ kind: "page" })} onPick={(t) => setView({ kind: "rod", key: null, draft: rodWithDefaults(t) })} />;
   if (view.kind === "rod") {
     const others = on - (view.key ? inSetup(current, view.key) : 0);
     return (
-      <RodSettings draft={view.draft} isNew={view.key === null} max={Math.max(1, MAX_RODS - others)} setupName={current?.name ?? "My rods"}
+      <RodSettings draft={view.draft} isNew={view.key === null} max={Math.max(1, MAX_RODS - others)} setupName={current?.name ?? words.first}
         onBack={() => setView({ kind: "page" })}
         onSave={(row) => {
           if (view.key === null) setCurrentRods(addRod(current?.rods ?? [], row));
           else {
             // The details change in every setup that has the row; the count is the chosen setup's.
             const changed = changeEverywhere(boat, view.key, detailsOf(row), updateRod);
-            const k = rodKey(row), mineNow = changed.setups[picked]?.rods ?? [];
+            const k = rodKey(row), mineNow = changed.setups[at]?.rods ?? [];
             setCurrentRods(mineNow.some((r) => rodKey(r) === k) ? setRodCount(mineNow, k, row.count) : addRod(mineNow, row), changed);
           }
           setView({ kind: "page" });
@@ -80,7 +95,7 @@ export function MyBoatScreen({ ports, rodLimit }: { ports: PortOption[]; rodLimi
     const key = rodKey(row), n = inSetup(current, key), rods = current?.rods ?? [];
     setCurrentRods(n === 0 ? addRod(rods, { ...row, count: 1 }) : setRodCount(rods, key, isOn ? n - 1 : n + 1));
   };
-  const newSetup = () => { put({ ...boat, setups: [...setups, { id: null, name: `Setup ${setups.length + 1}`, is_default: false, people_fishing: boat.people_fishing, rods: [] }] }); setPicked(setups.length); };
+  const newSetup = () => { put({ ...boat, setups: [...setups, { id: null, name: `Setup ${setups.length + 1}`, is_default: false, target, people_fishing: boat.people_fishing, rods: [] }] }); setPicked(setups.length); };
   const quickRow = quick ? rows.find((r) => rodKey(r) === quick) ?? null : null;
 
   return (
@@ -93,16 +108,22 @@ export function MyBoatScreen({ ports, rodLimit }: { ports: PortOption[]; rodLimi
 
       <HomePort ports={ports} value={boat.default_port} onChange={(default_port) => put({ ...boat, default_port })} />
 
-      {setups.length ? (
+      {walleye ? (
+        <div role="radiogroup" aria-label="Fishing for" className="mb-segs" data-setup-target>
+          {TARGETS.map((t) => <button key={t.value} type="button" role="radio" aria-checked={t.value === target} className="mb-seg" onClick={() => { setTarget(t.value); setPicked(-1); }}><span className="truncate">{t.label}</span></button>)}
+        </div>
+      ) : null}
+
+      {current ? (
         <>
           <div className="lg-grid mb-stats" data-mb-stats>
             <PeopleTile people={peopleNow} allowed={allowed} onOpen={() => setPeople(true)} />
             <RodsOnTile on={on} allowed={allowed} />
           </div>
-          {setups.length > 1 ? <Setups boat={boat} picked={picked} onPick={setPicked} onNew={newSetup} put={put} /> : null}
+          {mineCount > 1 ? <Setups boat={boat} target={target} picked={at} onPick={setPicked} onNew={newSetup} put={put} /> : null}
           {rows.map((row) => <RodCard key={rodKey(row)} row={row} inThis={inSetup(current, rodKey(row))} onOpen={() => openRod(row)} onTap={(isOn) => tap(row, isOn)} />)}
           <button type="button" className="wl-btn wl-glass-control mb-add" onClick={() => setView({ kind: "add" })}><Plus size={18} strokeWidth={2.5} aria-hidden="true" />Add a rod</button>
-          {setups.length === 1 ? <button type="button" className="lg-chip mb-new-setup" onClick={newSetup}><Plus size={16} strokeWidth={2.5} aria-hidden="true" />New setup</button> : null}
+          {mineCount === 1 ? <button type="button" className="lg-chip mb-new-setup" onClick={newSetup}><Plus size={16} strokeWidth={2.5} aria-hidden="true" />New setup</button> : null}
           <p className="mb-limit text-small text-ink-2"><Info size={16} strokeWidth={2.5} aria-hidden="true" />Michigan allows up to {rodLimit} lines per angler. Check the current rules before you fish.</p>
         </>
       ) : (
@@ -110,11 +131,11 @@ export function MyBoatScreen({ ports, rodLimit }: { ports: PortOption[]; rodLimi
           <section className="lg-card mb-card mb-first" aria-labelledby="add-your-rods" data-first-visit>
             <span className="mb-icon"><Ship size={20} strokeWidth={2.25} aria-hidden="true" /></span>
             <div className="min-w-0">
-              <h2 id="add-your-rods" className="text-title-3">Add your rods</h2>
+              <h2 id="add-your-rods" className="text-title-3">{words.title}</h2>
               <p className="text-small text-ink-2">We build today&apos;s spread from the rods you own.</p>
             </div>
-            <p className="mb-hint text-small text-ink-2">Most boats here run 2 riggers, 4 divers and 2 coppers. Start there and change what&apos;s different.</p>
-            <button type="button" className="wl-btn wl-btn-primary mb-span6" onClick={() => setCurrentRods([...TYPICAL_BOAT])}>Use a typical boat</button>
+            <p className="mb-hint text-small text-ink-2">{words.hint}</p>
+            <button type="button" className="wl-btn wl-btn-primary mb-span6" onClick={() => setCurrentRods([...typicalBoatFor(target)])}>{words.typical}</button>
             <button type="button" className="wl-btn wl-glass-control mb-span6" onClick={() => setView({ kind: "add" })}>Add rods one at a time</button>
           </section>
           <div className="lg-grid"><PeopleTile people={peopleNow} allowed={allowed} onOpen={() => setPeople(true)} wide /></div>
@@ -135,7 +156,7 @@ export function MyBoatScreen({ ports, rodLimit }: { ports: PortOption[]; rodLimi
         onSave={(change) => { if (quick) put(changeEverywhere(boat, quick, change, updateRod)); setQuick(null); }}
         onMore={(draft) => { setQuick(null); setView({ kind: "rod", key: quick, draft: { ...draft, count: Math.max(1, inSetup(current, quick!)) } }); }} />
       <PeopleSheet open={people} people={peopleNow} perAngler={rodLimit} onClose={() => setPeople(false)}
-        onChange={(n) => put({ ...boat, people_fishing: n, setups: setups.map((s, i) => (i === picked ? { ...s, people_fishing: n } : s)) })} />
+        onChange={(n) => put({ ...boat, people_fishing: n, setups: setups.map((s, i) => (i === at ? { ...s, people_fishing: n } : s)) })} />
     </div>
   );
 }
@@ -182,12 +203,12 @@ function RodsOnTile({ on, allowed }: { on: number; allowed: number }) {
   );
 }
 
-function Setups({ boat, picked, onPick, onNew, put }: { boat: Boat; picked: number; onPick: (i: number) => void; onNew: () => void; put: (b: Boat) => void }) {
+function Setups({ boat, target, picked, onPick, onNew, put }: { boat: Boat; target: SetupTarget; picked: number; onPick: (i: number) => void; onNew: () => void; put: (b: Boat) => void }) {
   const setups = boat.setups, current = setups[picked]!;
   return (
     <section className="mb-setups" aria-label="Setups">
       <div role="radiogroup" aria-label="Setup" className="mb-segs">
-        {setups.map((s, i) => (
+        {setups.map((s, i) => targetOf(s) !== target ? null : (
           <button key={s.id ?? `new-${i}`} type="button" role="radio" aria-checked={i === picked} className="mb-seg" onClick={() => onPick(i)}>
             <span className="truncate">{s.name}</span>{s.is_default ? <span className="mb-seg-sub">Default</span> : null}
           </button>
@@ -200,8 +221,8 @@ function Setups({ boat, picked, onPick, onNew, put }: { boat: Boat; picked: numb
             onBlur={(e) => { const name = e.target.value.trim(); if (name && name !== current.name) put({ ...boat, setups: setups.map((s, i) => (i === picked ? { ...s, name } : s)) }); }} />
         </label>
         <button type="button" className="lg-chip lg-span-2" onClick={onNew}><Plus size={16} strokeWidth={2.5} aria-hidden="true" />New setup</button>
-        {current.is_default ? null : <button type="button" className="wl-btn wl-glass-control lg-span-2" onClick={() => put({ ...boat, setups: setups.map((s, i) => ({ ...s, is_default: i === picked })) })}>Make default</button>}
-        <button type="button" className="wl-btn wl-glass-control text-alert lg-span-2" onClick={() => { const rest = setups.filter((_, i) => i !== picked); put({ ...boat, setups: rest.some((s) => s.is_default) ? rest : rest.map((s, i) => ({ ...s, is_default: i === 0 })) }); onPick(0); }}>Remove</button>
+        {current.is_default ? null : <button type="button" className="wl-btn wl-glass-control lg-span-2" onClick={() => put(makeDefault(boat, picked))}>Make default</button>}
+        <button type="button" className="wl-btn wl-glass-control text-alert lg-span-2" onClick={() => { put(removeSetup(boat, picked)); onPick(-1); }}>Remove</button>
       </div>
     </section>
   );
@@ -339,8 +360,9 @@ function SubHead({ title, sub, onBack }: { title: string; sub: string; onBack: (
   );
 }
 
-function AddRod({ onBack, onPick }: { onBack: () => void; onPick: (t: RodType) => void }) {
+function AddRod({ target, onBack, onPick }: { target: SetupTarget; onBack: () => void; onPick: (t: RodType) => void }) {
   const [more, setMore] = useState(false);
+  const { first: ROD_TYPES, more: MORE_ROD_TYPES } = rodTypesFor(target);
   const tile = (t: RodType) => (
     <button key={t} type="button" className="mb-tile lg-span-3" onClick={() => onPick(t)}>
       <span className="mb-fish-name"><RodIcon kind={kindOf(t)} /><span className="truncate">{rodTypeName(t)}</span></span>

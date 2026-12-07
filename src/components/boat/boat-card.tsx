@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { Play } from "lucide-react";
 import { useId, useState } from "react";
-import { totalRods, type RodRow } from "@recommender/engine";
+import { totalRods, type RodRow, type SetupTarget } from "@recommender/engine";
 import { Sheet } from "@/components/ui/motion";
-import type { Boat } from "@/lib/boat";
+import { setupsFor, targetOf, type Boat } from "@/lib/boat";
 import { spreadLine } from "@/lib/home-h1c";
 import type { Recommendation } from "@/server/recommend";
 import { RodsList } from "./rods-list";
@@ -16,8 +16,8 @@ import { RodsList } from "./rods-list";
  * Edit rods, which opens the same rods sheet as setup and My boat. The setup choice and where each rod runs its lure
  * are in that sheet. Only for today: on another day the slot holds Back to today.
  */
-export function StartTripBlock({ boat, picked, onPick, rec, onRods, isToday, onToday }: {
-  boat: Boat | null; picked: number; onPick: (i: number) => void; rec: Recommendation | null; onRods: (rows: RodRow[]) => void; isToday: boolean; onToday: () => void;
+export function StartTripBlock({ boat, target = "salmon_trout", picked, onPick, rec, onRods, isToday, onToday }: {
+  boat: Boat | null; /** What the port is fished for: only that target's setups are offered. */ target?: SetupTarget; picked: number; onPick: (i: number) => void; rec: Recommendation | null; onRods: (rows: RodRow[]) => void; isToday: boolean; onToday: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const pickId = useId();
@@ -44,11 +44,11 @@ export function StartTripBlock({ boat, picked, onPick, rec, onRods, isToday, onT
       <Sheet open={open} onClose={() => setOpen(false)} className="lg-sheet" aria-label="My rods">
         <div className="lg-sheet-in">
           <div className="lg-sheet-top" data-sheet-handle><span className="lg-grab" aria-hidden="true" /></div>
-          {boat && boat.setups.length > 1 ? (
+          {boat && setupsFor(boat, target).length > 1 ? (
             <div className="flex flex-col gap-1">
               <label htmlFor={pickId} className="wl-label">Setup</label>
               <select id={pickId} className="boat-select wl-glass-control" value={picked} onChange={(e) => onPick(Number(e.target.value))}>
-                {boat.setups.map((s, i) => <option key={s.id ?? i} value={i}>{s.name}</option>)}
+                {boat.setups.map((s, i) => targetOf(s) === target ? <option key={s.id ?? i} value={i}>{s.name}</option> : null)}
               </select>
             </div>
           ) : null}
@@ -62,7 +62,7 @@ export function StartTripBlock({ boat, picked, onPick, rec, onRods, isToday, onT
               ))}
             </ul>
           ) : null}
-          <RodsList rows={setup?.rods ?? []} onChange={onRods} />
+          <RodsList rows={setup?.rods ?? []} onChange={onRods} target={target} />
           <button type="button" className="wl-btn wl-glass-control" onClick={() => setOpen(false)}>Done</button>
         </div>
       </Sheet>

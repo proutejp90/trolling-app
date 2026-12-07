@@ -1640,6 +1640,18 @@ Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the bu
 - **No admin screen for the lake switches** in this step. They are set by SQL on the owner's word.
 - **Not changed:** the log's port list (`/api/catalog`) is the listed ports, so an admin cannot yet log a trip at a test port; that comes with the walleye log steps.
 
+## Walleye rod types and the setup target (Dec 2026)
+`docs/LAKES-WALLEYE-SPEC.md`, section 6, build step 5.
+- **Three new rod types:** inline board rod, mast or big board line, bottom bouncer rod. A walleye setup offers inline board, diver and downrigger first, with mast line, bottom bouncer and flat line under More; a salmon and trout setup keeps the list it had. The server refuses a walleye-only rod in a salmon and trout setup.
+- **Behind the board:** flat line, snap weight, diving weight, Jet Diver or lead core segment, and a side (port, starboard, either). Size is asked where a column fits it: snap weight in ounces (`weight_oz`) and lead core segment in colors (`leadcore_colors`). A diving weight's and a Jet Diver's size are not asked yet: their sizes are model numbers, not ounces, and the spec names no column for them. For the owner to decide with the catalog (step 6).
+- **A bottom bouncer's weight has no starting value.** It shows "Weight not set" until the angler sets it; nothing is guessed.
+- **One default a target.** `boat_setups.target` is salmon_trout or walleye, and an angler keeps one default setup for each (`defaultSetupOf(boat, target)`, `makeDefault`, `removeSetup` in `src/lib/boat.ts`; the unique index is on user and target).
+- **Who sees the choice.** My boat shows "Fishing for: Salmon and trout / Walleye" only when a walleye port is offered to the visitor, or the boat already keeps a walleye setup. With the walleye lakes off or in testing, that is admins only; every other angler's My boat is unchanged.
+- **Home and the trip.** Home uses the setups for what the chosen port is fished for (`setupTargetFor`), so a walleye port never borrows the salmon rods. Start a trip and the four setup steps stay salmon and trout until the walleye log and rules are built.
+- **Walleye rods take no line in a spread yet.** The engine gives the three new types no depth reach, so `buildSpread` leaves them out until the rules and dive depths (steps 7 and 8) say where they run.
+- **"Use a typical walleye boat"** fills two inline board rods with a 2 oz snap weight, two flat, and two diver rods: the spec's starting value.
+- **The rod limit line** under the rods still names Michigan's limit. Ohio's and Ontario's come with the regulation links (section 13), not here.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

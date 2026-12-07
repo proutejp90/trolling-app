@@ -4,7 +4,7 @@ import { useHideAskPill } from "@/components/ask/ask-sheet";
 import { haptic, motionMs, PRESS, ScreenTransition, Sheet } from "@/components/ui/motion";
 import { AlarmClock, Check, CloudOff, CloudUpload, NotebookPen, Thermometer, TriangleAlert } from "lucide-react";
 import { cameUpLine, justDown, rodIconFor, rodOrder, sheetRods, todaysSetupFor } from "@/lib/edit-rods";
-import { defaultSetupOf } from "@/lib/boat";
+import { defaultSetupOf, setupsFor, targetOf } from "@/lib/boat";
 import { EditRodsSheet, RodIcon } from "./edit-rods";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -93,9 +93,11 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
   const setups = boat?.setups ?? [];
   const [setupPick, setSetupPick] = useState<string | null>(null);
   const setupKey = (i: number) => setups[i]?.id ?? `device-${i}`;
-  const defaultPick = setups.length ? setupKey(Math.max(0, setups.findIndex((x) => x.is_default))) : null;
+  // A trip is a salmon and trout trip until walleye trips are built (docs/LAKES-WALLEYE-SPEC.md, 16): walleye setups are not offered here.
+  const usual = defaultSetupOf(boat);
+  const defaultPick = usual ? setupKey(setups.indexOf(usual)) : null;
   const pick = setupPick ?? defaultPick;
-  const chosenSetup = setups.find((_, i) => setupKey(i) === pick) ?? null;
+  const chosenSetup = setups.find((x, i) => setupKey(i) === pick && targetOf(x) === "salmon_trout") ?? null;
   const names = chosenSetup ? rodLineNames(chosenSetup.rods) : LINE_NAMES;
   const [setupLines, setSetupLines] = useState<Record<string, string[]>>({});
   const shown = chosenSetup ? setupLines[pick!] ?? names : lines;
@@ -111,7 +113,7 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
     const at = setups.findIndex((_, i) => setupKey(i) === pick);
     void save(at >= 0
       ? { ...boat, setups: boat.setups.map((x, i) => (i === at ? { ...x, rods: rows } : x)) }
-      : { ...boat, setups: rows.length ? [...boat.setups, { id: null, name: "My rods", is_default: !boat.setups.length, people_fishing: boat.people_fishing, rods: rows }] : boat.setups });
+      : { ...boat, setups: rows.length ? [...boat.setups, { id: null, name: "My rods", is_default: !setupsFor(boat).length, people_fishing: boat.people_fishing, rods: rows }] : boat.setups });
     if (at >= 0 && pick) setSetupLines((m) => { const rest = { ...m }; delete rest[pick]; return rest; });
     // A first setup becomes the default, so it is the one picked once My boat saves it.
     else if (rows.length) setSetupPick(null);
@@ -135,7 +137,7 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
         <Select label="Port" value={port} onChange={(v) => setPort(v ?? port)} options={ports.map((p) => ({ id: p, name: p }))} />
         {setups.length ? (
           <Choice legend="Setup" hint="Your rods from My boat. Its rods are today's lines."
-            options={[...setups.map((x, i) => ({ value: setupKey(i), label: x.name })), { value: "none", label: "Pick lines one by one" }]} value={pick ?? "none"} onChange={setSetupPick} />
+            options={[...setups.map((x, i) => ({ value: setupKey(i), label: x.name, target: targetOf(x) })).filter((o) => o.target === "salmon_trout").map(({ value, label }) => ({ value, label })), { value: "none", label: "Pick lines one by one" }]} value={pick ?? "none"} onChange={setSetupPick} />
         ) : null}
         <fieldset className="flex flex-col gap-2" aria-label="Lines">
           <div className="flex items-center justify-between gap-3">

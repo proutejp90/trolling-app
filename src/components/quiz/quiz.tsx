@@ -9,7 +9,7 @@ import { firstSwitchThisVisit, readLastPorts, recordLastPort } from "@/lib/last-
 import { lakeOf, lakeTabs, pickerPort, switchToast, type PickerLake, type PickerPort } from "@/lib/port-picker";
 import { useOfferedPorts } from "@/lib/use-ports";
 import { totalRods, type RodRow } from "@recommender/engine";
-import { defaultSetupOf, hasBoat } from "@/lib/boat";
+import { defaultSetupOf, hasBoat, setupTargetFor, targetOf } from "@/lib/boat";
 import { useMyBoat } from "@/lib/my-boat";
 import { SetupFlow } from "@/components/boat/setup-flow";
 import { StartTripBlock } from "@/components/boat/boat-card";
@@ -144,7 +144,10 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   const [setupIdx, setSetupIdx] = useState<number | null>(null);
   const [flow, setFlow] = useState<null | 1 | 4>(null);
   const boat = mine.boat;
-  const chosenIdx = boat ? (setupIdx !== null && boat.setups[setupIdx] ? setupIdx : Math.max(0, boat.setups.findIndex((x) => x === defaultSetupOf(boat)))) : 0;
+  // Only the setups for what the port is fished for: a walleye port never borrows the salmon rods, nor the other way round.
+  const setupTarget = setupTargetFor(listed.find((p) => p.name === portName)?.target_species);
+  const pickedSetup = boat && setupIdx !== null ? boat.setups[setupIdx] : undefined;
+  const chosenIdx = boat ? (pickedSetup && targetOf(pickedSetup) === setupTarget ? setupIdx! : boat.setups.indexOf(defaultSetupOf(boat, setupTarget)!)) : -1;
   const chosen = boat?.setups[chosenIdx] ?? null;
   const prefs = boat?.preferred_targets ?? [];
   const [homePort, setHomePort] = useHomePort();
@@ -249,7 +252,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
     if (!boat) return;
     void mine.save(chosen
       ? { ...boat, setups: boat.setups.map((x, i) => (i === chosenIdx ? { ...x, rods: rows } : x)) }
-      : { ...boat, setups: rows.length ? [{ id: null, name: "My rods", is_default: true, people_fishing: boat.people_fishing, rods: rows }] : [] });
+      : { ...boat, setups: rows.length ? [...boat.setups, { id: null, name: setupTarget === "walleye" ? "Walleye rods" : "My rods", is_default: true, target: setupTarget, people_fishing: boat.people_fishing, rods: rows }] : boat.setups });
   };
 
   // Asked for only on a tap. The position is used once to sort the list and is not kept.
@@ -710,7 +713,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
     </>
   );
   const startTrip = (
-    <StartTripBlock boat={boat} picked={chosenIdx} onPick={setSetupIdx} rec={rec} onRods={saveRods} isToday={isToday} onToday={() => { setOtherDate(false); pickDate(today); }} />
+    <StartTripBlock boat={boat} target={setupTarget} picked={chosenIdx} onPick={setSetupIdx} rec={rec} onRods={saveRods} isToday={isToday} onToday={() => { setOtherDate(false); pickDate(today); }} />
   );
   const from = rec && !allPanels ? <FromRow said={said} onEdit={edit} /> : null;
   // Go deeper's My boat row: the setup the spread is built from, by name and lines (docs/HOME-H1C.md, 6).

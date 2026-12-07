@@ -7,17 +7,33 @@ import { readThreshold, type ThresholdMap } from "./conditions";
  * depth (lead core, copper, a flat line) run where they run; the rest are set to the setup's depth, within reach.
  * How deep a length of line runs is threshold data the owner can change, not a number written here.
  */
-export type RodType = "downrigger" | "diver" | "slide_diver" | "lead_core" | "copper" | "swr" | "torpedo" | "flat_line";
+export type RodType = "downrigger" | "diver" | "slide_diver" | "lead_core" | "copper" | "swr" | "torpedo" | "flat_line" | "inline_board" | "mast_board" | "bottom_bouncer";
+/** What a setup is for (docs/LAKES-WALLEYE-SPEC.md, section 6). An angler can keep one default of each. */
+export type SetupTarget = "salmon_trout" | "walleye";
+export type BehindBoard = "flat" | "snap_weight" | "diving_weight" | "jet_diver" | "leadcore_segment";
+export type BoardSide = "port" | "starboard" | "either";
 export interface RodRow {
   rod_type: RodType; count: number;
   line_type?: "wire" | "braid" | null; diver_size?: "standard" | "magnum" | null; diver_position?: "low" | "high" | null; lead_ft?: number | null;
   leadcore_colors?: number | null; copper_ft?: number | null; on_board?: boolean | null; runs_sliders?: boolean | null; has_probe?: boolean | null;
   weight_oz?: number | null; line_out_ft?: number | null;
+  /** A board rod: what runs behind the board, and the side of the boat it goes out on. */
+  behind_board?: BehindBoard | null; side?: BoardSide | null;
 }
 
 /** Shown first, then under More. Thumper rods and weighted steel are left out on purpose. */
 export const ROD_TYPES: readonly RodType[] = ["downrigger", "diver", "lead_core", "copper"];
 export const MORE_ROD_TYPES: readonly RodType[] = ["slide_diver", "swr", "torpedo", "flat_line"];
+/** A walleye setup's list: the salmon types it shares keep their details. */
+export const WALLEYE_ROD_TYPES: readonly RodType[] = ["inline_board", "diver", "downrigger"];
+export const WALLEYE_MORE_ROD_TYPES: readonly RodType[] = ["mast_board", "bottom_bouncer", "flat_line"];
+export const rodTypesFor = (target: SetupTarget): { first: readonly RodType[]; more: readonly RodType[] } =>
+  (target === "walleye" ? { first: WALLEYE_ROD_TYPES, more: WALLEYE_MORE_ROD_TYPES } : { first: ROD_TYPES, more: MORE_ROD_TYPES });
+export const BEHIND_BOARD: readonly { value: BehindBoard; label: string }[] = [
+  { value: "flat", label: "Flat line" }, { value: "snap_weight", label: "Snap weight" }, { value: "diving_weight", label: "Diving weight" },
+  { value: "jet_diver", label: "Jet Diver" }, { value: "leadcore_segment", label: "Lead core segment" },
+];
+export const BOARD_SIDES: readonly { value: BoardSide; label: string }[] = [{ value: "either", label: "Either" }, { value: "port", label: "Port" }, { value: "starboard", label: "Starboard" }];
 export const LEADCORE_COLORS = [2, 3, 5, 7, 10] as const;
 export const SWR_COLORS = [2, 3, 5] as const;
 export const COPPER_FT = [100, 150, 200, 250, 300, 400, 450] as const;
@@ -29,6 +45,7 @@ export const MAX_RODS = 99;
 
 const TYPE_NAME: Record<RodType, string> = {
   downrigger: "Downrigger", diver: "Diver", slide_diver: "Slide diver", lead_core: "Lead core", copper: "Copper", swr: "Secret weapon rig", torpedo: "Torpedo or weighted braid", flat_line: "Flat line",
+  inline_board: "Inline board rod", mast_board: "Mast or big board line", bottom_bouncer: "Bottom bouncer rod",
 };
 export const rodTypeName = (t: RodType) => TYPE_NAME[t];
 
@@ -43,6 +60,9 @@ export function rodWithDefaults(rod_type: RodType): RodRow {
     case "swr": return { rod_type, count: 1, leadcore_colors: 3 };
     case "torpedo": return { rod_type, count: 1, weight_oz: null, line_out_ft: null };
     case "flat_line": return { rod_type, count: 1, on_board: false };
+    case "inline_board": case "mast_board": return { rod_type, count: 1, behind_board: "flat", side: "either" };
+    // No default weight yet (owner to supply): it stays empty.
+    case "bottom_bouncer": return { rod_type, count: 1, weight_oz: null };
   }
 }
 
@@ -52,11 +72,24 @@ export function rodKey(r: RodRow): string {
     case "diver": case "slide_diver": return `${r.rod_type}:${r.line_type}:${r.diver_size}:${r.diver_position}${r.rod_type === "slide_diver" ? `:${r.lead_ft}` : ""}`;
     case "lead_core": case "swr": return `${r.rod_type}:${r.leadcore_colors}`;
     case "copper": return `copper:${r.copper_ft}`;
+    case "inline_board": case "mast_board": return `${r.rod_type}:${r.behind_board ?? "flat"}:${r.behind_board === "snap_weight" ? r.weight_oz ?? "" : r.behind_board === "leadcore_segment" ? r.leadcore_colors ?? "" : ""}:${r.side ?? "either"}`;
+    case "bottom_bouncer": return `bottom_bouncer:${r.weight_oz ?? ""}`;
     default: return r.rod_type;
   }
 }
 
 const diverWords = (r: RodRow) => `${r.diver_size === "magnum" ? "magnum " : ""}${r.diver_position ?? "low"} ${r.line_type ?? "wire"}`;
+/** "flat line", "2 oz snap weight", "3 color lead core": what a board rod runs behind the board, with its size when one is set. */
+function behindWords(r: RodRow): string {
+  switch (r.behind_board ?? "flat") {
+    case "snap_weight": return `${r.weight_oz ? `${r.weight_oz} oz ` : ""}snap weight`;
+    case "diving_weight": return "diving weight";
+    case "jet_diver": return "Jet Diver";
+    case "leadcore_segment": return r.leadcore_colors ? `${r.leadcore_colors} color lead core` : "lead core segment";
+    case "flat": return "flat line";
+  }
+}
+const sideWords = (r: RodRow) => (r.side === "port" || r.side === "starboard" ? `, ${r.side} side` : "");
 /** "Downrigger", "Low wire diver", "Lead core, 3 color", "Copper, 300 ft". */
 export function rodLabel(r: RodRow): string {
   switch (r.rod_type) {
@@ -65,12 +98,16 @@ export function rodLabel(r: RodRow): string {
     case "lead_core": return `Lead core, ${r.leadcore_colors} color`;
     case "copper": return `Copper, ${r.copper_ft} ft`;
     case "swr": return `Secret weapon rig, ${r.leadcore_colors} color`;
+    case "inline_board": return `Inline board, ${behindWords(r)}${sideWords(r)}`;
+    case "mast_board": return `Mast or big board line, ${behindWords(r)}${sideWords(r)}`;
+    case "bottom_bouncer": return r.weight_oz ? `Bottom bouncer, ${r.weight_oz} oz` : "Bottom bouncer";
     default: return TYPE_NAME[r.rod_type];
   }
 }
 
 export const totalRods = (rows: readonly RodRow[]) => rows.reduce((s, r) => s + Math.max(0, r.count), 0);
-const ORDER: RodType[] = [...ROD_TYPES, ...MORE_ROD_TYPES];
+// Salmon rows keep the order they have always had; a walleye setup's board rods come first and its More types last.
+const ORDER: RodType[] = ["inline_board", ...ROD_TYPES, ...MORE_ROD_TYPES.filter((t) => t !== "flat_line"), "mast_board", "bottom_bouncer", "flat_line"];
 const sorted = (rows: RodRow[]) => rows.map((r, i) => ({ r, i })).sort((a, b) => ORDER.indexOf(a.r.rod_type) - ORDER.indexOf(b.r.rod_type) || a.i - b.i).map((x) => x.r);
 /** Merges rows that have become the same row, adding their counts, and drops rows at zero. */
 function tidy(rows: RodRow[]): RodRow[] {
@@ -98,11 +135,20 @@ export const TYPICAL_BOAT: readonly RodRow[] = [
   { ...rodWithDefaults("copper") },
 ];
 
+/** "Use a typical walleye boat": four inline board rods, two with snap weights and two flat, and two diver rods. A starting value. */
+export const TYPICAL_WALLEYE_BOAT: readonly RodRow[] = [
+  { ...rodWithDefaults("inline_board"), count: 2, behind_board: "snap_weight" },
+  { ...rodWithDefaults("inline_board"), count: 2 },
+  { ...rodWithDefaults("diver"), count: 2 },
+];
+export const typicalBoatFor = (target: SetupTarget): readonly RodRow[] => (target === "walleye" ? TYPICAL_WALLEYE_BOAT : TYPICAL_BOAT);
+
 const SHORT: Record<RodType, (r: RodRow) => string> = {
   downrigger: () => "rigger",
   diver: (r) => (r.line_type === "wire" && r.diver_position !== "high" && r.diver_size !== "magnum" ? "diver" : `${diverWords(r)} diver`),
   slide_diver: () => "slide diver", lead_core: (r) => `lead core ${r.leadcore_colors}`, copper: (r) => `copper ${r.copper_ft}`,
   swr: (r) => `SWR ${r.leadcore_colors}`, torpedo: () => "torpedo", flat_line: () => "flat line",
+  inline_board: () => "board", mast_board: () => "mast line", bottom_bouncer: () => "bouncer",
 };
 const cap = (s: string) => `${s[0]!.toUpperCase()}${s.slice(1)}`;
 /** One name a rod, for a trip's lines: one rod is its name; two are port and starboard; more are numbered after those. */
@@ -128,7 +174,7 @@ export interface SpreadLine {
 }
 
 /** How deep a rod's lure runs when its length sets it, and how deep the adjustable ones reach. */
-function reach(r: RodRow, t: ThresholdMap): { fixed: number } | { min: number; max: number } {
+function reach(r: RodRow, t: ThresholdMap): { fixed: number } | { min: number; max: number } | null {
   const n = (name: string, fallback: number) => readThreshold(t, name) ?? fallback;
   const perColor = n("leadcore_ft_per_color", 5);
   switch (r.rod_type) {
@@ -139,6 +185,8 @@ function reach(r: RodRow, t: ThresholdMap): { fixed: number } | { min: number; m
     case "downrigger": return { min: 0, max: n("downrigger_max_ft", 150) };
     case "diver": case "slide_diver": return { min: 0, max: n("diver_max_ft", 80) + (r.diver_size === "magnum" ? n("diver_magnum_extra_ft", 20) : 0) };
     case "torpedo": return { min: 0, max: n("torpedo_max_ft", 50) };
+    // How deep a board rod or a bottom bouncer runs comes from dive depths and the walleye rules (lakes spec, 7 and 9); until then they take no line.
+    case "inline_board": case "mast_board": case "bottom_bouncer": return null;
   }
 }
 
@@ -149,7 +197,7 @@ function reach(r: RodRow, t: ThresholdMap): { fixed: number } | { min: number; m
  */
 export function buildSpread(setups: readonly Setup[], rows: readonly RodRow[], t: ThresholdMap): SpreadLine[] {
   const mid = (s: Setup) => (s.depth_ft.min + s.depth_ft.max) / 2;
-  const rods = rows.flatMap((r) => Array.from({ length: Math.max(0, r.count) }, () => ({ row: r, reach: reach(r, t) })));
+  const rods = rows.flatMap((r) => { const at = reach(r, t); return at ? Array.from({ length: Math.max(0, r.count) }, () => ({ row: r, reach: at })) : []; });
   const open = [...setups];
   const lines = new Map<number, SpreadLine>();
   rods.forEach((rod, i) => {

@@ -3,15 +3,15 @@
 import { ChevronDown, Minus, Plus } from "lucide-react";
 import { useId, useState } from "react";
 import {
-  addRod, COPPER_FT, LEADCORE_COLORS, MAX_RODS, MORE_ROD_TYPES, rodKey, rodLabel, ROD_TYPES, rodTypeName, rodWithDefaults, setRodCount, SWR_COLORS, totalRods, TYPICAL_BOAT, updateRod,
-  type RodRow, type RodType,
+  addRod, BEHIND_BOARD, BOARD_SIDES, COPPER_FT, LEADCORE_COLORS, MAX_RODS, rodKey, rodLabel, rodTypeName, rodTypesFor, rodWithDefaults, setRodCount, SWR_COLORS, totalRods, typicalBoatFor, updateRod,
+  type RodRow, type RodType, type SetupTarget,
 } from "@recommender/engine";
 import { Disclosure } from "@/components/ui/motion";
 import { Choice } from "@/components/ui/choice";
 import { Stepper } from "@/components/ui/stepper";
 
 /** Types that take one row a length or combination, and so can be added again with other details. */
-const MANY: readonly RodType[] = ["diver", "slide_diver", "lead_core", "copper"];
+const MANY: readonly RodType[] = ["diver", "slide_diver", "lead_core", "copper", "inline_board", "mast_board", "bottom_bouncer"];
 const yesNo = [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] as const;
 const yn = (v: boolean | null | undefined) => (v ? "yes" : "no");
 
@@ -57,6 +57,15 @@ export function RodDetails({ row, onChange, quick = false }: { row: RodRow; onCh
       </>
     );
     case "flat_line": return board;
+    case "inline_board": case "mast_board": return (
+      <>
+        <Choice legend="Behind the board" options={BEHIND_BOARD} value={row.behind_board ?? "flat"} onChange={(v) => onChange({ behind_board: v, weight_oz: null, leadcore_colors: null })} />
+        {row.behind_board === "snap_weight" ? <Stepper label="Snap weight" value={row.weight_oz ?? null} onChange={(v) => onChange({ weight_oz: v })} step={0.5} min={0.5} max={8} unit="oz" start={2} /> : null}
+        {row.behind_board === "leadcore_segment" ? <Choice legend="Colors" options={LEADCORE_COLORS.map((c) => ({ value: String(c), label: String(c) }))} value={String(row.leadcore_colors ?? "")} onChange={(v) => onChange({ leadcore_colors: Number(v) })} /> : null}
+        <Choice legend="Side" options={BOARD_SIDES} value={row.side ?? "either"} onChange={(v) => onChange({ side: v })} />
+      </>
+    );
+    case "bottom_bouncer": return <Stepper label="Weight" value={row.weight_oz ?? null} onChange={(v) => onChange({ weight_oz: v })} step={0.5} min={0.5} max={8} unit="oz" start={2} />;
   }
 }
 
@@ -88,11 +97,12 @@ function RodRowView({ label, count, full, open, onToggle, onCount, children }: {
  * "My rods" (docs/SETUP-FLOW-SPEC.md, step 2): one row a rod type, lead core and copper one row a length, divers one
  * row a combination of line, size and position. The same list in setup, My boat and on the recommendation screen.
  */
-export function RodsList({ rows, onChange, people, onPeople, rodLimit = 3, heading = "h3", intro = true }: {
-  rows: RodRow[]; onChange: (rows: RodRow[]) => void; /** The line under the heading; setup says it already. */ intro?: boolean;
+export function RodsList({ rows, onChange, people, onPeople, rodLimit = 3, heading = "h3", intro = true, target = "salmon_trout" }: {
+  rows: RodRow[]; onChange: (rows: RodRow[]) => void; /** What the setup is for: a walleye setup has its own rod types (docs/LAKES-WALLEYE-SPEC.md, section 6). */ target?: SetupTarget; /** The line under the heading; setup says it already. */ intro?: boolean;
   people?: number | null; onPeople?: (n: number) => void; rodLimit?: number; heading?: "h2" | "h3";
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  const { first: ROD_TYPES, more: MORE_ROD_TYPES } = rodTypesFor(target);
   const [more, setMore] = useState(() => rows.some((r) => MORE_ROD_TYPES.includes(r.rod_type)));
   const [adding, setAdding] = useState<RodRow | null>(null);
   const total = totalRods(rows), full = total >= MAX_RODS;
@@ -133,7 +143,7 @@ export function RodsList({ rows, onChange, people, onPeople, rodLimit = 3, headi
         <span className="rods-total" aria-live="polite" data-rods-total>{total === 1 ? "1 rod" : `${total} rods`}</span>
       </div>
       {intro ? <p className="text-small text-ink-2">We build the spread from the rods you have.</p> : null}
-      {total === 0 ? <button type="button" className="wl-btn wl-glass-control w-full" onClick={() => onChange([...TYPICAL_BOAT])}>Use a typical boat</button> : null}
+      {total === 0 ? <button type="button" className="wl-btn wl-glass-control w-full" onClick={() => onChange([...typicalBoatFor(target)])}>{target === "walleye" ? "Use a typical walleye boat" : "Use a typical boat"}</button> : null}
       <ul className="rods-types">
         {ROD_TYPES.map(block)}
         <li className="rods-type">

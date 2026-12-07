@@ -5,16 +5,16 @@
  */
 import type { RodRow } from "@recommender/engine";
 import pg from "pg";
-import { boatInput, emptyBoat, type Boat, type BoatSetup } from "@/lib/boat";
+import { boatInput, emptyBoat, targetOf, type Boat, type BoatSetup } from "@/lib/boat";
 import type { Queryable } from "./db";
 
-const ROD_FIELDS = ["line_type", "diver_size", "diver_position", "lead_ft", "leadcore_colors", "copper_ft", "on_board", "runs_sliders", "has_probe", "weight_oz", "line_out_ft"] as const;
+const ROD_FIELDS = ["line_type", "diver_size", "diver_position", "lead_ft", "leadcore_colors", "copper_ft", "on_board", "runs_sliders", "has_probe", "weight_oz", "line_out_ft", "behind_board", "side"] as const;
 
 export async function readBoat(q: Queryable, userId: string): Promise<Boat> {
   const profile = (await q.query(
     `select p.name as default_port, f.preferred_targets, f.people_fishing, f.setup_completed_at, f.setup_skipped_steps
      from public.profiles f left join public.ports p on p.id = f.default_port_id where f.user_id = $1`, [userId])).rows[0];
-  const setups = (await q.query("select id, name, is_default, people_fishing from public.boat_setups where user_id = $1 order by is_default desc, created_at, name", [userId])).rows;
+  const setups = (await q.query("select id, name, is_default, people_fishing, target from public.boat_setups where user_id = $1 order by is_default desc, created_at, name", [userId])).rows;
   const rods = setups.length ? (await q.query(
     `select r.* from public.boat_rods r join public.boat_setups s on s.id = r.setup_id where s.user_id = $1 order by r.setup_id, r.position`, [userId])).rows : [];
   const rodOf = (r: Record<string, unknown>): RodRow => {
@@ -28,7 +28,7 @@ export async function readBoat(q: Queryable, userId: string): Promise<Boat> {
       default_port: profile.default_port ?? null, preferred_targets: profile.preferred_targets ?? [], people_fishing: profile.people_fishing ?? null,
       setup_completed_at: profile.setup_completed_at ? new Date(profile.setup_completed_at).toISOString() : null, setup_skipped_steps: profile.setup_skipped_steps ?? [],
     } : {}),
-    setups: setups.map((s): BoatSetup => ({ id: s.id, name: s.name, is_default: s.is_default, people_fishing: s.people_fishing ?? null, rods: rods.filter((r) => r.setup_id === s.id).map(rodOf) })),
+    setups: setups.map((s): BoatSetup => ({ id: s.id, name: s.name, is_default: s.is_default, people_fishing: s.people_fishing ?? null, target: s.target === "walleye" ? "walleye" : "salmon_trout", rods: rods.filter((r) => r.setup_id === s.id).map(rodOf) })),
   };
 }
 
@@ -70,14 +70,20 @@ export async function saveBoat(q: Queryable, userId: string, raw: Boat, opts: { 
     await c.query(`insert into public.angler_choices (user_id, home_port) values ($1, $2) on conflict (user_id) do update set home_port = excluded.home_port`, [userId, b.default_port]);
 
     const own = new Set<string>((await c.query("select id from public.boat_setups where user_id = $1", [userId])).rows.map((r) => r.id));
-    const marked = b.setups.findIndex((s) => s.is_default);
+    // One default for each target (docs/LAKES-WALLEYE-SPEC.md, section 6): the one marked, else that target's first.
+    const defaults = new Set<number>();
+    for (const target of ["salmon_trout", "walleye"] as const) {
+      const mine = b.setups.map((s, i) => ({ s, i })).filter((x) => targetOf(x.s) === target);
+      const pick = mine.find((x) => x.s.is_default) ?? mine[0];
+      if (pick) defaults.add(pick.i);
+    }
     const keep: string[] = [];
     await c.query("update public.boat_setups set is_default = false where user_id = $1", [userId]);
     for (const [i, s] of b.setups.entries()) {
-      const isDefault = marked < 0 ? i === 0 : i === marked;
+      const isDefault = defaults.has(i), target = targetOf(s);
       let id = s.id && own.has(s.id) ? s.id : null;
-      if (id) await c.query("update public.boat_setups set name = $3, is_default = $4, people_fishing = $5 where id = $1 and user_id = $2", [id, userId, s.name, isDefault, s.people_fishing]);
-      else id = (await c.query("insert into public.boat_setups (user_id, name, is_default, people_fishing) values ($1, $2, $3, $4) returning id", [userId, s.name, isDefault, s.people_fishing])).rows[0].id as string;
+      if (id) await c.query("update public.boat_setups set name = $3, is_default = $4, people_fishing = $5, target = $6 where id = $1 and user_id = $2", [id, userId, s.name, isDefault, s.people_fishing, target]);
+      else id = (await c.query("insert into public.boat_setups (user_id, name, is_default, people_fishing, target) values ($1, $2, $3, $4, $5) returning id", [userId, s.name, isDefault, s.people_fishing, target])).rows[0].id as string;
       keep.push(id);
       await c.query("delete from public.boat_rods where setup_id = $1", [id]);
       for (const [position, r] of s.rods.entries()) {

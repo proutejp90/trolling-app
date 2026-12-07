@@ -2,10 +2,11 @@
  * My boat (docs/MY-BOAT.md, section 3): the arithmetic behind the page. The rods on the boat are every row across its
  * setups; a setup runs some of them. Pure, so the screen stays thin.
  */
-import { MORE_ROD_TYPES, rodKey, rodLineNames, ROD_TYPES, rodWithDefaults, type RodRow, type RodType } from "@recommender/engine";
+import { BEHIND_BOARD, MORE_ROD_TYPES, rodKey, rodLineNames, ROD_TYPES, rodWithDefaults, type RodRow, type RodType } from "@recommender/engine";
 import type { Boat, BoatSetup } from "./boat";
 
-const ORDER: readonly RodType[] = [...ROD_TYPES, ...MORE_ROD_TYPES];
+// Salmon rows in the order they have always had; a walleye setup's board rods first and its More types last.
+const ORDER: readonly RodType[] = ["inline_board", ...ROD_TYPES, ...MORE_ROD_TYPES.filter((t) => t !== "flat_line"), "mast_board", "bottom_bouncer", "flat_line"];
 
 /** Every row across the boat's setups, once a `rodKey`, at the largest count any setup gives it, in the rod types' order. */
 export function boatRows(boat: Pick<Boat, "setups">): RodRow[] {
@@ -21,7 +22,7 @@ export function boatRows(boat: Pick<Boat, "setups">): RodRow[] {
 /** How many of a row the setup runs: 0 when it runs none. */
 export const inSetup = (setup: Pick<BoatSetup, "rods"> | null | undefined, key: string): number => setup?.rods.find((r) => rodKey(r) === key)?.count ?? 0;
 
-const DETAILS = ["line_type", "diver_size", "diver_position", "lead_ft", "leadcore_colors", "copper_ft", "on_board", "runs_sliders", "has_probe", "weight_oz", "line_out_ft"] as const;
+const DETAILS = ["line_type", "diver_size", "diver_position", "lead_ft", "leadcore_colors", "copper_ft", "on_board", "runs_sliders", "has_probe", "weight_oz", "line_out_ft", "behind_board", "side"] as const;
 /** Yours when any detail differs from the type's defaults; a missing detail counts as its default. */
 export function isYours(row: RodRow): boolean {
   const def = rodWithDefaults(row.rod_type);
@@ -38,6 +39,7 @@ export const overBy = (on: number, allowed: number): number => Math.max(0, on - 
 const PLURAL: Record<RodType, [string, string]> = {
   downrigger: ["Downrigger", "Downriggers"], diver: ["diver", "divers"], slide_diver: ["Slide diver", "Slide divers"], lead_core: ["Lead core", "Lead cores"],
   copper: ["Copper", "Coppers"], swr: ["Secret weapon rig", "Secret weapon rigs"], torpedo: ["Torpedo", "Torpedoes"], flat_line: ["Flat line", "Flat lines"],
+  inline_board: ["Inline board rod", "Inline board rods"], mast_board: ["Mast or big board line", "Mast or big board lines"], bottom_bouncer: ["Bottom bouncer rod", "Bottom bouncer rods"],
 };
 /** The card's name: "Downriggers", "Low divers", "Copper". */
 export function rowTitle(row: RodRow): string {
@@ -67,6 +69,12 @@ export function rowDetails(row: RodRow): string {
       return bits.length ? bits.join(" · ") : "Set to the depth it needs";
     }
     case "flat_line": return r.on_board ? "On a board" : "Not on a board";
+    case "inline_board": case "mast_board": {
+      const behind = r.behind_board ?? "flat", name = BEHIND_BOARD.find((b) => b.value === behind)!.label;
+      const size = behind === "snap_weight" && r.weight_oz ? `${r.weight_oz} oz ${name.toLowerCase()}` : behind === "leadcore_segment" && r.leadcore_colors ? `${r.leadcore_colors} color lead core` : name;
+      return `${size} · ${r.side ?? "either"} side`;
+    }
+    case "bottom_bouncer": return r.weight_oz != null ? `${r.weight_oz} oz` : "Weight not set";
   }
 }
 /** One name a tile, as a trip names its lines: two are port and starboard, more are numbered. */
