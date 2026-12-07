@@ -7,6 +7,8 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyCatalog, planCatalog } from "../src/server/jobs/catalog-seed";
 import { rulesLine } from "../src/lib/home-top";
+import { randomUUID } from "node:crypto";
+import { TYPICAL_BOAT, TYPICAL_WALLEYE_BOAT } from "@recommender/engine";
 import { cacheKey, recommend } from "../src/server/recommend";
 import { loadRuleset, rulesetForPort } from "../src/server/ruleset";
 
@@ -97,6 +99,46 @@ describe.skipIf(!url)("a walleye port's recommendation", () => {
     expect(rulesetForPort(all, ludington, "chinook").catalog.lures.some((l) => (l.lure_type as string) === "crankbait")).toBe(false);
     expect(rulesetForPort(all, monroe, "walleye").catalog.lures.every((l) => l.name.startsWith("Rec ") || l.name.startsWith(MAKER))).toBe(true);
     expect(monroe.target_species).toEqual(["walleye"]);
+  });
+
+  it("with walleye rods, each line says how it gets down and where its board goes; the feet out come only from the angler's own depths", async () => {
+    const user = { id: randomUUID() };
+    await db.query("insert into auth.users (id, email) values ($1, $2)", [user.id, `rec-walleye-${user.id}@example.com`]);
+    try {
+      const rods = [...TYPICAL_WALLEYE_BOAT];
+      // A visitor, and an angler with no depths: every line has its delivery and no lead.
+      for (const deps of [{ db, now, store: false }, { db, now, store: false, user }]) {
+        const rec = await recommend({ port: "Rec Test Monroe", date, rods, answers: { clarity: "stained", sky: "bright", wind: "calm", marks_depth_ft: 24 } } as never, deps);
+        expect(rec.spread!.length).toBeGreaterThan(0);
+        expect(rec.spread!.every((l) => l.delivery && l.delivery.lead_ft === null && l.lead === null)).toBe(true);
+        const boards = rec.spread!.filter((l) => l.rod_type === "inline_board");
+        expect(boards.length).toBeGreaterThan(0);
+        expect(boards.every((l) => (l.side === "port" || l.side === "starboard") && l.delivery!.board === "inline")).toBe(true);
+        expect(rec.spread!.filter((l) => l.rod_type === "diver").every((l) => l.side === undefined && l.delivery!.delivery_method === "mini_diver")).toBe(true);
+      }
+      // The angler's own depth for the lure on the outside port board, behind the same snap weight, inside the setup's depth.
+      const first = await recommend({ port: "Rec Test Monroe", date, rods, answers: { clarity: "stained", sky: "bright", wind: "calm", marks_depth_ft: 24 } } as never, { db, now, store: false, user });
+      const line = first.spread!.find((l) => l.delivery!.delivery_method === "snap_weight")!;
+      const setup = first.engine.setups.find((s) => s.rank === line.setup_rank)!;
+      const model = (await db.query("select model_id from public.model_sizes where id = $1", [setup.lure_id])).rows[0].model_id;
+      await db.query(`insert into public.dive_observations (user_id, lure_model_id, device_id, feet_out, depth_ft, method) values
+        ($1, $2, 'Snap weight', 45, $3, 'typed'), ($1, $2, 'Snap weight', 300, 90, 'typed'), ($1, $2, null, 150, $3, 'typed')`, [user.id, model, line.depth_ft]);
+      const rec = await recommend({ port: "Rec Test Monroe", date, rods, answers: { clarity: "stained", sky: "bright", wind: "calm", marks_depth_ft: 24 } } as never, { db, now, store: false, user });
+      const same = rec.spread!.find((l) => l.setup_rank === line.setup_rank)!;
+      expect(same.lead).toEqual({ feet_out: 45, depth_ft: line.depth_ft, label: "from your depths" });
+      expect(same.delivery!.lead_ft).toBe(45);
+      // Another angler's depths are not this visitor's.
+      const visitor = await recommend({ port: "Rec Test Monroe", date, rods, answers: { clarity: "stained", sky: "bright", wind: "calm", marks_depth_ft: 24 } } as never, { db, now, store: false });
+      expect(visitor.spread!.every((l) => l.lead === null)).toBe(true);
+    } finally {
+      await db.query("delete from auth.users where id = $1", [user.id]);
+    }
+  });
+
+  it("a Lake Michigan spread is what it was: no delivery, no side, no lead on any line", async () => {
+    const rec = await recommend({ port: "Ludington", date, rods: [...TYPICAL_BOAT], answers: { clarity: "clear", sky: "bright", wind: "calm", break_depth_ft: 60 } } as never, { db, now, store: false });
+    expect(rec.spread!.length).toBeGreaterThan(0);
+    for (const l of rec.spread!) expect(Object.keys(l).sort()).toEqual(["depth_ft", "fixed", "note", "rod", "rod_type", "setup_rank"]);
   });
 
   it("the same answers at a walleye port and a salmon port never share a cached explanation", () => {

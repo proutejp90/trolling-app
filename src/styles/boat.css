@@ -52,6 +52,15 @@
 .boat-spread { margin: 0; padding: 0; list-style: none; border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
 .boat-spread li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 0; }
 .boat-spread li + li { border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
+/* A walleye spread: the rod view and the board view, switched by two buttons (docs/LAKES-WALLEYE-SPEC.md, 12). The one in use is marked by its fill, its edge and aria-pressed. */
+.boat-walleye { display: flex; flex-direction: column; gap: 12px; }
+.boat-views { display: flex; gap: 8px; }
+.boat-view { flex: 1 1 0; min-height: var(--touch, 48px); padding: 0 12px; border-radius: var(--radius-control, 8px); border: var(--stroke-hairline) solid var(--glass-edge, var(--border-strong)); background: none; color: var(--ink-2); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.boat-view[aria-pressed="true"] { background: var(--surface-3); border-color: var(--ink-2); color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.boat-view:focus-visible { outline: 2px solid var(--lume-text); outline-offset: 2px; }
+.boat-boards { display: flex; flex-direction: column; gap: 12px; }
+.boat-boards section { display: flex; flex-direction: column; gap: 4px; }
+.boat-boards h3 { margin: 0; }
 .home-save-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .boat-spread li > .font-data { white-space: nowrap; }
 

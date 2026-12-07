@@ -1769,6 +1769,20 @@ Lakes and walleye, build step 13, first part (`docs/LAKES-WALLEYE-SPEC.md`, 12 a
 - **Reports.** A walleye port's recommendation reads walleye report lines only.
 - **Not in this part.** A line's delivery method, lead and weight; the board layout view; the trip form and log for walleye; the walleye brief; Ask Waypoint. The explaining model has not been taught walleye, so until its part is built a walleye explanation that fails the checks falls back to the template, as any other does.
 
+## A walleye spread says how each line gets down, with a board view (Dec 2026)
+
+Lakes and walleye, build step 13, second part (`docs/LAKES-WALLEYE-SPEC.md`, 7 and 12).
+
+- **The delivery record comes from the rod.** No walleye rule names a delivery method, so a line's record is its rod's: the method (`deliveryMethodOf`), the weight, lead core or Jet Diver the rod's own row names, the board, and the board's place. `rodDelivery` in the engine builds it; `buildSpread` adds it only when told the spread is a walleye one.
+- **Sides.** A board rod keeps the side it was given. A rod set to "either" goes out on the side with fewer lines, port first. The place (outside, middle, inside) is now the line's place on its own side: shallowest outside, deepest inside. One line on a side has no place. The depths are staggered across all the board lines as before, so the lines and their depths did not change.
+- **The lead comes only from the angler's own depths.** A line's feet out is filled from My depths when the angler has a depth for the same lure behind the same weight or diver (a flat line matches a depth with no device) that ran inside the setup's depth range. Of those, the one nearest the line's depth, the newest on a tie. It is shown with the depth it ran and "from your depths". The app works no lead out, and reads no dive chart. The setup's own depth range is the only tolerance, so no new number was made up.
+- **Not looked up yet.** The shared figure and a maker's figure answer "how deep at this many feet out", not "how many feet out for this depth", and there are none in the data. They are left for when there are.
+- **Nothing known.** A line with no lead says "Feet out not known yet", and the spec's sentence ("Start 60 to 80 ft back. Depth unknown; tick bottom once and Waypoint will remember it.") shows once under the list. A downrigger's depth is set at the ball, so it gets neither.
+- **A visitor** has no depths, so every lead is unknown.
+- **The views.** In the rods sheet on Home, a walleye spread has two buttons, Rods and Boards, each 48px tall; the one in use is filled, underlined and `aria-pressed`. Rods is the list as before with a line for delivery, side and lead. Boards lists the port side and the starboard side from the outside board in, then the lines off the boat itself. The buttons show only when the spread has a board line.
+- **Lake Michigan.** A salmon spread's lines carry no delivery, side or lead, and its rods sheet is the list it was. A test holds the line's fields to the six it had.
+- **Not in this part.** Rule-named delivery (no rule names one), the bottom bouncer's line (the rules do not place the bottom yet), and writing a recommended line's record onto a logged pass, which comes with the log's part.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
