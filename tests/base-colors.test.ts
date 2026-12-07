@@ -95,9 +95,13 @@ describe("the catalog file with the proposed base colors", () => {
     expect(plan.patterns.filter((p) => p.base_color && salmon.has(p.canonical_name)).every((p) => p.review_status === "reviewed")).toBe(true);
     // The flashers, flies and meat rigs of 2 December add 350 colours with no base colour yet: 166 stand on a plain
     // colour word in the name, 184 have none (tests/flies-meat-catalog.test.ts).
-    expect(colorSummary(plan)).toEqual({ patterns_approved: 250, patterns_proposed: 0, colors_blank: 5 + 184, colors_proposed: 0, colors_recommendable: 294 + 166 });
+    // The walleye lures of 7 December add 411 more, none with a base colour of its own: 139 stand on a plain colour word
+    // in the name or share an approved pattern's name, 272 have none (tests/walleye-catalog.test.ts). None is on a screen yet.
+    expect(colorSummary(plan)).toEqual({ patterns_approved: 250, patterns_proposed: 0, colors_blank: 5 + 184 + 272, colors_proposed: 0, colors_recommendable: 294 + 166 + 139 });
   });
   it("lists the colors whose name's color word differs from the pattern's", () => {
-    expect(nameColorDisagreements(plan).map((d) => d.color)).toEqual(["Blue Leopard Double UV", "Chrome-Green Dots", "Gold 42nd", "White XUV Green Jeans", "Black Fin Tuna", "RED DOT GLO WHITE"]);
+    // The last five are walleye Silver Streak Jr. and Mini colours that share a salmon pattern's name.
+    expect(nameColorDisagreements(plan).map((d) => d.color)).toEqual(["Blue Leopard Double UV", "Chrome-Green Dots", "Gold 42nd", "White XUV Green Jeans", "Black Fin Tuna", "RED DOT GLO WHITE",
+      "Copper Greasy Chicken", "Purple Greasy Chicken", "Copper Blueberry Muffin", "Copper Greasy Chicken", "Purple Greasy Chicken"]);
   });
 });
