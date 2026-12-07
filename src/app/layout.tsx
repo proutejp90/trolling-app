@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { OfflineReady } from "@/components/offline-ready";
+import { SignInReturn } from "@/components/sign-in-return";
 import { SiteFooter } from "@/components/site-footer";
 import { MOTION_SCRIPT } from "@/components/ui/motion/classes";
 import { MotionRoot } from "@/components/ui/motion/root";
@@ -33,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* The app's Reduce motion switch, applied before paint like the theme (docs/MOTION-SPEC.md, section 6). */}
         <script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />
       </head>
-      <body className="wl"><MotionRoot>{children}<SiteFooter /><OfflineReady /></MotionRoot></body>
+      <body className="wl"><MotionRoot><SignInReturn />{children}<SiteFooter /><OfflineReady /></MotionRoot></body>
     </html>
   );
 }
