@@ -7,6 +7,7 @@
  * behind the floors: rows show share_delay_hours after the catch, and a port shows anglers' catches only once
  * min_reporters different anglers shared there in report_window_days.
  */
+import { fallbackFor, type Fallback } from "@/lib/port-fallback";
 import { createHash } from "node:crypto";
 import { depthBand, speedBand, timeWindow, zoneFor } from "@/lib/catch-bands";
 import type { Queryable } from "./db";
@@ -85,7 +86,8 @@ export async function shareCount(q: Queryable, userId: string): Promise<number> 
 export interface Count { name: string; n: number }
 export interface Band { band: number; n: number }
 export interface PatternCount { id: string; name: string; base_color: string | null; n: number }
-interface Common { port: string; sharer: boolean; window_days: number; needed: number }
+/** `fallback` is set only for a port on a lake with basins: which level of the new-port order this is, and its label. */
+interface Common { port: string; sharer: boolean; window_days: number; needed: number; fallback?: Fallback }
 export type CatchReport =
   | (Common & { state: "few"; reporters: number; dnr: { report_date: string; text: string | null } | null })
   | (Common & {
@@ -104,7 +106,7 @@ function miles(aLat: number, aLon: number, bLat: number, bLon: number) {
 /** A port's catches over the window: the floor first, then the totals, with patterns and speeds for sharers only. */
 export async function catchReport(q: Queryable, ask: { port: string; nearby: boolean; userId: string | null; now: Date }): Promise<CatchReport> {
   const lim = await limits(q);
-  const all = (await q.query(`select id, name, lat, lon, coalesce(time_zone, 'America/Detroit') as tz from public.ports where ${portWorked()} order by lat desc`)).rows as { id: string; name: string; lat: number; lon: number; tz: string }[];
+  const all = (await q.query(`select id, name, lat, lon, coalesce(time_zone, 'America/Detroit') as tz, basin from public.ports where ${portWorked()} order by lat desc`)).rows as { id: string; name: string; lat: number; lon: number; tz: string; basin: string | null }[];
   const home = all.find((p) => p.name === ask.port);
   if (!home) throw new Error(`unknown port ${ask.port}`);
   const sharer = ask.userId ? (await q.query("select 1 from public.angler_choices where user_id = $1 and shared_reports = 'yes'", [ask.userId])).rowCount! > 0 : false;
@@ -116,19 +118,29 @@ export async function catchReport(q: Queryable, ask: { port: string; nearby: boo
     const { rows } = await q.query(`select s.port_id, count(distinct s.reporter_hash)::int as n from public.shared_catches s where s.port_id = any($1) and ${live} group by s.port_id`, [ids, ...base]);
     return new Map(rows.map((r) => [r.port_id as string, Number(r.n)]));
   };
-  const common = { port: home.name, sharer, window_days: lim.days, needed: lim.min };
+  const common: Common = { port: home.name, sharer, window_days: lim.days, needed: lim.min };
   const here = (await reportersAt([home.id])).get(home.id) ?? 0;
-  if (here < lim.min) {
+  let ports = [home];
+  // A port on a lake with basins falls back to its basin's figures, then the agency's report, then the starting pattern.
+  const basinPorts = home.basin ? all.filter((p) => p.basin === home.basin) : [];
+  const basinAnglers = home.basin && here < lim.min
+    ? Number((await q.query(`select count(distinct s.reporter_hash)::int as n from public.shared_catches s where s.port_id = any($1) and ${live}`, [basinPorts.map((p) => p.id), ...base])).rows[0].n) : 0;
+  const wholeBasin = Boolean(home.basin) && here < lim.min && basinAnglers >= lim.min;
+  if (here < lim.min && !wholeBasin) {
     const dnr = (await q.query(
-      `select u.report_date::text as report_date, u.source_paragraph from public.usable_report_rows u
+      `select u.report_date::text as report_date, u.source_paragraph, r.source from public.usable_report_rows u join public.reports r on r.id = u.report_id
        where u.port_id = $1 and u.report_date <= $2::date and u.report_date > $2::date - $3::int order by u.report_date desc, (u.species = 'chinook') desc limit 1`,
       [home.id, today, lim.dnrDays])).rows[0];
-    return { ...common, state: "few", reporters: here, dnr: dnr ? { report_date: dnr.report_date, text: (dnr.source_paragraph as string | null)?.trim() || null } : null };
+    const fallback = home.basin ? { fallback: fallbackFor({ min: lim.min, port_anglers: here, basin: { id: home.basin, anglers: basinAnglers }, report: dnr ? { source: dnr.source, report_date: dnr.report_date } : null }) } : {};
+    return { ...common, ...fallback, state: "few", reporters: here, dnr: dnr ? { report_date: dnr.report_date, text: (dnr.source_paragraph as string | null)?.trim() || null } : null };
   }
+  if (home.basin) common.fallback = fallbackFor({ min: lim.min, port_anglers: here, basin: { id: home.basin, anglers: basinAnglers }, report: null });
 
-  // With nearby: neighbors within report_neighbor_miles, each counted only when it meets the floor on its own.
-  let ports = [home];
-  if (ask.nearby) {
+  if (wholeBasin) {
+    // The basin's figures are the basin's ports and nothing else: a level is never mixed with another.
+    ports = basinPorts;
+  } else if (ask.nearby) {
+    // With nearby: neighbors within report_neighbor_miles, each counted only when it meets the floor on its own.
     const near = all.filter((p) => p.id !== home.id && miles(Number(home.lat), Number(home.lon), Number(p.lat), Number(p.lon)) <= lim.miles);
     const counts = await reportersAt(near.map((p) => p.id));
     ports = [home, ...near.filter((p) => (counts.get(p.id) ?? 0) >= lim.min)];

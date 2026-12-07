@@ -58,6 +58,21 @@ Seagull's stations (Western Erie 2, 4 and 8, Little Cedar Point, Reno Beach and 
 
 Three of the file's rows had no position (Tawas Point, Maumee Bay Buoy, Toledo Crib); NDBC's list supplied them. No row of the file was missing from NDBC's list.
 
+## Report places
+
+The Michigan DNR's weekly report has no paragraph for most walleye ports. It writes about areas. `ports.report_places` lists, for each port, the paragraphs it reads after its own. The list came from reading 52 bulletins, September 2025 to November 2026.
+
+| Port | Reads | Why |
+|---|---|---|
+| Standish | Tawas/Au Gres | In 44 bulletins; names Standish in 15 and the Pine River in 8 |
+| Bay City | Lower Saginaw Bay | In 42 bulletins; names Bay City, Linwood, the Saginaw River and Spoils Island |
+| Quanicassee, Sebewaing, Caseville | Eastern Saginaw Bay | In 42 bulletins; names Sebewaing in 18, Quanicassee in 12, Caseville in 7 |
+| Michigan ports on Lake Erie | Lake Erie | In 37 bulletins |
+
+A port's own paragraph comes first when there is one: Sebewaing had one in 5 bulletins, Quanicassee in 4, Caseville in 2. Tawas and Au Gres read "Tawas/Au Gres" as their own.
+
+Not mapped: "Western Saginaw Bay" (2 bulletins), the "Lake Huron" paragraph, Monroe County, Wayne County, and Port Austin (its own paragraph in 5 bulletins, nothing else). Ohio ports have no source.
+
 ## Turning a lake on for testing
 
 There is no admin screen for this yet. On the owner's word I set `lakes.active` and `lakes.admin_only` for Lake Huron or Lake Erie; from the next refresh the jobs fetch for its ports and a signed-in admin sees its tab. A walleye port still gets the salmon and trout questions and rules until steps 5 to 8.

@@ -1703,6 +1703,20 @@ Step 8 of `docs/LAKES-WALLEYE-SPEC.md` (section 10). Walleye is a target the eng
 - **No rule names a delivery method.** The spec lists the methods but not which lure goes on which, so the method comes from the rod (`deliveryMethodOf`), not a rule.
 - **The live catalog has no walleye lure the engine can recommend yet:** the walleye colors have no base color confirmed. Until the owner reviews them, a walleye run on the live catalog reports that the catalog has nothing to run.
 
+## Walleye reports and the new-port fallback (Dec 2026)
+
+Step 9 of `docs/LAKES-WALLEYE-SPEC.md` (section 11). The walleye lakes are still off, so nothing here changes what the live site reads or shows.
+
+- **Which DNR paragraph a walleye port reads is data** (`ports.report_places`, seeded from `seed/walleye/ports.ts`). A port reads its own paragraph first, including a shared one such as "Tawas/Au Gres", then the places listed for it. The mapping came from reading 52 weekly bulletins (Sept 2025 to Nov 2026) and is written out in `docs/W1-PORTS.md`: Standish reads Tawas/Au Gres; Bay City reads Lower Saginaw Bay; Quanicassee, Sebewaing and Caseville read Eastern Saginaw Bay; the Michigan Lake Erie ports read Lake Erie.
+- **Not mapped:** "Western Saginaw Bay" (2 bulletins), the "Lake Huron" paragraph, the Monroe County and Wayne County paragraphs, and Port Austin, which has its own paragraph only now and then. The owner can add a place to a port's list with no deploy.
+- **An area paragraph is read once** and its rows are written for every port that reads it. The model is told the DNR's place name, not the port's.
+- **Walleye has its own extraction prompt and row shape** (`EXTRACT_WALLEYE_PROMPT_VERSION`): species walleye, yellow perch, smallmouth bass or other; presentation, lead and weight beside depth, speed and lure. The salmon prompt is unchanged. A lead the paragraph does not state is rejected like any other invented number. There are no walleye extraction evals yet.
+- **Ohio has no source.** The Ohio ports get no report rows and start at the next level down.
+- **Report depth does not reach the walleye engine yet.** The recommendation request cannot ask for walleye until step 13, so wiring it now could not be tested end to end.
+- **The fallback order** (`fallbackFor` in `src/lib/port-fallback.ts`), only for a port with a basin: the port's own shared catches at `min_anglers_port`; else the basin's, labeled "Across the Western Basin", counting only ports in the basin and needing the same number of anglers across it; else the DNR's report, labeled "Michigan DNR report" with its date; else "Starting pattern. No catches logged here yet." Every level below the port's own adds "Log a trip to start this port's numbers." Lake Michigan ports have no basin and are unchanged.
+- **The label and the prompt are on the catches screen only** for now. The pattern level names the level; it does not link to a recommendation, because no walleye recommendation can be asked for yet.
+- **With a basin's totals showing, "With nearby" adds nothing:** the basin already covers the neighbors.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

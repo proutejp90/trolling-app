@@ -11,10 +11,19 @@
 export interface WalleyePortSeed {
   name: string; state: "MI"; lake: "huron" | "erie"; basin: "saginaw_inner" | "saginaw_outer" | "erie_west";
   lat: number; lon: number; site: string; site_name: string; note?: string;
+  /** The DNR weekly report's place names that cover this port, beyond a paragraph under the port's own name. */
+  report_places: string[];
 }
 
+/** Michigan's Lake Erie water gets one paragraph in the DNR report. */
+const ERIE = ["Lake Erie"];
+/** Which area paragraph covers each Saginaw Bay port, from the launches each one named across 52 reports (docs/W1-PORTS.md). */
+const REPORT_PLACES: Record<string, string[]> = {
+  Standish: ["Tawas/Au Gres"], "Bay City": ["Lower Saginaw Bay"], Quanicassee: ["Eastern Saginaw Bay"], Sebewaing: ["Eastern Saginaw Bay"], Caseville: ["Eastern Saginaw Bay"],
+};
+
 const port = (name: string, lake: WalleyePortSeed["lake"], basin: WalleyePortSeed["basin"], lat: number, lon: number, site: string, site_name: string, note?: string): WalleyePortSeed =>
-  ({ name, state: "MI", lake, basin, lat, lon, site, site_name, ...(note ? { note } : {}) });
+  ({ name, state: "MI", lake, basin, lat, lon, site, site_name, report_places: lake === "erie" ? ERIE : REPORT_PLACES[name] ?? [], ...(note ? { note } : {}) });
 
 export const walleyePorts: WalleyePortSeed[] = [
   // Saginaw Bay, north to south down the west shore, then the east shore out to Port Austin.
