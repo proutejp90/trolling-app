@@ -382,8 +382,7 @@ test.describe("port picker with lake tabs", () => {
 
     // The owner at a walleye port: the agency's page and NOAA's forecast, each a link that opens in a new tab.
     await signIn(page, owner);
-    await page.addInitScript(() => localStorage.setItem("last-port", "Test Monroe"));
-    await page.goto("/");
+    await page.goto("/?port=Test%20Monroe");
     await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
     await answerHome(page);
     const limits = page.locator("[data-row='limits'] a"), algae = page.locator("[data-row='notice-algae'] a");
@@ -399,6 +398,7 @@ test.describe("port picker with lake tabs", () => {
     }
 
     // The map: Lake Erie has the dashed line with its one word. Lake Michigan has none.
+    await page.evaluate(() => localStorage.setItem("last-port", "Test Monroe"));
     await page.goto("/map");
     await expect(page.locator("[data-lake-map][data-lake='erie']")).toBeVisible();
     await expect(page.locator("[data-ontario-line] text")).toHaveText("Ontario");

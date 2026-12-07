@@ -67,7 +67,7 @@ describe.skipIf(!url)("limits links, lake notices and the Ontario line", () => {
   it("gives the port its own agency's link when one is stored, and the border its distance and Ontario's page", async () => {
     const before = await portLimits(db, "Limits Test West", july);
     expect(before.link).toBeNull();
-    expect(before.border).toEqual({ miles: 2, links: { ON: "https://www.ontario.ca/document/ontario-fishing-regulations-summary/fisheries-management-zone-19" } });
+    expect(before.border).toEqual({ miles: 2, links: { ON: "https://www.ontario.ca/document/ontario-fishing-regulations-summary/fisheries-management-zone-19", MI: "https://www.michigan.gov/dnrdigests" } });
     await db.query("insert into public.regulation_links (jurisdiction, lake, species, url, notes) values ('OH', 'erie', 'walleye', 'https://example.com/ohio-walleye', 'limits test'), ('OH', 'erie', null, 'https://example.com/ohio', 'limits test')");
     const after = await portLimits(db, "Limits Test West", july);
     expect(after.link).toEqual({ url: "https://example.com/ohio-walleye", jurisdiction: "OH" });
