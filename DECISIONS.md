@@ -1618,6 +1618,17 @@ Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the bu
 - The spec's 3 ft and 4 ft "not fishable" heights are not stored anywhere.
 - The acceptance check "the same wave height reads fishable at a Lake Michigan port and caution at a Western Basin port" becomes: the same steep wave is described at a shallow-water port and not at a Lake Michigan port (`e2e/wave-chop.spec.ts`).
 
+## The port picker with lake tabs (Dec 2026)
+`docs/LAKES-WALLEYE-SPEC.md`, section 2, build step 3.
+- **One lake, nothing changes.** While only one lake has a port an angler is offered, Home keeps its Port list, Weather its port buttons and setup its Home port list, and no lake is named anywhere. The picker with tabs (`src/components/ports/port-picker.tsx`) replaces all three once a second lake has a port.
+- **A lake in testing** (`lakes.active` and `admin_only`) is listed for a signed-in admin only. The page arrives with the public list; an admin's phone then asks `/api/ports` for the rest. A test port's own pages open by address for anyone who has the address: it is unlisted, not secret.
+- **Near me** appears only when the phone already allows location; the picker never asks. Home's Use my location button is not in the tabbed picker.
+- **Set as home port** is a home button on each port row, not a row menu: one tap, 48px, pressed on the home port. It is on Home's picker only.
+- **Remembered:** the home port is unchanged (`fathom.home-port`, `profiles.default_port_id`). The port last used on each lake is kept on the phone and, signed in, in `profiles.last_port_by_lake`; a lake's tab marks it "Last used".
+- **"Now showing Lake Erie, walleye."** is said once a visit, the first time a port on another lake is picked, on Home and on Weather.
+- **Not in this step:** the lake in the headings of reports, catches, summaries and season; the history lake filter; the lake map's chip. A walleye port still gets the salmon and trout questions and rules until steps 5 to 8; that is seen by admins only.
+- The spec's "top bar" is Home's trip row and Weather's heading, where the port is named today.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

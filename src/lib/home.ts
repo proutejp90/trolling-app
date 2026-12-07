@@ -13,7 +13,8 @@ export function checkDate(value: string, today: string): string | null {
   return year < thisYear - 1 || year > thisYear + 2 ? `Pick a date between ${thisYear - 1} and ${thisYear + 2}.` : null;
 }
 
-export interface PortOption { name: string; state: string; lat: number; lon: number; time_zone?: string }
+/** A port as the angler chooses it. The lake fields are absent on a list from before lakes (the bundled seed): such a port is on Lake Michigan. */
+export interface PortOption { name: string; state: string; lat: number; lon: number; time_zone?: string; lake?: string; basin?: string | null; target_species?: string[]; sort_north_south?: number | null }
 
 /** Today's date at the port, as YYYY-MM-DD. The day rolls over at the port's midnight, not the phone's. */
 export const todayAt = (timeZone: string, now = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);

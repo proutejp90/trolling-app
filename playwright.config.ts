@@ -9,8 +9,10 @@ export default defineConfig({
   // The admin tests turn rules off and change thresholds, which every other test's recommendations read.
   // So they run alone, after the rest have finished, and at a desktop width: admin is a desktop tool.
   projects: [
-    { name: "app", testIgnore: /admin\.spec\.ts$/ },
-    { name: "admin", testMatch: /admin\.spec\.ts$/, dependencies: ["app"], use: { viewport: { width: 1440, height: 900 } } },
+    { name: "app", testIgnore: /(admin|port-picker)\.spec\.ts$/ },
+    // The port picker tests switch a test lake on and add test ports, which every screen that lists ports would show. They run alone too.
+    { name: "lakes", testMatch: /port-picker\.spec\.ts$/, dependencies: ["app"] },
+    { name: "admin", testMatch: /admin\.spec\.ts$/, dependencies: ["app", "lakes"], use: { viewport: { width: 1440, height: 900 } } },
   ],
   reporter: "list",
   // The service worker is off for every test but the one that opens the app offline: it answers from its own copies, which would hide what a test is checking.

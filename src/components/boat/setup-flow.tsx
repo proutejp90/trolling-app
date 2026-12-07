@@ -9,6 +9,8 @@ import { seasonFor, totalRods, type RodRow } from "@recommender/engine";
 import { Button } from "@/components/ui/button";
 import { emptyBoat, encodeSetupParam, nearestPort, seasonPrefs, type Boat, type Pref } from "@/lib/boat";
 import type { PortOption } from "@/lib/home";
+import { PortPicker } from "@/components/ports/port-picker";
+import { lakeTabs, pickerPort, type PickerLake } from "@/lib/port-picker";
 import { useMyBoat, type MyBoat } from "@/lib/my-boat";
 import { LoadingLines } from "@/components/ui/motion";
 import { looksLikeEmail, signInError } from "@/lib/sign-in";
@@ -30,7 +32,7 @@ const HEADINGS: Record<Step, { title: string; line: string }> = {
  * nothing typed but the email, every step skippable. Each answer is kept as it is given, so closing part way keeps
  * what was answered. `done` gets the port the home screen opens on.
  */
-export function SetupFlow(props: { ports: PortOption[]; rodLimit?: number; startAt?: Step; done: (port: string) => void }) {
+export function SetupFlow(props: { ports: PortOption[]; lakes?: PickerLake[]; rodLimit?: number; startAt?: Step; done: (port: string) => void }) {
   useHideAskPill();
   const mine = useMyBoat();
   // Starts from what is already set up, so the device's copy is read first.
@@ -38,7 +40,7 @@ export function SetupFlow(props: { ports: PortOption[]; rodLimit?: number; start
   return <Flow {...props} mine={mine} />;
 }
 
-function Flow({ ports, rodLimit = 3, startAt = 1, done, mine }: { ports: PortOption[]; rodLimit?: number; startAt?: Step; done: (port: string) => void; mine: MyBoat }) {
+function Flow({ ports, lakes = [], rodLimit = 3, startAt = 1, done, mine }: { ports: PortOption[]; lakes?: PickerLake[]; rodLimit?: number; startAt?: Step; done: (port: string) => void; mine: MyBoat }) {
   const [step, setStep] = useState<Step>(startAt);
   const today = new Date().toISOString().slice(0, 10);
   const start = mine.boat ?? emptyBoat();
@@ -125,6 +127,7 @@ function Flow({ ports, rodLimit = 3, startAt = 1, done, mine }: { ports: PortOpt
     } finally { setBusy(false); }
   }
 
+  const pickable = ports.map(pickerPort);
   const h = HEADINGS[step];
   return (
     <section className="setup-flow flex flex-1 flex-col gap-4" aria-labelledby="setup-heading" data-setup-flow data-step={step}>
@@ -141,10 +144,17 @@ function Flow({ ports, rodLimit = 3, startAt = 1, done, mine }: { ports: PortOpt
         <div className="flex flex-col gap-3">
           <Button disabled={locating} onClick={locate}><LocateFixed size={20} strokeWidth={2.5} aria-hidden="true" /> Use my location</Button>
           {note ? <p role="status" className="text-small text-ink-2">{note}</p> : null}
-          <label htmlFor={portId} className="wl-label">Home port</label>
-          <select id={portId} className="boat-select wl-glass-control" value={port} onChange={(e) => setPort(e.target.value)} data-setup-port>
-            {ports.map((p) => <option key={p.name} value={p.name}>{p.name}, {p.state}</option>)}
-          </select>
+          {lakeTabs(lakes, pickable).length ? (
+            // More than one lake has a port: the same picker as everywhere else (docs/LAKES-WALLEYE-SPEC.md, 2).
+            <PortPicker ports={pickable} lakes={lakes} value={port} onPick={(p) => setPort(p.name)} label="Home port" />
+          ) : (
+            <>
+              <label htmlFor={portId} className="wl-label">Home port</label>
+              <select id={portId} className="boat-select wl-glass-control" value={port} onChange={(e) => setPort(e.target.value)} data-setup-port>
+                {ports.map((p) => <option key={p.name} value={p.name}>{p.name}, {p.state}</option>)}
+              </select>
+            </>
+          )}
         </div>
       ) : step === 2 ? (
         <RodsList rows={rows} onChange={setRows} people={people} onPeople={setPeople} rodLimit={rodLimit} heading="h2" intro={false} />

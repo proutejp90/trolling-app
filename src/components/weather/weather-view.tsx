@@ -7,7 +7,7 @@
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LoadingLines, ScreenTransition, Sheet } from "@/components/ui/motion";
+import { LoadingLines, ScreenTransition, Sheet, Toast } from "@/components/ui/motion";
 import { StationCard } from "@/components/quiz/station-card";
 import { AlertNotice, WeatherForecast } from "@/components/quiz/conditions-view";
 import { WaterCard } from "@/components/quiz/home-answer";
@@ -19,14 +19,24 @@ import { defaultTarget } from "@/lib/target";
 import { LAST_PORT_KEY, pickWeatherPort, pickWeatherSide, RADAR_READY, SIDE_KEY, weatherHref, type WeatherSide } from "@/lib/weather-view";
 import type { StationReading } from "@/server/conditions";
 import type { PortInfo } from "@/server/ports";
+import { PortPicker } from "@/components/ports/port-picker";
+import { firstSwitchThisVisit, readLastPorts, recordLastPort } from "@/lib/last-ports";
+import { lakeTabs, switchToast, type PickerLake } from "@/lib/port-picker";
+import { useOfferedPorts } from "@/lib/use-ports";
 import type { Recommendation } from "@/server/recommend";
 
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* not remembered */ } };
 const clock = (iso: string, timeZone: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone });
 
-export function WeatherView({ ports, asked }: { ports: PortInfo[]; asked: { port: string | null; side: string | null; date: string | null; window: string | null } }) {
+export function WeatherView({ ports: listed, lakes: listedLakes, asked }: { ports: PortInfo[]; lakes: PickerLake[]; asked: { port: string | null; side: string | null; date: string | null; window: string | null } }) {
   const router = useRouter();
+  // An admin is offered the lakes in testing too. With more than one lake the sheet holds the picker with lake tabs.
+  const { ports, lakes } = useOfferedPorts(listed, listedLakes);
+  const tabs = useMemo(() => lakeTabs(lakes, ports), [lakes, ports]);
+  const [lastByLake, setLastByLake] = useState<Record<string, string>>({});
+  const [lakeToast, setLakeToast] = useState<string | null>(null);
+  useEffect(() => { setLastByLake(readLastPorts()); }, []);
   const [port, setPort] = useState<PortInfo | null>(null);
   const [side, setSide] = useState<WeatherSide>("forecast");
   const [rec, setRec] = useState<Recommendation | null>(null);
@@ -69,6 +79,11 @@ export function WeatherView({ ports, asked }: { ports: PortInfo[]; asked: { port
     setPicking(false);
     if (p.name === port?.name) return;
     write(LAST_PORT_KEY, p.name);
+    if (tabs.length) {
+      const said = port ? switchToast(port.lake, p, lakes) : null;
+      if (said && firstSwitchThisVisit()) setLakeToast(said);
+      setLastByLake(recordLastPort(p));
+    }
     setPort(p);
     // The screen holds the port itself, so the address only follows; Next keeps its router in step with replaceState.
     window.history.replaceState(null, "", weatherHref({ port: p.name, side: RADAR_READY ? side : undefined, date: asked.date, window: asked.window }));
@@ -88,11 +103,13 @@ export function WeatherView({ ports, asked }: { ports: PortInfo[]; asked: { port
         <div className="min-w-0">
           <h1 ref={heading} className="text-title-1" tabIndex={-1} data-screen-heading>Weather</h1>
           <p className="text-small text-ink-2" data-weather-where>{port.name}{when ? ` · ${when}` : ""}</p>
+          {tabs.length ? <p className="pp-lake-line" data-lake-line>{lakes.find((l) => l.id === port.lake)?.name}</p> : null}
         </div>
         <button type="button" className="wl-btn wl-glass-control weather-port" aria-haspopup="dialog" aria-expanded={picking} onClick={() => setPicking(true)} data-weather-port>
           Port<ChevronDown size={18} strokeWidth={2.5} aria-hidden="true" /><span className="sr-only">: {port.name}. Change port</span>
         </button>
       </div>
+      {lakeToast ? <Toast onDone={() => setLakeToast(null)} className="wl-glass-panel pp-toast"><span data-lake-toast>{lakeToast}</span></Toast> : null}
       {failed ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">The weather for {port.name} couldn&apos;t load. Try again.</p> : null}
       {!rec && !failed ? <LoadingLines label={`Loading the weather for ${port.name}…`} lines={4} /> : null}
       {rec && c ? (
@@ -123,6 +140,7 @@ export function WeatherView({ ports, asked }: { ports: PortInfo[]; asked: { port
         <div className="lg-sheet-in" data-weather-port-sheet>
           <div className="lg-sheet-top" data-sheet-handle><span className="lg-grab" aria-hidden="true" /></div>
           <h2 className="text-title-3 m-0">Port</h2>
+          {tabs.length ? <PortPicker ports={ports} lakes={lakes} value={port.name} onPick={choosePort} lastByLake={lastByLake} /> : (
           <ul className="weather-port-list">
             {ports.map((p) => (
               <li key={p.slug}>
@@ -130,6 +148,7 @@ export function WeatherView({ ports, asked }: { ports: PortInfo[]; asked: { port
               </li>
             ))}
           </ul>
+          )}
           <button type="button" className="wl-btn wl-glass-control" onClick={() => setPicking(false)}>Done</button>
         </div>
       </Sheet>
