@@ -203,6 +203,8 @@ export function CatchesView({ port }: { port: PortInfo }) {
         <button type="button" role="tab" aria-selected={nearby} className="lake-tab m-select" onClick={() => setNearby(true)}>With nearby</button>
       </div>
       {error ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">{error}</p> : null}
+      {/* A new port with no figures of its own says which level it is showing (lakes spec, section 11). */}
+      {data?.fallback?.label ? <p className="font-semibold text-ink" data-fallback-label={data.fallback.level}>{data.fallback.label}</p> : null}
       {!data && !error ? <LoadingLines label="Loading catches…" lines={5} /> : null}
       {data?.state === "report" ? (
         <div key={nearby ? "nearby" : "port"} role="tabpanel" aria-label={nearby ? "With nearby" : "This port"} data-dir={nearby ? undefined : "back"} className="flex min-w-0 flex-col gap-3">
@@ -212,6 +214,7 @@ export function CatchesView({ port }: { port: PortInfo }) {
         </div>
       ) : null}
       {data?.state === "few" ? <div key={nearby ? "few-nearby" : "few"} role="tabpanel" aria-label={nearby ? "With nearby" : "This port"}><Few r={data} /></div> : null}
+      {data?.fallback?.prompt ? <p className="text-small text-ink-2" data-fallback-prompt>{data.fallback.prompt}</p> : null}
       {data && !sharer && !explain ? <div className="m-value"><Invitation onWhat={open} onTurnOn={open} /></div> : null}
       <div ref={explainer}>
         <Disclosure open={explain}>

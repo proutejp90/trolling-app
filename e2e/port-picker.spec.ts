@@ -245,4 +245,22 @@ test.describe("port picker with lake tabs", () => {
       await db.query("delete from public.makers where name = 'Test Depth Maker'");
     }
   });
+
+  test("a new walleye port's catches screen says which level it is showing and asks for a trip; a Lake Michigan port says neither", async ({ page }) => {
+    await page.goto("/port/test-monroe/catches");
+    const label = page.locator("[data-fallback-label]"), prompt = page.locator("[data-fallback-prompt]");
+    await expect(label).toHaveText("Starting pattern. No catches logged here yet.");
+    await expect(label).toHaveAttribute("data-fallback-label", "pattern");
+    await expect(prompt).toHaveText("Log a trip to start this port's numbers.");
+    for (const theme of ["night", "day", "red"]) {
+      await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+      await expect(label).toBeVisible();
+      await expect(prompt).toBeVisible();
+    }
+    await page.goto("/port/ludington/catches");
+    await expect(page.getByRole("tab", { name: "This port" })).toBeVisible();
+    await expect(page.getByRole("tabpanel")).toBeVisible();
+    await expect(page.locator("[data-fallback-label]")).toHaveCount(0);
+    await expect(page.locator("[data-fallback-prompt]")).toHaveCount(0);
+  });
 });

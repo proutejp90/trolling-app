@@ -5,7 +5,7 @@ import { agentWire } from "./schema";
 import { briefWire, digestWire } from "../summaries/schema";
 import type { SummaryCall } from "../summaries/make";
 import type { ModelCall } from "./explain";
-import { extractedWire, type ExtractCall } from "../reports/extract";
+import { extractedWalleyeWire, extractedWire, type ExtractCall } from "../reports/extract";
 import { voiceWire, type VoiceModelCall } from "../voice/model";
 import { recapWire, type RecapCall } from "../recap/make";
 
@@ -52,7 +52,7 @@ export const callModel: ModelCall = async ({ system, user, retryNote, previous, 
 export const extractModel = () => process.env.ANTHROPIC_EXTRACT_MODEL || "claude-opus-5-5";
 
 /** The report extraction call: its own prompt and output shape. */
-export const callExtract: ExtractCall = async ({ system, user, signal }) => {
+export const callExtract: ExtractCall = async ({ system, user, signal, target }) => {
   client ??= new Anthropic({ maxRetries: 0 });
   const response = await client.messages.parse(
     {
@@ -60,7 +60,7 @@ export const callExtract: ExtractCall = async ({ system, user, signal }) => {
       model: extractModel(), max_tokens: 4000,
       system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: user }],
-      output_config: { effort: "medium", format: zodOutputFormat(extractedWire) },
+      output_config: { effort: "medium", format: zodOutputFormat(target === "walleye" ? extractedWalleyeWire : extractedWire) },
     },
     { signal },
   );
