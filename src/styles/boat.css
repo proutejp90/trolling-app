@@ -124,3 +124,10 @@ button.mb-stat { cursor: pointer; }
 .mb-back { min-height: var(--touch); padding: 0; }
 .mb-stats { align-items: stretch; }
 .mb-setup-actions :is(.wl-btn, .lg-chip) { padding: 0 6px; font-size: 14px; white-space: nowrap; }
+
+/* My depths (docs/LAKES-WALLEYE-SPEC.md, section 7): a row a depth, its Remove at touch size. */
+.mb-depth-head { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; align-items: center; }
+.mb-depths { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.mb-depth { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding-top: 8px; border-top: var(--stroke-hairline) solid var(--glass-edge, var(--border)); }
+.mb-depth .wl-btn { min-height: var(--touch); padding: 0 12px; }
+.mb-depth-confirm { display: flex; gap: 8px; }
