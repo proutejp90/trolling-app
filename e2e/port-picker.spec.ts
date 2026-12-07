@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
+import { answerHome } from "./answer-home";
 import { KEY_DIR } from "./global-setup";
 
 const PROJECT = "https://e2e.supabase.test";
@@ -362,5 +363,45 @@ test.describe("port picker with lake tabs", () => {
     expect(Number.isNaN(Date.parse(kept!.at))).toBe(false);
     // Lake Michigan's answer is its own: nothing was kept for Ludington.
     expect(await page.evaluate(() => localStorage.getItem("clarity:Ludington"))).toBeNull();
+  });
+
+  test("limits link, lake notice, and the Ontario line at a walleye port; none of them at a Lake Michigan port", async ({ page, request }) => {
+    // The fixed date is in October: Lake Erie's algae notice is in season for a Western Basin port.
+    const monroe = await (await request.get("/api/ports/limits?port=Test%20Monroe")).json();
+    expect(monroe.link).toEqual({ url: "https://www.michigan.gov/dnrdigests", jurisdiction: "MI" });
+    expect(monroe.notices.map((n: { text: string }) => n.text)).toEqual(["Algae bloom forecast active"]);
+    expect(monroe.border.miles).toBe(2);
+    expect(await (await request.get("/api/ports/limits?port=Ludington")).json()).toEqual({ link: null, notices: [], border: null });
+
+    // Lake Michigan's Home: no link, no notice.
+    await page.goto("/");
+    await answerHome(page);
+    await expect(page.locator("[data-row='reports']")).toBeVisible();
+    await expect(page.locator("[data-row='limits']")).toHaveCount(0);
+    await expect(page.locator("[data-row^='notice-']")).toHaveCount(0);
+
+    // The owner at a walleye port: the agency's page and NOAA's forecast, each a link that opens in a new tab.
+    await signIn(page, owner);
+    await page.addInitScript(() => localStorage.setItem("last-port", "Test Monroe"));
+    await page.goto("/");
+    await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
+    await answerHome(page);
+    const limits = page.locator("[data-row='limits'] a"), algae = page.locator("[data-row='notice-algae'] a");
+    await expect(limits).toContainText("Check current limits");
+    await expect(limits).toHaveAttribute("href", "https://www.michigan.gov/dnrdigests");
+    await expect(limits).toHaveAttribute("target", "_blank");
+    await expect(algae).toContainText("Algae bloom forecast active");
+    await expect(algae).toHaveAttribute("href", "https://coastalscience.noaa.gov/science-areas/habs/hab-forecasts/lake-erie/");
+    await expect(page.locator("[data-row='notice-low_oxygen']")).toHaveCount(0);
+    for (const theme of ["night", "day", "red"]) {
+      await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+      for (const el of [limits, algae]) { await expect(el).toBeVisible(); expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(48); }
+    }
+
+    // The map: Lake Erie has the dashed line with its one word. Lake Michigan has none.
+    await page.goto("/map");
+    await expect(page.locator("[data-lake-map][data-lake='erie']")).toBeVisible();
+    await expect(page.locator("[data-ontario-line] text")).toHaveText("Ontario");
+    await expect(page.locator("[data-ontario-line] path")).toHaveCount(1);
   });
 });

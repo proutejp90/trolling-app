@@ -109,3 +109,7 @@
 .lake-pick-item { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--touch); padding: 0 var(--space-4); border-radius: var(--radius-control, 8px); border: var(--stroke-hairline) solid var(--glass-edge); background: var(--glass-control); color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .lake-pick-item[aria-pressed="true"] { border: 1.5px solid var(--lume-edge); color: var(--ink); }
 .lake-viewing { margin: 0; padding: var(--space-3) var(--space-4); color: var(--ink); font-size: 14px; font-weight: 600; }
+
+/* The Ontario line (docs/LAKES-WALLEYE-SPEC.md, 9): thin and dashed, with one word beside it. */
+.lake-border { fill: none; stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 5 4; pointer-events: none; }
+.lake-border-label { font: 600 11px var(--font-data); letter-spacing: 1.5px; text-transform: uppercase; fill: var(--ink-2); pointer-events: none; }

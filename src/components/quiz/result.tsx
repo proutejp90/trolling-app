@@ -6,7 +6,7 @@ import { portSlug } from "@/lib/lake-map";
 import { AskHomeCard } from "@/components/ask/ask-sheet";
 import { setAskPort, whyQuestion } from "@/lib/ask";
 import { motionMs, reducedNow } from "@/components/ui/motion";
-import { CalendarDays, Check, CircleAlert, CircleCheck, CircleX, Clock, FileText, Fish, Layers, Lightbulb, TriangleAlert } from "lucide-react";
+import { CalendarDays, Check, CircleAlert, CircleCheck, CircleX, Clock, FileText, Fish, Layers, Lightbulb, Scale, TriangleAlert, Waves } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { EngineResult, Setup, SetupLureType } from "@recommender/engine";
 import type { Recommendation } from "@/server/recommend";
@@ -30,7 +30,8 @@ import { HOME_HIDDEN } from "./home-hidden";
 import { BasisTiles, EvidenceStack, GoodToKnow, ReasonGroups, SetupWhy, TipDeck } from "./home-details";
 import { SeasonBody } from "./season-note";
 import { ForecastRow } from "./forecast-panel";
-import { LinkRow, OpenRow, SectionLabel, BoatRow } from "./home-rows";
+import { LinkRow, OpenRow, OutRow, SectionLabel, BoatRow } from "./home-rows";
+import { usePortLimits } from "@/lib/use-limits";
 import { AnswerBody, AnswerShell, WaterCard } from "./home-answer";
 import { useSections } from "@/lib/use-sections";
 import { storedUser } from "@/lib/supabase";
@@ -217,6 +218,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
 }) {
   const result: EngineResult = rec.engine;
   const c = rec.conditions;
+  const limits = usePortLimits(c.port.name);
   const [openType, setOpenType] = useState<Record<string, boolean>>({});
   // Whether an angler is signed in on this phone: the Your log tile shows for them even before their first pass.
   const [signedIn, setSignedIn] = useState(false);
@@ -376,6 +378,9 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
         </div>
           </OpenRow>
           <LinkRow icon={<FileText size={20} strokeWidth={2.5} />} title="Fishing reports" summary={`What's working near ${c.port.name}`} href={`/port/${portSlug(c.port.name)}/reports`} data="reports" />
+          {/* The agency that sets the limits, and Lake Erie's seasonal forecasts: a link each, never a number (spec 8 and 9). */}
+          {limits?.link ? <OutRow icon={<Scale size={20} strokeWidth={2.5} />} title="Check current limits" summary="Opens the agency's own page" href={limits.link.url} data="limits" /> : null}
+          {(limits?.notices ?? []).map((n) => <OutRow key={n.kind} icon={<Waves size={20} strokeWidth={2.5} />} title={n.text} summary="Opens NOAA's forecast" href={n.url} data={`notice-${n.kind}`} />)}
           {rec.season && rec.notices ? (
             <OpenRow icon={<CalendarDays size={20} strokeWidth={2.5} />} title="Season notes" summary={rulesLine(rec.season, rec.engine.target)} open={seasonOpen.open.open} onToggle={() => seasonOpen.toggle("open")} data="season">
               <div className="p-3"><SeasonBody rec={rec} /></div>

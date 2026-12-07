@@ -1743,6 +1743,18 @@ Step 11 of `docs/LAKES-WALLEYE-SPEC.md` (section 8). Most of it was already buil
 - **Trip start and the trip still say "Murky".** A trip is a salmon and trout trip until walleye trips are built (step 13); the trip screens read the same list and will pass "walleye" then.
 - **Home's answer and the trip's answer stay separate**, as they are today. Making them one answer would change Lake Michigan's Home, which the spec's checks forbid; it is the owner's call.
 - **Satellite clarity is not built**, and its thresholds (`clarity_port_miles`, `clarity_max_age_days`) are not seeded: nothing reads them yet. The spec says to confirm which CoastWatch dataset is maintained first.
+## The Ontario line, limits links and lake notices (Dec 2026)
+
+Lakes and walleye, build step 12 (`docs/LAKES-WALLEYE-SPEC.md`, 8 and 9). The tables were already there from step 2; this fills them and puts them on screen.
+
+- **The line is Natural Earth's.** The Ontario line and the three state lines that reach into Lake Erie (Michigan and Ohio, Ohio and Pennsylvania, Pennsylvania and New York) come from Natural Earth's 1:10m boundary files, public domain, rounded to four places (`src/lib/border-lines.ts`). It is a map line for a reminder, not a survey. Nothing was placed from memory.
+- **Which side.** `against` in `src/lib/border.ts` finds the nearest stretch of a line and says which side the point is on. The reminder is named for the far side: a boat in Michigan water near the Ohio line reads "Near the Ohio line. Ohio licence and limits apply across it." The spec gives only Ontario's sentence; a state's is the same sentence with its name. When the Ontario line and a state line are both near, Ontario's is the one shown.
+- **One reminder per trip** is kept on the phone by the trip's id. After it has shown, the trip gets no second one, for that line or another. It needs location and the port's lake to have a line, and it is asked for every ten seconds while the trip is open. `Got it` puts it away.
+- **A catch across the line** is tagged `passes.jurisdiction = 'ON'` when it is saved, from the position the phone sent. A pass on this side, or with no position, is left empty: its port says whose water it is. Passes across a state line are not tagged; the spec asks for Ontario only.
+- **Links seeded.** Ontario: Zone 19 for Lake Erie and Lake St. Clair, as the spec gives it. Lake Huron links to the summary's front page, because its zone pages could not be confirmed: this session's network would not fetch ontario.ca even after the host was allowed. Michigan: the page the app already links to from its season notes (`michigan.gov/dnrdigests`), for Lake Huron, Lake St. Clair and Lake Erie. Lake Michigan gets no row, so its screens are unchanged. Ohio, Pennsylvania and New York have no row yet; their ports will show no "Check current limits" until one is added. The licence page for non-residents is in each Ontario row's notes.
+- **Where they show.** "Check current limits" and a lake notice are rows in Home's Go deeper list, after Fishing reports, once the setup is on screen. Each opens the agency's page in a new tab. A notice shows only in its season, by the port's own date.
+- **Rod limits** stay in notes. Nothing caps the spread builder.
+- **Not built here.** The trip form does not offer walleye ports yet (step 13), so nobody reaches the reminder until it does. Ask Waypoint's Ontario and algae answers are step 13's.
 
 ## Still open for later phases
 

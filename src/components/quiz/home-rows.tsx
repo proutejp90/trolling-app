@@ -5,7 +5,7 @@
  * a row that goes to another screen has a right chevron.
  */
 import Link from "next/link";
-import { ChevronDown, ChevronRight, Ship } from "lucide-react";
+import { ChevronDown, ChevronRight, ExternalLink, Ship } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import { Disclosure } from "@/components/ui/motion";
 
@@ -47,6 +47,18 @@ export function LinkRow({ icon, title, summary, href, data }: { icon?: ReactNode
         <Words icon={icon} title={title} summary={summary} />
         <ChevronRight aria-hidden="true" size={20} strokeWidth={2.5} className="h1c-chev" data-chevron="right" />
       </Link>
+    </div>
+  );
+}
+
+/** A row that opens another site in a new tab, such as an agency's own page. */
+export function OutRow({ icon, title, summary, href, data }: { icon?: ReactNode; title: string; summary?: ReactNode; href: string; data?: string }) {
+  return (
+    <div className="h1c-item" data-row={data}>
+      <a href={href} target="_blank" rel="noreferrer" className="h1c-row">
+        <Words icon={icon} title={title} summary={summary} />
+        <ExternalLink aria-hidden="true" size={20} strokeWidth={2.5} className="h1c-chev" />
+      </a>
     </div>
   );
 }
