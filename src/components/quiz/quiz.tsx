@@ -186,6 +186,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
     setRemembered(keep);
   }, [listed]);
 
+  const autoOpened = useRef<string | null>(null), touched = useRef(false);
   // On open: the port asked for, the home port or the last port used; failing that the nearest, but only when location is already allowed. Nothing prompts.
   useEffect(() => {
     try {
@@ -200,7 +201,11 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
     // Back from the Weather screen: the port and answers Home had when Full conditions was tapped (docs/WEATHER-RADAR.md, 2).
     const back = (() => { try { const raw = sessionStorage.getItem(RETURN_KEY); sessionStorage.removeItem(RETURN_KEY); const was = raw ? (JSON.parse(raw) as { port?: unknown }).port : null; return typeof was === "string" ? returningTo(raw, was, new Date()) : null; } catch { return null; } })();
     const first = [asked, asked ? null : back?.port, readHomePort(), read(LAST_PORT)].find((name) => name && listed.some((p) => p.name === name));
+    // The list can grow after the page opens (an admin's lakes in testing). The port is opened again only when a
+    // better first choice has appeared and the angler has not picked one themselves; their answers are never reset.
+    if (autoOpened.current !== null && (touched.current || !first || first === autoOpened.current)) return;
     if (first) {
+      autoOpened.current = first;
       openPort(first);
       if (back && back.port === first) {
         setDate(back.date); setWindow(back.window as Window | null); setSky(back.sky as Sky | null); setWind(back.wind as "calm" | "breezy" | null);
@@ -552,7 +557,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   if (!portName) {
     if (!ready) return <LoadingLines label="Loading…" />;
     return screen(
-      <form className="flex flex-1 flex-col gap-4" onSubmit={(e) => { e.preventDefault(); openPort(picked); }}>
+      <form className="flex flex-1 flex-col gap-4" onSubmit={(e) => { e.preventDefault(); touched.current = true; openPort(picked); }}>
         <div>
           <h1 className="text-title-1" tabIndex={-1} data-screen-heading>Get a starting setup</h1>
           <p className="mt-2 text-ink-2">Pick a port to see which lures to run today, how deep and how fast, and why.</p>
@@ -654,6 +659,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   const hours = rec && (!isToday || window_) ? timeWindow(rec.conditions.time_window, rec.conditions.sunrise, rec.conditions.sunset) : null;
   const timeWord = isToday && !window_ ? "Now" : `${valueName(window_ ?? "first_light")}${hours ? ` ${timeRange(hours, timeZone)}` : ""}`;
   const pickPort = (name: string) => {
+    touched.current = true;
     const to = listed.find((p) => p.name === name);
     if (to && tabs.length) {
       // The first move to another lake in a visit is said once (docs/LAKES-WALLEYE-SPEC.md, 2).

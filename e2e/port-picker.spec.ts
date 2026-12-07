@@ -81,7 +81,8 @@ test.describe("port picker with lake tabs", () => {
     const tabs = picker.getByRole("tablist", { name: "Lake" }).getByRole("tab");
     await expect(tabs).toHaveText(["Michigan", "Erie"]);
     await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
-    for (const t of await tabs.all()) expect((await t.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    // Measured once the sheet has stopped moving.
+    await expect.poll(async () => Math.min(...(await Promise.all((await tabs.all()).map(async (t) => (await t.boundingBox())!.height))))).toBeGreaterThanOrEqual(48);
     const current = (await page.locator("[data-port-name]").textContent())!;
     await expect(picker.locator("[data-port-row] [aria-current='true'] .pp-name")).toHaveText(current);
     await expect(picker.locator(`[data-port-row="${current}"] .pp-sub`)).toHaveText("Salmon and trout");
@@ -92,7 +93,7 @@ test.describe("port picker with lake tabs", () => {
     await expect(picker.locator("[data-lake-ports='erie'] .pp-name")).toHaveText(["Test Monroe", "Test Toledo", "Test Lorain"]);
     await expect(picker.locator("[data-port-row='Test Monroe'] .pp-sub")).toHaveText("Walleye");
     await expect(page.locator("[data-port-name]")).toHaveText(current);
-    for (const b of await picker.locator(".pp-port, .pp-home").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await expect.poll(async () => Math.min(...(await Promise.all((await picker.locator(".pp-port, .pp-home").all()).map(async (b) => (await b.boundingBox())!.height))))).toBeGreaterThanOrEqual(48);
 
     if (process.env.PREVIEW_DIR) await page.screenshot({ path: `${process.env.PREVIEW_DIR}/picker-erie.png` });
     await picker.locator("[data-port-row='Test Monroe'] .pp-port").click();
