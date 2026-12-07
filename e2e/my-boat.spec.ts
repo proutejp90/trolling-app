@@ -303,9 +303,9 @@ test.describe("My boat: walleye setups", () => {
     await expect(page.getByRole("group", { name: "More rod types" })).toContainText("Bottom bouncer rod");
     await page.getByRole("group", { name: "Rod types" }).getByRole("button").first().click();
     const settings = page.locator("[data-rod-settings]");
-    await settings.getByRole("radio", { name: "Lead core segment" }).click();
-    await settings.getByRole("radio", { name: "3", exact: true }).click();
-    await settings.getByRole("radio", { name: "Port", exact: true }).click();
+    await settings.getByText("Lead core segment", { exact: true }).click();
+    await settings.getByRole("group", { name: "Colors" }).getByText("3", { exact: true }).click();
+    await settings.getByRole("group", { name: "Side" }).getByText("Port", { exact: true }).click();
     await settings.getByRole("button", { name: "Save rod" }).click();
     await expect(card(page, "inline_board:leadcore_segment:3:port")).toBeVisible();
     const kept = (await stored(page)).setups[2].rods.at(-1);

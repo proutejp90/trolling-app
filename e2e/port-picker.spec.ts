@@ -155,9 +155,10 @@ test.describe("port picker with lake tabs", () => {
   test("My boat offers the walleye choice to the owner, who is offered a walleye port, and to nobody else; a typical walleye boat is kept on the account beside the salmon rods", async ({ page, browser }) => {
     const other = await browser.newPage();
     await signIn(other, angler);
+    const asked = other.waitForResponse((r) => r.url().includes("/api/ports"));
     await other.goto("/boat");
     await expect(other.getByRole("heading", { level: 1, name: "My boat" })).toBeVisible();
-    await other.waitForResponse((r) => r.url().includes("/api/ports")).catch(() => null);
+    await asked;
     await expect(other.locator("[data-setup-target]")).toHaveCount(0);
     await other.close();
 

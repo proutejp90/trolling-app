@@ -109,7 +109,7 @@ export function MyBoatScreen({ ports, lakes = [], rodLimit }: { ports: PortOptio
       <HomePort ports={ports} value={boat.default_port} onChange={(default_port) => put({ ...boat, default_port })} />
 
       {walleye ? (
-        <div role="radiogroup" aria-label="Fishing for" className="mb-segs" data-setup-target>
+        <div role="radiogroup" aria-label="Fishing for" className="mb-segs mb-segs-2" data-setup-target>
           {TARGETS.map((t) => <button key={t.value} type="button" role="radio" aria-checked={t.value === target} className="mb-seg" onClick={() => { setTarget(t.value); setPicked(-1); }}><span className="truncate">{t.label}</span></button>)}
         </div>
       ) : null}
