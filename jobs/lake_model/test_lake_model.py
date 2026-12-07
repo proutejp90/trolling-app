@@ -230,3 +230,99 @@ def test_a_node_on_the_edge_of_lake_michigans_box_never_makes_a_cell_outside_it(
     cells = lm.surface_grid(lat, lon, np.full(4, 10.0))
     assert all(41.5 <= c[0] <= 46.2 and -88.2 <= c[1] <= -84.75 for c in cells)
     assert len(cells) == 2
+
+
+# ---------- more than one lake (docs/LAKES-WALLEYE-SPEC.md, sections 2 and 4) ----------
+
+ERIE_SAMPLE = Path(__file__).resolve().parents[2] / "fixtures" / "leofs" / "monroe-3-nodes.20261205.t12z.f000.nc"
+HURON = {"id": "huron", "model_source": "lmhofs", "lat": [43.0, 46.4], "lon": [-84.75, -79.6]}
+ERIE = {"id": "erie", "model_source": "leofs", "lat": [41.3, 43.0], "lon": [-83.6, -78.8]}
+LAKE_MICHIGAN = {"id": "michigan", "model_source": "lmhofs", "lat": [41.5, 46.2], "lon": [-88.2, -84.75]}
+
+
+def test_the_erie_model_is_under_its_own_folder_with_the_same_names():
+    run = utc(2026, 12, 5, 12)
+    assert lm.file_url(run, "f", 0, "leofs") == "https://noaa-nos-ofs-pds.s3.amazonaws.com/leofs/netcdf/2026/12/05/leofs.t12z.20261205.fields.f000.nc"
+    assert lm.file_url(run, "n", 5, "leofs").endswith("leofs.t12z.20261205.fields.n005.nc")
+    # Lake Michigan's address is what it always was.
+    assert lm.file_url(run, "f", 0) == lm.file_url(run, "f", 0, "lmhofs")
+
+
+def test_lakes_are_grouped_by_the_model_that_covers_them():
+    st_clair = {"id": "st_clair", "model_source": None, "lat": [42.25, 42.75], "lon": [-83.0, -82.35]}
+    by = lm.lakes_by_source({"lakes": [LAKE_MICHIGAN, HURON, st_clair, ERIE]})
+    assert {k: [lake["id"] for lake in v] for k, v in by.items()} == {"lmhofs": ["michigan", "huron"], "leofs": ["erie"]}
+    # A model this job cannot read gets nothing, and neither does a lake with none.
+    assert lm.lakes_by_source({"lakes": [{**ERIE, "model_source": "hecwfs"}, st_clair]}) == {}
+    # An app that sends no lakes is asking for Lake Michigan, as before.
+    old = lm.lakes_by_source({"ports": []})
+    assert list(old) == ["lmhofs"] and [lake["id"] for lake in old["lmhofs"]] == ["michigan"]
+
+
+def test_ports_go_with_their_lakes_model():
+    setup = {"ports": [{"id": "a", "lake": "michigan"}, {"id": "b", "lake": "huron"}, {"id": "c", "lake": "erie"}, {"id": "d"}]}
+    assert [p["id"] for p in lm.ports_on(setup, [LAKE_MICHIGAN, HURON])] == ["a", "b", "d"]   # no lake named: Lake Michigan
+    assert [p["id"] for p in lm.ports_on(setup, [ERIE])] == ["c"]
+
+
+def test_a_port_with_no_shore_gets_the_deepest_node_within_five_miles():
+    port = {"id": "p", "lat": 41.9, "lon": -83.3, "shore": None}
+    per_mile = 1 / (np.cos(np.radians(41.9)) * 69.17)
+    out = np.array([0.2, 2.0, 4.9, 5.1, 12.0])                    # miles east of the port
+    lat, lon = np.full(out.size, 41.9), -83.3 + out * per_mile
+    h = np.array([1.0, 4.0, 6.0, 9.0, 18.0])                      # deeper nodes sit past five miles and are not used
+    points = lm.sample_points(port, lat, lon, h)
+    assert [(p["label"], p["node_index"], p["bottom_depth_m"]) for p in points] == [("near", 2, 6.0)]
+    assert points[0]["port_id"] == "p" and points[0]["lon"] == round(float(lon[2]), 5)
+    # The same with the shore left out altogether.
+    assert lm.sample_points({"id": "p", "lat": 41.9, "lon": -83.3}, lat, lon, h) == points
+    # No node within five miles: no point.
+    assert lm.sample_points(port, lat[3:], lon[3:], h[3:]) == []
+    # A port that names its shore is walked offshore as before, whatever is near it.
+    assert lm.sample_points({**port, "shore": "west"}, lat, lon, h) == []
+
+
+def test_the_erie_sample_file_reads_like_lake_michigans():
+    """Three real LEOFS nodes: the harbor mouth at Sterling State Park, the node the job picks for it, and the lake's deepest."""
+    with netCDF4.Dataset(ERIE_SAMPLE) as d:
+        lat, lon, h = d["lat"][:].data.astype(float), d["lon"][:].data.astype(float), d["h"][:].data.astype(float)
+        siglay, temp, zeta = d["siglay"][:].data, d["temp"][0].data, d["zeta"][0].data
+    lon = np.where(lon > 180, lon - 360, lon)
+    port = {"id": "sterling", "lat": 41.91753, "lon": -83.33485, "shore": None}
+    point = lm.sample_points(port, lat, lon, h)[0]
+    assert (point["label"], point["node_index"]) == ("near", 1)
+    assert round(point["bottom_depth_m"] * lm.FT_PER_M) == 22
+    got = lm.summarize(siglay[:, 1], temp[:, 1], float(h[1]), band_top_c=(55 - 32) * 5 / 9, surface_m=float(zeta[1]))
+    assert len(got["profile"]) == 20 and got["surface_temp_c"] == 5.87
+    assert got["profile"][-1]["depth_m"] == pytest.approx((6.693 + 0.753) * 0.975, abs=0.01)
+    # The grid over Lake Erie's box keeps all three; Lake Michigan's box keeps none.
+    assert len(lm.surface_grid(lat, lon, temp[0], bounds=lm.lake_bounds({"lakes": [ERIE]}, "erie"))) == 3
+    assert lm.surface_grid(lat, lon, temp[0]) == []
+
+
+class Args:
+    dry_run, hours = False, 0
+
+
+def test_each_lake_gets_its_own_grid_and_a_model_that_fails_costs_only_its_own_lakes(monkeypatch):
+    posted, read = [], []
+    lat, lon = np.array([44.0, 44.0, 42.0]), np.array([-86.5, -83.0, -83.2])   # one node in each lake's box
+    h, siglay = np.array([20.0, 10.0, 6.0]), np.tile(np.array([[-0.25], [-0.75]]), (1, 3))
+
+    def grid(url):
+        read.append(url)
+        if "/leofs/" in url:
+            raise RuntimeError("NetCDF: file not found")
+        return lat, lon, h, siglay
+    monkeypatch.setattr(lm, "read_grid", grid)
+    monkeypatch.setattr(lm, "read_column", lambda url: (np.array([[10.0, 8.0, 6.0], [9.0, 7.0, 5.0]]), np.zeros(3)))
+    monkeypatch.setattr(lm, "call", lambda site, method, body=None: posted.append(body) or {"profiles": 0})
+    setup = {"lakes": [LAKE_MICHIGAN, HURON, ERIE], "ports": []}
+    run = utc(2026, 12, 5, 12)
+    assert lm.read_source("https://app.test", setup, "lmhofs", [LAKE_MICHIGAN, HURON], run, 12.8, Args) is True
+    assert [(b["surface"]["lake"], len(b["surface"]["cells"])) for b in posted] == [("michigan", 1), ("huron", 1)]
+    assert posted[0]["surface"]["cells"][0][:3] == [44.025, -86.475, 10.0] and posted[1]["surface"]["cells"][0][:3] == [44.025, -82.975, 8.0]
+    assert all(b["points"] == [] and b["profiles"] == [] for b in posted)
+    with pytest.raises(RuntimeError):
+        lm.read_source("https://app.test", setup, "leofs", [ERIE], run, 12.8, Args)
+    assert len(posted) == 2

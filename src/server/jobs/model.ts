@@ -11,7 +11,7 @@ import { steepestDropM } from "../model";
 
 const point = z.object({
   port_id: z.string().uuid(), label: z.enum(["near", "mid", "off"]),
-  lat: z.number().min(41).max(47), lon: z.number().min(-89).max(-84),
+  lat: z.number().min(41).max(47), lon: z.number().min(-89).max(-78),
   node_index: z.number().int().min(0), bottom_depth_m: z.number().min(1).max(300),
 }).strict();
 
@@ -25,12 +25,14 @@ const profile = z.object({
   band_depth_m: z.number().min(0).max(300).nullable(),
 }).strict();
 
-/** The surface temperature over Lake Michigan in small cells: [lat, lon, °C] each (docs/PORT-MAP-REPORTS.md, 3.1). */
-// Lake Michigan's box, with a little room past its edges for the centre of a cell that straddles one.
-const cellLat = z.number().min(41.45).max(46.25), cellLon = z.number().min(-88.25).max(-84.7), cellTemp = z.number().min(-1).max(35);
+/** The surface temperature over one lake in small cells: [lat, lon, °C] each (docs/PORT-MAP-REPORTS.md, 3.1). */
+// Every lake's box at once (Lake Michigan west to Lake Erie east), with a little room past the edges for the centre of
+// a cell that straddles one. storeModel then holds a grid to the box of the lake it names.
+const cellLat = z.number().min(41.25).max(46.45), cellLon = z.number().min(-88.25).max(-78.75), cellTemp = z.number().min(-1).max(35);
 /** [lat, lon, °C], or with the break: [lat, lon, °C, break in metres or null, top-to-bottom cooling in °C or null]. */
 const cell = z.union([z.tuple([cellLat, cellLon, cellTemp]), z.tuple([cellLat, cellLon, cellTemp, z.number().min(0).max(300).nullable(), z.number().min(0).max(35).nullable()])]);
-const surface = z.object({ valid_at: z.string().datetime(), cell_deg: z.number().positive().max(0.5), cells: z.array(cell).min(1).max(20000) }).strict();
+// `lake` is the lake the grid covers; an upload that names none is Lake Michigan's, as every upload once was.
+const surface = z.object({ lake: z.string().min(1).max(40).optional(), valid_at: z.string().datetime(), cell_deg: z.number().positive().max(0.5), cells: z.array(cell).min(1).max(20000) }).strict();
 
 export const modelUpload = z.object({
   run_at: z.string().datetime(),
@@ -40,12 +42,15 @@ export const modelUpload = z.object({
 }).strict();
 export type ModelUpload = z.infer<typeof modelUpload>;
 
+/** The models the job can read. Keep in step with SOURCES in jobs/lake_model/lake_model.py. */
+export const MODEL_SOURCES = ["lmhofs", "leofs"];
+
 /** What the job needs to know before it reads anything: the lakes and their bounds, the ports and the top of the temperature band. */
 export async function modelSetup(q: Queryable, thresholds: Threshold[]) {
   const band = thresholds.find((t) => t.name === "temp_band_f")?.value;
-  // The lakes NOAA's Lake Michigan and Huron model covers that are switched on for everyone, with their bounds, and
-  // their ports. Today that is Lake Michigan alone; a lake with another model waits for the job to learn to read it.
-  const lakes = (await q.query("select id, model_source, lat_min, lat_max, lon_min, lon_max from public.lakes where active and not admin_only and model_source = 'lmhofs' order by sort, id")).rows;
+  // Every lake that is switched on, in testing or not, whose model the job can read (NOAA's Lake Michigan and Huron
+  // model and its Lake Erie model), with its bounds and its ports. A lake that is off costs no reads.
+  const lakes = (await q.query("select id, model_source, lat_min, lat_max, lon_min, lon_max from public.lakes where active and model_source = any($1) order by sort, id", [MODEL_SOURCES])).rows;
   const { rows } = await q.query("select id, name, lat, lon, shore, lake from public.ports where active and lake = any($1) order by lat", [lakes.map((l) => l.id)]);
   return {
     temp_band_top_f: band !== null && typeof band === "object" ? band.max : 55,
@@ -95,6 +100,9 @@ export async function recordModelChecks(q: Queryable, thresholds: Threshold[], n
   return stored;
 }
 
+/** A grid the app will not store: it names no lake the app has, or reaches outside that lake's box. */
+export class SurfaceRefused extends Error {}
+
 const KEEP_PAST_HOURS = 48; // yesterday's profile is needed to see an upwelling arrive
 
 export async function storeModel(q: Queryable, upload: ModelUpload, now: Date): Promise<{ points: number; profiles: number }> {
@@ -126,12 +134,19 @@ export async function storeModel(q: Queryable, upload: ModelUpload, now: Date): 
   }
   await q.query("delete from public.model_profiles where valid_at < $1", [new Date(now.getTime() - KEEP_PAST_HOURS * 3_600_000)]);
   if (upload.surface) {
+    const lakeId = upload.surface.lake ?? "michigan";
+    const lake = (await q.query("select lat_min, lat_max, lon_min, lon_max from public.lakes where id = $1", [lakeId])).rows[0];
+    if (!lake) throw new SurfaceRefused(`no lake named ${lakeId}`);
+    // A cell's centre sits inside its lake's box, give or take the half cell that straddles an edge.
+    const half = upload.surface.cell_deg / 2 + 1e-9;
+    const out = upload.surface.cells.find(([lat, lon]) => lat < Number(lake.lat_min) - half || lat > Number(lake.lat_max) + half || lon < Number(lake.lon_min) - half || lon > Number(lake.lon_max) + half);
+    if (out) throw new SurfaceRefused(`a cell at ${out[0]}, ${out[1]} is outside ${lakeId}`);
     await q.query(
-      `insert into public.lake_surface (run_at, valid_at, cell_deg, cells) values ($1, $2, $3, $4::jsonb)
-       on conflict (valid_at) do update set run_at = excluded.run_at, cell_deg = excluded.cell_deg, cells = excluded.cells where public.lake_surface.run_at <= excluded.run_at`,
-      [upload.run_at, upload.surface.valid_at, upload.surface.cell_deg, JSON.stringify(upload.surface.cells)]);
-    // The map reads only the newest; a few are kept in case a run arrives late.
-    await q.query("delete from public.lake_surface where id not in (select id from public.lake_surface order by valid_at desc limit 4)");
+      `insert into public.lake_surface (lake_id, run_at, valid_at, cell_deg, cells) values ($1, $2, $3, $4, $5::jsonb)
+       on conflict (lake_id, valid_at) do update set run_at = excluded.run_at, cell_deg = excluded.cell_deg, cells = excluded.cells where public.lake_surface.run_at <= excluded.run_at`,
+      [lakeId, upload.run_at, upload.surface.valid_at, upload.surface.cell_deg, JSON.stringify(upload.surface.cells)]);
+    // The map reads only the lake's newest; a few are kept in case a run arrives late.
+    await q.query("delete from public.lake_surface where lake_id = $1 and id not in (select id from public.lake_surface where lake_id = $1 order by valid_at desc limit 4)", [lakeId]);
   }
   return { points: upload.points.length, profiles: stored };
 }

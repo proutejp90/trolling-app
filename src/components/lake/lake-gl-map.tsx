@@ -11,8 +11,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { Clock } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Map as GlMap } from "maplibre-gl";
-import { LAKE_OUTLINE } from "@/lib/lake-outline";
-import { bandColor, breakBand, fieldImage, lakeGeoJSON, layoutLabels, mapLabel, mercY, nearestCell, readout, surfaceGrid, tempBand, type LakeLayer, type SurfaceCell } from "@/lib/lake-map";
+import { CARD_FOOT, MICHIGAN_LAKE, cardShape, glBounds, latDegrees, shoreRings, type MapLake } from "@/lib/lake-geo";
+import { bandColor, breakBand, fieldImage, labelHit, layoutLabels, mapLabel, mercY, nearestCell, readout, surfaceGrid, tempBand, type LakeLayer, type SurfaceCell } from "@/lib/lake-map";
 import type { LakeSurface } from "@/server/lake";
 import type { PortSnapshot } from "@/server/lake";
 
@@ -24,7 +24,6 @@ export function webglAvailable(): boolean {
   } catch { return false; }
 }
 
-const LAKE_BOUNDS: [[number, number], [number, number]] = [[-88.15, 41.6], [-84.7, 46.15]];
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim() || "transparent";
 
 /** A colour token as red, green and blue, from the theme so the picture follows Night, Day and Red light. */
@@ -51,7 +50,7 @@ type Pictures = { temp: string; break: string; coordinates: typeof NOWHERE };
  * the colour stops at the water's edge. Each pixel is blended from the squares around it, then coloured by its band,
  * so the bands' edges run as smooth lines where the squares made steps.
  */
-function pictures(s: LakeSurface | null): Pictures | null {
+function pictures(s: LakeSurface | null, rings: [number, number][][]): Pictures | null {
   if (!s || !s.cells.length) return null;
   const half = s.cell_deg / 2;
   const b = { west: Math.min(...s.cells.map((c) => c[1])) - half, east: Math.max(...s.cells.map((c) => c[1])) + half, south: Math.min(...s.cells.map((c) => c[0])) - half, north: Math.max(...s.cells.map((c) => c[0])) + half };
@@ -64,7 +63,6 @@ function pictures(s: LakeSurface | null): Pictures | null {
   const grey = rgb("ink-3");
   // Mixed water at 0.55 in all: the layer is drawn at 0.85, so its pixels carry the rest.
   const greyA = grey ? ([...grey, 165] as const) : null;
-  const rings = lakeGeoJSON(LAKE_OUTLINE).geometry.coordinates;
   const draw = (value: (c: SurfaceCell) => number | null, color: (v: number | null) => readonly number[] | null) => {
     const px = fieldImage(grid, b, w, h, value, color);
     const raw = document.createElement("canvas"); raw.width = w; raw.height = h;
@@ -87,15 +85,20 @@ function pictures(s: LakeSurface | null): Pictures | null {
   };
 }
 
-/** Latitude lines at whole degrees across the lake, as GeoJSON. */
-const LAT_LINES = { type: "FeatureCollection" as const, features: [42, 43, 44, 45].map((lat) => ({ type: "Feature" as const, properties: { label: `${lat}°N` }, geometry: { type: "LineString" as const, coordinates: [[-89, lat], [-84, lat]] } })) };
+/** Latitude lines at whole degrees across the lake, as GeoJSON. Lake Michigan's run from 89°W to 84°W, as they always have. */
+const latLinesOf = (lake: MapLake) => {
+  const [west, east] = lake.id === "michigan" ? [-89, -84] : [lake.bounds.west - 1, lake.bounds.east + 1];
+  return { type: "FeatureCollection" as const, features: latDegrees(lake).map((lat) => ({ type: "Feature" as const, properties: { label: `${lat}°N` }, geometry: { type: "LineString" as const, coordinates: [[west, lat], [east, lat]] } })) };
+};
+/** The lake's water as GeoJSON: its shore, with its islands as holes. */
+const waterOf = (rings: [number, number][][]) => ({ type: "Feature" as const, properties: {}, geometry: { type: "Polygon" as const, coordinates: rings } });
 
 function star(cx: number, cy: number) {
   const pts = Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 2.6 : 6, a = -Math.PI / 2 + (i * Math.PI) / 5; return `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`; });
   return `M${pts.join(" L")} Z`;
 }
 
-export function LakeGlMap({ ports, selected, home, updated, onPick, surface = null, layer = "temp" }: { ports: PortSnapshot[]; selected: string | null; home: string | null; updated: string | null; onPick: (name: string) => void; surface?: LakeSurface | null; layer?: LakeLayer }) {
+export function LakeGlMap({ lake = MICHIGAN_LAKE, ports, selected, home, updated, onPick, surface = null, layer = "temp" }: { lake?: MapLake; ports: PortSnapshot[]; selected: string | null; home: string | null; updated: string | null; onPick: (name: string) => void; surface?: LakeSurface | null; layer?: LakeLayer }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<GlMap | null>(null);
   // Bumped whenever the map moves, so the overlay is drawn again from the new projection.
@@ -109,8 +112,11 @@ export function LakeGlMap({ ports, selected, home, updated, onPick, surface = nu
   const [drawn, setDrawn] = useState(false);
   const [reading, setReading] = useState<{ text: string; lng: number; lat: number } | null>(null);
   /** Draws the grid's pictures again (a new grid, or a new theme) and puts them on the map. */
+  // The map is made once for its lake; another lake is another map (the view keys it by lake).
+  const rings = useMemo(() => shoreRings(lake), [lake]);
+  const michigan = lake.id === "michigan";
   const repaint = (m: GlMap, g: LakeSurface | null) => {
-    const pics = pictures(g);
+    const pics = pictures(g, rings);
     for (const [id, url] of [["temp-field", pics?.temp], ["break-field", pics?.break]] as const) {
       (m.getSource(id) as { updateImage?: (o: { url: string; coordinates: typeof NOWHERE }) => void } | undefined)?.updateImage?.({ url: url ?? BLANK, coordinates: pics?.coordinates ?? NOWHERE });
     }
@@ -124,7 +130,8 @@ export function LakeGlMap({ ports, selected, home, updated, onPick, surface = nu
       try {
         const maplibregl = (await import("maplibre-gl")).default;
         if (gone || !box.current) return;
-        const pics = pictures(surfaceRef.current);
+        const pics = pictures(surfaceRef.current, rings);
+        const fit = glBounds(lake);
         if (pics) setDrawn(true);
         const m = new maplibregl.Map({
           container: box.current,
@@ -133,7 +140,7 @@ export function LakeGlMap({ ports, selected, home, updated, onPick, surface = nu
             // Paint changes (the layer switch, a theme change) crossfade over --motion-base.
             transition: { duration: motionMs("base"), delay: 0 },
             sources: {
-              lake: { type: "geojson", data: lakeGeoJSON(LAKE_OUTLINE) }, lat: { type: "geojson", data: LAT_LINES },
+              lake: { type: "geojson", data: waterOf(rings) }, lat: { type: "geojson", data: latLinesOf(lake) },
               "temp-field": { type: "image", url: pics?.temp ?? BLANK, coordinates: pics?.coordinates ?? NOWHERE },
               "break-field": { type: "image", url: pics?.break ?? BLANK, coordinates: pics?.coordinates ?? NOWHERE },
             },
@@ -148,9 +155,9 @@ export function LakeGlMap({ ports, selected, home, updated, onPick, surface = nu
               { id: "shore", type: "line", source: "lake", paint: { "line-color": token("sonar"), "line-opacity": 0.6, "line-width": 1.4 } },
             ],
           },
-          bounds: LAKE_BOUNDS,
+          bounds: fit.fit,
           fitBoundsOptions: { padding: { top: 24, bottom: 36, left: 8, right: 8 } },
-          maxBounds: [[-91, 40.5], [-82, 47.5]],
+          maxBounds: fit.max,
           minZoom: 4.5, maxZoom: 11,
           dragRotate: false, pitchWithRotate: false, touchPitch: false,
           // Plain text, not the compact info button: that button is 24px and every tappable thing here is 48px.
@@ -214,13 +221,13 @@ export function LakeGlMap({ ports, selected, home, updated, onPick, surface = nu
     if (!m || !ready) return [];
     const pts = ports.map((p) => { const xy = m.project([p.lon, p.lat]); return { ...p, x: Math.round(xy.x * 10) / 10, y: Math.round(xy.y * 10) / 10 }; })
       .filter((p) => p.x > -40 && p.x < size.w + 40 && p.y > -40 && p.y < size.h + 40);
-    return layoutLabels(pts, { minLabelX: size.w * 0.436, height: size.h });
+    return layoutLabels(pts, { minLabelX: michigan ? size.w * 0.436 : 0, height: michigan ? size.h : size.h - CARD_FOOT });
     // tick is how the overlay hears that the map moved.
   }, [ports, ready, size, tick]);
   const lat = useMemo(() => {
     const m = map.current;
     if (!m || !ready) return [];
-    return [42, 43, 44, 45].map((l) => ({ label: `${l}°N`, y: m.project([-86.5, l]).y })).filter((l) => l.y > 8 && l.y < size.h - 8);
+    return latDegrees(lake).map((l) => ({ label: `${l}°N`, y: m.project([(lake.bounds.west + lake.bounds.east) / 2, l]).y })).filter((l) => l.y > 8 && l.y < size.h - 8);
   }, [ready, size, tick]);
 
   const readAt = useMemo(() => {
@@ -232,19 +239,20 @@ export function LakeGlMap({ ports, selected, home, updated, onPick, surface = nu
 
   if (failed) return null;
   return (
-    <div className="wl-panel wl-glass-panel lake-map lake-gl" data-lake-map data-engine="maplibre" data-surface-cells={surface?.cells.length ?? 0} data-layer={layer} data-field={drawn ? "smooth" : undefined}>
-      <div ref={box} className="lake-gl-canvas" role="img" aria-label={mapLabel(ports.length, selected, surface, layer)} />
+    <div className="wl-panel wl-glass-panel lake-map lake-gl" data-lake-map data-lake={lake.id} style={michigan ? undefined : { aspectRatio: cardShape(lake) }} data-engine="maplibre" data-surface-cells={surface?.cells.length ?? 0} data-layer={layer} data-field={drawn ? "smooth" : undefined}>
+      <div ref={box} className="lake-gl-canvas" role="img" aria-label={mapLabel(ports.length, selected, surface, layer, lake.name)} />
       <svg className="lake-gl-overlay" width={size.w} height={size.h} viewBox={`0 0 ${size.w} ${size.h}`}>
         {/* Latitude labels at the left edge, over Wisconsin, so they never meet a port's label in the right column. */}
         {lat.map((l) => <text key={l.label} x={8} y={l.y - 3} className="lake-lat-label" aria-hidden="true">{l.label}</text>)}
-        <text x={8} y={22} className="lake-state" aria-hidden="true">WISCONSIN</text>
+        {michigan ? <text x={8} y={22} className="lake-state" aria-hidden="true">WISCONSIN</text> : null}
         {readAt ? <g key={`${reading!.lng},${reading!.lat}`} className="lake-reading-mark m-value" aria-hidden="true"><circle cx={readAt.x} cy={readAt.y} r={7} /><circle cx={readAt.x} cy={readAt.y} r={2.5} /></g> : null}
         {placed.map((p) => {
           const on = p.name === selected;
           return (
             <g key={p.name} className="lake-port" data-port={p.name} data-selected={on ? "" : undefined} role="button" tabIndex={0} aria-label={`${p.name}${p.surface_f !== null ? `, surface ${p.surface_f} °F` : ""}${home === p.name ? ", your home port" : ""}`} aria-pressed={on}
               onClick={() => onPick(p.name)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(p.name); } }}>
-              <rect x={p.x - 10} y={Math.min(p.y, p.labelY) - 10} width={Math.max(40, size.w - p.x)} height={Math.abs(p.labelY - p.y) + 20} className="lake-hit" />
+              {michigan ? <rect x={p.x - 10} y={Math.min(p.y, p.labelY) - 10} width={Math.max(40, size.w - p.x)} height={Math.abs(p.labelY - p.y) + 20} className="lake-hit" />
+                : <><rect {...labelHit(p, size.w)} className="lake-hit" /><circle cx={p.x} cy={p.y} r={10} className="lake-hit" /></>}
               <path d={p.leader} className="lake-leader" />
               {on ? <circle cx={p.x} cy={p.y} r={11} className="lake-ring m-value" /> : null}
               <circle cx={p.x} cy={p.y} r={on ? 7 : 5} className={on ? "lake-dot lake-dot-on" : "lake-dot"} />

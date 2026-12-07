@@ -100,3 +100,12 @@
 .lake-map .lake-reading:not([data-reading]) { color: var(--ink-2); }
 .lake-reading-mark circle:first-child { fill: none; stroke: var(--ink); stroke-width: 2; }
 .lake-reading-mark circle:last-child { fill: var(--ink); }
+
+/* The lake chip and its menu, and the bar shown while the map is on another lake (docs/LAKES-WALLEYE-SPEC.md, 2). */
+.lake-pick { display: flex; flex-direction: column; gap: var(--space-2); }
+.lake-pick-chip { align-self: flex-start; min-height: var(--touch); padding: 0 var(--space-4); gap: var(--space-2); font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.lake-pick-chip:focus-visible, .lake-pick-item:focus-visible { outline: 2px solid var(--lume-text); outline-offset: 2px; }
+.lake-pick-menu { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.lake-pick-item { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--touch); padding: 0 var(--space-4); border-radius: var(--radius-control, 8px); border: var(--stroke-hairline) solid var(--glass-edge); background: var(--glass-control); color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.lake-pick-item[aria-pressed="true"] { border: 1.5px solid var(--lume-edge); color: var(--ink); }
+.lake-viewing { margin: 0; padding: var(--space-3) var(--space-4); color: var(--ink); font-size: 14px; font-weight: 600; }

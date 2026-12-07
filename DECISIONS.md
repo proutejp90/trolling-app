@@ -1716,6 +1716,23 @@ Step 9 of `docs/LAKES-WALLEYE-SPEC.md` (section 11). The walleye lakes are still
 - **The fallback order** (`fallbackFor` in `src/lib/port-fallback.ts`), only for a port with a basin: the port's own shared catches at `min_anglers_port`; else the basin's, labeled "Across the Western Basin", counting only ports in the basin and needing the same number of anglers across it; else the DNR's report, labeled "Michigan DNR report" with its date; else "Starting pattern. No catches logged here yet." Every level below the port's own adds "Log a trip to start this port's numbers." Lake Michigan ports have no basin and are unchanged.
 - **The label and the prompt are on the catches screen only** for now. The pattern level names the level; it does not link to a recommendation, because no walleye recommendation can be asked for yet.
 - **With a basin's totals showing, "With nearby" adds nothing:** the basin already covers the neighbors.
+## Lake models and the lake map, one lake at a time (Dec 2026)
+
+Step 10 of `docs/LAKES-WALLEYE-SPEC.md` (sections 2 and 4). Only Lake Michigan is on, so the job reads what it read before and the map is Lake Michigan's with no chip.
+
+- **Checked on NOAA's bucket, 2026-12-07.** Lake Erie's model (LEOFS) is under `leofs/netcdf/` with the same file names, runs, hours and variables as the Lake Michigan and Huron model: 6,106 nodes, 20 layers, about 13 MB a file, on the bucket about 2 h 35 min after the run. There is nothing under `hecwfs`, so Lake St. Clair has no model and ships with ports, stations and weather only, as the spec allows.
+- **The job runs once per model, not once per lake.** Lake Michigan and Lake Huron are the same NOAA files, so they are read once and split by each lake's box. One model failing costs its own lakes that run and no other's.
+- **The job is told every lake that is on**, in testing or not, as the other jobs are. A lake that is off costs no reads.
+- **A port with no shore gets one sample point, "near": the deepest model node within 5 miles.** The Lake Michigan rule walks east or west to 60, 120 and 200 ft of water; the walleye ports name no shore, and western Lake Erie and Saginaw Bay never reach those depths. 5 miles is the distance the spec uses to sample near a port. This is a starting rule for the captains: at Bay City the deepest node is 0.9 miles out at 42 ft, which is the shipping channel.
+- **The recommendation does not read that point yet.** Conditions ask for the "mid" point. Wiring a walleye port's one point in belongs with the walleye recommendation (step 13).
+- **A grid is stored for the lake it names** (`lake_surface.lake_id`) and held to that lake's box; one that names no lake is Lake Michigan's. Each lake keeps its last four.
+- **Two migrations.** The first adds the lake to a grid and goes on before the deploy. The second drops the old rule that a grid is unique by time alone and goes on after, because the code live before this deploy writes by time alone.
+- **The map shows one lake** (`/api/lake?lake=`): its ports, its grid, its shoreline from Natural Earth, framed to its bounds in `lakes`. It opens on the lake of the port used last. Lake Michigan keeps its board's frame and outline.
+- **The lake chip** shows only when the visitor may see more than one lake. It changes the lake on the map and not the current port. While the map is on another lake a bar reads "Viewing Lake Erie. Tap a port to switch."; a tap on a pin there makes it the port used last. Home still opens on a home port first when one is set.
+- **Layers follow the data.** A lake with no grid has no legend. On a lake other than Lake Michigan the break layer is offered only when some water has a break; Lake Michigan offers it as before.
+- **Ports that sit close together** (western Lake Erie, Saginaw Bay) each take their own label row as the tap area, so no port's area lies over another's. Lake Michigan's tap areas are unchanged.
+- **A walleye port has no headline on the map.** The brief is written for salmon and trout; the port's sheet shows its readings only until the walleye brief exists (step 13).
+- **Not built here:** station pins and the hollow "Out for the season" pin, the Ontario line (step 12), and Lake St. Clair's map layers (no model).
 
 ## Still open for later phases
 

@@ -1,14 +1,19 @@
 """
-NOAA lake model job: reads modeled water temperature off each port and posts it to the app.
+NOAA lake model job: reads modeled water temperature off each port and over each lake, and posts it to the app.
+It reads one model at a time: the lakes the app sends are grouped by the model that covers them.
 
 The Lake Michigan and Huron Operational Forecast System (LMHOFS) writes one NetCDF file per
 hour to NOAA's public archive on AWS. Checked 2026-11-28:
 
   https://noaa-nos-ofs-pds.s3.amazonaws.com/lmhofs/netcdf/YYYY/MM/DD/lmhofs.tCCz.YYYYMMDD.fields.{n|f}HHH.nc
 
+The Lake Erie system (LEOFS) writes the same files under `leofs`, with the same names, runs, hours and
+variables. Checked 2026-12-07: 6,106 nodes, 20 sigma layers, about 13 MB a file, on AWS about 2 h 35 min
+after the run. The bucket has nothing under `hecwfs`, so Lake St. Clair has no model here.
+
   - Four runs a day, CC = 00, 06, 12, 18 (UTC). A run is complete on AWS about 3 h 15 min after CC.
   - nHHH is the nowcast (n000 to n006, the six hours up to CC); fHHH the forecast (f000 to f120).
-  - Each file is about 188 MB: 90,806 nodes, 20 sigma layers, one time step.
+  - Each LMHOFS file is about 188 MB: 90,806 nodes, 20 sigma layers, one time step.
   - `temp` is stored uncompressed, so the netCDF library can read a few nodes over HTTP byte
     ranges ("#mode=bytes") without downloading the file.
 
@@ -41,14 +46,16 @@ TARGETS_FT = {"near": 60, "mid": 120, "off": 200}
 FT_PER_M = 3.28084
 RUN_HOURS = (0, 6, 12, 18)
 READY_AFTER = timedelta(hours=3, minutes=20)  # when a run's last file is on AWS
+SOURCES = ("lmhofs", "leofs")  # the models this job can read; a lake naming another gets nothing
+NEAR_MILES = 5.0  # how far from a port with no shore the job looks for its one sample point
 
 
 # ---------- pure functions, tested without the network ----------
 
-def file_url(run_at: datetime, kind: str, hour: int) -> str:
-    """kind is "n" for the nowcast or "f" for the forecast."""
-    return (f"{BUCKET}/lmhofs/netcdf/{run_at:%Y/%m/%d}/"
-            f"lmhofs.t{run_at:%H}z.{run_at:%Y%m%d}.fields.{kind}{hour:03d}.nc")
+def file_url(run_at: datetime, kind: str, hour: int, source: str = "lmhofs") -> str:
+    """kind is "n" for the nowcast or "f" for the forecast. source is the model's folder on the bucket."""
+    return (f"{BUCKET}/{source}/netcdf/{run_at:%Y/%m/%d}/"
+            f"{source}.t{run_at:%H}z.{run_at:%Y%m%d}.fields.{kind}{hour:03d}.nc")
 
 
 def latest_run(now: datetime) -> datetime:
@@ -120,7 +127,11 @@ def sample_points(port: dict, lat: np.ndarray, lon: np.ndarray, h: np.ndarray, m
     Three grid nodes on a line straight offshore from the port, over about 60, 120 and 200 ft of water.
     Offshore is west from the east shore and east from the west shore. For each target the walk stops at
     the first node at least that deep and takes it, or the node before it when that one is closer in depth.
+    A port that names no shore (the walleye ports, on bays and basins where offshore is not east or west and
+    the water never reaches those depths) gets one point instead: see near_point.
     """
+    if port.get("shore") not in ("east", "west"):
+        return near_point(port, lat, lon, h)
     toward = -1.0 if port["shore"] == "east" else 1.0
     per_mile = 1.0 / (math.cos(math.radians(port["lat"])) * 69.17)
     line: list[int] = []
@@ -143,6 +154,44 @@ def sample_points(port: dict, lat: np.ndarray, lon: np.ndarray, h: np.ndarray, m
                 })
                 break
     return points
+
+
+def near_point(port: dict, lat: np.ndarray, lon: np.ndarray, h: np.ndarray, max_miles: float = NEAR_MILES) -> list[dict]:
+    """
+    One point, labeled "near", for a port with no shore: the deepest grid node within max_miles of the port,
+    so the point is out on the water and not in the harbor or the river mouth. Nothing when the model has no
+    node that close.
+    """
+    gap = miles(port["lat"], port["lon"], lat, lon)
+    close = np.nonzero(gap <= max_miles)[0]
+    if not len(close):
+        return []
+    best = int(close[np.argmax(np.asarray(h)[close])])
+    return [{
+        "port_id": port["id"], "label": "near", "node_index": best,
+        "lat": round(float(lat[best]), 5), "lon": round(float(lon[best]), 5), "bottom_depth_m": round(float(h[best]), 2),
+    }]
+
+
+def lakes_by_source(setup: dict) -> dict[str, list[dict]]:
+    """
+    The lakes the app sent, grouped by the model that covers them, in the order sent. A lake whose model this
+    job cannot read is left out. With no lakes sent (an older app), Lake Michigan alone, read from LMHOFS.
+    """
+    lakes = setup.get("lakes")
+    if not lakes:
+        return {"lmhofs": [{"id": "michigan", "model_source": "lmhofs", "lat": list(MICHIGAN["lat"]), "lon": list(MICHIGAN["lon"])}]}
+    out: dict[str, list[dict]] = {}
+    for lake in lakes:
+        if lake.get("model_source") in SOURCES:
+            out.setdefault(lake["model_source"], []).append(lake)
+    return out
+
+
+def ports_on(setup: dict, lakes: list[dict]) -> list[dict]:
+    """The ports on the lakes given. A port that names no lake is on Lake Michigan."""
+    ids = {lake["id"] for lake in lakes}
+    return [p for p in setup["ports"] if p.get("lake", "michigan") in ids]
 
 
 # ---------- the surface grid ----------
@@ -278,9 +327,9 @@ def read_temps(url: str, nodes: list[int]) -> tuple[np.ndarray, np.ndarray] | No
 
 def read_step(job: tuple) -> list[dict] | None:
     """One file: every sample point's profile at that hour. Runs in its own process."""
-    run_iso, kind, hr, points, columns, band_top_c = job
+    run_iso, kind, hr, points, columns, band_top_c, source = job
     run_at = datetime.fromisoformat(run_iso)
-    got = read_temps(file_url(run_at, kind, hr), [p["node_index"] for p in points])
+    got = read_temps(file_url(run_at, kind, hr, source), [p["node_index"] for p in points])
     if got is None:
         return None
     temps, zeta = got
@@ -334,46 +383,66 @@ def main() -> int:
     band_top_c = (setup["temp_band_top_f"] - 32) * 5 / 9
 
     run_at = latest_run(datetime.now(timezone.utc))
-    lat, lon, h, siglay = read_grid(file_url(run_at, "f", 0))
-    points = [p for port in setup["ports"] for p in sample_points(port, lat, lon, h)]
-    nodes = [p["node_index"] for p in points]
-    print(f"run {run_at:%Y-%m-%d %H}Z, {len(setup['ports'])} ports, {len(points)} points", file=sys.stderr)
+    # One model at a time. A model that fails costs its own lakes this run and no other's.
+    failed = []
+    for source, lakes in lakes_by_source(setup).items():
+        try:
+            if not read_source(site, setup, source, lakes, run_at, band_top_c, args):
+                failed.append(source)
+        except Exception as err:  # noqa: BLE001 - the next model still gets its turn
+            print(f"{source} failed: {err}", file=sys.stderr)
+            failed.append(source)
+    return 1 if failed else 0
 
-    # The six nowcast hours before the run, then the forecast. n006 is the same moment as f000, so it is left out.
-    steps = [("n", hr) for hr in range(0, 6)] + [("f", hr) for hr in range(0, args.hours + 1)]
 
-    # The netCDF library is not safe across threads, so each file is read in its own process.
-    columns = [siglay[:, p["node_index"]].tolist() for p in points]
-    jobs = [(run_at.isoformat(), kind, hr, points, columns, band_top_c) for kind, hr in steps]
-    with ProcessPoolExecutor(max_workers=6) as pool:
-        results = list(pool.map(read_step, jobs))
-    missing = [f"{k}{hr:03d}" for (k, hr), r in zip(steps, results) if r is None]
-    profiles = [row for r in results if r for row in r]
-    if missing:
-        print(f"missing files: {', '.join(missing)}", file=sys.stderr)
-    if not profiles:
-        print("No profiles read. The run may not be on AWS yet.", file=sys.stderr)
-        return 1
-
+def read_source(site: str, setup: dict, source: str, lakes: list[dict], run_at: datetime, band_top_c: float, args) -> bool:
+    """One model: the sample points off its lakes' ports, their profiles, then each lake's surface grid. False when it read nothing."""
+    lat, lon, h, siglay = read_grid(file_url(run_at, "f", 0, source))
+    ports = ports_on(setup, lakes)
+    points = [p for port in ports for p in sample_points(port, lat, lon, h)]
+    print(f"{source} run {run_at:%Y-%m-%d %H}Z, {len(ports)} ports, {len(points)} points", file=sys.stderr)
     run = run_at.strftime("%Y-%m-%dT%H:%M:%SZ")
-    if args.dry_run:
-        print(json.dumps({"run_at": run, "points": points, "profiles": profiles[: len(points)]}, indent=1))
-        return 0
-    batch = len(points) * 24  # a day of hours per request keeps each body small
-    stored = 0
-    for i in range(0, len(profiles), batch):
-        stored += call(site, "POST", {"run_at": run, "points": points if i == 0 else [], "profiles": profiles[i:i + batch]})["profiles"]
-    print(f"stored {stored} profiles", file=sys.stderr)
 
-    # The lake map's layers: surface temperature and the break, at the run's own hour (f000), every node in Lake Michigan.
-    column = read_column(file_url(run_at, "f", 0))
+    if points:
+        # The six nowcast hours before the run, then the forecast. n006 is the same moment as f000, so it is left out.
+        steps = [("n", hr) for hr in range(0, 6)] + [("f", hr) for hr in range(0, args.hours + 1)]
+
+        # The netCDF library is not safe across threads, so each file is read in its own process.
+        columns = [siglay[:, p["node_index"]].tolist() for p in points]
+        jobs = [(run_at.isoformat(), kind, hr, points, columns, band_top_c, source) for kind, hr in steps]
+        with ProcessPoolExecutor(max_workers=6) as pool:
+            results = list(pool.map(read_step, jobs))
+        missing = [f"{k}{hr:03d}" for (k, hr), r in zip(steps, results) if r is None]
+        profiles = [row for r in results if r for row in r]
+        if missing:
+            print(f"{source} missing files: {', '.join(missing)}", file=sys.stderr)
+        if not profiles:
+            print(f"No {source} profiles read. The run may not be on AWS yet.", file=sys.stderr)
+            return False
+
+        if args.dry_run:
+            print(json.dumps({"source": source, "run_at": run, "points": points, "profiles": profiles[: len(points)]}, indent=1))
+            return True
+        batch = len(points) * 24  # a day of hours per request keeps each body small
+        stored = 0
+        for i in range(0, len(profiles), batch):
+            stored += call(site, "POST", {"run_at": run, "points": points if i == 0 else [], "profiles": profiles[i:i + batch]})["profiles"]
+        print(f"{source} stored {stored} profiles", file=sys.stderr)
+    elif args.dry_run:
+        return True
+
+    # The lake map's layers: surface temperature and the break, at the run's own hour (f000), every node in each lake's box.
+    column = read_column(file_url(run_at, "f", 0, source))
     if column is not None:
         temps, zeta = column
         breaks, cooling = node_breaks(siglay, h, zeta, temps)
-        cells = surface_grid(lat, lon, temps[0], breaks_m=breaks, cooling_c=cooling, bounds=lake_bounds(setup))
-        call(site, "POST", {"run_at": run, "points": [], "profiles": [], "surface": {"valid_at": run, "cell_deg": CELL_DEG, "cells": cells}})
-        print(f"stored a lake grid of {len(cells)} cells", file=sys.stderr)
-    return 0
+        for lake in lakes:
+            cells = surface_grid(lat, lon, temps[0], breaks_m=breaks, cooling_c=cooling, bounds=lake_bounds(setup, lake["id"]))
+            if not cells:
+                continue
+            call(site, "POST", {"run_at": run, "points": [], "profiles": [], "surface": {"lake": lake["id"], "valid_at": run, "cell_deg": CELL_DEG, "cells": cells}})
+            print(f"stored a grid of {len(cells)} cells for {lake['id']}", file=sys.stderr)
+    return True
 
 
 if __name__ == "__main__":
