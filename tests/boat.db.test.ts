@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { TYPICAL_BOAT } from "@recommender/engine";
+import { rodWithDefaults, TYPICAL_BOAT, TYPICAL_WALLEYE_BOAT } from "@recommender/engine";
 import { emptyBoat, type Boat } from "../src/lib/boat";
 import { readChoices, saveHomePort } from "../src/server/account";
 import { readBoat, saveBoat } from "../src/server/boat";
@@ -102,5 +102,31 @@ describe.skipIf(!url)("my boat on the account", () => {
       await db.query("set local role anon");
       await expect(db.query("select * from public.boat_setups")).rejects.toThrow(/permission denied/);
     } finally { await db.query("rollback"); }
+  });
+
+  it("keeps a walleye setup beside the salmon ones: its target, its board rods, and one default for each (lakes spec, section 6)", async () => {
+    const boat: Boat = {
+      ...emptyBoat(),
+      setups: [
+        { id: null, name: "Full spread", is_default: true, people_fishing: 3, rods: [...TYPICAL_BOAT] },
+        { id: null, name: "Erie boards", is_default: false, people_fishing: 2, target: "walleye", rods: [
+          ...TYPICAL_WALLEYE_BOAT, { ...rodWithDefaults("inline_board"), behind_board: "leadcore_segment", leadcore_colors: 3, side: "port" },
+          { ...rodWithDefaults("mast_board"), behind_board: "jet_diver", side: "starboard" }, { ...rodWithDefaults("bottom_bouncer"), weight_oz: 2, count: 2 },
+        ] },
+        { id: null, name: "Bay bouncers", is_default: false, people_fishing: 2, target: "walleye", rods: [{ ...rodWithDefaults("bottom_bouncer"), weight_oz: 3 }] },
+      ],
+    };
+    expect(await saveBoat(db, A, boat)).toEqual({ written: true });
+    const back = await readBoat(db, A);
+    const by = (name: string) => back.setups.find((s) => s.name === name)!;
+    expect(back.setups.map((s) => [s.name, s.target, s.is_default]).sort()).toEqual([["Bay bouncers", "walleye", false], ["Erie boards", "walleye", true], ["Full spread", "salmon_trout", true]]);
+    expect(by("Erie boards").rods).toEqual(boat.setups[1]!.rods.map((r) => Object.fromEntries(Object.entries(r).filter(([, v]) => v !== null))));
+    // The second walleye setup becomes that target's default; the salmon default is untouched.
+    const next = { ...back, setups: back.setups.map((s) => ({ ...s, is_default: s.name !== "Erie boards" })) };
+    await saveBoat(db, A, next);
+    expect((await readBoat(db, A)).setups.map((s) => [s.name, s.is_default]).sort()).toEqual([["Bay bouncers", true], ["Erie boards", false], ["Full spread", true]]);
+    // The database refuses a kind of rod it does not know.
+    const setup = by("Full spread").id;
+    await expect(db.query("insert into public.boat_rods (setup_id, rod_type, count, position) values ($1, 'planer', 1, 9)", [setup])).rejects.toThrow();
   });
 });

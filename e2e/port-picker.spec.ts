@@ -151,4 +151,35 @@ test.describe("port picker with lake tabs", () => {
     await expect(page.locator("[data-lake-line]")).toHaveText("Lake Erie");
     await expect(page.locator("[data-lake-toast]")).toHaveText("Now showing Lake Erie, walleye.");
   });
+
+  test("My boat offers the walleye choice to the owner, who is offered a walleye port, and to nobody else; a typical walleye boat is kept on the account beside the salmon rods", async ({ page, browser }) => {
+    const other = await browser.newPage();
+    await signIn(other, angler);
+    const asked = other.waitForResponse((r) => r.url().includes("/api/ports"));
+    await other.goto("/boat");
+    await expect(other.getByRole("heading", { level: 1, name: "My boat" })).toBeVisible();
+    await asked;
+    await expect(other.locator("[data-setup-target]")).toHaveCount(0);
+    await other.close();
+
+    await signIn(page, owner);
+    await page.goto("/boat");
+    const choice = page.locator("[data-setup-target]");
+    await expect(choice).toBeVisible();
+    await page.getByRole("button", { name: "Use a typical boat" }).click();
+    await expect(page.locator("[data-rod-card]")).toHaveCount(5);
+    await choice.getByRole("radio", { name: "Walleye" }).click();
+    await expect(page.locator("[data-first-visit]")).toContainText("Add your walleye rods");
+    await page.getByRole("button", { name: "Use a typical walleye boat" }).click();
+    await expect(page.locator("[data-rod-card]")).toHaveCount(3);
+    await expect(page.locator("[data-rods-on]")).toContainText("6");
+    await expect(page.getByText("Saved.")).toBeVisible();
+    const kept = (await db.query(
+      `select s.name, s.target, s.is_default, (select coalesce(sum(r.count), 0)::int from public.boat_rods r where r.setup_id = s.id) as rods
+       from public.boat_setups s where s.user_id = $1 order by s.target`, [owner.id])).rows;
+    expect(kept).toEqual([{ name: "My rods", target: "salmon_trout", is_default: true, rods: 8 }, { name: "Walleye rods", target: "walleye", is_default: true, rods: 6 }]);
+    await page.reload();
+    await page.locator("[data-setup-target]").getByRole("radio", { name: "Walleye" }).click();
+    await expect(page.locator("[data-rod-card^='inline_board']")).toHaveCount(2);
+  });
 });

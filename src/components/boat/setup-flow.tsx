@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { seasonFor, totalRods, type RodRow } from "@recommender/engine";
 import { Button } from "@/components/ui/button";
-import { emptyBoat, encodeSetupParam, nearestPort, seasonPrefs, type Boat, type Pref } from "@/lib/boat";
+import { emptyBoat, encodeSetupParam, nearestPort, seasonPrefs, setupsFor, type Boat, type Pref } from "@/lib/boat";
 import type { PortOption } from "@/lib/home";
 import { PortPicker } from "@/components/ports/port-picker";
 import { lakeTabs, pickerPort, type PickerLake } from "@/lib/port-picker";
@@ -46,7 +46,7 @@ function Flow({ ports, lakes = [], rodLimit = 3, startAt = 1, done, mine }: { po
   const start = mine.boat ?? emptyBoat();
   const [port, setPort] = useState<string>(start.default_port ?? ports.find((p) => p.name === SKIPPED_PORT)?.name ?? ports[0]!.name);
   const [portChosen, setPortChosen] = useState(Boolean(start.default_port));
-  const [rows, setRows] = useState<RodRow[]>(start.setups[0]?.rods ?? []);
+  const [rows, setRows] = useState<RodRow[]>(setupsFor(start)[0]?.rods ?? []);
   const [people, setPeople] = useState<number>(start.people_fishing ?? 1);
   const [prefs, setPrefs] = useState<Pref[]>(start.preferred_targets.length ? start.preferred_targets : seasonPrefs(seasonFor(today, null, new Map()).targets));
   const [skipped, setSkipped] = useState<Set<number>>(new Set(start.setup_skipped_steps));
@@ -67,7 +67,10 @@ function Flow({ ports, lakes = [], rodLimit = 3, startAt = 1, done, mine }: { po
     return {
       ...b,
       default_port: s.has(1) ? b.default_port : portChosen || step > 1 ? port : b.default_port,
-      setups: totalRods(rows) ? [{ ...(b.setups[0] ?? { id: null, name: "My rods", is_default: true }), people_fishing: people, rods: rows }, ...b.setups.slice(1)] : b.setups,
+      // The four steps set up the salmon and trout rods; a walleye setup is left as it is.
+      setups: !totalRods(rows) ? b.setups
+        : setupsFor(b).length ? b.setups.map((s) => (s === setupsFor(b)[0] ? { ...s, people_fishing: people, rods: rows } : s))
+        : [{ id: null, name: "My rods", is_default: true, people_fishing: people, rods: rows }, ...b.setups],
       people_fishing: totalRods(rows) ? people : b.people_fishing,
       preferred_targets: s.has(3) ? b.preferred_targets : prefs,
       setup_skipped_steps: [...s].sort(),

@@ -3,7 +3,7 @@
  * rods. Kept on the device under one key before sign-in, on the account after. Pure, so the phone, the server and
  * the tests share it.
  */
-import { MAX_RODS, totalRods, type RodRow } from "@recommender/engine";
+import { MAX_RODS, totalRods, type RodRow, type SetupTarget } from "@recommender/engine";
 import { z } from "zod";
 import type { Target } from "./target";
 
@@ -13,7 +13,7 @@ export const PREFS: readonly { value: Pref; label: string }[] = [
 ];
 
 export const rodInput = z.object({
-  rod_type: z.enum(["downrigger", "diver", "slide_diver", "lead_core", "copper", "swr", "torpedo", "flat_line"]),
+  rod_type: z.enum(["downrigger", "diver", "slide_diver", "lead_core", "copper", "swr", "torpedo", "flat_line", "inline_board", "mast_board", "bottom_bouncer"]),
   count: z.number().int().min(1).max(MAX_RODS),
   line_type: z.enum(["wire", "braid"]).nullish(), diver_size: z.enum(["standard", "magnum"]).nullish(), diver_position: z.enum(["low", "high"]).nullish(),
   lead_ft: z.number().min(0).max(200).nullish(),
@@ -21,14 +21,19 @@ export const rodInput = z.object({
   copper_ft: z.union([z.literal(100), z.literal(150), z.literal(200), z.literal(250), z.literal(300), z.literal(400), z.literal(450)]).nullish(),
   on_board: z.boolean().nullish(), runs_sliders: z.boolean().nullish(), has_probe: z.boolean().nullish(),
   weight_oz: z.number().min(0).max(64).nullish(), line_out_ft: z.number().min(0).max(1000).nullish(),
+  behind_board: z.enum(["flat", "snap_weight", "diving_weight", "jet_diver", "leadcore_segment"]).nullish(), side: z.enum(["port", "starboard", "either"]).nullish(),
 }).strict();
+/** The rod types a walleye setup alone may hold (docs/LAKES-WALLEYE-SPEC.md, section 6). */
+const WALLEYE_ONLY = new Set(["inline_board", "mast_board", "bottom_bouncer"]);
 export const setupInput = z.object({
   id: z.string().uuid().nullable().default(null),
   name: z.string().trim().min(1).max(40),
   is_default: z.boolean().default(false),
   people_fishing: z.number().int().min(1).max(6).nullable().default(null),
+  /** What the setup is for. A setup saved before walleye is a salmon and trout setup. */
+  target: z.enum(["salmon_trout", "walleye"]).default("salmon_trout"),
   rods: z.array(rodInput).max(20).refine((rows) => totalRods(rows as RodRow[]) <= MAX_RODS, `At most ${MAX_RODS} rods.`),
-}).strict();
+}).strict().refine((s) => s.target === "walleye" || !s.rods.some((r) => WALLEYE_ONLY.has(r.rod_type)), "Board rods and bottom bouncers belong to a walleye setup.");
 export const boatInput = z.object({
   default_port: z.string().min(1).max(80).nullable().default(null),
   preferred_targets: z.array(z.enum(["salmon", "steelhead", "brown_trout", "lake_trout"])).max(4).default([]),
@@ -37,14 +42,36 @@ export const boatInput = z.object({
   setup_skipped_steps: z.array(z.number().int().min(1).max(4)).max(4).default([]),
   setups: z.array(setupInput).max(10).default([]),
 }).strict();
-export type BoatSetup = Omit<z.infer<typeof setupInput>, "rods"> & { rods: RodRow[] };
+export type BoatSetup = Omit<z.infer<typeof setupInput>, "rods" | "target"> & { rods: RodRow[]; target?: SetupTarget };
+/** A setup with no target named is a salmon and trout setup. */
+export const targetOf = (s: Pick<BoatSetup, "target">): SetupTarget => s.target ?? "salmon_trout";
 export type Boat = Omit<z.infer<typeof boatInput>, "setups"> & { setups: BoatSetup[] };
 
 export const emptyBoat = (): Boat => ({ default_port: null, preferred_targets: [], people_fishing: null, setup_completed_at: null, setup_skipped_steps: [], setups: [] });
 /** An account or device with anything set up. */
 export const hasBoat = (b: Boat | null | undefined) => Boolean(b && (b.default_port || b.preferred_targets.length || b.setups.length || b.setup_completed_at || b.people_fishing));
-/** The setup a recommendation and a new trip start from: the default, else the first. */
-export const defaultSetupOf = (b: Boat | null | undefined): BoatSetup | null => b?.setups.find((s) => s.is_default) ?? b?.setups[0] ?? null;
+/** The boat's setups for one target, in the boat's order. */
+export const setupsFor = (b: Boat | null | undefined, target: SetupTarget = "salmon_trout"): BoatSetup[] => (b?.setups ?? []).filter((s) => targetOf(s) === target);
+/** The setup a recommendation and a new trip start from: that target's default, else its first. An angler keeps one default for each target. */
+export function defaultSetupOf(b: Boat | null | undefined, target: SetupTarget = "salmon_trout"): BoatSetup | null {
+  const mine = setupsFor(b, target);
+  return mine.find((s) => s.is_default) ?? mine[0] ?? null;
+}
+/** Makes one setup its target's default; the other target's default is left alone. */
+export function makeDefault(b: Boat, index: number): Boat {
+  const at = b.setups[index];
+  if (!at) return b;
+  return { ...b, setups: b.setups.map((s, i) => (targetOf(s) === targetOf(at) ? { ...s, is_default: i === index } : s)) };
+}
+/** Takes a setup away; if it was its target's default, that target's first setup becomes the default. */
+export function removeSetup(b: Boat, index: number): Boat {
+  const gone = b.setups[index], rest = b.setups.filter((_, i) => i !== index);
+  if (!gone?.is_default) return { ...b, setups: rest };
+  const heir = rest.findIndex((s) => targetOf(s) === targetOf(gone));
+  return { ...b, setups: rest.map((s, i) => (i === heir ? { ...s, is_default: true } : s)) };
+}
+/** The setup target a port is fished for: walleye where the port's fish are walleye, salmon and trout everywhere else. */
+export const setupTargetFor = (targetSpecies: readonly string[] | null | undefined): SetupTarget => (targetSpecies?.includes("walleye") ? "walleye" : "salmon_trout");
 
 // ---- On the device ----
 

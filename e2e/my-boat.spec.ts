@@ -259,3 +259,74 @@ test.describe("My boat", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(260);
   });
 });
+
+/** Walleye rods and the setup target (docs/LAKES-WALLEYE-SPEC.md, section 6, build step 5). */
+test.describe("My boat: walleye setups", () => {
+  const BOARDS = (count: number, behind_board = "flat", more: Record<string, unknown> = {}): Rod => ({ rod_type: "inline_board", count, behind_board, side: "either", ...more });
+  const WALLEYE = { ...setup("Walleye rods", [BOARDS(2, "snap_weight", { weight_oz: 2 }), BOARDS(2)], true), target: "walleye" };
+
+  test("with no walleye port offered and no walleye setup, the page has no target choice and the rod types are the salmon ones", async ({ page }) => {
+    await open(page, boatWith(TWO));
+    await expect(page.locator("[data-setup-target]")).toHaveCount(0);
+    await page.getByRole("button", { name: "Add a rod" }).click();
+    await expect(page.locator("[data-add-rod]")).not.toContainText("Inline board rod");
+  });
+
+  test("a boat with a walleye setup has the choice: each side lists its own setups and rods, and keeps its own default", async ({ page }) => {
+    await open(page, boatWith([...TWO, WALLEYE]));
+    const choice = page.locator("[data-setup-target]");
+    await expect(choice.getByRole("radio", { name: "Salmon and trout" })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("radio", { name: /^Full/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /^Walleye rods/ })).toHaveCount(0);
+    await expect(page.locator("[data-rod-card^='inline_board']")).toHaveCount(0);
+
+    await choice.getByRole("radio", { name: "Walleye" }).click();
+    await expect(page.locator("[data-rod-card]")).toHaveCount(2);
+    await expect(card(page, "inline_board:snap_weight:2:either")).toContainText("2 oz snap weight");
+    await expect(page.locator("[data-rods-on]")).toContainText("4");
+    await expect(page.getByRole("radio", { name: /^Full/ })).toHaveCount(0);
+    // One tile off: the walleye setup changes, the salmon setups do not.
+    await card(page, "inline_board:flat::either").locator("[data-tile]").last().click();
+    const boat = await stored(page);
+    expect(boat.setups.map((s: { name: string; is_default: boolean }) => [s.name, s.is_default])).toEqual([["Full", true], ["Solo", false], ["Walleye rods", true]]);
+    expect(boat.setups[2].rods.map((r: Rod) => r.count)).toEqual([2, 1]);
+    expect(boat.setups[0].rods.map((r: Rod) => r.count)).toEqual([2, 1]);
+  });
+
+  test("Add a rod on the walleye side offers inline board, diver and downrigger, with mast line, bottom bouncer and flat line under More; an inline board asks what is behind it, its size and its side", async ({ page }) => {
+    await open(page, boatWith([...TWO, WALLEYE]));
+    await page.locator("[data-setup-target]").getByRole("radio", { name: "Walleye" }).click();
+    await page.getByRole("button", { name: "Add a rod" }).click();
+    expect((await page.getByRole("group", { name: "Rod types" }).getByRole("button").allInnerTexts()).map((t) => t.trim())).toEqual(["Inline board rod", "Diver", "Downrigger"]);
+    await page.getByRole("button", { name: "More types" }).click();
+    await expect(page.getByRole("group", { name: "More rod types" }).getByRole("button")).toHaveCount(3);
+    await expect(page.getByRole("group", { name: "More rod types" })).toContainText("Bottom bouncer rod");
+    await page.getByRole("group", { name: "Rod types" }).getByRole("button").first().click();
+    const settings = page.locator("[data-rod-settings]");
+    await settings.getByText("Lead core segment", { exact: true }).click();
+    await settings.getByRole("group", { name: "Colors" }).getByText("3", { exact: true }).click();
+    await settings.getByRole("group", { name: "Side" }).getByText("Port", { exact: true }).click();
+    await settings.getByRole("button", { name: "Save rod" }).click();
+    await expect(card(page, "inline_board:leadcore_segment:3:port")).toBeVisible();
+    const kept = (await stored(page)).setups[2].rods.at(-1);
+    expect(kept).toMatchObject({ rod_type: "inline_board", behind_board: "leadcore_segment", leadcore_colors: 3, side: "port", count: 1 });
+  });
+
+  for (const theme of ["night", "day", "red"]) {
+    test(`${theme}: the walleye side fits the phone, every control is 48px tall and the text reads`, async ({ page }) => {
+      await open(page, boatWith([...TWO, WALLEYE]), theme);
+      await page.locator("[data-setup-target]").getByRole("radio", { name: "Walleye" }).click();
+      const width = page.viewportSize()!.width;
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      for (const el of await page.locator("main :is(button, a, select):visible").all()) {
+        const b = (await el.boundingBox())!;
+        expect(b.height, (await el.getAttribute("aria-label")) ?? (await el.innerText())).toBeGreaterThanOrEqual(48);
+      }
+      for (const sel of ["[data-details]", "[data-setup-target] [aria-checked='false']", "[data-setup-target] [aria-checked='true']"]) {
+        const line = page.locator(sel).first();
+        const ink = await line.evaluate((el) => getComputedStyle(el).color);
+        expect(await contrastOver(line, ink), `${sel} in ${theme}`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
+});
