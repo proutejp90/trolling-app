@@ -2,6 +2,9 @@
  * What the chips and indicators say. Pure functions: the screens only draw
  * what these return, and every limit comes in as an argument from the thresholds.
  */
+import type { SetupTarget } from "@recommender/engine";
+import { clarityName } from "./clarity";
+
 // The same tones Waterline's Chip takes.
 export type ChipTone = "neutral" | "lume" | "sonar" | "warn" | "alert";
 export interface Chip { text: string; tone: ChipTone }
@@ -36,13 +39,13 @@ const DEPTH: Record<string, Chip> = {
 /** One row per input the engine used: what it is, its value, and where it came from. The tone is the source's dot. */
 export interface BasisRow { label: string; value: string; source: string; tone: ChipTone }
 
-export function basisRows(r: ChipInput): BasisRow[] {
+export function basisRows(r: ChipInput, target: SetupTarget = "salmon_trout"): BasisRow[] {
   const rows: BasisRow[] = [];
   if (r.water.modeled && r.water.temp_f !== null) rows.push({ label: "Water", value: `${r.water.temp_f} °F`, source: "modeled", tone: "lume" });
   else if (r.water.has_station && r.water.temp_f !== null) rows.push({ label: "Water", value: `${r.water.temp_f} °F`, source: "buoy", tone: "sonar" });
   if (r.inputs.sky && r.sources.sky) rows.push({ label: "Sky", value: r.inputs.sky.replace("_", " "), source: WHO[r.sources.sky]!.word, tone: WHO[r.sources.sky]!.tone });
   if (r.inputs.wind_calm !== null && r.sources.wind) rows.push({ label: "Wind", value: r.inputs.wind_calm ? "calm" : "breezy", source: WHO[r.sources.wind]!.word, tone: WHO[r.sources.wind]!.tone });
-  if (r.inputs.clarity && r.inputs.clarity !== "unknown") rows.push({ label: "Clarity", value: r.inputs.clarity, source: "you", tone: "neutral" });
+  if (r.inputs.clarity && r.inputs.clarity !== "unknown") rows.push({ label: "Clarity", value: target === "walleye" ? (clarityName(r.inputs.clarity, target)?.toLowerCase() ?? r.inputs.clarity) : r.inputs.clarity, source: "you", tone: "neutral" });
   if (r.sources.depth_kind) { const d = DEPTH[r.sources.depth_kind]!; rows.push({ label: "Depth", value: "", source: d.text.replace("Depth · ", ""), tone: d.tone }); }
   if (r.upwelling) rows.push({ label: "Upwelling", value: "likely", source: "wind history", tone: "sonar" });
   return rows;
@@ -52,8 +55,8 @@ export function basisRows(r: ChipInput): BasisRow[] {
 export const basisText = (b: BasisRow) => `${b.label}${b.value ? ` ${b.value}` : ""} · ${b.source}`;
 
 /** One chip per input the engine used, each saying the value and where it came from. The tone is the dot. */
-export function conditionChips(r: ChipInput): Chip[] {
-  return basisRows(r).map((b) => ({ text: basisText(b), tone: b.tone }));
+export function conditionChips(r: ChipInput, target: SetupTarget = "salmon_trout"): Chip[] {
+  return basisRows(r, target).map((b) => ({ text: basisText(b), tone: b.tone }));
 }
 
 /** Meridian: never more than three badges in a row. The rest collapse into "+2". */

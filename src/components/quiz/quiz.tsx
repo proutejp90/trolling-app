@@ -10,6 +10,7 @@ import { lakeOf, lakeTabs, pickerPort, switchToast, type PickerLake, type Picker
 import { useOfferedPorts } from "@/lib/use-ports";
 import { totalRods, type RodRow } from "@recommender/engine";
 import { defaultSetupOf, hasBoat, setupTargetFor, targetOf } from "@/lib/boat";
+import { clarityAnswer, clarityKey, clarityName, clarityOptions, clarityToKeep, type Clarity as ClarityValue } from "@/lib/clarity";
 import { useMyBoat } from "@/lib/my-boat";
 import { SetupFlow } from "@/components/boat/setup-flow";
 import { StartTripBlock } from "@/components/boat/boat-card";
@@ -45,14 +46,13 @@ import { Result } from "./result";
 
 type Step = "home" | "questions";
 type Window = "first_light" | "morning" | "midday" | "evening";
-type Clarity = "clear" | "stained" | "murky" | "unknown";
+type Clarity = ClarityValue;
 type Sky = "bright" | "overcast" | "low_light";
 
 const QUESTION_NAME: Record<QuestionField, string> = { clarity: "Water clarity", sky: "Sky", wind: "Wind", mode: "Where are you fishing", depth: "Depth" };
 const inputClass = "h-touch w-full rounded-md border border-border-strong bg-surface-2 px-3 text-body text-ink hover:border-border-strong";
 
 const WINDOWS = [{ value: "first_light", label: "First light" }, { value: "morning", label: "Morning" }, { value: "midday", label: "Midday" }, { value: "evening", label: "Evening" }] as const;
-const CLARITIES = [{ value: "clear", label: "Clear" }, { value: "stained", label: "Stained" }, { value: "murky", label: "Murky" }, { value: "unknown", label: "Not sure" }] as const;
 const SKIES = [{ value: "bright", label: "Bright" }, { value: "overcast", label: "Overcast" }, { value: "low_light", label: "Low light" }] as const;
 const WINDS = [{ value: "calm", label: "Calm" }, { value: "breezy", label: "Breezy or more" }] as const;
 const MODES = [{ value: "offshore", label: "Offshore" }, { value: "staging", label: "Near the river mouth" }] as const;
@@ -70,7 +70,7 @@ const valueName = (v: string | number | null) => (v === null ? "Not known" : typ
 /** The dot beside a source label. A default is marked so it is never mistaken for a measurement. */
 const SOURCE_TONE: Record<string, ChipTone> = { Measured: "sonar", Forecast: "lume", Modeled: "lume", Default: "warn", Report: "warn", "Your phone": "sonar", "Your probe": "sonar", "Your answer": "neutral", "Your last answer": "neutral" };
 
-const LAST_PORT = "last-port", LAST_LINES = "last-lines", clarityKey = (port: string) => `clarity:${port}`;
+const LAST_PORT = "last-port", LAST_LINES = "last-lines";
 const read = (key: string): string | null => { try { return localStorage.getItem(key); } catch { return null; } };
 const write = (key: string, value: string | null) => { try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* private mode: nothing is remembered */ } };
 /** The port order after "Use my location", kept for this browser session. It holds port names, never coordinates. */
@@ -147,6 +147,8 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   // Only the setups for what the port is fished for: a walleye port never borrows the salmon rods, nor the other way round.
   const setupTarget = setupTargetFor(listed.find((p) => p.name === portName)?.target_species);
   const pickedSetup = boat && setupIdx !== null ? boat.setups[setupIdx] : undefined;
+  // An answer named in this port's words: a walleye port's murky water is "Muddy" (docs/LAKES-WALLEYE-SPEC.md, 8).
+  const nameOf = (v: string | number | null) => (setupTarget === "walleye" ? clarityName(v, setupTarget) : null) ?? valueName(v);
   const chosenIdx = boat ? (pickedSetup && targetOf(pickedSetup) === setupTarget ? setupIdx! : boat.setups.indexOf(defaultSetupOf(boat, setupTarget)!)) : -1;
   const chosen = boat?.setups[chosenIdx] ?? null;
   const prefs = boat?.preferred_targets ?? [];
@@ -180,10 +182,8 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
     setPortName(name); setPicked(name); setDate(todayAt(p.time_zone ?? "America/Detroit"));
     write(LAST_PORT, name);
     const keep: ("clarity" | "lines")[] = [];
-    try {
-      const saved = JSON.parse(read(clarityKey(name)) ?? "null") as { value: Clarity; at: string } | null;
-      if (saved?.value && saved.at) { setClarity(saved.value); setClarityAt(saved.at); keep.push("clarity"); } else { setClarity(null); setClarityAt(null); }
-    } catch { setClarity(null); setClarityAt(null); }
+    const saved = clarityAnswer(read(clarityKey(name)));
+    if (saved) { setClarity(saved.value); setClarityAt(saved.at); keep.push("clarity"); } else { setClarity(null); setClarityAt(null); }
     const savedLines = Number(read(LAST_LINES));
     if (savedLines >= 1 && savedLines <= 12) { setLines(savedLines); keep.push("lines"); } else setLines(null);
     setRemembered(keep);
@@ -386,7 +386,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   const answerClarity = (v: Clarity) => {
     const at = new Date().toISOString();
     setClarity(v); setClarityAt(at); forget("clarity");
-    if (portName) write(clarityKey(portName), v === "unknown" ? null : JSON.stringify({ value: v, at }));
+    if (portName) write(clarityKey(portName), clarityToKeep(v, at));
   };
   const answerLines = (n: number) => { setLines(n); forget("lines"); write(LAST_LINES, String(n)); };
   const lineCount = lines ?? (rec?.prefilled.find((p) => p.field === "lines")?.data_value as number | undefined) ?? 4;
@@ -453,7 +453,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
     </div>
   );
   const control = (f: Prefilled["field"]) =>
-    f === "clarity" ? <Choice legend="Water clarity" value={clarity} onChange={answerClarity} options={CLARITIES} />
+    f === "clarity" ? <Choice legend="Water clarity" value={clarity} onChange={answerClarity} options={clarityOptions(setupTarget)} />
     : f === "sky" ? <Choice legend="Sky" value={sky ?? (rec?.inputs.sky as Sky | null) ?? null} onChange={setSky} options={SKIES} />
     : f === "wind" ? <Choice legend="Wind" value={wind ?? (rec?.inputs.wind_calm == null ? null : rec.inputs.wind_calm ? "calm" : "breezy")} onChange={setWind} options={WINDS} />
     : f === "mode" ? <Choice legend="Where are you fishing" hint="In August some fish are still offshore and some are staging." value={mode} onChange={setMode} options={MODES} />
@@ -526,7 +526,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
                   <div className="min-w-0">
                     <p className="text-small text-ink-3">{FIELD_NAME[p.field]}</p>
                     <p className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">{p.field === "time_window" && clockTime && p.source !== "Your answer" ? `${rec.clock!.after_evening ? "After dark" : valueName(p.value)}, ${clockTime}` : valueName(p.value)}{p.field === "water_point" ? `, ${rec.conditions.model?.points.find((x) => x.label === p.value)?.water_depth_ft ?? "?"} ft of water` : ""}</span>
+                      <span className="font-medium">{p.field === "time_window" && clockTime && p.source !== "Your answer" ? `${rec.clock!.after_evening ? "After dark" : valueName(p.value)}, ${clockTime}` : nameOf(p.value)}{p.field === "water_point" ? `, ${rec.conditions.model?.points.find((x) => x.label === p.value)?.water_depth_ft ?? "?"} ft of water` : ""}</span>
                       {p.source ? <Chip kind="source" tone={SOURCE_TONE[p.source]}>{p.source}</Chip> : <Chip kind="source">Needs your answer</Chip>}
                     </p>
                     {p.field === "time_window" && rec.clock ? (
@@ -656,7 +656,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   const unanswered = rec?.questions ?? [];
   const lateOnly = unanswered.length > 0 && unanswered.every((f) => late.includes(f));
   const allPanels = unanswered.length > 0 && !lateOnly;
-  const said = rec && !allPanels ? youSaid(rec.prefilled, valueName, depthGiven ? `${depthNumber} ft` : null) : null;
+  const said = rec && !allPanels ? youSaid(rec.prefilled, nameOf, depthGiven ? `${depthNumber} ft` : null) : null;
   const edit = () => { setEditing(null); setStep("questions"); };
   // The angler's hours: the window's name and its hours on a chosen day, "Now" on today until they pick one.
   const hours = rec && (!isToday || window_) ? timeWindow(rec.conditions.time_window, rec.conditions.sunrise, rec.conditions.sunset) : null;
@@ -730,7 +730,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
       rec={rec} explanation={agentWords ?? rec.explanation} writing={explaining && !agentWords}
       modeAnswered={mode !== null && rec.engine.month === 8}
       onConditions={openWeather}
-      date={date} isToday={isToday} brief={brief} from={from} startTrip={startTrip} checked={checked} readingsFrom={readingsFrom} boatLine={boatLine}
+      date={date} isToday={isToday} brief={brief} from={from} startTrip={startTrip} checked={checked} readingsFrom={readingsFrom} boatLine={boatLine} fishedFor={setupTarget}
     />
   ) : null);
   return screen(
