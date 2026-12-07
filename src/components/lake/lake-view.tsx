@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useHomePort } from "@/lib/home-port";
+import { ontarioMark } from "@/lib/border";
 import { CARD_FOOT, MICHIGAN_LAKE, frameFor, latDegrees, outlinePath, viewingLine, type MapLake } from "@/lib/lake-geo";
 import { BREAK_BANDS, bandColor, breakBand, breakStops, labelHit, layoutLabels, mapLabel, readout, surfaceRects, tempStops, type LakeLayer } from "@/lib/lake-map";
 import { recordLastPort } from "@/lib/last-ports";
@@ -164,6 +165,7 @@ function LakeMap({ lake = MICHIGAN_LAKE, ports, selected, home, updated, onPick,
   const michigan = lake.id === "michigan";
   const placed = useMemo(() => layoutLabels(ports.map((p) => ({ ...p, ...frame.project(p.lat, p.lon) })), michigan ? {} : { minLabelX: 0, height: frame.height - CARD_FOOT }), [ports, frame, michigan]);
   const bar = (25 / 69.05) * frame.pxPerLat;
+  const ontario = useMemo(() => ontarioMark(lake, (lat, lon) => frame.project(lat, lon), { width: frame.width, height: frame.height }), [lake, frame]);
   const lats = useMemo(() => latDegrees(lake).map((lat) => ({ y: frame.project(lat, lake.bounds.west).y, label: `${lat}°N` })), [lake, frame]);
   const rects = useMemo(() => (surface ? surfaceRects(surface.cells, surface.cell_deg, surface.temp_scale, surface.break_scale, frame.project) : []), [surface, frame]);
   // A tap on a square reads it.
@@ -194,6 +196,12 @@ function LakeMap({ lake = MICHIGAN_LAKE, ports, selected, home, updated, onPick,
             </g>
             {reading ? <g key={`${reading.x},${reading.y}`} className="lake-reading-mark m-value"><circle cx={reading.x} cy={reading.y} r={7} /><circle cx={reading.x} cy={reading.y} r={2.5} /></g> : null}
             <path d={LAKE_OUTLINE} className="lake-shore" fillRule="evenodd" />
+          </g>
+        ) : null}
+        {ontario ? (
+          <g aria-hidden="true" data-ontario-line>
+            <path d={ontario.d} className="lake-border" />
+            <text x={ontario.label.x} y={ontario.label.y} className="lake-border-label">Ontario</text>
           </g>
         ) : null}
         {placed.map((p) => {

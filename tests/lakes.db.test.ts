@@ -140,7 +140,7 @@ describe.skipIf(!url)("lakes", () => {
   it("regulation links and lake notices are link-only tables the public can read", async () => {
     await db.query("insert into public.regulation_links (jurisdiction, lake, species, url, notes) values ('ON', 'erie', 'walleye', 'https://www.ontario.ca/document/ontario-fishing-regulations-summary', '')");
     expect(await refuses("insert into public.regulation_links (jurisdiction, lake, url) values ('ON', 'erie', 'http://insecure.example')")).toBe(true);
-    await db.query("insert into public.lake_notices (lake, basin, kind, season_start, season_end, url) values ('erie', 'erie_west', 'algae', '07-01', '10-31', 'https://coastalscience.noaa.gov/science-areas/habs/hab-forecasts/lake-erie/')");
+    await db.query("insert into public.lake_notices (lake, basin, kind, season_start, season_end, url) values ('erie', 'erie_east', 'algae', '07-01', '10-31', 'https://coastalscience.noaa.gov/science-areas/habs/hab-forecasts/lake-erie/')");
     expect(await refuses("insert into public.lake_notices (lake, kind, season_start, season_end, url) values ('erie', 'locusts', '07-01', '10-31', 'https://example.com')")).toBe(true);
     expect(await refuses("insert into public.lake_notices (lake, kind, season_start, season_end, url) values ('erie', 'algae', 'July', '10-31', 'https://example.com')")).toBe(true);
   });

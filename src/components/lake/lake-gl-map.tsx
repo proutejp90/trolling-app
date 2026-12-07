@@ -11,6 +11,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { Clock } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Map as GlMap } from "maplibre-gl";
+import { ontarioMark } from "@/lib/border";
 import { CARD_FOOT, MICHIGAN_LAKE, cardShape, glBounds, latDegrees, shoreRings, type MapLake } from "@/lib/lake-geo";
 import { bandColor, breakBand, fieldImage, labelHit, layoutLabels, mapLabel, mercY, nearestCell, readout, surfaceGrid, tempBand, type LakeLayer, type SurfaceCell } from "@/lib/lake-map";
 import type { LakeSurface } from "@/server/lake";
@@ -230,6 +231,12 @@ export function LakeGlMap({ lake = MICHIGAN_LAKE, ports, selected, home, updated
     return latDegrees(lake).map((l) => ({ label: `${l}°N`, y: m.project([(lake.bounds.west + lake.bounds.east) / 2, l]).y })).filter((l) => l.y > 8 && l.y < size.h - 8);
   }, [ready, size, tick]);
 
+  const ontario = useMemo(() => {
+    const m = map.current;
+    if (!m || !ready || michigan) return null;
+    return ontarioMark(lake, (lat, lon) => m.project([lon, lat]), { width: size.w, height: size.h });
+    // tick is how the line hears that the map moved.
+  }, [ready, size, tick, lake, michigan]);
   const readAt = useMemo(() => {
     const m = map.current;
     if (!m || !ready || !reading) return null;
@@ -245,6 +252,12 @@ export function LakeGlMap({ lake = MICHIGAN_LAKE, ports, selected, home, updated
         {/* Latitude labels at the left edge, over Wisconsin, so they never meet a port's label in the right column. */}
         {lat.map((l) => <text key={l.label} x={8} y={l.y - 3} className="lake-lat-label" aria-hidden="true">{l.label}</text>)}
         {michigan ? <text x={8} y={22} className="lake-state" aria-hidden="true">WISCONSIN</text> : null}
+        {ontario ? (
+          <g aria-hidden="true" data-ontario-line>
+            <path d={ontario.d} className="lake-border" />
+            <text x={ontario.label.x} y={ontario.label.y} className="lake-border-label">Ontario</text>
+          </g>
+        ) : null}
         {readAt ? <g key={`${reading!.lng},${reading!.lat}`} className="lake-reading-mark m-value" aria-hidden="true"><circle cx={readAt.x} cy={readAt.y} r={7} /><circle cx={readAt.x} cy={readAt.y} r={2.5} /></g> : null}
         {placed.map((p) => {
           const on = p.name === selected;

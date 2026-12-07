@@ -10,6 +10,7 @@ import { shareFromPass, unsharePass } from "../catches";
 import { depthFromPass } from "../depths";
 import { BOARD_POSITIONS, DELIVERY_BOARDS, DELIVERY_FIELDS, DELIVERY_METHODS, MAX_RODS } from "@recommender/engine";
 import { z } from "zod";
+import { jurisdictionAt } from "@/lib/border";
 import type { Queryable } from "../db";
 import { probeBreakFt, recordProbeCheck } from "./probe";
 
@@ -136,6 +137,10 @@ const PASS_COLUMNS = ["line_name", "started_at", "ended_at", "lure_type", "lure_
   "lure_temp_f", "break_depth_ft", "water_depth_ft", "clarity", "sky", "lat", "lon", "outcome", "hit_at", "species", "notes", "recommendation_id",
   "lure_name_text", "lure_size_text", "lure_color_text", "entered_by", "weight_lb", "rig_setting", ...DELIVERY_FIELDS, "ticked_bottom"] as const;
 const REFERENCES = ["lure_id", "finish_id", "attractor_id", "attractor_finish_id", "recommendation_id"] as const;
+
+/** A catch logged across the Ontario line is tagged from its position (docs/LAKES-WALLEYE-SPEC.md, 9). */
+const tagJurisdiction = (q: Queryable, p: { id: string; lat?: number | null; lon?: number | null }) =>
+  q.query("update public.passes set jurisdiction = $2 where id = $1 and jurisdiction is distinct from $2", [p.id, jurisdictionAt(p.lat, p.lon)]);
 
 export async function applyOps(q: Queryable, userId: string, ops: unknown[], now: Date, opts: SyncOptions = {}): Promise<{ results: OpResult[] }> {
   const results: OpResult[] = [];
@@ -292,7 +297,9 @@ async function savePass(q: Queryable, userId: string, p: PassOp, now: Date, opts
 
   try {
     // No row changed: the id is a pass on some other trip, this angler's or not. It is left alone.
-    return (await write(p)) ? "saved" : "taken";
+    if (!(await write(p))) return "taken";
+    await tagJurisdiction(q, p);
+    return "saved";
   } catch (err) {
     // A lure the catalog no longer has, or advice that was never stored. The pass is worth keeping without them.
     if ((err as { code?: string }).code !== "23503") throw err;
@@ -302,7 +309,9 @@ async function savePass(q: Queryable, userId: string, p: PassOp, now: Date, opts
       const table = ref === "recommendation_id" ? "recommendations" : ref.endsWith("finish_id") ? "colorways" : "model_sizes";
       if (!(await q.query(`select 1 from public.${table} where id = $1`, [bare[ref]])).rowCount) bare[ref] = null;
     }
-    return (await write(bare)) ? "references_dropped" : "taken";
+    if (!(await write(bare))) return "taken";
+    await tagJurisdiction(q, p);
+    return "references_dropped";
   }
 }
 
