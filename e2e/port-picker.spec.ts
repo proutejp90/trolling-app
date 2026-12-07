@@ -402,6 +402,8 @@ test.describe("port picker with lake tabs", () => {
     await signIn(page, owner);
     await page.goto("/?port=Test%20Monroe");
     await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
+    // A walleye port's one depth question, then the rest as on any Home.
+    await page.locator("[data-marks-depth] input").fill("24");
     await answerHome(page);
     const limits = page.locator("[data-row='limits'] a"), algae = page.locator("[data-row='notice-algae'] a");
     await expect(limits).toContainText("Check current limits");
