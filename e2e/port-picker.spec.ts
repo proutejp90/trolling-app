@@ -90,7 +90,7 @@ test.describe("port picker with lake tabs", () => {
     // Erie: basin headings, north to south, each with its fish. The port on the page has not changed.
     await tabs.nth(1).click();
     await expect(picker.locator("[data-lake-ports='erie'] h3")).toHaveText(["Western Basin", "Central Basin"]);
-    await expect(picker.locator("[data-lake-ports='erie'] .pp-name")).toHaveText(["Test Monroe", "Test Toledo", "Test Lorain"]);
+    await expect(picker.locator("[data-lake-ports='erie'] .pp-name")).toHaveText(["Lake Erie Metropark", "Sterling State Park", "Bolles Harbor", "Luna Pier", "Test Monroe", "Test Toledo", "Test Lorain"]);
     await expect(picker.locator("[data-port-row='Test Monroe'] .pp-sub")).toHaveText("Walleye");
     await expect(page.locator("[data-port-name]")).toHaveText(current);
     await expect.poll(async () => Math.min(...(await Promise.all((await picker.locator(".pp-port, .pp-home").all()).map(async (b) => (await b.boundingBox())!.height))))).toBeGreaterThanOrEqual(48);
