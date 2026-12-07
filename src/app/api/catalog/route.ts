@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db, hasDb } from "@/server/db";
+import { portListed } from "@/server/lakes";
 import { CATALOG_COLORWAYS_SQL, CATALOG_LURES_SQL, lureName } from "@/server/ruleset";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +11,7 @@ export async function GET() {
   try {
     const q = db();
     const [ports, lures, finishes] = await Promise.all([
-      q.query("select name from public.ports where active order by lat"),
+      q.query(`select name from public.ports where ${portListed()} order by lat`),
       q.query(CATALOG_LURES_SQL),
       q.query(CATALOG_COLORWAYS_SQL),
     ]);

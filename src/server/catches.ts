@@ -10,6 +10,7 @@
 import { createHash } from "node:crypto";
 import { depthBand, speedBand, timeWindow, zoneFor } from "@/lib/catch-bands";
 import type { Queryable } from "./db";
+import { portWorked } from "./lakes";
 
 const sha = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
 /** The same hash in SQL, for a statement that deletes an angler's shares from their key. */
@@ -103,7 +104,7 @@ function miles(aLat: number, aLon: number, bLat: number, bLon: number) {
 /** A port's catches over the window: the floor first, then the totals, with patterns and speeds for sharers only. */
 export async function catchReport(q: Queryable, ask: { port: string; nearby: boolean; userId: string | null; now: Date }): Promise<CatchReport> {
   const lim = await limits(q);
-  const all = (await q.query("select id, name, lat, lon, coalesce(time_zone, 'America/Detroit') as tz from public.ports where active order by lat desc")).rows as { id: string; name: string; lat: number; lon: number; tz: string }[];
+  const all = (await q.query(`select id, name, lat, lon, coalesce(time_zone, 'America/Detroit') as tz from public.ports where ${portWorked()} order by lat desc`)).rows as { id: string; name: string; lat: number; lon: number; tz: string }[];
   const home = all.find((p) => p.name === ask.port);
   if (!home) throw new Error(`unknown port ${ask.port}`);
   const sharer = ask.userId ? (await q.query("select 1 from public.angler_choices where user_id = $1 and shared_reports = 'yes'", [ask.userId])).rowCount! > 0 : false;

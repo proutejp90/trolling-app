@@ -39,8 +39,8 @@ describe.skipIf(!url)("lakes", () => {
     await db.query("update public.lakes set active = false, admin_only = false where id = 'erie'");
   });
 
-  it("every port there is today is a Lake Michigan salmon and trout port in its own state", async () => {
-    const { rows } = await db.query("select lake, basin, jurisdiction, state, target_species from public.ports");
+  it("every Lake Michigan port is a salmon and trout port in its own state", async () => {
+    const { rows } = await db.query("select lake, basin, jurisdiction, state, target_species from public.ports where lake = 'michigan'");
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows) expect([r.lake, r.basin, r.jurisdiction, r.target_species]).toEqual(["michigan", null, r.state, ["chinook", "brown_trout", "lake_trout"]]);
   });

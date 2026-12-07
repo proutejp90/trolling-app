@@ -88,6 +88,25 @@ describe.skipIf(!url)("station discovery", () => {
     expect(c.messages).toContain("No buoy within 25 miles has reported in the last 120 minutes. Results use month defaults.");
   });
 
+  it("another lake's stations are stored only once that lake is on, under its name, and linked to its own ports alone", async () => {
+    const erie = async () => (await db.query(
+      `select s.lake, (select count(*)::int from public.port_stations ps join public.ports p on p.id = ps.port_id where ps.station_id = s.id and p.lake = 'erie') as erie_ports,
+         (select count(*)::int from public.port_stations ps join public.ports p on p.id = ps.port_id where ps.station_id = s.id and p.lake <> 'erie') as other_ports
+       from public.stations s where s.source = 'seagull' and s.external_id = '5'`)).rows[0];
+    await discoverStations(db, now, await thresholds());
+    expect(await erie()).toBeUndefined(); // TREC Tower, off Erie, Pennsylvania: Lake Erie is off
+    await db.query("update public.lakes set active = true, admin_only = true where id = 'erie'");
+    await db.query("insert into public.ports (name, state, lake, lat, lon, basin, jurisdiction, target_species) values ('Discovery Test Erie', 'PA', 'erie', 42.15, -80.1, 'erie_central', 'PA', '{walleye}')");
+    try {
+      await discoverStations(db, now, await thresholds());
+      expect(await erie()).toEqual({ lake: "erie", erie_ports: 1, other_ports: 0 });
+      expect((await db.query("select count(*)::int as n from public.stations where source = 'seagull' and lake = 'michigan'")).rows[0].n).toBeGreaterThan(60);
+    } finally {
+      await db.query("delete from public.ports where name = 'Discovery Test Erie'");
+      await db.query("update public.lakes set active = false, admin_only = false where id = 'erie'");
+    }
+  });
+
   it("a dataset that appears on the list is read at the next cycle, with nothing seeded for it", async () => {
     // The buoy is taken off the books entirely, as if it had been deployed this morning.
     await db.query("delete from public.stations where source = 'seagull' and external_id = '274'");

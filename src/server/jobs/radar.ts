@@ -8,6 +8,7 @@
  */
 import type { Threshold } from "@recommender/engine";
 import type { Queryable } from "../db";
+import { portWorked } from "../lakes";
 import { tileKey, tilesWithin, type TileRef } from "@/lib/radar-tiles";
 import { decideLine, sampleAround, type FrameSample } from "../radar";
 import { FORECAST_MINUTES, SAMPLE_ZOOM, fetchLiveTime, fetchRun, fetchTile, forecastLayer, forecastPixel, liveDbz, liveLayer } from "../sources/mesonet";
@@ -33,7 +34,7 @@ export async function refreshRadar(q: Queryable, now: Date): Promise<RadarSummar
   const thresholds = (await q.query("select name, value from public.thresholds where name like 'radar_%'")).rows as Threshold[];
   const num = (name: string, fallback: number) => Number(thresholds.find((t) => t.name === name)?.value ?? fallback);
   const near = num("radar_near_miles", 10), storm = num("radar_storm_miles", 25), light = num("radar_light_dbz", 20), heavy = num("radar_heavy_dbz", 45);
-  const ports = (await q.query("select id, name, lat::float8 as lat, lon::float8 as lon from public.ports where active order by name")).rows as Port[];
+  const ports = (await q.query(`select id, name, lat::float8 as lat, lon::float8 as lon from public.ports where ${portWorked()} order by name`)).rows as Port[];
   const stored = new Map((await q.query("select port_id, run_at, frames from public.radar_lines")).rows.map((r) => [r.port_id as string, r as { run_at: Date | null; frames: FrameSample[] }]));
 
   // --- The model: sample a run once, when it is new ---

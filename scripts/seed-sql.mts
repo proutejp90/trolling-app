@@ -9,8 +9,11 @@ import { ports } from "../seed/ports";
 import { webcams } from "../seed/webcams";
 import { rules } from "../seed/rules";
 import { distanceMi } from "../seed/geo";
-import { PORT_STATION_LINK_MAX_MI, stations } from "../seed/stations";
+import { PORT_STATION_LINK_MAX_MI, stations as michiganStations } from "../seed/stations";
+import { walleyePorts } from "../seed/walleye/ports";
+import { walleyeStations } from "../seed/walleye/stations";
 import { thresholds } from "../seed/thresholds";
+const stations = [...michiganStations, ...walleyeStations];
 
 const lit = (v: unknown) => `'${JSON.stringify(v).replace(/'/g, "''")}'::jsonb`;
 const out: string[] = [];
@@ -34,8 +37,9 @@ delete from public.stations where source <> 'nws' and (source || '/' || external
 delete from public.port_stations;
 update public.ports set nws = null;`);
 
-const links = ports.flatMap((p) =>
+const links = [...ports, ...walleyePorts].flatMap((p) =>
   stations
+    .filter((s) => s.lake === p.lake)
     .map((s) => ({ p: p.name, st: p.state, src: s.source, ext: s.external_id, mi: Number(distanceMi(p.lat, p.lon, s.lat, s.lon).toFixed(1)) }))
     .filter((l) => l.mi <= PORT_STATION_LINK_MAX_MI)
     .sort((a, b) => a.mi - b.mi)

@@ -15,9 +15,11 @@ import { lures } from "../seed/lures";
 import { ports } from "../seed/ports";
 import { rules } from "../seed/rules";
 import { distanceMi } from "../seed/geo";
-import { PORT_STATION_LINK_MAX_MI, stations } from "../seed/stations";
+import { PORT_STATION_LINK_MAX_MI, stations as michiganStations } from "../seed/stations";
+import { walleyeStations } from "../seed/walleye/stations";
 import { thresholds } from "../seed/thresholds";
 import { webcams } from "../seed/webcams";
+const stations = [...michiganStations, ...walleyeStations];
 
 const root = join(import.meta.dirname, "..");
 const DATABASE_URL = process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/conditions";
@@ -96,12 +98,13 @@ async function seed(db: pg.Client) {
   );
 
   // Link each port to nearby stations, nearest first. Recomputed on every seed.
-  const portRows = (await db.query("select id, lat, lon from public.ports")).rows;
-  const stationRows = (await db.query("select id, lat, lon from public.stations where source <> 'nws'")).rows;
+  const portRows = (await db.query("select id, lake, lat, lon from public.ports")).rows;
+  const stationRows = (await db.query("select id, lake, lat, lon from public.stations where source <> 'nws'")).rows;
   await db.query("delete from public.port_stations");
   await db.query("update public.ports set nws = null"); // the refresh job relinks NWS observation stations
   for (const p of portRows) {
     const near = stationRows
+      .filter((s) => s.lake === p.lake) // a buoy on one lake says nothing about a port on another
       .map((s) => ({ id: s.id, mi: distanceMi(p.lat, p.lon, s.lat, s.lon) }))
       .filter((s) => s.mi <= PORT_STATION_LINK_MAX_MI)
       .sort((a, b) => a.mi - b.mi);
