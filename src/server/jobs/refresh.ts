@@ -14,6 +14,7 @@ import { recordModelChecks } from "./model";
 import { fetchAlerts, fetchGrid, fetchNearshoreProduct, fetchPoint, fetchStationList, fetchStationObservations, fetchWaves, parseNearshore, type ForecastHour, type WaveHour } from "../sources/nws";
 import { fetchSeagull } from "../sources/seagull";
 import { fetchLatest, type Latest } from "../sources/seagull-live";
+import { portWorked, stationWorked } from "../lakes";
 import { discoverStations, discoveryDue, type DiscoverySummary } from "./stations";
 import { hourly, type Reading } from "../sources/types";
 
@@ -61,7 +62,7 @@ interface ZonePort { id: string; name: string; marine_zone: string | null }
 
 /** Active alerts for each port's marine zone. Runs every 15 minutes, on its own and inside the full refresh. */
 export async function refreshAlerts(q: Queryable, now: Date, ports?: ZonePort[]): Promise<{ zones: number; alerts: number; errors: string[] }> {
-  const list = ports ?? (await q.query("select id, name, marine_zone from public.ports where active and marine_zone is not null")).rows as ZonePort[];
+  const list = ports ?? (await q.query(`select id, name, marine_zone from public.ports where ${portWorked()} and marine_zone is not null`)).rows as ZonePort[];
   const byZone = new Map<string, Awaited<ReturnType<typeof fetchAlerts>>>(), errors: string[] = [];
   let alerts = 0;
   for (const port of list) {
@@ -102,7 +103,7 @@ export async function refreshSeagull(q: Queryable, now: Date, thresholds: Thresh
   // Only stations within range of a port are read. The seeded ones stay in, so a failed discovery costs nothing.
   const seagull = (await q.query(
     `select s.id, s.source, s.external_id, s.name, s.meta from public.stations s
-     where s.source = 'seagull' and s.meta ? 'dataset_id' and exists (select 1 from public.port_stations ps where ps.station_id = s.id)
+     where s.source = 'seagull' and ${stationWorked("s.")} and s.meta ? 'dataset_id' and exists (select 1 from public.port_stations ps where ps.station_id = s.id)
      order by s.external_id`)).rows;
   let latest: Latest | null = null;
   try {
@@ -137,7 +138,7 @@ export async function refreshConditions(q: Queryable, now: Date): Promise<Refres
     summary.stations.push({ source: s.source, id: s.external_id, name: s.name, readings: kept.length, newest: kept.at(-1)?.observed_at.toISOString() ?? null, ...(note ? { note } : {}) });
 
   // --- Ports: resolve each one's NWS grid and nearest observation station once ---
-  const ports = (await q.query("select id, name, lat, lon, nws, marine_zone from public.ports where active")).rows;
+  const ports = (await q.query(`select id, name, lake, lat, lon, nws, marine_zone from public.ports where ${portWorked()}`)).rows;
   for (const port of ports) {
     // Ports linked before the forecast panel have a grid but no marine zone yet.
     if (port.nws && port.marine_zone) continue;
@@ -153,9 +154,9 @@ export async function refreshConditions(q: Queryable, now: Date): Promise<Refres
       if (station) {
         const { rows } = await q.query(
           `insert into public.stations (source, external_id, name, lake, lat, lon, has_temp_profile, seasonal)
-           values ('nws', $1, $2, 'michigan', $3, $4, false, false)
+           values ('nws', $1, $2, $5, $3, $4, false, false)
            on conflict (source, external_id) do update set name = excluded.name returning id`,
-          [station.id, station.name, station.lat, station.lon],
+          [station.id, station.name, station.lat, station.lon, port.lake],
         );
         await q.query(
           `insert into public.port_stations (port_id, station_id, distance_mi, rank)
@@ -172,7 +173,7 @@ export async function refreshConditions(q: Queryable, now: Date): Promise<Refres
     }
   }
 
-  const stations = (await q.query("select id, source, external_id, name, meta from public.stations order by source, external_id")).rows;
+  const stations = (await q.query(`select id, source, external_id, name, meta from public.stations where ${stationWorked()} order by source, external_id`)).rows;
 
   // --- NDBC: one file per station per cycle ---
   for (const s of stations.filter((x) => x.source === "ndbc")) {
@@ -223,7 +224,7 @@ export async function refreshConditions(q: Queryable, now: Date): Promise<Refres
   }
   summary.errors.push(...(await refreshAlerts(q, now, ports)).errors);
 
-  for (const s of (await q.query("select id, source, external_id, name from public.stations where source = 'nws'")).rows) {
+  for (const s of (await q.query(`select id, source, external_id, name from public.stations where source = 'nws' and ${stationWorked()}`)).rows) {
     try {
       const kept = recent(await fetchStationObservations(s.external_id, since));
       await storeReadings(q, s.id, kept);
@@ -235,7 +236,7 @@ export async function refreshConditions(q: Queryable, now: Date): Promise<Refres
 
   // --- Forecast waves at the lake model's sample points, from the NWS grid cell under each ---
   const waveGrids = new Map<string, WaveHour[]>();
-  for (const point of (await q.query("select mp.id, mp.lat, mp.lon, mp.nws, mp.label, p.name from public.model_points mp join public.ports p on p.id = mp.port_id where p.active")).rows) {
+  for (const point of (await q.query(`select mp.id, mp.lat, mp.lon, mp.nws, mp.label, p.name from public.model_points mp join public.ports p on p.id = mp.port_id where ${portWorked("p.")}`)).rows) {
     try {
       if (!point.nws) {
         const found = await fetchPoint(Number(point.lat), Number(point.lon));

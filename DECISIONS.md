@@ -1621,6 +1621,16 @@ Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the bu
 - **Not in this step:** the lake in the headings of reports, catches, summaries and season; the history lake filter; the lake map's chip. A walleye port still gets the salmon and trout questions and rules until steps 5 to 8; that is seen by admins only.
 - The spec's "top bar" is Home's trip row and Weather's heading, where the port is named today.
 
+## W1 ports and stations (Dec 2026)
+`docs/LAKES-WALLEYE-SPEC.md`, sections 1 and 3, build step 4. The list for the owner to confirm is `docs/W1-PORTS.md`.
+- **Coordinates** are the launch ramp from Michigan DNR's boat launch listing, never from memory. `ports.coords_source` names the listing's site and `ports.coords_confirmed_at` stays empty until the owner checks a port. No port, Lake Michigan's included, is confirmed today.
+- **Twelve ports, not thirteen.** Linwood is not in the state listing and was left out rather than guessed. Standish is the Pine River Mouth launch, Tawas the East Tawas launch; both for the owner to confirm, with the inner and outer Saginaw Bay split, which the spec does not draw.
+- **A lake that is off costs nothing and shows nowhere.** A port is listed when its lake is on and out of testing (`portListed`), and worked by the jobs when its lake is on, in testing or not (`portWorked`, `stationWorked`, all in `src/server/lakes.ts`). The map, the boat page and the catalog's port list use the first; the conditions refresh, alerts, radar, the DNR reports job, station discovery and the catches screen use the second.
+- **A station belongs to one lake** and is linked only to ports on that lake, in the seed, the migration and discovery. Discovery places a Seagull station by the lakes' bounds, smallest box first (Lake St. Clair's box is inside Lake Erie's); Lake Michigan keeps the box it has always used. An NWS observation station takes its port's lake.
+- **Stations seeded:** NDBC only, from the owner's file, within 40 miles of a W1 port, with NDBC's own names and positions. Seagull's are left to discovery.
+- **No admin screen for the lake switches** in this step. They are set by SQL on the owner's word.
+- **Not changed:** the log's port list (`/api/catalog`) is the listed ports, so an admin cannot yet log a trip at a test port; that comes with the walleye log steps.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

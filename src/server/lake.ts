@@ -7,6 +7,7 @@ import { compassPoint } from "@/lib/format";
 import { BREAK_BANDS, portSlug, tempScale, type BreakScale, type TempScale } from "@/lib/lake-map";
 import type { Queryable } from "./db";
 import { localDate } from "./forecast-panel";
+import { portListed } from "./lakes";
 import { recommend } from "./recommend";
 import { briefForRec, type SummaryDeps } from "./summaries/make";
 
@@ -62,7 +63,7 @@ export async function lakeSurface(q: Queryable | null, now: Date): Promise<LakeS
 
 export async function lakeOverview(deps: SummaryDeps & { db: Queryable | null }): Promise<{ ports: PortSnapshot[]; updated_at: string | null }> {
   const ports = deps.db
-    ? (await deps.db.query("select name, state, lat, lon, coalesce(time_zone, 'America/Detroit') as tz from public.ports where active order by lat desc")).rows
+    ? (await deps.db.query(`select name, state, lat, lon, coalesce(time_zone, 'America/Detroit') as tz from public.ports where ${portListed()} order by lat desc`)).rows
     : [];
   const snaps = await Promise.all(ports.map(async (p): Promise<PortSnapshot | null> => {
     try {

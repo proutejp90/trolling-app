@@ -4,6 +4,7 @@
  * A row that fails a check is stored for review and never feeds a recommendation.
  */
 import type { Queryable } from "../db";
+import { portWorked } from "../lakes";
 import { extractRows, type ExtractCall } from "../reports/extract";
 import { fetchBulletin, fetchReportList, type PlaceParagraph, type ReportListing } from "../sources/dnr";
 
@@ -40,7 +41,7 @@ export async function ingestReports(q: Queryable, now: Date, opts: { call: Extra
     : list.filter((l) => l.report_date >= oldest && l.report_date <= today && (opts.reextract || !stored.has(l.url))).slice(0, opts.limit ?? 2);
   if (!wanted.length) { summary.skipped = "No new report since the last one stored."; return summary; }
 
-  const ports = (await q.query("select id, name from public.ports where active order by lat")).rows as { id: string; name: string }[];
+  const ports = (await q.query(`select id, name from public.ports where ${portWorked()} order by lat`)).rows as { id: string; name: string }[];
   for (const listing of wanted) {
     const entry: ReportsSummary["reports"][number] = { report_date: listing.report_date, url: listing.url, ports: [] };
     try {

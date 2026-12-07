@@ -158,7 +158,9 @@ describe.skipIf(!url)("live conditions from the cache", () => {
     const now = new Date("2026-11-28T17:00:00Z");
     const summary = await refresh("november", now.toISOString());
     expect(summary.errors).toEqual([]);
-    const zones = (await db.query("select name, marine_zone, time_zone from public.ports where active order by lat")).rows;
+    const zones = (await db.query("select name, marine_zone, time_zone from public.ports where active and lake = 'michigan' order by lat")).rows;
+    // Ports on a lake that is off are not looked up at all.
+    expect((await db.query("select count(*)::int as n from public.ports where lake <> 'michigan' and (marine_zone is not null or nws is not null)")).rows[0].n).toBe(0);
     expect(zones.every((z) => /^LMZ\d{3}$/.test(z.marine_zone) && z.time_zone === "America/Detroit")).toBe(true);
     expect(zones.find((z) => z.name === "Muskegon").marine_zone).toBe("LMZ847");
 

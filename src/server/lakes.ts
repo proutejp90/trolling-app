@@ -23,3 +23,22 @@ export async function readLakes(q: Queryable): Promise<Lake[]> {
 export async function activeLakes(q: Queryable, who: { admin?: boolean } = {}): Promise<Lake[]> {
   return (await readLakes(q)).filter((l) => l.active && (who.admin || !l.admin_only));
 }
+
+/**
+ * SQL conditions for a ports row (pass the table's alias, with its dot, when the query has one).
+ * `portListed`: the port is offered to everyone, so its lake is on and out of testing. Public lists use it.
+ * `portWorked`: the jobs fetch for it, so its lake is on, in testing or not. A lake that is off costs no requests.
+ */
+export const portListed = (alias = "") => `${alias}active and ${alias}lake in (select id from public.lakes where active and not admin_only)`;
+export const portWorked = (alias = "") => `${alias}active and ${alias}lake in (select id from public.lakes where active)`;
+/** The same for a stations row: the jobs read a station only when its lake is on. */
+export const stationWorked = (alias = "") => `${alias}lake in (select id from public.lakes where active)`;
+
+/**
+ * The lake a point is on, among the lakes given: the smallest box that holds it, because Lake St. Clair's box
+ * sits inside Lake Erie's. Null when none does.
+ */
+export function lakeAt(lakes: Pick<Lake, "id" | "lat_min" | "lat_max" | "lon_min" | "lon_max">[], lat: number, lon: number): string | null {
+  const area = (l: (typeof lakes)[number]) => (l.lat_max - l.lat_min) * (l.lon_max - l.lon_min);
+  return lakes.filter((l) => lat > l.lat_min && lat < l.lat_max && lon > l.lon_min && lon < l.lon_max).sort((a, b) => area(a) - area(b))[0]?.id ?? null;
+}
