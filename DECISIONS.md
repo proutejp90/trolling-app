@@ -1577,6 +1577,15 @@ Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the bu
 - **A guard, not a limit.** `MAX_RODS` is 99. It only refuses a mistyped or made-up count before it is stored or planned: the same number checks a setup, the rods sent to `/api/recommend`, a trip's lines in the log sync, and `boat_rods.count` (migration `20270101000000_rod_count.sql`). At 99 the list still says "99 rods at most in one spread."
 - **Left alone.** The Lines stepper for an angler with no rods saved still runs 1 to 12, as does the admin sample's lines: those are the default boat's lines, not the angler's rods.
 
+## Sign-in timed out, the old domain and in-app browsers (Dec 2026)
+
+- **What was reported.** Anglers landing on `https://waypointtrolling.com/?error=invalid_request&error_code=bad_oauth_state&error_description=OAuth+state+has+expired`, on the raw Home screen with nothing said.
+- **The cause.** Supabase keeps a Google sign-in attempt for five minutes (measured on 6 December: still good at 4:50, expired at 5:15). An angler who finishes at Google after that (a slow password or two-step check, a Google tab left open and picked up later, or a hand-off out of an in-app browser) is sent back to the Site URL with that error. Reproduced on 6 December by calling Supabase's callback with the state of an attempt from the day before: it answered with exactly that address; a fresh state did not.
+- **Not the domain move.** Read from Supabase the same day: the Site URL is `https://waypointtrolling.com`, and both `waypointtrolling.com` and `terntrolling.com` are on the redirect list (a sign-in asked to return to either is sent there; one asked to return to the netlify.app address falls back to the Site URL). Every `redirectTo` in the code is built from `window.location.origin`.
+- **The old domain served the app.** `terntrolling.com` and `www.terntrolling.com` answered 200 with the app, a second origin with its own saved setup, log and sign-in. `netlify.toml` now sends every address on them to the same address on `waypointtrolling.com` with a 301, before any page loads.
+- **What an angler sees now.** The error is taken out of the address and said in the app's words with Try again and Close (docs/ACCOUNTS-PRIVACY.md, Sign-in). The provider's description is never shown, being text from the address bar.
+- **In-app browsers.** Google refuses to sign in inside an embedded browser, and a hand-off part-way loses the attempt. There the Google button is replaced by a line pointing to the email link. Chosen over an "Open in your browser" button because no link opens Safari from Facebook's browser on an iPhone; the line says where the menu is.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
