@@ -5,6 +5,7 @@ import { walleyePorts } from "../seed/walleye/ports";
 import { walleyeStations } from "../seed/walleye/stations";
 import { lakeAt, portListed, portWorked, readLakes, stationWorked } from "../src/server/lakes";
 import { portsAndLakes } from "../src/server/ports";
+import { loadRuleset } from "../src/server/ruleset";
 
 const url = process.env.DATABASE_URL;
 
@@ -65,6 +66,8 @@ describe.skipIf(!url)("W1 ports and stations", () => {
     expect(await lakesOf(portWorked())).toEqual(["michigan"]);
     expect(await lakesOf(stationWorked(), "stations")).toEqual(["michigan"]);
     expect((await db.query(`select count(*)::int as n from public.ports p where ${portWorked("p.")}`)).rows[0].n).toBe((await db.query("select count(*)::int as n from public.ports where lake = 'michigan' and active")).rows[0].n);
+    // The recommendation knows no such port, so asking for one by name gets nothing.
+    expect((await loadRuleset(db)).ports.every((p) => p.lake === "michigan")).toBe(true);
     for (const who of [{}, { admin: true }]) {
       const offered = await portsAndLakes(who);
       expect(offered.lakes.map((l) => l.id)).toEqual(["michigan"]);
@@ -77,6 +80,7 @@ describe.skipIf(!url)("W1 ports and stations", () => {
     expect(await lakesOf(portListed())).toEqual(["michigan"]);
     expect(await lakesOf(portWorked())).toEqual(["erie", "michigan"]);
     expect(await lakesOf(stationWorked(), "stations")).toEqual(["erie", "michigan"]);
+    expect((await loadRuleset(db)).ports.some((p) => p.name === "Luna Pier")).toBe(true);
     await db.query("update public.lakes set active = false, admin_only = false where id = 'erie'");
   });
 });
