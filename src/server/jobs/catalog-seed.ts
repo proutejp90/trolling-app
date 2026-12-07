@@ -19,6 +19,9 @@ export const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
 const PHOTO_FORMATS = ["jpeg", "png", "webp", "avif", "gif"];
 
 const text = z.string().trim().min(1);
+const TARGETS = ["salmon_trout", "walleye"] as const;
+/** Lure types only walleye are fished with: every size of one is a walleye size. */
+const WALLEYE_ONLY = ["crankbait", "crawler_harness"];
 const photoSchema = z.object({
   url: z.string().trim().optional(), file: z.string().trim().optional(),
   /** A bigger copy of the same picture, tried first. If it does not load, `url` is used. */
@@ -38,13 +41,22 @@ const fileSchema = z.object({
     photos_allowed: z.boolean().default(true),
     photo_permission: z.object({ granted_by: text, granted_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), terms: z.string().optional() }).strict().optional(),
     models: z.array(z.object({
-      name: text, lure_type: z.enum(["spoon", "plug", "attractor", "fly", "meat_rig"]),
+      name: text, lure_type: z.enum(["spoon", "plug", "attractor", "fly", "meat_rig", "crankbait", "crawler_harness"]),
       attractor_kind: z.enum(["flasher", "dodger"]).optional(), body_style: text.optional(),
+      /** What the model's sizes are for (docs/LAKES-WALLEYE-SPEC.md, section 5). A size can say otherwise. Salmon and trout when not given. */
+      target: z.enum(TARGETS).optional(),
+      /** A stand-in for a kind of lure no one maker owns, such as a crawler harness by its blade. */
+      is_generic: z.boolean().default(false),
+      /** A crankbait's lip and the deepest its maker or a shop says it trolls. */
+      lip: z.enum(["shallow", "deep"]).optional(), max_dive_ft: z.number().positive().max(100).optional(),
+      /** A crawler harness's blade, hooks and bait. */
+      blade_style: z.enum(["colorado", "indiana", "willow", "smile"]).optional(), blade_size: z.string().trim().min(1).max(20).optional(),
+      hooks: z.union([z.literal(2), z.literal(3)]).optional(), bait: z.enum(["crawler", "artificial"]).optional(),
       speed_min_mph: z.number().min(0).max(10).optional(), speed_max_mph: z.number().min(0).max(10).optional(),
       source_url: z.string().trim().optional(), photo: photoSchema.optional(),
       /** False when nobody has confirmed that every color listed is made in every size listed. */
       colors_in_every_size_verified: z.boolean().default(true),
-      sizes: z.array(z.object({ label: text, length_in: z.number().positive().optional(), weight_oz: z.number().positive().optional(), verified: z.boolean().default(true) }).strict()).default([]),
+      sizes: z.array(z.object({ label: text, length_in: z.number().positive().optional(), weight_oz: z.number().positive().optional(), verified: z.boolean().default(true), target: z.enum(TARGETS).optional() }).strict()).default([]),
       colorways: z.array(z.object({
         name: text, pattern: text.optional(), base_color: z.enum(BASE_COLORS).optional(), discontinued: z.boolean().default(false),
         /** Sold by one shop only, or a custom or limited run. The name stays the maker's; this says the rest. */
@@ -68,8 +80,9 @@ export interface CatalogPlan {
   unverified: string[];
   approved: { by: string; on: string } | null;
   makers: { name: string; website: string | null; is_house_brand: boolean; photos_allowed: boolean; photo_permission: object | null }[];
-  models: { maker: string; name: string; lure_type: string; attractor_kind: string; body_style: string | null; speed_min_mph: number | null; speed_max_mph: number | null; source_url: string | null }[];
-  sizes: { maker: string; model: string; size_label: string; length_in: number | null; weight_oz: number | null }[];
+  models: { maker: string; name: string; lure_type: string; attractor_kind: string; body_style: string | null; speed_min_mph: number | null; speed_max_mph: number | null; source_url: string | null;
+    is_generic: boolean; lip: string | null; max_dive_ft: number | null; blade_style: string | null; blade_size: string | null; hooks: number | null; bait: string | null }[];
+  sizes: { maker: string; model: string; size_label: string; length_in: number | null; weight_oz: number | null; target: (typeof TARGETS)[number] }[];
   patterns: { canonical_name: string; family: string | null; base_color: string | null; secondary_color: string | null; marking: string; review_status: "reviewed" | "unreviewed" }[];
   aliases: { pattern: string; alias: string }[];
   colorways: {
@@ -160,12 +173,19 @@ export function planCatalog(input: unknown): CatalogPlan {
       plan.models.push({
         maker: maker.name, name: model.name, lure_type: model.lure_type, attractor_kind: model.attractor_kind ?? "none", body_style: model.body_style ?? null,
         speed_min_mph: model.speed_min_mph ?? null, speed_max_mph: model.speed_max_mph ?? null, source_url: model.source_url || null,
+        is_generic: model.is_generic, lip: model.lip ?? null, max_dive_ft: model.max_dive_ft ?? null,
+        blade_style: model.blade_style ?? null, blade_size: model.blade_size ?? null, hooks: model.hooks ?? null, bait: model.bait ?? null,
       });
+      if ((model.lip || model.max_dive_ft !== undefined) && model.lure_type !== "crankbait") plan.problems.push(`${at}: only a crankbait has a lip or a deepest dive.`);
+      if ((model.blade_style || model.blade_size || model.hooks || model.bait) && model.lure_type !== "crawler_harness") plan.problems.push(`${at}: only a crawler harness has a blade, hooks or bait.`);
+      if (WALLEYE_ONLY.includes(model.lure_type) && !model.sizes.length) plan.problems.push(`${at}: a ${model.lure_type.replace("_", " ")} needs a size, or nothing can be picked.`);
       const sizes: string[] = [];
       for (const s of model.sizes) {
         if (sizes.some((n) => same(n, s.label))) { plan.problems.push(`${at}: the size ${s.label} is listed twice.`); continue; }
         sizes.push(s.label);
-        plan.sizes.push({ maker: maker.name, model: model.name, size_label: s.label, length_in: s.length_in ?? null, weight_oz: s.weight_oz ?? null });
+        const target = s.target ?? model.target ?? (WALLEYE_ONLY.includes(model.lure_type) ? "walleye" : "salmon_trout");
+        if (WALLEYE_ONLY.includes(model.lure_type) && target !== "walleye") plan.problems.push(`${at}: the size ${s.label} is marked for salmon and trout, and a ${model.lure_type.replace("_", " ")} is a walleye lure.`);
+        plan.sizes.push({ maker: maker.name, model: model.name, size_label: s.label, length_in: s.length_in ?? null, weight_oz: s.weight_oz ?? null, target });
         if (!s.verified) plan.unverified.push(`${at}: the size ${s.label} is not verified.`);
       }
       if (!model.colors_in_every_size_verified && sizes.length > 1) plan.unverified.push(`${at}: nobody has confirmed that every color comes in every one of its ${sizes.length} sizes.`);
@@ -186,7 +206,7 @@ export function planCatalog(input: unknown): CatalogPlan {
         const waiting = pattern !== null && plan.patterns.some((p) => p.canonical_name === pattern && p.base_color !== null && p.review_status !== "reviewed");
         // On a body bait or a dodger the base is the colour of the side, judged from the photo (docs/TROUT-CATALOG.md):
         // a chrome body is silver whatever the back, and of two colour words the one covering more side leads. The name's word does not decide there.
-        const bySide = ["stickbait", "crankbait", "dodger"].includes(model.body_style ?? "") && pattern !== null && plan.patterns.some((p) => p.canonical_name === pattern && p.base_color !== null);
+        const bySide = (model.lure_type === "crankbait" || ["stickbait", "crankbait", "dodger"].includes(model.body_style ?? "")) && pattern !== null && plan.patterns.some((p) => p.canonical_name === pattern && p.base_color !== null);
         plan.colorways.push({
           maker: maker.name, model: model.name, maker_color_name: c.name, pattern, finish_types: parsed.finish_types, finish_strength: parsed.finish_strength,
           back: parsed.back, blade_color: parsed.blade_color, tape: parsed.tape, base_color_override: c.base_color ?? (waiting || bySide ? null : parsed.base_color),
@@ -277,15 +297,15 @@ export async function applyCatalog(q: Queryable, plan: CatalogPlan): Promise<App
   }
   for (const m of plan.models) {
     const ins = await one(
-      `insert into public.models (maker_id, name, lure_type, attractor_kind, body_style, speed_min_mph, speed_max_mph, source_url)
-       values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict (maker_id, name) do nothing returning id`,
-      [makerId.get(m.maker), m.name, m.lure_type, m.attractor_kind, m.body_style, m.speed_min_mph, m.speed_max_mph, m.source_url]);
+      `insert into public.models (maker_id, name, lure_type, attractor_kind, body_style, speed_min_mph, speed_max_mph, source_url, is_generic, lip, max_dive_ft, blade_style, blade_size, hooks, bait)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) on conflict (maker_id, name) do nothing returning id`,
+      [makerId.get(m.maker), m.name, m.lure_type, m.attractor_kind, m.body_style, m.speed_min_mph, m.speed_max_mph, m.source_url, m.is_generic, m.lip, m.max_dive_ft, m.blade_style, m.blade_size, m.hooks, m.bait]);
     if (ins) added.models++;
     modelId.set(`${m.maker}\n${m.name}`, await idOf(ins, "select id from public.models where maker_id = $1 and name = $2", [makerId.get(m.maker), m.name]));
   }
   for (const s of plan.sizes) {
     const model = modelId.get(`${s.maker}\n${s.model}`);
-    const ins = await one("insert into public.model_sizes (model_id, size_label, length_in, weight_oz) values ($1, $2, $3, $4) on conflict (model_id, size_label) do nothing returning id", [model, s.size_label, s.length_in, s.weight_oz]);
+    const ins = await one("insert into public.model_sizes (model_id, size_label, length_in, weight_oz, target) values ($1, $2, $3, $4, $5) on conflict (model_id, size_label) do nothing returning id", [model, s.size_label, s.length_in, s.weight_oz, s.target]);
     if (ins) added.sizes++;
     sizeId.set(`${s.maker}\n${s.model}\n${s.size_label}`, await idOf(ins, "select id from public.model_sizes where model_id = $1 and size_label = $2", [model, s.size_label]));
   }

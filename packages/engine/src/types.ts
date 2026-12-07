@@ -127,6 +127,8 @@ export interface Setup {
   leader_in: number | null;
   depth_ft: Range;
   speed_mph: Range;
+  /** How the lure gets to depth, when a rule says (docs/LAKES-WALLEYE-SPEC.md, section 7). No Lake Michigan rule does. */
+  delivery?: import("./delivery").Delivery | null;
   /** Set when a rule places this line, for example meat on the deepest lines. */
   position: "deepest" | null;
   /** Codes of every rule that shaped this setup. */

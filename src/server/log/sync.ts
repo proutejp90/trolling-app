@@ -7,7 +7,7 @@
  * here names that id, because the server's database connection is not held back by row-level security.
  */
 import { shareFromPass, unsharePass } from "../catches";
-import { MAX_RODS } from "@recommender/engine";
+import { BOARD_POSITIONS, DELIVERY_BOARDS, DELIVERY_FIELDS, DELIVERY_METHODS, MAX_RODS } from "@recommender/engine";
 import { z } from "zod";
 import type { Queryable } from "../db";
 import { probeBreakFt, recordProbeCheck } from "./probe";
@@ -55,6 +55,11 @@ const passOp = z.object({
   /** Voice logging (docs/VOICE-AND-RECAP.md): how the entry was made, a weight that was said, and a rig's setting as said. */
   entered_by: z.enum(["tap", "voice"]).nullish(),
   weight_lb: z.number().positive().max(80).nullish(),
+  /** How the lure got to depth (docs/LAKES-WALLEYE-SPEC.md, section 7): the method, and the lead, weight, colors, diver and board that go with it. */
+  delivery_method: z.enum(DELIVERY_METHODS).nullish(),
+  lead_ft: z.number().min(0).max(1000).nullish(), weight_oz: z.number().min(0).max(64).nullish(), leadcore_colors: z.number().min(0).max(10).nullish(),
+  diver_model: text(60).nullish(), diver_setting: z.number().min(0).max(10).nullish(),
+  board: z.enum(DELIVERY_BOARDS).nullish(), board_position: z.enum(BOARD_POSITIONS).nullish(),
   rig_setting: z.object({ back_ft: z.number().min(0).max(1000).nullable(), diver_setting: z.number().min(0).max(10).nullable(), copper_ft: z.number().min(0).max(1000).nullable(), leadcore_colors: z.number().min(0).max(20).nullable() }).strict().nullish(),
 }).strict()
   .refine((p) => Date.parse(p.ended_at) >= Date.parse(p.started_at))
@@ -126,7 +131,7 @@ const MAX_AHEAD_MS = 24 * 3_600_000;
 
 const PASS_COLUMNS = ["line_name", "started_at", "ended_at", "lure_type", "lure_id", "finish_id", "attractor_id", "attractor_finish_id", "leader_in", "lure_depth_ft", "speed_mph", "speed_source",
   "lure_temp_f", "break_depth_ft", "water_depth_ft", "clarity", "sky", "lat", "lon", "outcome", "hit_at", "species", "notes", "recommendation_id",
-  "lure_name_text", "lure_size_text", "lure_color_text", "entered_by", "weight_lb", "rig_setting"] as const;
+  "lure_name_text", "lure_size_text", "lure_color_text", "entered_by", "weight_lb", "rig_setting", ...DELIVERY_FIELDS] as const;
 const REFERENCES = ["lure_id", "finish_id", "attractor_id", "attractor_finish_id", "recommendation_id"] as const;
 
 export async function applyOps(q: Queryable, userId: string, ops: unknown[], now: Date, opts: SyncOptions = {}): Promise<{ results: OpResult[] }> {
@@ -297,7 +302,7 @@ async function savePass(q: Queryable, userId: string, p: PassOp, now: Date, opts
 }
 
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
-const NUMERIC = ["leader_in", "lure_depth_ft", "speed_mph", "lure_temp_f", "break_depth_ft", "water_depth_ft"] as const;
+const NUMERIC = ["leader_in", "lure_depth_ft", "speed_mph", "lure_temp_f", "break_depth_ft", "water_depth_ft", "lead_ft", "weight_oz", "leadcore_colors", "diver_setting"] as const;
 
 export interface TripSummary {
   id: string; port: string; started_at: string; ended_at: string | null; lines: string[];
@@ -309,6 +314,7 @@ export interface PassRow {
   leader_in: number | null; lure_depth_ft: number | null; speed_mph: number | null; speed_source: string | null; lure_temp_f: number | null;
   break_depth_ft: number | null; water_depth_ft: number | null; clarity: string | null; sky: string | null; lat: number | null; lon: number | null;
   outcome: string; hit_at: string | null; species: string | null; notes: string | null; conditions_snapshot: Record<string, unknown>; recommendation_id: string | null;
+  delivery_method: string | null; lead_ft: number | null; weight_oz: number | null; leadcore_colors: number | null; diver_model: string | null; diver_setting: number | null; board: string | null; board_position: string | null;
 }
 
 /** A trip with its passes in full, where the summary carries only their count. */
