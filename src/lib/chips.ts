@@ -24,7 +24,7 @@ export const isStale = (ageMinutes: number, staleHours: number) => ageMinutes > 
 interface ChipInput {
   water: { temp_f: number | null; has_station: boolean; modeled?: boolean };
   inputs: { sky: string | null; wind_calm: boolean | null; clarity: string | null };
-  sources: { sky: "forecast" | "you" | "time of day" | null; wind: "forecast" | "buoy" | "you" | null; depth_kind: "probe" | "buoy" | "model" | "report" | "break" | "lure" | "default" | "cold" | null };
+  sources: { sky: "forecast" | "you" | "time of day" | null; wind: "forecast" | "buoy" | "you" | null; depth_kind: "probe" | "buoy" | "model" | "report" | "break" | "lure" | "marks" | "default" | "cold" | null };
   upwelling: boolean;
 }
 
@@ -33,7 +33,7 @@ const WHO: Record<string, { word: string; tone: ChipTone }> = {
 };
 const DEPTH: Record<string, Chip> = {
   probe: { text: "Depth · your probe", tone: "sonar" }, buoy: { text: "Depth · buoy", tone: "sonar" }, model: { text: "Depth · modeled", tone: "lume" }, report: { text: "Depth · DNR report", tone: "warn" }, break: { text: "Depth · your break", tone: "neutral" },
-  lure: { text: "Depth · your lure depth", tone: "neutral" }, default: { text: "Depth · month default", tone: "warn" }, cold: { text: "Depth · cold-water rules", tone: "warn" },
+  lure: { text: "Depth · your lure depth", tone: "neutral" }, marks: { text: "Depth · your sonar marks", tone: "neutral" }, default: { text: "Depth · month default", tone: "warn" }, cold: { text: "Depth · cold-water rules", tone: "warn" },
 };
 
 /** One row per input the engine used: what it is, its value, and where it came from. The tone is the source's dot. */

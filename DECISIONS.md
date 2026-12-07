@@ -1756,6 +1756,19 @@ Lakes and walleye, build step 12 (`docs/LAKES-WALLEYE-SPEC.md`, 8 and 9). The ta
 - **Rod limits** stay in notes. Nothing caps the spread builder.
 - **Not built here.** The trip form does not offer walleye ports yet (step 13), so nobody reaches the reminder until it does. Ask Waypoint's Ontario and algae answers are step 13's.
 
+## A walleye port gets a walleye recommendation (Dec 2026)
+
+Lakes and walleye, build step 13, first part (`docs/LAKES-WALLEYE-SPEC.md`, 12 and 16). Step 13 is split into parts, one pull request each: this one, then the spread's board view with delivery, the log and voice, the brief and Home's words, Ask Waypoint, and the evals.
+
+- **The port decides the fish.** A port whose `target_species` has walleye runs the walleye rules, whatever target the request names. A request for walleye at any other port is treated as if it named no target. So Lake Michigan cannot be asked for walleye and a walleye port cannot be asked for salmon.
+- **Lures.** `loadRuleset` reads the walleye lures beside the salmon and trout ones, in `walleye_catalog`. `rulesetForPort` hands a walleye port that catalog and every other port the one it always had. The two are never mixed.
+- **What the rules are told.** The port's lake and basin (so a rule held to Lake Erie no longer runs on Lake Huron), the sonar marks, and `night_trip` when the trip's time is after sunset. Before sunrise is not a night trip: the app treats that as planning the morning.
+- **One depth question.** With no marks the engine asks for them, and the server passes that on as the question `marks`. Home shows one number field, "Depth of marks on sonar", in feet, up to 200. A walleye port is not asked for a break or a lure depth, and it has no fish picker.
+- **The depth's label.** A depth read from the marks is the angler's own answer: "Your answer" on the conditions row, "Depth · your sonar marks" in the basis, "Depth comes from the marks on your sonar." as the reason, and level 4 for confidence, the same as a break depth the angler gives.
+- **Season words.** Home says "Walleye rules", and the season line reads "Walleye rules apply, because this is a walleye port." The season notes' Michigan regulations link is not shown at a walleye port: its agency's page is the Check current limits row.
+- **Reports.** A walleye port's recommendation reads walleye report lines only.
+- **Not in this part.** A line's delivery method, lead and weight; the board layout view; the trip form and log for walleye; the walleye brief; Ask Waypoint. The explaining model has not been taught walleye, so until its part is built a walleye explanation that fails the checks falls back to the template, as any other does.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

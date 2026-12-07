@@ -6,12 +6,16 @@ import { scopedThresholds, type ThresholdScopeRow } from "@/lib/threshold-scope"
 import type { Queryable } from "./db";
 import { portWorked } from "./lakes";
 
-export interface Ruleset { rules: Rule[]; thresholds: Threshold[]; threshold_scopes: ThresholdScopeRow[]; catalog: Catalog; ports: PortRow[]; source: "database" | "bundled" }
+export interface Ruleset { rules: Rule[]; thresholds: Threshold[]; threshold_scopes: ThresholdScopeRow[]; catalog: Catalog; /** The walleye lures, for a walleye port. Never mixed into `catalog`. */ walleye_catalog?: Catalog; ports: PortRow[]; source: "database" | "bundled" }
 
-/** The ruleset as one port reads it: each threshold's value for the port's basin, else its lake, else the default. */
+/**
+ * The ruleset as one port reads it: each threshold's value for the port's basin, else its lake, else the default, and
+ * the lures for the fish the port is for. Walleye lures reach a recommendation only this way.
+ */
 export function rulesetForPort(ruleset: Ruleset, port: Pick<PortRow, "lake" | "basin">, species?: string | null): Ruleset {
-  if (!ruleset.threshold_scopes.length) return ruleset;
-  return { ...ruleset, thresholds: scopedThresholds(ruleset.thresholds, ruleset.threshold_scopes, { lake: port.lake ?? null, basin: port.basin ?? null, species }) };
+  const catalog = species === "walleye" ? ruleset.walleye_catalog ?? { lures: [] } : ruleset.catalog;
+  if (!ruleset.threshold_scopes.length) return catalog === ruleset.catalog ? ruleset : { ...ruleset, catalog };
+  return { ...ruleset, catalog, thresholds: scopedThresholds(ruleset.thresholds, ruleset.threshold_scopes, { lake: port.lake ?? null, basin: port.basin ?? null, species }) };
 }
 
 export function bundledRuleset(): Ruleset {
@@ -39,9 +43,9 @@ export function rulePattern(row: { marking: string | null; secondary_color: stri
 
 /** The catalog in the engine's terms: a lure is a size of a model, a finish is a colorway whose base color is known. */
 /**
- * A lure is for salmon and trout or for walleye (`model_sizes.target`). Everything that lists lures today, the
- * recommendation, the log's pickers and voice, is a salmon and trout screen, so only those are read. The walleye
- * lures are read with their own rules and log (docs/LAKES-WALLEYE-SPEC.md, build steps 8 and 13).
+ * A lure is for salmon and trout or for walleye (`model_sizes.target`). The log's pickers and voice are salmon and
+ * trout screens, so they read only those. A recommendation reads the walleye lures for a walleye port
+ * (`rulesetForPort`), and the salmon and trout lures everywhere else.
  */
 export const catalogLuresSql = (target: "salmon_trout" | "walleye") => `
   select s.id, m.lure_type, k.name as maker, m.name as model, s.size_label, m.is_generic, k.is_house_brand, s.length_in as size_in,
@@ -57,31 +61,33 @@ export const CATALOG_COLORWAYS_SQL = `
   where c.approved order by c.created_at, c.maker_color_name`;
 
 export async function loadRuleset(q: Queryable): Promise<Ruleset> {
-  const [rules, thresholds, scopes, lures, finishes, ports] = await Promise.all([
+  const [rules, thresholds, scopes, lures, walleyeLures, finishes, ports] = await Promise.all([
     q.query(`select code, stage, priority, "when", recommend, tags, source_note, lakes, species, enabled, version from public.rules`),
     q.query("select name, value, unit, is_owner_estimate, note from public.thresholds"),
     q.query("select name, value, species, lake, basin from public.threshold_scopes"),
     q.query(CATALOG_LURES_SQL),
+    q.query(catalogLuresSql("walleye")),
     q.query(CATALOG_COLORWAYS_SQL),
     // A port on a lake that is off is not recommended for; one on a lake in testing is, so the owner can try it.
-    q.query(`select id, name, shore, lat, lon, time_zone, lake, basin from public.ports where ${portWorked()} order by lat`),
+    q.query(`select id, name, shore, lat, lon, time_zone, lake, basin, target_species from public.ports where ${portWorked()} order by lat`),
   ]);
   const n = (v: unknown) => (v === null ? null : Number(v));
-  return {
-    source: "database",
-    rules: rules.rows as Rule[],
-    thresholds: thresholds.rows as Threshold[],
-    threshold_scopes: scopes.rows as ThresholdScopeRow[],
-    ports: ports.rows as PortRow[],
-    catalog: {
-      lures: lures.rows.map((l): CatalogLure => ({
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const toLures = (rows: any[]): CatalogLure[] => rows.map((l): CatalogLure => ({
         id: l.id, lure_type: l.lure_type, name: lureName(l), is_house_brand: l.is_house_brand, active: l.active, body_style: l.body_style ?? null, is_placeholder: Boolean(l.is_placeholder),
         size_in: n(l.size_in), speed_min_mph: n(l.speed_min_mph), speed_max_mph: n(l.speed_max_mph),
         // A colorway whose base color nobody has confirmed can be listed and logged, never recommended on color.
         finishes: finishes.rows.filter((f) => f.model_id === l.model_id && f.eligible).map((f) => ({
           id: f.id, name: f.name, base_color: f.base_color, color_family: f.base_color, finish_types: f.finish_types, pattern: rulePattern(f), active: true, secondary_color: f.secondary_color ?? null, marking: f.marking ?? null, pattern_id: f.pattern_id ?? null,
         })),
-      })),
-    },
+      }));
+  return {
+    source: "database",
+    rules: rules.rows as Rule[],
+    thresholds: thresholds.rows as Threshold[],
+    threshold_scopes: scopes.rows as ThresholdScopeRow[],
+    ports: ports.rows as PortRow[],
+    catalog: { lures: toLures(lures.rows) },
+    walleye_catalog: { lures: toLures(walleyeLures.rows) },
   };
 }

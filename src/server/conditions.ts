@@ -110,7 +110,7 @@ export async function radarFor(q: Queryable, portId: string): Promise<RadarFacts
   return { kind: r.kind, source: r.source, at: iso(r.at), hours: r.hours, run_at: iso(r.run_at), live_at: iso(r.live_at), storm_miles: r.storm_miles, storm_bearing: r.storm_bearing, near_miles: num(r.near_miles), light_dbz: num(r.light_dbz), heavy_dbz: num(r.heavy_dbz) };
 }
 
-export interface PortRow { id: string | null; name: string; shore: "east" | "west"; lat: number; lon: number; time_zone?: string | null; lake?: string | null; basin?: string | null }
+export interface PortRow { id: string | null; name: string; shore: "east" | "west"; lat: number; lon: number; time_zone?: string | null; lake?: string | null; basin?: string | null; target_species?: string[] | null }
 export interface ObservationRow {
   station_name: string; source: string; distance_mi: number; rank: number; observed_at: Date;
   wind_dir_deg: number | null; wind_speed_ms: number | null; wave_height_m: number | null; air_temp_c: number | null; water_temp_c: number | null;

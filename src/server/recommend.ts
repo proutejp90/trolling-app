@@ -9,9 +9,10 @@ import type { PersonalPass } from "@recommender/engine";
 import { tempBands, type TempBand } from "@/lib/temp-bands";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { buildSpread, evaluate, MAX_RODS, seasonFor, thresholdMap, totalRods, type EngineContext, type EngineResult, type RodRow, type Season, type SpreadLine } from "@recommender/engine";
+import { buildSpread, evaluate, MAX_RODS, seasonFor, thresholdMap, totalRods, type EngineContext, type EngineResult, type RodRow, type Season, type SpreadLine, type Target as EngineTarget } from "@recommender/engine";
 import { preferredTarget, rodInput } from "@/lib/boat";
-import { defaultTarget, type Target } from "@/lib/target";
+import { defaultTarget } from "@/lib/target";
+import { setupTargetFor } from "@/lib/boat";
 import { ICE_NOTICE, seasonLine } from "@/lib/year-round";
 import { seasonReading } from "./season";
 import { agentConfigured, agentModel, callModel } from "./agent/client";
@@ -46,7 +47,7 @@ export const recommendInput = z.object({
   /** When the remembered clarity answer was given. Past the age limit the server ignores it and asks again. */
   clarity_answered_at: z.string().datetime().optional(),
   /** The fish the angler is after. Left out, Chinook; the phone pre-picks one by month (docs/TROUT-RULES.md). */
-  target: z.enum(["chinook", "brown_trout", "lake_trout"]).optional(),
+  target: z.enum(["chinook", "brown_trout", "lake_trout", "walleye"]).optional(),
   /**
    * The angler's chosen boat setup (docs/SETUP-FLOW-SPEC.md): its rods, and its name. Given, the spread uses only
    * these rods, one setup a rod. Left out, the default boat, as before.
@@ -62,6 +63,8 @@ export const recommendInput = z.object({
     mode: z.enum(["offshore", "staging"]).optional(),
     break_depth_ft: z.number().min(0).max(400).optional(),
     lure_depth_ft: z.number().min(0).max(400).optional(),
+    /** Where the fish are marking on the angler's sonar, in feet down. Read at a walleye port only. */
+    marks_depth_ft: z.number().min(0).max(200).optional(),
     lines: z.number().int().min(1).max(12).optional(),
     /** The water the angler fishes: the near, mid or offshore sample point. */
     water_point: z.enum(["near", "mid", "off"]).optional(),
@@ -69,7 +72,7 @@ export const recommendInput = z.object({
 }).strict();
 export type RecommendInput = z.input<typeof recommendInput>;
 
-export type QuestionField = "clarity" | "sky" | "wind" | "mode" | "depth";
+export type QuestionField = "clarity" | "sky" | "wind" | "mode" | "depth" | "marks";
 
 /** One condition as the Quick questions screen shows it: the value in use, where it came from, and what the data said. */
 export interface Prefilled {
@@ -118,7 +121,7 @@ export interface Recommendation {
   notes: AnglerNote[];
   /** Today only: what the clock said when this was worked out, and when the window next changes. */
   clock: ClockReading | null;
-  sources: { sky: "forecast" | "you" | "time of day" | null; wind: "forecast" | "buoy" | "you" | null; depth: string; depth_kind: "probe" | "buoy" | "model" | "report" | "break" | "lure" | "default" | "cold" | null };
+  sources: { sky: "forecast" | "you" | "time of day" | null; wind: "forecast" | "buoy" | "you" | null; depth: string; depth_kind: "probe" | "buoy" | "model" | "report" | "break" | "lure" | "marks" | "default" | "cold" | null };
   /** Michigan DNR report rows from the last 21 days, this port's and its neighbors', one per report, each with its verdict. */
   reports: (ReportRow & { verdict: Verdict; distance_mi: number })[];
   /** Set when the newest report stored is too old to use: the sentence that says so, and what that last report held for this port, if anything. It never drives the setup. */
@@ -169,7 +172,11 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const port = all.ports.find((p) => p.id === input.port || p.name.toLowerCase() === input.port.toLowerCase());
   if (!port) throw new UnknownPortError(`Unknown port: ${input.port}`);
   // Thresholds are the port's own: its basin's value, else its lake's, else the default (docs/LAKES-WALLEYE-SPEC.md, 8).
-  const ruleset = rulesetForPort(all, port, input.target ?? "chinook");
+  // The port decides the fish (docs/LAKES-WALLEYE-SPEC.md, 3): a walleye port runs the walleye rules on walleye lures,
+  // whatever target the request names, and no other port can ask for them.
+  const walleye = setupTargetFor(port.target_species ?? null) === "walleye";
+  const asked = input.target === "walleye" ? undefined : input.target;
+  const ruleset = rulesetForPort(all, port, walleye ? "walleye" : asked ?? "chinook");
   const a = { ...input.answers };
   const month = Number(input.date.slice(5, 7));
   // A remembered clarity answer is offered again only while it is recent. Water clears and muddies in days.
@@ -198,7 +205,8 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   // A trout target runs that species' rules (docs/TROUT-RULES.md). Offshore or staging is a Chinook question, so it is not asked.
   // With no target picked, the angler's preferred targets choose among the season's fish; none offered, the season's own default.
   const prefs = input.preferred_targets ?? [];
-  const target: Target = input.target ?? (prefs.length ? preferredTarget(season.targets, prefs) ?? defaultTarget(input.date) : "chinook");
+  const target: EngineTarget = walleye ? "walleye" : asked ?? (prefs.length ? preferredTarget(season.targets, prefs) ?? defaultTarget(input.date) : "chinook");
+  // "trout" here means any fish with its own rule set, run by this month's rules and not by the Chinook season.
   const trout = target !== "chinook";
   // The angler's rods: as many lines as rods.
   const rods = (input.rods ?? []) as RodRow[];
@@ -225,7 +233,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   // Which report lines count follows the period's targets: Chinook and unnamed salmon from boats in the Chinook season;
   // brown trout, steelhead, lake trout and coho from the lake, a pier or the harbor in the cold season.
   // With a trout target, that fish's lines count, and unnamed trout; brown trout are found from shore as well.
-  const reportSpecies = trout ? [target, "trout"] : speciesFor(season), reportMaxDays = limit("report_max_age_days", 21), reportMiles = limit("report_neighbor_miles", 30);
+  const reportSpecies = walleye ? ["walleye"] : trout ? [target, "trout"] : speciesFor(season), reportMaxDays = limit("report_max_age_days", 21), reportMiles = limit("report_neighbor_miles", 30);
   const nearby = deps.db && reportsApply ? await loadReportRows(deps.db, port, deps.now, reportMaxDays, reportMiles, { species: reportSpecies, shore: season.cold || target === "brown_trout" }) : [];
   // No report recent enough anywhere: the DNR has paused, or the app has not read one. The last one is shown with its date and drives nothing.
   let paused: Recommendation["reports_paused"] = null;
@@ -265,6 +273,8 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     // The cold-water depth rule for late fall reads the depth of the water fished.
     ...(season.cold && modelPoint ? { water_depth_ft: modelPoint.water_depth_ft } : {}),
     ...(trout ? { target } : {}),
+    // What the walleye rules read: the lake and basin they are held to, the sonar marks, and a trip after sunset.
+    ...(walleye ? { ...(port.lake ? { lake: port.lake } : {}), ...(port.basin ? { basin: port.basin } : {}), ...(a.marks_depth_ft !== undefined ? { marks_depth_ft: a.marks_depth_ft } : {}), night_trip: conditions.light_period === "after_sunset" } : {}),
   };
   // The signed-in angler's own passes near here around this time of year. With them, the engine's last stage can
   // re-order what the rules allow. They are read for this angler alone and are never stored with the recommendation.
@@ -295,19 +305,21 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   if (!sky) questions.push("sky");
   if (windCalm === undefined) questions.push("wind");
   if (month === 8 && !trout && !a.mode && !modeFromWater) questions.push("mode");
-  if (engine.status === "needs_input") questions.push("depth");
+  if (engine.status === "needs_input") questions.push(engine.question?.field === "marks_depth_ft" ? "marks" : "depth");
   const status = questions.length ? "needs_input" : "ok";
   // In cold water the depth is the cold-water rules' own, whatever the buoys and the model say about a break.
   const coldDepth = engine.season.cold && !trout && engine.depth_source !== "angler";
   // A trout rule's depth is its own, from reports and articles, unless it reads the temperature (B12).
-  const troutDepth = trout && engine.depth_source !== null && engine.depth_source !== "angler" && engine.depth_source !== "B12";
+  // A walleye depth read from the angler's sonar marks is their own answer.
+  const marksDepth = walleye && a.marks_depth_ft !== undefined && engine.depth_source !== null && engine.depth_source !== "angler";
+  const troutDepth = trout && !marksDepth && engine.depth_source !== null && engine.depth_source !== "angler" && engine.depth_source !== "B12";
 
   // Confidence is computed here, in code. The agent only ever writes the reason.
   const ageHours = conditions.age_minutes === null ? null : conditions.age_minutes / 60;
   const threshold = (name: string, fallback: number) => Number(ruleset.thresholds.find((t) => t.name === name)?.value ?? fallback);
   const freshHours = threshold("obs_fresh_hours", 3), staleHours = threshold("obs_stale_hours", 6);
   // A lure depth the angler typed is their answer, level 4 on the ladder, whatever the buoys say.
-  const confidenceLevel = engine.depth_source === "angler" ? 4 : coldDepth || troutDepth ? 5 : (level as 0 | 1 | "1m" | 2 | 3 | 4 | 5);
+  const confidenceLevel = engine.depth_source === "angler" || marksDepth ? 4 : coldDepth || troutDepth ? 5 : (level as 0 | 1 | "1m" | 2 | 3 | 4 | 5);
   // Whether a report agrees or conflicts is worked out in code. The angler's log joins in Phase 5b.
   const reports = (engine.season.cold || trout ? perReport(nearby, reportSpecies) : onePerReport(nearby)).map((r) => ({ ...r, verdict: judge(r, engine) }));
   const evidence = evidenceFrom(reports), judged = reports.find((r) => r.verdict !== null);
@@ -318,8 +330,9 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const old = ageHours !== null && ageHours > freshHours ? `, read ${Math.round(ageHours)} hours ago` : "";
   const confidence_reason =
     (engine.depth_source === "angler" ? "Depth is the lure depth you gave, not a measurement."
+    : marksDepth ? "Depth comes from the marks on your sonar."
     : coldDepth ? "Depth comes from the cold-water rules, which rest on captains' articles and not on a measurement."
-    : troutDepth ? `Depth comes from the ${target === "lake_trout" ? "lake" : "brown"} trout rules, which rest on fishing reports and articles and not on a measurement.`
+    : troutDepth ? `Depth comes from the ${target === "walleye" ? "walleye" : target === "lake_trout" ? "lake trout" : "brown trout"} rules, which rest on fishing reports and articles and not on a measurement.`
     : level === 0 ? `Depth comes from your own probe reading, taken ${probe!.minutes_ago} minute${probe!.minutes_ago === 1 ? "" : "s"} ago.`
     : level === 4 ? `Depth comes from the break depth you gave. ${conditions.messages[0] ?? ""}`.trim()
     : level === 3 ? `Depth comes from the temperature break in the ${day(fromReport!.report_date)} Michigan DNR report for ${fromReport!.port}, not a measurement taken today.`
@@ -333,7 +346,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const dataWind = conditions.wind_calm === null ? null : conditions.wind_calm ? "calm" : "breezy";
   const remembered = (f: "clarity" | "lines") => (input.remembered?.includes(f) ? "Your last answer" as const : "Your answer" as const);
   const answered = <T,>(answer: T | undefined, data: T | null, dataSource: DataSource | null) => (answer !== undefined && answer !== data ? "Your answer" as const : dataSource);
-  const depthKind = engine.depth_source === "angler" ? "lure" : coldDepth || troutDepth ? "cold" : engine.depth_source === "R05" || engine.depth_source === "B12" ? (level === 0 ? "probe" : level === 1 ? "buoy" : level === "1m" ? "model" : level === 3 ? "report" : "break") : engine.depth_source ? "default" : null;
+  const depthKind = engine.depth_source === "angler" ? "lure" : marksDepth ? "marks" : coldDepth || troutDepth ? "cold" : engine.depth_source === "R05" || engine.depth_source === "B12" ? (level === 0 ? "probe" : level === 1 ? "buoy" : level === "1m" ? "model" : level === 3 ? "report" : "break") : engine.depth_source ? "default" : null;
   // The one default the engine itself reads, so the "Default" label and the spread can never disagree.
   const defaultLines = threshold("default_lines", 4);
   const prefilled: Prefilled[] = [
@@ -394,12 +407,13 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     season: {
       ...engine.season, station: reading.station,
       // A trout target's rules apply because the angler picked that fish, whatever the water's temperature.
-      line: trout ? `${engine.season.targets[0]} rules apply, because the target is ${engine.season.targets[0]!.toLowerCase()}.` : seasonLine(engine.season, reading.station, { max_f: coldLine, days: reading.window_days, start: md("cold_season_start", 1101), end: md("cold_season_end", 415), guard_start: md("summer_guard_start", 601), guard_end: md("summer_guard_end", 930) }),
+      line: walleye ? "Walleye rules apply, because this is a walleye port." : trout ? `${engine.season.targets[0]} rules apply, because the target is ${engine.season.targets[0]!.toLowerCase()}.` : seasonLine(engine.season, reading.station, { max_f: coldLine, days: reading.window_days, start: md("cold_season_start", 1101), end: md("cold_season_end", 415), guard_start: md("summer_guard_start", 601), guard_end: md("summer_guard_end", 930) }),
     },
     notices: {
       ice: engine.season.cold && winterMonth ? ICE_NOTICE : null,
       // Trout have their own seasons and limits, so the regulations link shows with a trout target too.
-      regulations: engine.season.cold || trout, alerts_first: engine.season.cold,
+      // A walleye port links to its own agency from Check current limits (docs/LAKES-WALLEYE-SPEC.md, 9).
+      regulations: (engine.season.cold || trout) && !walleye, alerts_first: engine.season.cold,
     },
     status, questions, engine, conditions, temp_source_level: level, temp_bands,
     boat: rodCount ? { name: input.boat_name ?? "My rods", default: false, rods: rodCount } : { name: "Default", default: true, rods: null },
@@ -412,7 +426,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
       sky: a.sky ? "you" : conditions.sky === "low_light" ? "time of day" : conditions.sky ? "forecast" : null,
       wind: a.wind ? "you" : conditions.wind_source === "Measured" ? "buoy" : conditions.wind_calm !== null ? "forecast" : null,
       depth_kind: depthKind,
-      depth: engine.depth_source === "angler" ? "the lure depth you gave" : coldDepth ? "the cold-water rules" : engine.depth_source === "R05" ? (level === 0 ? "your own probe reading" : level === 1 ? `the ${conditions.temp_station?.name} temperature profile` : level === "1m" ? "NOAA's lake model" : level === 3 ? `the ${day(fromReport!.report_date)} Michigan DNR report` : "the break depth you gave") : engine.depth_source ? "month defaults" : "nothing yet",
+      depth: engine.depth_source === "angler" ? "the lure depth you gave" : marksDepth ? "your sonar marks" : coldDepth ? "the cold-water rules" : engine.depth_source === "R05" ? (level === 0 ? "your own probe reading" : level === 1 ? `the ${conditions.temp_station?.name} temperature profile` : level === "1m" ? "NOAA's lake model" : level === 3 ? `the ${day(fromReport!.report_date)} Michigan DNR report` : "the break depth you gave") : engine.depth_source ? "month defaults" : "nothing yet",
     },
     inputs: { sky: sky ?? null, wind_calm: windCalm ?? null, clarity: a.clarity ?? null },
     traits,

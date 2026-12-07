@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
+import { applyCatalog, planCatalog } from "../src/server/jobs/catalog-seed";
 import { answerHome } from "./answer-home";
 import { KEY_DIR } from "./global-setup";
 
@@ -35,12 +36,29 @@ test.describe("port picker with lake tabs", () => {
     await db.query("insert into auth.users (id, email) values ($1, $2), ($3, $4)", [owner.id, owner.email, angler.id, angler.email]);
     await db.query("insert into public.app_admins (user_id) values ($1)", [owner.id]);
     await db.query("update public.lakes set active = true, admin_only = true where id = 'erie'");
+    // Walleye lures for the test ports: the local catalog has none of its own.
+    await dropLures();
+    await applyCatalog(db, planCatalog({
+      approved: { by: "Owner", on: "2026-12-07" }, patterns: [],
+      makers: [{ name: E2E_MAKER, models: [
+        { name: "E2E Deep Crank", lure_type: "crankbait", body_style: "deep_diver", lip: "deep", max_dive_ft: 27, target: "walleye", sizes: [{ label: "4-3/4 in", length_in: 4.75 }], colorways: [{ name: "Purple", base_color: "purple" }, { name: "Chartreuse", base_color: "chartreuse" }] },
+        { name: "E2E Harness", lure_type: "crawler_harness", is_generic: true, blade_style: "colorado", blade_size: "#6", hooks: 2, bait: "crawler", sizes: [{ label: "One size" }], colorways: [{ name: "Red blade", base_color: "red" }, { name: "Gold blade", base_color: "gold" }] },
+        { name: "E2E Streak", lure_type: "spoon", sizes: [{ label: "Jr.", length_in: 2.25, target: "walleye" }], colorways: [{ name: "Green", base_color: "green" }] },
+      ] }],
+    }));
     await db.query(`insert into public.ports (name, state, lake, lat, lon, basin, jurisdiction, target_species, time_zone) values
       ('Test Monroe', 'MI', 'erie', 41.90, -83.33, 'erie_west', 'MI', '{walleye}', 'America/Detroit'),
       ('Test Toledo', 'OH', 'erie', 41.70, -83.42, 'erie_west', 'OH', '{walleye}', 'America/New_York'),
       ('Test Lorain', 'OH', 'erie', 41.47, -82.18, 'erie_central', 'OH', '{walleye}', 'America/New_York')`);
   });
+  const E2E_MAKER = "E2E Walleye Co.";
+  const dropLures = async () => {
+    await db.query("delete from public.colorways where model_id in (select m.id from public.models m join public.makers k on k.id = m.maker_id where k.name = $1)", [E2E_MAKER]);
+    await db.query("delete from public.models where maker_id in (select id from public.makers where name = $1)", [E2E_MAKER]);
+    await db.query("delete from public.makers where name = $1", [E2E_MAKER]);
+  };
   test.afterAll(async () => {
+    await dropLures();
     await db.query("delete from public.ports where name like 'Test %'");
     await db.query("update public.lakes set active = false, admin_only = false where id = 'erie'");
     await db.query("delete from auth.users where email in ($1, $2)", [owner.email, angler.email]);
@@ -384,6 +402,8 @@ test.describe("port picker with lake tabs", () => {
     await signIn(page, owner);
     await page.goto("/?port=Test%20Monroe");
     await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
+    // A walleye port's one depth question, then the rest as on any Home.
+    await page.locator("[data-marks-depth] input").fill("24");
     await answerHome(page);
     const limits = page.locator("[data-row='limits'] a"), algae = page.locator("[data-row='notice-algae'] a");
     await expect(limits).toContainText("Check current limits");
@@ -403,5 +423,42 @@ test.describe("port picker with lake tabs", () => {
     await expect(page.locator("[data-lake-map][data-lake='erie']")).toBeVisible();
     await expect(page.locator("[data-ontario-line] text")).toHaveText("Ontario");
     await expect(page.locator("[data-ontario-line] path")).toHaveCount(1);
+  });
+
+  test("a walleye port asks for the depth of marks on sonar and answers with walleye lures at and above them; Lake Michigan asks what it always did", async ({ page }) => {
+    // Lake Michigan, as a visitor: no marks question, and the fish picker is there.
+    await page.goto("/?port=Ludington");
+    await expect(page.getByRole("group", { name: "Water clarity", exact: true })).toBeVisible();
+    await expect(page.locator("[data-marks-depth]")).toHaveCount(0);
+    await expect(page.locator("[data-target-picker]")).toHaveCount(1);
+
+    await signIn(page, owner);
+    await page.goto("/?port=Test%20Monroe");
+    await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
+    await expect(page.locator("[data-target-picker]")).toHaveCount(0);
+    const marks = page.locator("[data-marks-depth] input");
+    await expect(marks).toBeVisible();
+    expect((await marks.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    // No break or lure depth is asked here: the marks are the one depth question.
+    await expect(page.getByRole("group", { name: "What you know", exact: true })).toHaveCount(0);
+    for (const theme of ["night", "day", "red"]) {
+      await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+      await expect(page.locator("[data-marks-depth]")).toContainText("Depth of marks on sonar");
+    }
+    for (const [legend, option] of [["Water clarity", "Stained"], ["Sky", "Bright"], ["Wind", "Breezy or more"]] as const) {
+      const group = page.getByRole("group", { name: legend, exact: true });
+      if (await group.count()) await group.getByText(option, { exact: true }).click();
+    }
+    await marks.fill("24");
+    await marks.blur();
+    await expect(page.locator("[data-answer-speed]")).toBeVisible({ timeout: 15_000 });
+    const answer = page.locator("[data-answer]");
+    await expect(answer).toContainText("19–24 ft");
+    await expect(answer).toContainText("depth comes from the marks on your sonar");
+    await expect(answer).toContainText("Crankbait");
+    await expect(page.locator("[data-you-said]")).toContainText("24 ft");
+    await expect(page.locator("body")).toContainText(/E2E Deep Crank|E2E Harness|E2E Streak/);
+    await expect(page.locator("body")).not.toContainText("Flasher");
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/walleye-home.png`, fullPage: true });
   });
 });
