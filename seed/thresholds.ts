@@ -106,6 +106,7 @@ export const thresholds: Threshold[] = [
   t("evening_start_h", 2.5, "h", "Evening begins this long before sunset.", true),
   t("clock_max_skew_minutes", 10, "min", "A phone clock further than this from the server's is not believed."),
   t("forecast_horizon_days", 5, "d", "Forecasts are used for trips up to this many days ahead. Beyond it, month defaults.", true),
+  t("steep_wave_min_ft", 2, "ft", "A short, steep wave (height in feet over half its period in seconds) is described on the forecast from this height up. Lower on shallow water: see threshold_scopes. It names the wave and rates nothing.", true),
   t("clarity_answer_max_age_days", 3, "d", "An angler's clarity answer at a port is offered again for this many days.", true),
 
   // The radar card (docs/WEATHER-RADAR.md, 4)

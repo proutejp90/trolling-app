@@ -15,6 +15,7 @@ import { DataField, FieldGrid } from "@/components/ui/data-field";
 import { chartLabel, chartScale, duringLines, duringYourTime, focusIndex, forecastLine, forecastSummary, hourLabel, hourRows, timeRange, timeWindow, waveRange } from "@/lib/forecast-view";
 import { ago, compassPoint } from "@/lib/format";
 import { windSpark } from "@/lib/home-view";
+import { chopLine, steepestHour } from "@/lib/wave-chop";
 import { useSections } from "@/lib/use-sections";
 import { OpenRow } from "./home-rows";
 
@@ -84,6 +85,11 @@ export function Forecast({ c }: { c: Conditions }) {
   const pointName = { near: "near-shore", mid: "mid", off: "offshore" } as const;
   const dir = (deg: number | null) => (deg === null ? "" : ` ${compassPoint(deg)}`);
   const measured = s.observed ? `Now ${s.observed.height_ft} ft${p.observed_waves?.period_s != null ? `, ${p.observed_waves.period_s} second period` : ""} · ${s.observed.station}, ${ago(s.observed.age_minutes)}, measured` : null;
+  // Short, steep waves are named, never rated (docs/LAKES-WALLEYE-SPEC.md, 8).
+  const minFt = p.steep_wave_min_ft ?? null;
+  const steepNow = minFt !== null && p.observed_waves ? chopLine(p.observed_waves.height_ft, p.observed_waves.period_s, minFt) : null;
+  const steepLater = minFt !== null && p.forecast_waves ? steepestHour(p.forecast_waves.hours, minFt) : null;
+  const chop = [steepNow ? `Measured ${steepNow}.` : null, steepLater ? `Forecast for ${hourLabel(steepLater.valid_at, tz)}, ${steepLater.text}.` : null].filter((x): x is string => Boolean(x));
   return (
     <>
       {during && lines && window ? (
@@ -120,6 +126,11 @@ export function Forecast({ c }: { c: Conditions }) {
         </>
       ) : <p className="p-4 text-ink-2">No forecast covers that time.</p>}
       {!p.hours.length && measured ? <p className="border-t border-border px-4 py-3 text-ink-2">Waves: {measured}.</p> : null}
+      {chop.length ? (
+        <p className="m-0 border-t border-border px-4 py-3 text-small text-ink-2" data-wave-chop>
+          {chop.map((line) => <span key={line} className="block">{line}</span>)}
+        </p>
+      ) : null}
       {c.sunrise && c.sunset ? (
         <div className="border-t border-border">
           <FieldGrid>

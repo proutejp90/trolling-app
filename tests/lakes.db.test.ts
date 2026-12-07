@@ -104,7 +104,13 @@ describe.skipIf(!url)("lakes", () => {
     expect(await columns("thresholds")).not.toContain("lake");
     const { rows } = await db.query("select name, value from public.thresholds where name in ('border_notice_miles', 'clarity_port_miles', 'clarity_max_age_days') order by name");
     expect(rows.map((r) => [r.name, Number(r.value)])).toEqual([["border_notice_miles", 2], ["clarity_max_age_days", 5], ["clarity_port_miles", 5]]);
-    expect(Number((await db.query("select count(*) from public.threshold_scopes")).rows[0].count)).toBe(0);
+    // The only scoped values: where a steep wave starts being described on shallow water (docs/LAKES-WALLEYE-SPEC.md, 8).
+    const scoped = await db.query("select name, lake, basin, value, species from public.threshold_scopes order by lake, basin nulls first");
+    expect(scoped.rows.map((r) => [r.name, r.lake, r.basin, Number(r.value), r.species])).toEqual([
+      ["steep_wave_min_ft", "erie", "erie_west", 1.5, null], ["steep_wave_min_ft", "huron", "saginaw_inner", 1.5, null],
+      ["steep_wave_min_ft", "huron", "saginaw_outer", 1.5, null], ["steep_wave_min_ft", "st_clair", null, 1.5, null],
+    ]);
+    expect(Number((await db.query("select value from public.thresholds where name = 'steep_wave_min_ft'")).rows[0].value)).toBe(2);
   });
 
   it("a scoped threshold needs a scope and an existing name, is unique per scope, and a port reads its basin, then its lake, then the default", async () => {
@@ -119,7 +125,7 @@ describe.skipIf(!url)("lakes", () => {
     expect(read({ lake: "michigan", basin: null })).toBe(25);
     // A Lake Michigan port reads the defaults (an earlier test in this file adds one Erie port).
     for (const p of ruleset.ports.filter((x) => x.lake === "michigan")) expect(rulesetForPort(ruleset, p).thresholds).toEqual(ruleset.thresholds);
-    await db.query("delete from public.threshold_scopes");
+    await db.query("delete from public.threshold_scopes where name = 'station_max_miles'");
   });
 
   it("regulation links and lake notices are link-only tables the public can read", async () => {
