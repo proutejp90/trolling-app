@@ -19,6 +19,9 @@ export const TIP_TOPIC: Record<string, TipTopic> = {
   L04: { topic: "Water", icon: Thermometer },
   L07: { topic: "Speed", icon: Gauge },
   L08: { topic: "Season", icon: CalendarDays },
+  W17: { topic: "Leaders", icon: Cable },
+  W18: { topic: "Boards", icon: Sailboat },
+  W19: { topic: "Season", icon: CalendarDays },
 };
 
 export const tipTopic = (code: string): TipTopic => TIP_TOPIC[code] ?? { topic: "Tip", icon: Lightbulb };

@@ -91,7 +91,8 @@ const cases: [string, C[], C[]][] = [
 
 describe("each rule at its boundaries", () => {
   it("covers every seeded rule", () => {
-    expect(cases.map(([c]) => c).sort()).toEqual(rules.map((r) => r.code).sort());
+    // The walleye rules run on their own catalog and target; their boundaries are in walleye-rules.test.ts.
+    expect(cases.map(([c]) => c).sort()).toEqual(rules.filter((r) => r.species !== "walleye").map((r) => r.code).sort());
   });
   for (const [code, yes, no] of cases) {
     it(`${code} fires ${yes.length} time(s) and stays quiet ${no.length} time(s)`, () => {
@@ -256,7 +257,7 @@ describe("properties over random contexts", () => {
         expect(s.speed_mph.min, label).toBeGreaterThanOrEqual(r.spread_speed_mph!.min);
         expect(s.speed_mph.max, label).toBeLessThanOrEqual(r.spread_speed_mph!.max);
         expect(s.speed_mph.min, label).toBeLessThanOrEqual(s.speed_mph.max);
-        if (s.lure_type !== "plug") {
+        if (s.lure_type === "spoon" || s.lure_type === "flasher_fly" || s.lure_type === "meat_rig") {
           expect(r.spread_speed_mph!.min, label).toBeGreaterThanOrEqual(typeBand[s.lure_type][0]);
           expect(r.spread_speed_mph!.max, label).toBeLessThanOrEqual(typeBand[s.lure_type][1]);
         }

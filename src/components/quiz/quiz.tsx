@@ -681,7 +681,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   const stale = Boolean(fresh?.stale);
   const dateLine = tripDateLine({ date, today, updatedAt: rec?.day.checked_at ?? null, stale }, timeZone);
   const isHome = (boat?.default_port ?? homePort) === portName;
-  const targetPicker = <TargetPicker value={target} onChange={setTarget} />;
+  const targetPicker = <TargetPicker value={target === "walleye" ? "chinook" : target} onChange={setTarget} />;
   const reduced = reducedNow;
   const toReadings = () => document.querySelector("[data-ai-readings], [data-water-now]")?.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
   const briefHeading = `${isToday ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })} at ${portName}`;

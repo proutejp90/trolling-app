@@ -148,4 +148,15 @@ export const thresholds: Threshold[] = [
   t("border_notice_miles", 2, "mi", "With location on, the trip shows one notice when the boat is within this distance of the Ontario line or a state line.", true),
   t("clarity_port_miles", 5, "mi", "The satellite clarity index is sampled within this distance of a port.", true),
   t("clarity_max_age_days", 5, "days", "A satellite clarity reading older than this is not shown.", true),
+
+  // Walleye (docs/LAKES-WALLEYE-SPEC.md, section 10). All starting values, for the captains to confirm.
+  t("walleye_cold_water_f", 48, "F", "Surface temperature below which walleye take stickbaits run slow (walleye.com, Crankbait Trolling on Erie). A starting value.", true),
+  t("walleye_cold_speed_mph", { min: 1.0, max: 1.5 }, "mph", "Walleye speed in cold water. A starting value from the lakes spec.", true),
+  t("walleye_harness_speed_mph", { min: 1.0, max: 1.8 }, "mph", "Crawler harness speed. A starting value from the lakes spec.", true),
+  t("walleye_warm_speed_mph", { min: 2.0, max: 3.0 }, "mph", "Walleye spoon and crankbait speed in warm water. A starting value from the lakes spec.", true),
+  t("walleye_above_marks_ft", 5, "ft", "How far above the sonar marks a walleye spread reaches. Lures run at and just above the marks, never below. No research behind it.", true),
+  t("walleye_spring_depth_ft", null, "ft", "Walleye lure depth in spring with no marks. Not set; the app asks for the marks until a captain gives a range.", true),
+  t("walleye_summer_depth_ft", null, "ft", "Walleye lure depth in summer with no marks. Not set; the app asks for the marks until a captain gives a range.", true),
+  t("walleye_fall_depth_ft", null, "ft", "Walleye lure depth in fall and winter with no marks. Not set; the app asks for the marks until a captain gives a range.", true),
+  t("erie_central_summer_max_ft", null, "ft", "Deepest walleye lure depth in Lake Erie's Central Basin in summer, above the low-oxygen water. Not set; rule W20 stays off until a captain confirms it.", true),
 ];

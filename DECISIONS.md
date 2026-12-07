@@ -1684,6 +1684,25 @@ Step 7 of `docs/LAKES-WALLEYE-SPEC.md`. Waypoint copies no dive chart, so a dept
 - **No maker figures are loaded.** The owner's lure notes give a maximum dive depth and no feet out, so there is nothing honest to seed. `dive_tables.csv` is not in the repo yet; it is untouched here.
 - **Not yet in the My data export.** Depths are deleted with the account (cascade) but are not in the CSV download. That is noted for a later step.
 
+## Walleye rules, behind the flag (Dec 2026)
+
+Step 8 of `docs/LAKES-WALLEYE-SPEC.md` (section 10). Walleye is a target the engine can run, with its own rules W01 to W21. Nobody can ask for it yet: the recommendation request does not take it, and the walleye lakes are off. The screens that will ask come in step 13.
+
+- **Same engine, new target.** `context.target = "walleye"` runs the rules filed under the species walleye, the way a trout target runs its own. Of the Lake Michigan rules only the color rules that rest on science still apply. A Lake Michigan result is unchanged; the tests compare it before and after.
+- **Rules name their lakes.** When the caller says which lake a port is on (`context.lake`), a rule runs only on the lakes it names. The walleye rules name Huron and Erie. Lake Michigan callers send no lake today, so nothing is held back.
+- **Lure types.** A walleye spread runs crankbaits, crawler harnesses and spoons. A location rule for walleye names no mode: offshore, staging and near shore are Lake Michigan salmon water.
+- **Depth comes from the angler's sonar marks** (`context.marks_depth_ft`): lures run from 5 ft above the marks down to the marks, never below (`walleye_above_marks_ft`, an estimate). A lure depth the angler states outright still wins.
+- **No season depths are invented.** The spec says the season calendar comes after reports and marks, but gives no numbers. The three season rules (W04 to W06) read thresholds that are blank, so they are skipped and the engine asks "How deep are the fish marking on your sonar?" A captain sets the ranges in admin and the rules start working with no deploy. Depth from fishing reports comes with step 9.
+- **The year by month** is a starting value: spring March to June, summer July and August, fall and winter September to February. The spec names the seasons and not the months.
+- **Speed** is the spec's numbers: 1.0 to 1.5 mph below 48 F, harnesses 1.0 to 1.8, spoons and crankbaits 2.0 to 3.0. Harnesses and the faster lures share no speed, so one spread runs one or the other and the result says which was dropped and why. In summer harnesses lead, so a boat with harnesses gets a harness spread.
+- **With no surface temperature** the cold-water rules are skipped as unknown, not applied.
+- **Clarity** uses the engine's words: clear, stained, murky (the screens will say "Muddy"). Stained or murky ranks chartreuse, orange, black and purple first and puts crankbaits first; clear ranks silver and white first and adds the longer-leads tip. Unknown fires neither and the result says "Water clarity unknown, so the colors are the pick for all conditions."
+- **The late fall night tip** shows only on Erie, October to December, and only when the angler picked a night trip (`context.night_trip`).
+- **Off until a captain reviews them:** W20 (Central Basin summer depth cap, reading a blank threshold) and W21 (Lake St. Clair). With W21 off, St. Clair gets no recommendation at all.
+- **Board lines are staggered** in `buildSpread`: after the fixed and adjustable rods take their setups, board rods take the rest, spread evenly across the setup's depth, shallowest outside and deepest inside. One board line runs at the marks. A bottom bouncer still takes no line: the rules do not place the bottom yet.
+- **No rule names a delivery method.** The spec lists the methods but not which lure goes on which, so the method comes from the rod (`deliveryMethodOf`), not a rule.
+- **The live catalog has no walleye lure the engine can recommend yet:** the walleye colors have no base color confirmed. Until the owner reviews them, a walleye run on the live catalog reports that the catalog has nothing to run.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

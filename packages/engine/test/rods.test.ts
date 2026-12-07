@@ -132,8 +132,8 @@ describe("walleye rods (docs/LAKES-WALLEYE-SPEC.md, section 6)", () => {
   it("names a trip's lines", () => {
     expect(rodLineNames([{ ...rodWithDefaults("inline_board"), count: 2 }, rodWithDefaults("bottom_bouncer"), rodWithDefaults("mast_board")])).toEqual(["Port board", "Starboard board", "Bouncer", "Mast line"]);
   });
-  it("takes no line in a spread yet: how deep these run comes with the walleye rules and dive depths", () => {
+  it("a board rod takes a setup the other rods left; a bottom bouncer takes none, because the rules do not place the bottom yet", () => {
     const lines = buildSpread([setup(1, 40, 60), setup(2, 20, 30)], [{ ...rodWithDefaults("inline_board"), count: 2 }, rodWithDefaults("bottom_bouncer"), rodWithDefaults("downrigger")], sinks);
-    expect(lines.map((l) => l.rod_type)).toEqual(["downrigger"]);
+    expect(lines.map((l) => [l.rod_type, l.setup_rank, l.depth_ft])).toEqual([["downrigger", 1, 50], ["inline_board", 2, 30]]);
   });
 });

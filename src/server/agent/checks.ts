@@ -98,7 +98,7 @@ export function checkAgentOutput(out: AgentOutput, engine: EngineResult, conditi
 
   // Groups: exactly the lure types in the spread, each once.
   const seen = out.groups.map((g) => g.lure_type);
-  if (new Set(seen).size !== seen.length || seen.length !== types.length || !types.every((t) => seen.includes(t))) {
+  if (new Set(seen).size !== seen.length || seen.length !== types.length || !types.every((t) => (seen as string[]).includes(t))) {
     problems.push(`groups must be exactly ${types.join(", ") || "none"}; got ${seen.join(", ") || "none"}`);
   }
   for (const g of out.groups) {

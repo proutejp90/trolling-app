@@ -70,7 +70,7 @@ export interface AuditRow { rule_code: string; conditions: Record<string, string
 
 const pct = (hits: number, passes: number) => `${Math.round((hits / passes) * 100)}%`;
 const figure = (s: { hits: number; passes: number; anglers: number }) => `${s.hits} hits in ${s.passes} passes (${pct(s.hits, s.passes)}) from ${s.anglers} anglers`;
-const TYPE_WORD: Record<SetupLureType, string> = { spoon: "spoons", flasher_fly: "flasher and fly", meat_rig: "meat rigs", plug: "plugs" };
+const TYPE_WORD: Record<SetupLureType, string> = { spoon: "spoons", flasher_fly: "flasher and fly", meat_rig: "meat rigs", plug: "plugs", crankbait: "crankbaits", crawler_harness: "crawler harnesses" };
 
 /**
  * Where the combined figures disagree with a rule. For each lure type, month and depth band with

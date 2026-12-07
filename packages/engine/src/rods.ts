@@ -171,6 +171,8 @@ export interface SpreadLine {
   fixed: boolean;
   /** Said when a fixed rod runs outside its setup's depth. */
   note: string | null;
+  /** A board line's place across the spread: the shallowest runs outside, the deepest inside. Only on board lines. */
+  board_position?: "outside" | "middle" | "inside" | null;
 }
 
 /** How deep a rod's lure runs when its length sets it, and how deep the adjustable ones reach. */
@@ -185,8 +187,10 @@ function reach(r: RodRow, t: ThresholdMap): { fixed: number } | { min: number; m
     case "downrigger": return { min: 0, max: n("downrigger_max_ft", 150) };
     case "diver": case "slide_diver": return { min: 0, max: n("diver_max_ft", 80) + (r.diver_size === "magnum" ? n("diver_magnum_extra_ft", 20) : 0) };
     case "torpedo": return { min: 0, max: n("torpedo_max_ft", 50) };
-    // How deep a board rod or a bottom bouncer runs comes from dive depths and the walleye rules (lakes spec, 7 and 9); until then they take no line.
-    case "inline_board": case "mast_board": case "bottom_bouncer": return null;
+    // A board line is let out to the depth the rules ask for; buildSpread staggers them. How much line that takes comes from dive depths (lakes spec, 7).
+    case "inline_board": case "mast_board": return null;
+    // A bottom bouncer runs on the bottom, which the rules do not place yet; it takes no line.
+    case "bottom_bouncer": return null;
   }
 }
 
@@ -218,5 +222,14 @@ export function buildSpread(setups: readonly Setup[], rows: readonly RodRow[], t
     const note = depth < s.depth_ft.min ? "Runs above the setup's depth." : depth > s.depth_ft.max ? "Runs below the setup's depth." : null;
     lines.set(rod.i, { rod: rodLabel(rod.row), rod_type: rod.row.rod_type, setup_rank: s.rank, depth_ft: depth, fixed: false, note });
   });
-  return [...lines.entries()].sort((a, b) => a[0] - b[0]).map(([, l]) => l);
+  // Board lines take the setups left, in the rules' order, staggered across the setup's depth: the shallowest outside, the deepest inside.
+  // One board line runs at the bottom of the range, which is where the fish are marking.
+  const left = deepFirst.slice(adjustable.length).sort((a, b) => a.rank - b.rank);
+  const boards = rows.flatMap((r) => (r.rod_type === "inline_board" || r.rod_type === "mast_board" ? Array.from({ length: Math.max(0, r.count) }, () => r) : [])).slice(0, left.length);
+  const boardLines = boards.map((row, j): SpreadLine => {
+    const s = left[j]!, n = boards.length;
+    const depth = n === 1 ? s.depth_ft.max : Math.round(s.depth_ft.min + ((s.depth_ft.max - s.depth_ft.min) * j) / (n - 1));
+    return { rod: rodLabel(row), rod_type: row.rod_type, setup_rank: s.rank, depth_ft: depth, fixed: false, note: null, board_position: n === 1 ? null : j === 0 ? "outside" : j === n - 1 ? "inside" : "middle" };
+  });
+  return [...[...lines.entries()].sort((a, b) => a[0] - b[0]).map(([, l]) => l), ...boardLines];
 }
