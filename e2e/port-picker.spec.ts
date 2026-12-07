@@ -470,7 +470,12 @@ test.describe("port picker with lake tabs", () => {
     const typical = page.getByRole("button", { name: "Use a typical walleye boat" });
     await expect(typical.or(page.locator("[data-rod-card]").first())).toBeVisible();
     if (await typical.count()) { await typical.click(); await expect(page.getByText("Saved.")).toBeVisible(); }
+    // The angler's own depths for these lures on a flat line only: the flat lines get their feet out, the snap weights and divers do not.
     await db.query("delete from public.dive_observations where user_id = $1", [owner.id]);
+    await db.query(
+      `insert into public.dive_observations (user_id, lure_model_id, device_id, feet_out, depth_ft, method)
+       select $1, m.id, null, 70, depth.ft, 'typed' from public.models m join public.makers k on k.id = m.maker_id
+       cross join generate_series(19, 24) as depth(ft) where k.name = 'E2E Walleye Co.'`, [owner.id]);
 
     const answer = async () => {
       await page.goto("/?port=Test%20Monroe");
@@ -489,12 +494,15 @@ test.describe("port picker with lake tabs", () => {
     };
     await answer();
     const spread = page.locator("[data-walleye-spread]");
-    // The rod view: every line says how it gets down; with no depths of the angler's own, the lead is unknown, said once.
+    // The rod view: every line says how it gets down. A lead the angler has not measured is unknown, said once in the spec's words.
     const rows = spread.locator("[data-boat-spread] li");
     expect(await rows.count()).toBeGreaterThan(0);
     for (const li of await rows.all()) await expect(li.locator("[data-line-delivery]")).toHaveText(/Snap weight|Flat line|Diver/);
     await expect(spread.locator("[data-boat-spread] li[data-side] [data-line-delivery]").first()).toContainText(/(Port|Starboard) side/);
-    await expect(spread.locator("[data-line-delivery]").first()).toContainText("Feet out not known yet");
+    await expect(spread.locator("li[data-rod-type='diver'] [data-line-delivery]").first()).toContainText("Feet out not known yet");
+    await expect(spread.locator("li[data-side] [data-line-delivery]").filter({ hasText: "Snap weight" }).first()).toContainText("Feet out not known yet");
+    await expect(spread.locator("li[data-side] [data-line-delivery]").filter({ hasText: "Flat line" }).first()).toContainText(/70 ft out ran \d+ ft, from your depths/);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/walleye-rods.png` });
     await expect(spread.locator("[data-lead-unknown]")).toHaveText("Start 60 to 80 ft back. Depth unknown; tick bottom once and Waypoint will remember it.");
     await expect(spread).not.toContainText("Tern");
 
@@ -522,18 +530,7 @@ test.describe("port picker with lake tabs", () => {
     }
     await expect(view.locator("[data-board-side='boat'] li").first()).toContainText("Diver");
 
-    // The angler's own depths for these lures, flat and behind a snap weight: now a line says its feet out, and where that came from.
-    await db.query(
-      `insert into public.dive_observations (user_id, lure_model_id, device_id, feet_out, depth_ft, method)
-       select $1, m.id, d.device, 70, depth.ft, 'typed' from public.models m join public.makers k on k.id = m.maker_id
-       cross join (values (null), ('Snap weight')) as d(device) cross join generate_series(19, 24) as depth(ft) where k.name = 'E2E Walleye Co.'`, [owner.id]);
-    try {
-      await answer();
-      await expect(page.locator("[data-walleye-spread] li[data-side] [data-line-delivery]").first()).toContainText(/70 ft out ran \d+ ft, from your depths/);
-      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/walleye-rods.png` });
-    } finally {
-      await db.query("delete from public.dive_observations where user_id = $1", [owner.id]);
-    }
+    await db.query("delete from public.dive_observations where user_id = $1", [owner.id]);
 
     // Lake Michigan's rods sheet is what it was: no views, no delivery lines.
     await page.goto("/?port=Ludington");
