@@ -7,7 +7,8 @@ import { compassPoint } from "@/lib/format";
 import { BREAK_BANDS, portSlug, tempScale, type BreakScale, type TempScale } from "@/lib/lake-map";
 import type { Queryable } from "./db";
 import { localDate } from "./forecast-panel";
-import { portListed } from "./lakes";
+import { MICHIGAN_LAKE, type MapLake } from "@/lib/lake-geo";
+import { activeLakes, portListed, portWorked } from "./lakes";
 import { recommend } from "./recommend";
 import { briefForRec, type SummaryDeps } from "./summaries/make";
 
@@ -40,9 +41,9 @@ export interface LakeSurface {
   break_scale: BreakScale;
 }
 const SURFACE_MAX_AGE_H = 24;
-export async function lakeSurface(q: Queryable | null, now: Date): Promise<LakeSurface | null> {
+export async function lakeSurface(q: Queryable | null, now: Date, lake = "michigan"): Promise<LakeSurface | null> {
   if (!q) return null;
-  const row = (await q.query("select valid_at, cell_deg, cells from public.lake_surface where valid_at > $1 order by valid_at desc limit 1", [new Date(now.getTime() - SURFACE_MAX_AGE_H * 3_600_000)])).rows[0];
+  const row = (await q.query("select valid_at, cell_deg, cells from public.lake_surface where lake_id = $2 and valid_at > $1 order by valid_at desc limit 1", [new Date(now.getTime() - SURFACE_MAX_AGE_H * 3_600_000), lake])).rows[0];
   if (!row) return null;
   const th = new Map((await q.query("select name, value from public.thresholds where name in ('break_min_drop_f', 'break_max_ft')")).rows.map((r) => [r.name as string, Number(r.value)]));
   const minDropF = th.get("break_min_drop_f") ?? 2, capFt = th.get("break_max_ft") ?? 150;
@@ -61,15 +62,36 @@ export async function lakeSurface(q: Queryable | null, now: Date): Promise<LakeS
   };
 }
 
-export async function lakeOverview(deps: SummaryDeps & { db: Queryable | null }): Promise<{ ports: PortSnapshot[]; updated_at: string | null }> {
-  const ports = deps.db
-    ? (await deps.db.query(`select name, state, lat, lon, coalesce(time_zone, 'America/Detroit') as tz from public.ports where ${portListed()} order by lat desc`)).rows
-    : [];
+/**
+ * The lakes this visitor may look at on the map, and the one being viewed (docs/LAKES-WALLEYE-SPEC.md, 2): the lake
+ * asked for when the visitor may see it, else the current port's lake, else Lake Michigan. A lake in testing is an
+ * admin's only.
+ */
+export async function lakeChoice(q: Queryable | null, asked: string | null, who: { admin?: boolean; port?: string | null } = {}): Promise<{ lake: MapLake; lakes: MapLake[]; port_lake: string | null }> {
+  const lakes: MapLake[] = q ? (await activeLakes(q, who)).map((l) => ({ id: l.id, name: l.name, bounds: { south: l.lat_min, north: l.lat_max, west: l.lon_min, east: l.lon_max } })) : [];
+  // The current port's lake, when this visitor may see that lake: the map opens on it.
+  const found = q && who.port ? ((await q.query("select lake from public.ports where name = $1 and active", [who.port])).rows[0]?.lake as string | undefined) : undefined;
+  const portLake = lakes.some((l) => l.id === found) ? found! : null;
+  const lake = lakes.find((l) => l.id === asked) ?? lakes.find((l) => l.id === portLake) ?? lakes.find((l) => l.id === "michigan") ?? lakes[0] ?? MICHIGAN_LAKE;
+  return { lake, lakes: lakes.length ? lakes : [MICHIGAN_LAKE], port_lake: portLake };
+}
+
+/** One lake's ports, north to south: the listed ones, and for an admin a lake in testing's too. */
+export async function lakePorts(q: Queryable, lake: string, who: { admin?: boolean } = {}): Promise<{ name: string; state: string; lat: number; lon: number; tz: string; target_species: string[] }[]> {
+  const { rows } = await q.query(
+    `select name, state, lat, lon, coalesce(time_zone, 'America/Detroit') as tz, target_species from public.ports where ${who.admin ? portWorked() : portListed()} and lake = $1 order by lat desc`, [lake]);
+  return rows.map((r) => ({ name: r.name as string, state: r.state as string, lat: Number(r.lat), lon: Number(r.lon), tz: r.tz as string, target_species: (r.target_species as string[] | null) ?? ["chinook"] }));
+}
+
+export async function lakeOverview(deps: SummaryDeps & { db: Queryable | null }, view: { lake?: string; admin?: boolean } = {}): Promise<{ ports: PortSnapshot[]; updated_at: string | null }> {
+  const ports = deps.db ? await lakePorts(deps.db, view.lake ?? "michigan", view) : [];
   const snaps = await Promise.all(ports.map(async (p): Promise<PortSnapshot | null> => {
     try {
       const date = localDate(deps.now, p.tz);
       const rec = await recommend({ port: p.name, date }, { db: deps.db, now: deps.now, store: false, user: null });
       const { brief, facts } = await briefForRec(rec, { date, place: "home" }, deps);
+      // The brief is written for salmon and trout. A walleye port shows its readings and no headline until its own brief exists.
+      const walleyeOnly = p.target_species.every((s) => s === "walleye");
       const c = rec.conditions;
       const station = c.readings.find((r) => r.used_for.includes("wind") && r.wind_speed_mph !== null) ?? null;
       const fc = c.forecast;
@@ -80,7 +102,7 @@ export async function lakeOverview(deps: SummaryDeps & { db: Queryable | null })
         surface_f: c.water_temp_surface_f === null ? null : Math.round(c.water_temp_surface_f), surface_source: c.surface_source,
         wind_mph: windMph === null ? null : Math.round(windMph), wind_from: windDir === null ? null : compassPoint(windDir), wind_source: station ? "Measured" : windMph !== null ? "Forecast" : null,
         break_ft: facts.break ? { min: facts.break.min_ft, max: facts.break.max_ft } : null, break_modeled: Boolean(facts.break?.modeled),
-        headline: brief.headline, brief_source: brief.source, label_time: brief.label_time,
+        headline: walleyeOnly ? "" : brief.headline, brief_source: walleyeOnly ? "template" : brief.source, label_time: brief.label_time,
       };
     } catch (err) {
       console.error(`lake snapshot failed for ${p.name}`, err);

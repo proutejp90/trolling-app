@@ -263,4 +263,78 @@ test.describe("port picker with lake tabs", () => {
     await expect(page.locator("[data-fallback-label]")).toHaveCount(0);
     await expect(page.locator("[data-fallback-prompt]")).toHaveCount(0);
   });
+
+  test("the lake map: no chip for a visitor; the owner's chip opens the lakes, reframes the map to Lake Erie with its own ports and layers, and a tap on a pin makes it the current port", async ({ page }) => {
+    // Lake Erie's own grid, an hour and a half old. Lake Michigan has none here, so a legend can only be Lake Erie's.
+    await db.query("delete from public.lake_surface where lake_id = 'erie'");
+    await db.query(`insert into public.lake_surface (lake_id, run_at, valid_at, cell_deg, cells) values ('erie', '2026-10-14T12:00:00Z', '2026-10-14T12:00:00Z', 0.05, $1::jsonb)`,
+      [JSON.stringify([[41.875, -83.225, 14, null, 0.2], [41.875, -83.175, 15, null, 0.2], [41.925, -83.225, 15.5, null, 0.1], [41.925, -83.175, 16, null, 0.1]])]);
+    try {
+      // A visitor: one lake, no chip, Lake Michigan's map.
+      await page.goto("/map");
+      await expect(page.locator("[data-lake-map]")).toHaveAttribute("data-lake", "michigan");
+      await expect(page.locator("[data-lake-chip]")).toHaveCount(0);
+      await expect(page.locator("[data-viewing-bar]")).toHaveCount(0);
+      await expect(page.locator("[data-lake-map] [data-port='Test Monroe']")).toHaveCount(0);
+
+      // The owner, whose current port is Ludington: the map opens on Lake Michigan, with the chip.
+      await signIn(page, owner);
+      await page.goto("/map");
+      const chip = page.locator("[data-lake-chip]");
+      await expect(chip).toHaveText("Lake Michigan");
+      await expect(page.locator("[data-lake-map]")).toHaveAttribute("data-lake", "michigan");
+      await expect(page.locator("[data-viewing-bar]")).toHaveCount(0);
+      await chip.click();
+      const items = page.locator("#lake-menu [data-lake]");
+      await expect(items).toHaveText(["Lake Michigan", "Lake Erie"]);
+      await expect(items.first()).toHaveAttribute("aria-pressed", "true");
+      for (const el of [chip, items.first(), items.last()]) expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+
+      // Lake Erie: its ports and no Lake Michigan port, its grid's legend with the run's time, and the bar.
+      await items.last().click();
+      const map = page.locator("[data-lake-map][data-lake='erie']");
+      await expect(map).toBeVisible();
+      await expect(chip).toHaveText("Lake Erie");
+      await expect(chip).toHaveAttribute("aria-expanded", "false");
+      await expect(map.locator("[data-port='Test Monroe']")).toBeVisible();
+      await expect(map.locator("[data-port='Ludington']")).toHaveCount(0);
+      await expect(map).toHaveAttribute("data-surface-cells", "4");
+      const legend = page.locator("[data-surface-legend]");
+      await expect(legend).toContainText("Surface temperature, °F");
+      await expect(legend).toContainText("Modeled · run 8:00 AM");
+      // No water in this grid has a break, so the break layer is not offered: only layers with data are listed.
+      await expect(legend.getByRole("button", { name: "Break depth" })).toHaveCount(0);
+      const bar = page.locator("[data-viewing-bar]");
+      await expect(bar).toHaveText("Viewing Lake Erie. Tap a port to switch.");
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/erie-map.png`, fullPage: true });
+      expect(await page.evaluate(() => localStorage.getItem("last-port"))).toBe("Ludington");
+      for (const theme of ["night", "day", "red"]) {
+        await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+        await expect(bar).toBeVisible();
+        await expect(chip).toBeVisible();
+      }
+
+      // A tap on a pin switches to it: it is the current port, and the bar goes.
+      // The ports here sit close together, so each one's tap area is its own label row.
+      await map.locator("[data-port='Test Monroe'] text").click();
+      await expect(bar).toHaveCount(0);
+      await expect(page.locator("[data-port-sheet]")).toContainText("Test Monroe");
+      expect(await page.evaluate(() => localStorage.getItem("last-port"))).toBe("Test Monroe");
+
+      // Back on Lake Michigan the map is Lake Michigan's again, and now it is the lake being visited.
+      await chip.click();
+      await items.first().click();
+      await expect(page.locator("[data-lake-map]")).toHaveAttribute("data-lake", "michigan");
+      await expect(page.locator("[data-lake-map] [data-port='Ludington']")).toBeVisible();
+      await expect(page.locator("[data-surface-legend]")).toHaveCount(0);
+      await expect(page.locator("[data-viewing-bar]")).toHaveText("Viewing Lake Michigan. Tap a port to switch.");
+
+      // Opened again, the map starts on the current port's lake.
+      await page.goto("/map");
+      await expect(page.locator("[data-lake-map]")).toHaveAttribute("data-lake", "erie");
+      await expect(page.locator("[data-viewing-bar]")).toHaveCount(0);
+    } finally {
+      await db.query("delete from public.lake_surface where lake_id = 'erie'");
+    }
+  });
 });

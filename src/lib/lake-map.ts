@@ -63,6 +63,14 @@ export function layoutLabels<T extends { name: string; x: number; y: number }>(p
   return out;
 }
 
+/**
+ * A port's tap area where ports sit close together (Saginaw Bay, western Lake Erie): its own label row, from just left
+ * of the name to the card's edge, so no port's area lies over another's. Rows are LABEL_GAP apart.
+ */
+export function labelHit(p: { labelX: number; labelY: number }, width: number): { x: number; y: number; width: number; height: number } {
+  return { x: round1(p.labelX - 8), y: round1(p.labelY - LABEL_GAP / 2), width: Math.max(40, round1(width - p.labelX + 8)), height: LABEL_GAP };
+}
+
 export function latLines(): { y: number; label: string }[] {
   return [42, 43, 44, 45].map((lat) => ({ y: round1(Y_45N + (45 - lat) * PX_PER_LAT), label: `${lat}°N` }));
 }
@@ -187,11 +195,11 @@ export function readout(c: SurfaceCell, s: BreakScale, hasBreaks: boolean): stri
 }
 
 /** The squares in the board's frame, for the SVG map: each one's temperature colour (s, 1 to 7) and break band (b, 0 to 5). */
-export function surfaceRects(cells: SurfaceCell[], cellDeg: number, temp: TempScale, brk: BreakScale) {
+export function surfaceRects(cells: SurfaceCell[], cellDeg: number, temp: TempScale, brk: BreakScale, place: (lat: number, lon: number) => { x: number; y: number } = project) {
   const half = cellDeg / 2, r2 = (n: number) => Math.round(n * 100) / 100;
   return cells.map((cell) => {
     const [lat, lon, t] = cell;
-    const nw = project(lat + half, lon - half), se = project(lat - half, lon + half);
+    const nw = place(lat + half, lon - half), se = place(lat - half, lon + half);
     return { x: nw.x, y: nw.y, w: r2(se.x - nw.x), h: r2(se.y - nw.y), s: bandColor(tempBand(t, temp), temp.bands), t, b: breakBand(cell[3], brk) };
   });
 }
@@ -199,9 +207,9 @@ export function surfaceRects(cells: SurfaceCell[], cellDeg: number, temp: TempSc
 /** The map's name for a screen reader, saying what the water's colour shows when the fill is on. */
 export type LakeLayer = "temp" | "break";
 type LabelSurface = { temp_scale: TempScale; break_scale: BreakScale } | null;
-export function mapLabel(ports: number, selected: string | null, surface: LabelSurface, layer: LakeLayer = "temp"): string {
+export function mapLabel(ports: number, selected: string | null, surface: LabelSurface, layer: LakeLayer = "temp", lake = "Lake Michigan"): string {
   const shade = !surface ? ""
     : layer === "break" ? ` The water is shaded by the modeled depth of the break, in ${surface.break_scale.step_ft} ft steps to ${surface.break_scale.cap_ft} ft; mixed water, or no break above ${surface.break_scale.cap_ft} ft, is grey.`
       : ` The water is shaded by modeled surface temperature in ${surface.temp_scale.step} °F steps, from ${surface.temp_scale.lo} to ${surface.temp_scale.hi} °F.`;
-  return `Map of Lake Michigan with ${ports} ports and each one's surface temperature.${shade}${selected ? ` ${selected} is selected.` : ""} The list view has every port.`;
+  return `Map of ${lake} with ${ports} ports and each one's surface temperature.${shade}${selected ? ` ${selected} is selected.` : ""} The list view has every port.`;
 }

@@ -12,6 +12,8 @@ Recorded responses from NDBC, GLOS Seagull, the National Weather Service and the
 
 | `radar` | 2026-12-05T22:37:49Z | The Iowa Environmental Mesonet's HRRR run file (the 20:00 UTC run), its live-radar time file (22:35 UTC), and the zoom-7 tiles the radar step samples: 24 forecast frames and the live frame, three tiles each. Linked into `autumn` as `autumn/radar` for the end-to-end run. Record again with `FIXTURES=record:radar` and the radar step alone. |
 
+`lmhofs/` and `leofs/` each hold three real nodes cut from one NOAA lake model file (Lake Michigan off Muskegon; Lake Erie off Monroe and the lake's deepest node), for the lake model job's tests.
+
 The three older sets carry empty Seagull lists, so discovery finds nothing in them and the seeded stations are read as before.
 
 To record again: `FIXTURES=record:live npm run job:refresh`, then `node scripts/derive-fixtures.mjs`. The live recording is large and is not committed.
