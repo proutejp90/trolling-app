@@ -182,4 +182,67 @@ test.describe("port picker with lake tabs", () => {
     await page.locator("[data-setup-target]").getByRole("radio", { name: "Walleye" }).click();
     await expect(page.locator("[data-rod-card^='inline_board']")).toHaveCount(2);
   });
+
+  test("My depths on the walleye side: the owner adds a depth by hand, sees it labeled, and removes it; every control is 48px tall", async ({ page }) => {
+    await db.query("delete from public.model_sizes where model_id in (select m.id from public.models m join public.makers k on k.id = m.maker_id where k.name = 'Test Depth Maker')");
+      await db.query("delete from public.models where maker_id in (select id from public.makers where name = 'Test Depth Maker')");
+      await db.query("delete from public.makers where name = 'Test Depth Maker'");
+    const maker = (await db.query("insert into public.makers (name) values ('Test Depth Maker') returning id")).rows[0].id;
+    const model = (await db.query("insert into public.models (maker_id, name, lure_type, body_style) values ($1, 'Test Deep Crank', 'crankbait', 'deep_diver') returning id", [maker])).rows[0].id;
+    await db.query("insert into public.model_sizes (model_id, size_label, target) values ($1, '4-3/4 in', 'walleye')", [model]);
+    await db.query("delete from public.dive_observations where user_id = $1", [owner.id]);
+    try {
+      await signIn(page, owner);
+      await page.goto("/boat");
+      // The salmon and trout side has no depths card, and asks the server for none.
+      await expect(page.locator("[data-setup-target]")).toBeVisible();
+      await expect(page.locator("[data-my-depths]")).toHaveCount(0);
+      await page.locator("[data-setup-target]").getByRole("radio", { name: "Walleye" }).click();
+      const card = page.locator("[data-my-depths]");
+      await expect(card.locator("[data-depths-empty]")).toContainText("None yet.");
+      await card.getByRole("button", { name: "Add a depth" }).click();
+
+      const form = page.locator("[data-add-depth]");
+      await expect(form.getByRole("heading", { level: 1, name: "Add a depth" })).toBeFocused();
+      // Save with nothing set says what is missing and keeps the form.
+      await form.getByRole("button", { name: "Save depth" }).click();
+      await expect(form.getByRole("alert")).toHaveText("Set the feet out and the depth.");
+      await form.getByLabel("Lure").selectOption({ label: "Test Depth Maker Test Deep Crank" });
+      await form.getByLabel("What took it down").fill("2 oz snap weight");
+      await form.getByLabel("Line", { exact: true }).selectOption("mono");
+      await form.getByRole("button", { name: "More line test" }).click();
+      await form.getByRole("button", { name: "More feet out" }).click();
+      await form.getByRole("button", { name: "More speed" }).click();
+      await form.getByRole("button", { name: "More depth it ran" }).click();
+      await form.getByRole("button", { name: "More depth it ran" }).click();
+      for (const el of await page.locator("main :is(button, a, select, input):visible").all()) expect((await el.boundingBox())!.height, await el.getAttribute("aria-label") ?? await el.innerText()).toBeGreaterThanOrEqual(48);
+      await form.getByRole("button", { name: "Save depth" }).click();
+
+      const row = card.locator("[data-depth-row]");
+      await expect(row).toHaveCount(1);
+      await expect(row.locator("[data-depth-what]")).toHaveText("Test Depth Maker Test Deep Crank, 2 oz snap weight");
+      await expect(row.locator("[data-depth-line]")).toHaveText("80 ft back at 2 mph: 16 ft down");
+      await expect(row.locator("[data-depth-how]")).toHaveText("10 lb mono · Typed in");
+      expect((await db.query("select method, feet_out::float, depth_ft::float, device_id from public.dive_observations where user_id = $1", [owner.id])).rows)
+        .toEqual([{ method: "typed", feet_out: 80, depth_ft: 16, device_id: "2 oz snap weight" }]);
+      for (const el of await page.locator("main :is(button, a, select):visible").all()) expect((await el.boundingBox())!.height, await el.getAttribute("aria-label") ?? await el.innerText()).toBeGreaterThanOrEqual(48);
+
+      // It is still there after a reload, and Remove asks first.
+      await page.reload();
+      await page.locator("[data-setup-target]").getByRole("radio", { name: "Walleye" }).click();
+      await expect(row).toHaveCount(1);
+      await row.getByRole("button", { name: /^Remove: 80 ft back/ }).click();
+      await row.getByRole("group", { name: "Remove this depth" }).getByRole("button", { name: "Keep" }).click();
+      await expect(row).toHaveCount(1);
+      await row.getByRole("button", { name: /^Remove: 80 ft back/ }).click();
+      await row.getByRole("group", { name: "Remove this depth" }).getByRole("button", { name: "Remove" }).click();
+      await expect(card.locator("[data-depths-empty]")).toBeVisible();
+      expect((await db.query("select count(*)::int as n from public.dive_observations where user_id = $1", [owner.id])).rows[0].n).toBe(0);
+    } finally {
+      await db.query("delete from public.dive_observations where user_id = $1", [owner.id]);
+      await db.query("delete from public.model_sizes where model_id in (select m.id from public.models m join public.makers k on k.id = m.maker_id where k.name = 'Test Depth Maker')");
+      await db.query("delete from public.models where maker_id in (select id from public.makers where name = 'Test Depth Maker')");
+      await db.query("delete from public.makers where name = 'Test Depth Maker'");
+    }
+  });
 });

@@ -29,6 +29,8 @@ export interface Setup {
   /** How the lure got to depth (docs/LAKES-WALLEYE-SPEC.md, section 7). Empty on every salmon and trout pass. */
   delivery_method?: Delivery["delivery_method"] | null; lead_ft?: number | null; weight_oz?: number | null; leadcore_colors?: number | null;
   diver_model?: string | null; diver_setting?: number | null; board?: Delivery["board"]; board_position?: Delivery["board_position"];
+  /** The lure ticked bottom: the water depth then is kept as a measured dive depth. */
+  ticked_bottom?: boolean;
 }
 export type EnteredBy = "tap" | "voice";
 export interface ActivePass extends Setup { id: string; started_at: string; lat: number | null; lon: number | null; probe?: (ProbeReading & { taken_at: string }) | null; entered_by?: EnteredBy }
@@ -126,6 +128,7 @@ const setupOf = (p: Setup): Setup => ({
     delivery_method: p.delivery_method, lead_ft: p.lead_ft ?? null, weight_oz: p.weight_oz ?? null, leadcore_colors: p.leadcore_colors ?? null,
     diver_model: p.diver_model ?? null, diver_setting: p.diver_setting ?? null, board: p.board ?? null, board_position: p.board_position ?? null,
   } : {}),
+  ...(p.ticked_bottom ? { ticked_bottom: true } : {}),
 });
 
 function entry(t: TripState, line: LineState, pass: ActivePass, endedAt: string, outcome: Outcome, where?: Position | null): PassOp {

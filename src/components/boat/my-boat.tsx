@@ -17,13 +17,14 @@ import { useMyBoat } from "@/lib/my-boat";
 import { pickerPort, type PickerLake } from "@/lib/port-picker";
 import { useOfferedPorts } from "@/lib/use-ports";
 import { backToDefault, boatRows, changeEverywhere, countWords, inSetup, isYours, overBy, QUICK, rodsAllowed, rowDetails, rowTitle, tileLabel, tileNames } from "@/lib/my-boat-view";
+import { AddDepth, MyDepthsCard, useMyDepths } from "./my-depths";
 import { RodDetails } from "./rods-list";
 
 /**
  * My boat (docs/MY-BOAT.md, design D2): home port, people and the rods on, the setups, a card per rod row with a tile
  * per rod, fish you're after, then More. Every change is kept at once: on the device, and on the account when signed in.
  */
-type View = { kind: "page" } | { kind: "add" } | { kind: "rod"; key: string | null; draft: RodRow };
+type View = { kind: "page" } | { kind: "add" } | { kind: "depth" } | { kind: "rod"; key: string | null; draft: RodRow };
 
 const kindOf = (t: RodType) => rodIconFor(rodTypeName(t));
 const SQUARE: Record<Pref, string> = { salmon: "chinook", steelhead: "steelhead", brown_trout: "brown_trout", lake_trout: "lake_trout" };
@@ -47,6 +48,8 @@ export function MyBoatScreen({ ports, lakes = [], rodLimit }: { ports: PortOptio
   const [people, setPeople] = useState(false);
   const [status, setStatus] = useState<"idle" | "saved" | "failed">("idle");
   const boat = mine.boat;
+  // The angler's own dive depths, on the walleye side only, so nothing is asked for on a salmon and trout boat.
+  const depths = useMyDepths(target === "walleye" && mine.signedIn);
   if (!boat) return <LoadingLines label="Loading your boat…" lines={4} />;
 
   const put = (next: Boat) => { setStatus("idle"); void mine.save(next).then((ok) => setStatus(ok ? "saved" : "failed")); };
@@ -66,6 +69,7 @@ export function MyBoatScreen({ ports, lakes = [], rodLimit }: { ports: PortOptio
   const allowed = rodsAllowed(peopleNow, rodLimit);
   const on = totalRods(current?.rods ?? []);
 
+  if (view.kind === "depth") return <AddDepth mine={depths} onBack={() => setView({ kind: "page" })} />;
   if (view.kind === "add") return <AddRod target={target} onBack={() => setView({ kind: "page" })} onPick={(t) => setView({ kind: "rod", key: null, draft: rodWithDefaults(t) })} />;
   if (view.kind === "rod") {
     const others = on - (view.key ? inSetup(current, view.key) : 0);
@@ -141,6 +145,8 @@ export function MyBoatScreen({ ports, lakes = [], rodLimit }: { ports: PortOptio
           <div className="lg-grid"><PeopleTile people={peopleNow} allowed={allowed} onOpen={() => setPeople(true)} wide /></div>
         </>
       )}
+
+      {target === "walleye" ? <MyDepthsCard mine={depths} signedIn={mine.signedIn} onAdd={() => setView({ kind: "depth" })} /> : null}
 
       <FishCard value={boat.preferred_targets} onChange={(preferred_targets) => put({ ...boat, preferred_targets })} />
 

@@ -1670,6 +1670,20 @@ Seven deploys in an hour on 7 December left old and new copies of the server run
 - **Which rod supplies which method:** a board rod by what is behind it (flat line, snap weight, diving weight as inline weight, Jet Diver as mini diver, lead core segment as lead core); a diver rod as mini diver; downrigger, flat line and bottom bouncer as themselves. All seven methods are supplied and the walleye rods supply nothing else. Treating a Jet Diver and a diver rod both as "mini diver" is a reading of the spec for the owner to confirm.
 - **A rule that names a method no rod supplies is refused** by the rule's own schema, and `undeliverableRules` lists any in a rule set; a test runs it over the seeded rules. No Lake Michigan rule names a method.
 
+## Dive depths (Dec 2026)
+
+Step 7 of `docs/LAKES-WALLEYE-SPEC.md`. Waypoint copies no dive chart, so a depth comes from the angler, from other anglers, or from a maker's own published figure, and says which.
+
+- **My depths** is a card on the walleye side of My boat (`src/components/boat/my-depths.tsx`, `/api/account/depths`). It needs a sign-in, because the depths live on the account (`dive_observations`), not on the phone. Signed out it says "Sign in to keep your depths." and asks the server for nothing. The salmon and trout side does not show it.
+- **Added by hand** is method `typed`: a lure from the walleye catalog or a device in the angler's words ("2 oz snap weight"), line type and test, feet out, speed, and the depth it ran.
+- **Ticked bottom** is a field on a pass (`passes.ticked_bottom`). When a pass arrives with it on, and has a lure or a delivery, feet out and the water depth, the server writes one `ticked_bottom` depth tied to that pass (`depthFromPass` in `src/server/depths.ts`). Editing the pass rewrites it; turning the switch off, or deleting the pass or the log, removes it. A typed depth is not tied to a pass and stays until the angler removes it.
+- **The switch in the log comes with step 13**, with the other delivery fields. This step builds the server side and the list only.
+- **Which answer wins** (`depthFor` in `src/lib/dive-depth.ts`): the angler's own latest matching depth ("from your depths"), else the shared figure at five or more anglers ("from N Waypoint anglers"), else a maker's figure ("maker's figure"), else the plain line "Start 60 to 80 ft back. Depth unknown; tick bottom once and Waypoint will remember it."
+- **Same lure, line class and feet out** means: same lure or device, same line type and pound test, and feet out within the same 10 ft step. Speed is kept on the row but is not part of the match.
+- **Shared** counts ticked-bottom depths only, from anglers who said yes to "improve the app" (`angler_choices.improve_app`). It is the median of each angler's own median, so one angler with fifty ticks counts once. The floor is `min_anglers_stat`.
+- **No maker figures are loaded.** The owner's lure notes give a maximum dive depth and no feet out, so there is nothing honest to seed. `dive_tables.csv` is not in the repo yet; it is untouched here.
+- **Not yet in the My data export.** Depths are deleted with the account (cascade) but are not in the CSV download. That is noted for a later step.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

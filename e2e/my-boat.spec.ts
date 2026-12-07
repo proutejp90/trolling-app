@@ -312,6 +312,19 @@ test.describe("My boat: walleye setups", () => {
     expect(kept).toMatchObject({ rod_type: "inline_board", behind_board: "leadcore_segment", leadcore_colors: 3, side: "port", count: 1 });
   });
 
+  test("My depths is on the walleye side only, and signed out it asks for a sign-in and nothing else", async ({ page }) => {
+    const asked: string[] = [];
+    page.on("request", (r) => { if (r.url().includes("/api/account/depths")) asked.push(r.url()); });
+    await open(page, boatWith([...TWO, WALLEYE]));
+    await expect(page.locator("[data-my-depths]")).toHaveCount(0);
+    await page.locator("[data-setup-target]").getByRole("radio", { name: "Walleye" }).click();
+    const card = page.locator("[data-my-depths]");
+    await expect(card.getByRole("heading", { name: "My depths" })).toBeVisible();
+    await expect(card.locator("[data-depths-sign-in]")).toHaveText("Sign in to keep your depths.");
+    await expect(card.getByRole("button")).toHaveCount(0);
+    expect(asked).toEqual([]);
+  });
+
   for (const theme of ["night", "day", "red"]) {
     test(`${theme}: the walleye side fits the phone, every control is 48px tall and the text reads`, async ({ page }) => {
       await open(page, boatWith([...TWO, WALLEYE]), theme);
@@ -322,7 +335,7 @@ test.describe("My boat: walleye setups", () => {
         const b = (await el.boundingBox())!;
         expect(b.height, (await el.getAttribute("aria-label")) ?? (await el.innerText())).toBeGreaterThanOrEqual(48);
       }
-      for (const sel of ["[data-details]", "[data-setup-target] [aria-checked='false']", "[data-setup-target] [aria-checked='true']"]) {
+      for (const sel of ["[data-details]", "[data-setup-target] [aria-checked='false']", "[data-setup-target] [aria-checked='true']", "[data-my-depths] p", "[data-depths-sign-in]"]) {
         const line = page.locator(sel).first();
         const ink = await line.evaluate((el) => getComputedStyle(el).color);
         expect(await contrastOver(line, ink), `${sel} in ${theme}`).toBeGreaterThanOrEqual(4.5);
