@@ -38,3 +38,16 @@ Same formats as the trout seed files.
 - Which stations report temperature at depth is not known. Check each with Seagull's `/parameters` call, as the build spec describes.
 - Left out: water intakes, river gauges, research sampling points, and Canadian shore sensors. Canadian mid-lake buoys are kept.
 - Lake St. Clair ports are new and not yet in the walleye spec: St. Clair Shores, Harrison Township, New Baltimore, Fair Haven (Anchor Bay), Algonac, Grosse Pointe.
+
+## Added 2026-12-07: loaded into the catalog file
+
+`npm run catalog:add-csv -- seed/walleye --target walleye --write` put these into `seed/catalog/catalog.json`:
+
+- Six models with their 395 colors: Bandit Walleye Deep Diver, Reef Runner 800 Series Deep Diver, Rapala Down Deep Husky Jerk (three sizes), Wolverine Tackle Silver Streak Jr. and Mini, Moonshine Walleye Spoon. Every size is marked as a walleye size.
+- A crankbait's deepest dive is the deepest figure its rows' notes state: 27 ft, 28 ft and 20 ft.
+- Left out, because the colorways file gives them no color: Rapala Jointed Deep Husky Jerk, Berkley Flicker Shad and Flicker Minnow, Wolverine Tackle Silver Streak (standard), Moonshine RV Walleye Spoon.
+- No photos and no base colors, so no walleye color can be recommended on color yet.
+- Wolverine Tackle is a new maker row. The salmon Silver Streak spoons already in the catalog are under a maker named "Silver Streak"; the two were not joined.
+
+Added by hand, as the spec's generic harnesses: four crawler harness models under the maker "Generic", one a blade style (Colorado, Indiana, Willow, Smile), each with the four colors `walleye_lures.csv` names for Lake Erie: red blade with red beads, black blade with black beads, watermelon, and purple/black. The files do not say which blade each color was on.
+

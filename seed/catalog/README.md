@@ -28,8 +28,12 @@ Running it again is safe. Rows already in are left alone, and a photo already st
 | `makers[].name`, `website`, `is_house_brand` | The maker. |
 | `makers[].photos_allowed` | `false` hides all this maker's photos. |
 | `makers[].photo_permission` | `{ "granted_by", "granted_on", "terms" }` once the maker has said yes in writing. Its photos are then marked "permission granted". |
-| `models[]` | `name`, `lure_type` (spoon, plug, attractor, fly, meat_rig), `attractor_kind` (flasher or dodger), `speed_min_mph`, `speed_max_mph`, `source_url`, `sizes[]`, optional `photo`. |
-| `sizes[]` | `label` as the maker prints it, optional `length_in`, `weight_oz`. `"verified": false` marks a size nobody has confirmed. |
+| `models[]` | `name`, `lure_type` (spoon, plug, attractor, fly, meat_rig, crankbait, crawler_harness), `attractor_kind` (flasher or dodger), `speed_min_mph`, `speed_max_mph`, `source_url`, `sizes[]`, optional `photo`. |
+| `models[].target` | `walleye` marks every size of the model as a walleye lure; left out, they are salmon and trout lures. A crankbait or a crawler harness is always a walleye lure. A walleye lure is never offered on a salmon and trout screen. |
+| `models[].lip`, `max_dive_ft` | A crankbait only: `shallow` or `deep`, and the deepest its maker or a shop says it trolls. |
+| `models[].blade_style`, `blade_size`, `hooks`, `bait` | A crawler harness only: `colorado`, `indiana`, `willow` or `smile`; the blade size as printed; 2 or 3 hooks; `crawler` or `artificial`. |
+| `models[].is_generic` | `true` for a stand-in no one maker owns, such as a crawler harness named by its blade. |
+| `sizes[]` | `label` as the maker prints it, optional `length_in`, `weight_oz`. `"verified": false` marks a size nobody has confirmed. `"target": "walleye"` marks one size of a spoon as the walleye size. |
 | `models[].colors_in_every_size_verified` | `false` when nobody has confirmed that every color comes in every size. The app offers every color of a model in each of its sizes either way; the check lists what is unverified. These marks live in the file only. |
 | `colorways[].name` | The color name exactly as the maker prints it. It's never rewritten. Finish, back and pattern are read from it. |
 | `colorways[].pattern`, `base_color` | Set these only to correct what the name alone would give. |
@@ -73,3 +77,9 @@ npm run catalog:base-colors -- --write
 ```
 
 The first adds the makers, models, sizes and colours (a retailer's "Exclusive Color - " comes off the name, and the colour is marked exclusive to that shop). The second reads every `*base_colors_proposed.csv` under `seed/catalog` and gives each colour its pattern; a row without `approved = yes` waits for review, and low-confidence rows are printed first. Then check and load the file as above.
+
+Walleye lures come from `seed/walleye/` the same way, marked as walleye lures (`docs/LAKES-WALLEYE-SPEC.md`, section 5):
+
+```bash
+npm run catalog:add-csv -- seed/walleye --target walleye --write
+```

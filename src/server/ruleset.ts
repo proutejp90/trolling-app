@@ -38,12 +38,19 @@ export function rulePattern(row: { marking: string | null; secondary_color: stri
 }
 
 /** The catalog in the engine's terms: a lure is a size of a model, a finish is a colorway whose base color is known. */
-export const CATALOG_LURES_SQL = `
+/**
+ * A lure is for salmon and trout or for walleye (`model_sizes.target`). Everything that lists lures today, the
+ * recommendation, the log's pickers and voice, is a salmon and trout screen, so only those are read. The walleye
+ * lures are read with their own rules and log (docs/LAKES-WALLEYE-SPEC.md, build steps 8 and 13).
+ */
+export const catalogLuresSql = (target: "salmon_trout" | "walleye") => `
   select s.id, m.lure_type, k.name as maker, m.name as model, s.size_label, m.is_generic, k.is_house_brand, s.length_in as size_in,
          m.speed_min_mph, m.speed_max_mph, m.body_style, (m.is_generic or m.name like '%(placeholder)%') as is_placeholder, (s.active and m.active and k.active) as active, s.model_id,
-         (select count(*) from public.model_sizes x where x.model_id = m.id and x.active)::int as sizes
+         (select count(*) from public.model_sizes x where x.model_id = m.id and x.active and x.target = s.target)::int as sizes
   from public.model_sizes s join public.models m on m.id = s.model_id join public.makers k on k.id = m.maker_id
+  where s.target = '${target}'
   order by m.lure_type, s.length_in nulls last, k.name, m.name`;
+export const CATALOG_LURES_SQL = catalogLuresSql("salmon_trout");
 export const CATALOG_COLORWAYS_SQL = `
   select c.id, c.model_id, c.maker_color_name as name, v.base_color, c.finish_types, v.marking, v.secondary_color, p.canonical_name as pattern_name, c.pattern_id::text as pattern_id, v.eligible
   from public.colorways c join public.colorway_colors v on v.colorway_id = c.id left join public.patterns p on p.id = c.pattern_id

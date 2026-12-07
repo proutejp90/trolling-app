@@ -14,6 +14,8 @@ export const TAGS = [...RULE_TAGS, "your_log"] as const;
 /** Setup-level lure types used in recommendations and passes. */
 export const SETUP_LURE_TYPES = ["spoon", "flasher_fly", "meat_rig", "plug"] as const;
 /** Catalog row types. A flasher_fly setup joins an attractor row and a fly row. */
+/** How a lure gets to depth (docs/LAKES-WALLEYE-SPEC.md, section 7). Each is supplied by a walleye rod type: see delivery.ts. */
+export const DELIVERY_METHODS = ["flat_line", "snap_weight", "inline_weight", "bottom_bouncer", "lead_core", "mini_diver", "downrigger"] as const;
 export const CATALOG_LURE_TYPES = ["spoon", "plug", "fly", "meat_rig", "attractor"] as const;
 export const FINISH_TYPES = ["chrome", "glow", "fluorescent", "uv", "paint"] as const;
 export const COLOR_FAMILIES = [
@@ -68,7 +70,12 @@ export const ruleSchema = z
     enabled: z.boolean(),
     version: z.number().int().positive().default(1),
   })
-  .strict();
+  .strict()
+  // A rule may name how its lure gets down, one method or several; only methods a rod type supplies.
+  .refine((r) => {
+    const named = r.recommend.delivery_method;
+    return named === undefined || named === null || (Array.isArray(named) ? named : [named]).every((m) => (DELIVERY_METHODS as readonly unknown[]).includes(m));
+  }, { message: "delivery_method names a method no rod type supplies" });
 
 export type Rule = z.infer<typeof ruleSchema>;
 

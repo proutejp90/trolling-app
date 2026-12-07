@@ -118,6 +118,26 @@ describe.skipIf(!url)("log sync", () => {
     expect((await getTrip(db, anglerA, t.id))!.passes[0]).toMatchObject({ lure_id: null, recommendation_id: null, outcome: "hit" });
   });
 
+  it("keeps how a lure got to depth with the pass, and gives it back; a pass without one keeps the fields empty", async () => {
+    const t = trip(), plain = pass(t.id);
+    const led = pass(t.id, { line_name: "Port board", delivery_method: "snap_weight", lead_ft: 50, weight_oz: 2, board: "inline", board_position: "outside" });
+    const cored = pass(t.id, { line_name: "Starboard board", delivery_method: "lead_core", leadcore_colors: 3, lead_ft: 30, board: "mast", board_position: "inside" });
+    const dived = pass(t.id, { line_name: "Diver", delivery_method: "mini_diver", diver_model: "Jet 30", diver_setting: 2.5, lead_ft: 80.5, board: "none" });
+    expect(statuses(await send(anglerA, [t, plain, led, cored, dived]))).toEqual(["saved", "saved", "saved", "saved", "saved"]);
+    const kept = (await getTrip(db, anglerA, t.id))!.passes;
+    const of = (id: string) => kept.find((p) => p.id === id)!;
+    expect(of(led.id)).toMatchObject({ delivery_method: "snap_weight", lead_ft: 50, weight_oz: 2, leadcore_colors: null, diver_model: null, diver_setting: null, board: "inline", board_position: "outside" });
+    expect(of(cored.id)).toMatchObject({ delivery_method: "lead_core", leadcore_colors: 3, lead_ft: 30, board: "mast", board_position: "inside" });
+    expect(of(dived.id)).toMatchObject({ delivery_method: "mini_diver", diver_model: "Jet 30", diver_setting: 2.5, lead_ft: 80.5, board: "none", board_position: null });
+    expect(of(plain.id)).toMatchObject({ delivery_method: null, lead_ft: null, weight_oz: null, board: null });
+  });
+
+  it("refuses a delivery method that is not one of the seven, and a board that is not a board", async () => {
+    const t = trip();
+    const r = await send(anglerA, [t, pass(t.id, { delivery_method: "planer" }), pass(t.id, { delivery_method: "flat_line", board: "big" }), pass(t.id, { delivery_method: "flat_line", lead_ft: 60 })]);
+    expect(statuses(r)).toEqual(["saved", "refused", "refused", "saved"]);
+  });
+
   it("keeps a real lure and finish from the catalog", async () => {
     const { rows } = await db.query("select s.id as lure_id, c.id as finish_id from public.model_sizes s join public.models m on m.id = s.model_id join public.colorways c on c.model_id = m.id where m.lure_type = 'spoon' limit 1");
     const t = trip(), p = pass(t.id, rows[0]);

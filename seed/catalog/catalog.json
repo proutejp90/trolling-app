@@ -4079,6 +4079,112 @@
       }
      ],
      "colors_in_every_size_verified": false
+    },
+    {
+     "name": "Walleye Spoon",
+     "lure_type": "spoon",
+     "body_style": "flutter",
+     "source_url": "https://www.fishusa.com/Moonshine-Walleye-Spoon/",
+     "target": "walleye",
+     "sizes": [
+      {
+       "label": "Walleye",
+       "length_in": 3,
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "Agent Orange",
+       "source_url": "https://www.fishusa.com/Moonshine-Walleye-Spoon/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Crab Cakes",
+       "source_url": "https://www.fishusa.com/Moonshine-Walleye-Spoon/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Crab Face",
+       "source_url": "https://www.fishusa.com/Moonshine-Walleye-Spoon/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Glow Bloody Nose",
+       "source_url": "https://www.fishusa.com/Moonshine-Walleye-Spoon/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Glow Perch",
+       "source_url": "https://www.fishusa.com/Moonshine-Walleye-Spoon/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Goby",
+       "source_url": "https://www.fishusa.com/Moonshine-Walleye-Spoon/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "IK Dominator",
+       "source_url": "https://www.fishusa.com/Moonshine-Walleye-Spoon/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "JJ Mac Muffin",
+       "source_url": "https://www.fishusa.com/Moonshine-Walleye-Spoon/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Liplock",
+       "source_url": "https://www.fishusa.com/Moonshine-Walleye-Spoon/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple Goby",
+       "source_url": "https://www.fishusa.com/Moonshine-Walleye-Spoon/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purplez-it",
+       "source_url": "https://www.fishusa.com/Moonshine-Walleye-Spoon/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Ratchet Jaw",
+       "source_url": "https://www.fishusa.com/Moonshine-Walleye-Spoon/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Razorburn",
+       "source_url": "https://www.fishusa.com/Moonshine-Walleye-Spoon/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Red Grape",
+       "source_url": "https://www.fishusa.com/Moonshine-Walleye-Spoon/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Shell Bell",
+       "source_url": "https://www.fishusa.com/Moonshine-Walleye-Spoon/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Tangerine Tiger",
+       "source_url": "https://www.fishusa.com/Moonshine-Walleye-Spoon/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Wild Perch",
+       "source_url": "https://www.fishusa.com/Moonshine-Walleye-Spoon/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Yellow Tail",
+       "source_url": "https://www.fishusa.com/Moonshine-Walleye-Spoon/",
+       "checked_on": "2026-12-01"
+      }
+     ]
     }
    ]
   },
@@ -6446,6 +6552,127 @@
        "pattern": "Rapala Yellow Perch"
       }
      ],
+     "colors_in_every_size_verified": false
+    },
+    {
+     "name": "Down Deep Husky Jerk",
+     "lure_type": "crankbait",
+     "body_style": "deep_diver",
+     "source_url": "https://www.rapala.com/us_en/down-deep-husky-jerk",
+     "target": "walleye",
+     "sizes": [
+      {
+       "label": "DHJ10",
+       "length_in": 4,
+       "weight_oz": 0.375,
+       "verified": false
+      },
+      {
+       "label": "DHJ12",
+       "length_in": 4.75,
+       "weight_oz": 0.5,
+       "verified": false
+      },
+      {
+       "label": "DHJ14",
+       "length_in": 5.5,
+       "weight_oz": 0.8125,
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "Black Wonderbread",
+       "source_url": "https://www.landbigfish.com/Rapala/Rapala-Down-Deep-Husky-Jerk",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Clown",
+       "source_url": "https://www.landbigfish.com/Rapala/Rapala-Down-Deep-Husky-Jerk",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Dreamsicle",
+       "source_url": "https://www.landbigfish.com/Rapala/Rapala-Down-Deep-Husky-Jerk",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Fire Tiger",
+       "source_url": "https://www.landbigfish.com/Rapala/Rapala-Down-Deep-Husky-Jerk",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Glass Clown",
+       "source_url": "https://www.landbigfish.com/Rapala/Rapala-Down-Deep-Husky-Jerk",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Glass Minnow",
+       "source_url": "https://www.landbigfish.com/Rapala/Rapala-Down-Deep-Husky-Jerk",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Headspin",
+       "source_url": "https://www.landbigfish.com/Rapala/Rapala-Down-Deep-Husky-Jerk",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Helsinki Ghost",
+       "source_url": "https://www.landbigfish.com/Rapala/Rapala-Down-Deep-Husky-Jerk",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Moldy Fruit",
+       "source_url": "https://www.landbigfish.com/Rapala/Rapala-Down-Deep-Husky-Jerk",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Olive Ghost",
+       "source_url": "https://www.landbigfish.com/Rapala/Rapala-Down-Deep-Husky-Jerk",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Pink Clown",
+       "source_url": "https://www.landbigfish.com/Rapala/Rapala-Down-Deep-Husky-Jerk",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Pure Chrome",
+       "source_url": "https://www.landbigfish.com/Rapala/Rapala-Down-Deep-Husky-Jerk",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple Clown",
+       "source_url": "https://www.landbigfish.com/Rapala/Rapala-Down-Deep-Husky-Jerk",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Redfire Craw",
+       "source_url": "https://www.landbigfish.com/Rapala/Rapala-Down-Deep-Husky-Jerk",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Silver",
+       "source_url": "https://www.landbigfish.com/Rapala/Rapala-Down-Deep-Husky-Jerk",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Silver Blue",
+       "source_url": "https://www.landbigfish.com/Rapala/Rapala-Down-Deep-Husky-Jerk",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Voodoo Haze",
+       "source_url": "https://www.landbigfish.com/Rapala/Rapala-Down-Deep-Husky-Jerk",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Yellow Perch",
+       "source_url": "https://www.landbigfish.com/Rapala/Rapala-Down-Deep-Husky-Jerk",
+       "checked_on": "2026-12-01"
+      }
+     ],
+     "max_dive_ft": 20,
      "colors_in_every_size_verified": false
     }
    ]
@@ -8822,6 +9049,2033 @@
         "source_type": "retailer",
         "credit": "FishUSA"
        }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Bandit Lures",
+   "models": [
+    {
+     "name": "Walleye Deep Diver",
+     "lure_type": "crankbait",
+     "body_style": "deep_diver",
+     "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+     "target": "walleye",
+     "sizes": [
+      {
+       "label": "4-3/4 in",
+       "length_in": 4.75,
+       "weight_oz": 0.625,
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "2052",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Backlash",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Black Koi",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Black Scarlett",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Blue Shiner",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Candy Corn",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Candy Slush",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Captain Krypto",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Carrot Top",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Catacomb",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Catawba",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chartreuse Rootbeer",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chartreuse-Black Stripes",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chartreuse-Blue Back",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chartreuse-Green Back",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chartreuse-Orange Belly",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chartreuse-Pearl Scales",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chrome Black Back",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chrome Blue Back",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chrome-Red Eye",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Clear",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Clown",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Coconut Candy",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Confused",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Copper Clown",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Daydream",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Electric Zebra",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Fire Tiger",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Flush",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Fruit Dots",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Fruit Salad",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Gender Reveal",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Geneva",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Glare",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Glitz",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Glo Green-Black Splatter",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Glo Pearl",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Glo Pink-Silver Sparkle",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Glo Two Tone",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Gold Black Back",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Grapefruit",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Green Clown",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Green Perch",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Haleys Chameleon",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Hot Rod",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Humble Bee",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Humble Bee-Black Stripes",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Khaki-Brown Back Scales",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Ledge",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Loan Shark",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Navi",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Neon Shad",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Orange Crush",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Parakeet",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Party Zebra",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "PB Free",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Peacock",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Pearl-Chartreuse Back",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Plasma",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Popsicle",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple Mist",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple Shad",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Rave",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Red 1",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Red Chartreuse",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Red Fire Tiger",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Red Head",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Reflection",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Rotten Fruit",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "SBTB",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Spill",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Sprinkles",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Sunrise",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Sunspot",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Taco Salad",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Traffic Light",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Transparent Gizzard Shad",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Vice",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Viral Perch",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Wild Thing",
+       "source_url": "https://www.fishusa.com/Bandit-Walleye-Deep-Divers",
+       "checked_on": "2026-12-01"
+      }
+     ],
+     "max_dive_ft": 27
+    }
+   ]
+  },
+  {
+   "name": "Reef Runner",
+   "models": [
+    {
+     "name": "800 Series Deep Diver",
+     "lure_type": "crankbait",
+     "body_style": "banana",
+     "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+     "target": "walleye",
+     "sizes": [
+      {
+       "label": "4-3/4 in body",
+       "length_in": 4.75,
+       "weight_oz": 0.625,
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "Algal Bloom",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Baby Blue Minnow",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Baby Walleye",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Barbie",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked Barbie",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked Blue Pike",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked Chartreuse Wonderbread",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked Chartreuse-Blue",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked Clown",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked Crushed Ice",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked Cyclops",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked Day Old Muffin",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked Fruit Loops",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked Green Perch",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked Perch",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked Pink Panties",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked Pink Squirrel",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked Purple Demon",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked Purple Perch",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked Purple Sunfire",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked Sunglasses",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bare Naked Watermelon",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Beetlejuice",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bittersweet",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Black Prism",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Blue Hawaiian",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Blue Moon",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Blue Sparkle Flash",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Blue Wonderbread",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Blueberry Muffin",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Boy/Girl Glow",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bubble Gum",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Burnt Muffin",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chartreause Wonderbread",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chartreuse Sparkle Flash",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chartreuse Zebra",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Cheap Sunglasses",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chrome Frog",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chrome Joker",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chrome Wonderbread",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chrome-Black",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chrome-Blue",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Confetti",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Copperhead",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Cotton Candy",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Cranberry Crusher",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Crippler",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Dalmatian",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Dirty Penny",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Emerald Shiner",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Erie Sunset",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Eriedescent",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Eriely Naked",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Fire Tiger",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Firecracker",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Flame",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Fried Chicken",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Fro-Zone",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Fruit Stripe",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Gator Bait",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Glowby",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Gold Clown",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Gold Prism",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Gold Shiner",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Good-N-Plenty",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Grape Ape",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Gray Ghost",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Green Flash",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Green Gator",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Green Giant",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Green Hawaiian",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Green Perch",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Halloween II",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Heat Stroke",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Helmet",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Holstein",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Hot Blooded",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Hot Flash",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Hot Head",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Hot Tamale",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Hulk",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Iron Head",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Khaki",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Kool Kiwi",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Kryptonite",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Lights Out",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Lipstick",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Lite Brite",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Lucky Larry",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Mack Daddy",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Mardi Gras",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Metallic Purple Chartreuse Tiger",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Moon Eye Minnow",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Moonshine Glow - Atomic Melon",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Moonshine Glow - Bloody Nose",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Moonshine Glow - Burnt Bread",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Moonshine Glow - Chrome Clown",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Moonshine Glow - JJ Mac Muffin",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Moonshine Glow - Liplock",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Mr. Ugly",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Mud Minnow",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Nauti-Cat (Dot Glow)",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Night Vision",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Patriot",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Pearl Ghost",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Perch",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Pink Lemonade",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Pink Panties",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Pink Squirrel",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Pink Tide",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Poison Oak",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple Barely Naked",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple Demon",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple Nurple",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple Prism External",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple Sparkle Flash",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple Tiger",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Rainbow Trout",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Raspberry Dolphin",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Rebel Queen",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Red Hot Tiger",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Reel Nasty",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Rotten Banana",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Sherbert",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Silver Bullet",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Silver Clown",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Silver Eriedescent",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Spotted Frog",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Texas Red",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Toxic Purple",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Watermelon",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "White Perch",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Wild Thing",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Wonderbread",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Wonderbread Red",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Wrek-N-Eyes",
+       "source_url": "https://www.fishusa.com/Reef-Runner-800-Series-Deep-Diver/",
+       "checked_on": "2026-12-01"
+      }
+     ],
+     "max_dive_ft": 28
+    }
+   ]
+  },
+  {
+   "name": "Wolverine Tackle",
+   "models": [
+    {
+     "name": "Silver Streak Jr.",
+     "lure_type": "spoon",
+     "body_style": "flutter",
+     "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+     "target": "walleye",
+     "sizes": [
+      {
+       "label": "Jr.",
+       "length_in": 2.25,
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "Anti-Freeze Chicken",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Anti-Freeze Melon",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Anti-Freeze Panties",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Anti-Freeze Squirrel",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Anti-Freeze Veggies",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Antifreeze Orange Spec",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Antifreeze Purple Perch",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Blueberry Muffin",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bright Lights",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Broken Nose",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Carrot Top",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chartreuse Back Muffin",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Cheetos",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chicken",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "CJ Special",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Copper Greasy Chicken",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Copper Mixed Vegetables",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Cream Confetti",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Double Dutch",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Erie-E-Descent",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Golden Perch",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Grape Nuts",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Greasy Chicken Wing",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Green Bubble Gum",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Lady Bug",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Lemon Chicken",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Margarita",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Mi-Hi",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Necessary Evil",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Nose Nugget",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Oil Slick",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Pink Panties",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Piston Cup - UV Tape",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple Bubble Gum",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple Demon",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple Greasy Chicken",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple Spec",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Razzle Dazzle",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Snot Rag",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Stone Cold",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "The Kracken",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Top Shelf",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Trickster",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Anti-Perch",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Boo Biscuit",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Fire Tiger",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Jellybean",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Margarita",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Pole Cat",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Pretty Panties",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Pumpkin Spice",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Purple Boxers",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Purple Muffin",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Sassy Pants",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Thunder Veg",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Watermelon",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Wildside",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Wonderbread",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Jr-Silver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      }
+     ]
+    },
+    {
+     "name": "Silver Streak Mini",
+     "lure_type": "spoon",
+     "body_style": "flutter",
+     "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+     "target": "walleye",
+     "sizes": [
+      {
+       "label": "Mini",
+       "length_in": 3.25,
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "Anti-Freeze Chicken",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Anti-Freeze Melon",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Anti-Freeze Panties",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Anti-Freeze Perch",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Anti-Freeze Squirrel",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Anti-Freeze Veggies",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Antifreeze Orange Spec",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Antifreeze Purple Perch",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Black Fin Tuna",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Brass Balls",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Bright Lights",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Broken Nose",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Carrot Top",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Cheetos",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chicken Pox",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Chicken Spoon",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Copper Blueberry Muffin",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Copper Greasy Chicken",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Copper Hot Rod",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Copper Jerry Lee",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Copper Lundington Watermelon",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Copper Mixed Veggies",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Copper Moldy Muffin",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Copper Monkey Puke",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Copper Muffin",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Crazy Train",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Cream Confetti",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Dolphin Hulk",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Double Dutch",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Glow Goose",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Glow Yellowtail",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Grape Nuts",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Greasy Chicken Wing",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Kevorkian-Glow Back",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Lady Bug",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Lemon Chicken",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Little Boy Blue",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Ludington Hulk",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Margarita",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Metallic Blue Hulk",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Metallic Green Hulk",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Muffin-Chartreuse Back",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Nascar",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Necessary Evil",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Nose Nugget",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Pink Panties",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Pretty Panties",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple Boxer",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple Demon",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple Greasy Chicken",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple Spec",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Razzle Dazzle",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Screwball",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Sister Sludge",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Skittles",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Smurf",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Snot Rag",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Stone Cold",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Stud Muffin",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Sucker Punch",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Teal Tickler",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Tequilamelon",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "The Kracken",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Top Shelf",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Trickster",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Boo Biscuit",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV CPD",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Deathwish",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Greasy Chicken",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Jellybean",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Lucky Charms",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Margarita",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Pickled Frog",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Piston Cup",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Pluto",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Pole Cat",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Pumpkin Spice",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Salty Dog",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Sassy Pants",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "UV Thunder Veg",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Watermelon",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Wildside",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Wonderbread",
+       "source_url": "https://www.fishusa.com/Wolverine-Tackle-Mini-SIlver-Streak-Spoons/",
+       "checked_on": "2026-12-01"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Generic",
+   "models": [
+    {
+     "name": "Crawler harness, Colorado blade",
+     "lure_type": "crawler_harness",
+     "target": "walleye",
+     "is_generic": true,
+     "blade_style": "colorado",
+     "bait": "crawler",
+     "sizes": [
+      {
+       "label": "One size",
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "Red blade, red beads",
+       "source_url": "https://in-fisherman.com/editorial/walleye-fishing-the-great-lakes/154418",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Black blade, black beads",
+       "source_url": "https://in-fisherman.com/editorial/walleye-fishing-the-great-lakes/154418",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Watermelon",
+       "source_url": "https://www.walleye.com/_online/spring2002/spring2002p6-10.pdf",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple/Black",
+       "source_url": "https://www.walleye.com/_online/spring2002/spring2002p6-10.pdf",
+       "checked_on": "2026-12-01"
+      }
+     ]
+    },
+    {
+     "name": "Crawler harness, Indiana blade",
+     "lure_type": "crawler_harness",
+     "target": "walleye",
+     "is_generic": true,
+     "blade_style": "indiana",
+     "bait": "crawler",
+     "sizes": [
+      {
+       "label": "One size",
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "Red blade, red beads",
+       "source_url": "https://in-fisherman.com/editorial/walleye-fishing-the-great-lakes/154418",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Black blade, black beads",
+       "source_url": "https://in-fisherman.com/editorial/walleye-fishing-the-great-lakes/154418",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Watermelon",
+       "source_url": "https://www.walleye.com/_online/spring2002/spring2002p6-10.pdf",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple/Black",
+       "source_url": "https://www.walleye.com/_online/spring2002/spring2002p6-10.pdf",
+       "checked_on": "2026-12-01"
+      }
+     ]
+    },
+    {
+     "name": "Crawler harness, Willow blade",
+     "lure_type": "crawler_harness",
+     "target": "walleye",
+     "is_generic": true,
+     "blade_style": "willow",
+     "bait": "crawler",
+     "sizes": [
+      {
+       "label": "One size",
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "Red blade, red beads",
+       "source_url": "https://in-fisherman.com/editorial/walleye-fishing-the-great-lakes/154418",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Black blade, black beads",
+       "source_url": "https://in-fisherman.com/editorial/walleye-fishing-the-great-lakes/154418",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Watermelon",
+       "source_url": "https://www.walleye.com/_online/spring2002/spring2002p6-10.pdf",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple/Black",
+       "source_url": "https://www.walleye.com/_online/spring2002/spring2002p6-10.pdf",
+       "checked_on": "2026-12-01"
+      }
+     ]
+    },
+    {
+     "name": "Crawler harness, Smile blade",
+     "lure_type": "crawler_harness",
+     "target": "walleye",
+     "is_generic": true,
+     "blade_style": "smile",
+     "bait": "crawler",
+     "sizes": [
+      {
+       "label": "One size",
+       "verified": false
+      }
+     ],
+     "colorways": [
+      {
+       "name": "Red blade, red beads",
+       "source_url": "https://in-fisherman.com/editorial/walleye-fishing-the-great-lakes/154418",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Black blade, black beads",
+       "source_url": "https://in-fisherman.com/editorial/walleye-fishing-the-great-lakes/154418",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Watermelon",
+       "source_url": "https://www.walleye.com/_online/spring2002/spring2002p6-10.pdf",
+       "checked_on": "2026-12-01"
+      },
+      {
+       "name": "Purple/Black",
+       "source_url": "https://www.walleye.com/_online/spring2002/spring2002p6-10.pdf",
+       "checked_on": "2026-12-01"
       }
      ]
     }

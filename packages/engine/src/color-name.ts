@@ -7,7 +7,7 @@
  */
 import { BACKS, BASE_COLORS, EDITIONS, FAMILIES, FINISH_WORDS, HAMMERED_METALS, MARKING_WORDS } from "./color-words";
 
-export type CatalogKind = "spoon" | "plug" | "attractor" | "fly" | "meat_rig";
+export type CatalogKind = "spoon" | "plug" | "attractor" | "fly" | "meat_rig" | "crankbait" | "crawler_harness";
 export interface KnownPattern { canonical_name: string; aliases: string[] }
 export interface ParsedColorName {
   /** The name exactly as the maker prints it. */

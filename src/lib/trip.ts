@@ -7,6 +7,8 @@
  * because a pass is stored with its outcome.
  */
 
+import type { Delivery } from "@recommender/engine";
+
 export type LureType = "spoon" | "flasher_fly" | "meat_rig" | "plug";
 export type Clarity = "clear" | "stained" | "murky" | "unknown";
 export type SpeedSource = "gps" | "probe";
@@ -24,6 +26,9 @@ export interface Setup {
   lure_name_text?: string | null; lure_size_text?: string | null; lure_color_text?: string | null;
   /** How the rig was set, when it was said ("150 back", "a 3 setting"): kept as said, alongside the depth. */
   rig_setting?: { back_ft: number | null; diver_setting: number | null; copper_ft: number | null; leadcore_colors: number | null } | null;
+  /** How the lure got to depth (docs/LAKES-WALLEYE-SPEC.md, section 7). Empty on every salmon and trout pass. */
+  delivery_method?: Delivery["delivery_method"] | null; lead_ft?: number | null; weight_oz?: number | null; leadcore_colors?: number | null;
+  diver_model?: string | null; diver_setting?: number | null; board?: Delivery["board"]; board_position?: Delivery["board_position"];
 }
 export type EnteredBy = "tap" | "voice";
 export interface ActivePass extends Setup { id: string; started_at: string; lat: number | null; lon: number | null; probe?: (ProbeReading & { taken_at: string }) | null; entered_by?: EnteredBy }
@@ -117,6 +122,10 @@ const setupOf = (p: Setup): Setup => ({
   lure_depth_ft: p.lure_depth_ft, speed_mph: p.speed_mph, water_depth_ft: p.water_depth_ft ?? null, break_depth_ft: p.break_depth_ft ?? null, recommendation_id: p.recommendation_id ?? null,
   ...(p.lure_name_text ? { lure_name_text: p.lure_name_text, lure_size_text: p.lure_size_text ?? null, lure_color_text: p.lure_color_text ?? null } : {}),
   ...(p.rig_setting ? { rig_setting: p.rig_setting } : {}),
+  ...(p.delivery_method ? {
+    delivery_method: p.delivery_method, lead_ft: p.lead_ft ?? null, weight_oz: p.weight_oz ?? null, leadcore_colors: p.leadcore_colors ?? null,
+    diver_model: p.diver_model ?? null, diver_setting: p.diver_setting ?? null, board: p.board ?? null, board_position: p.board_position ?? null,
+  } : {}),
 });
 
 function entry(t: TripState, line: LineState, pass: ActivePass, endedAt: string, outcome: Outcome, where?: Position | null): PassOp {

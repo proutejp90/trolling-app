@@ -10,11 +10,13 @@
  * - A maker or model already in the file is added to, never duplicated.
  * - A model row with no size label adds the model with no size (some flies and meat rigs list none).
  * - A shop's small swatch on its image server keeps a link to the same picture at full size.
+ * - With a target of walleye, every model added is marked for walleye (docs/LAKES-WALLEYE-SPEC.md, section 5), and a
+ *   crankbait's deepest dive is the deepest its rows' notes state ("Trolls to 27 ft", "Runs 7 to 16 ft").
  */
 import { makerName, parseCsv } from "./base-colors";
 export { makerName };
 
-const LURE_TYPES = ["spoon", "plug", "attractor", "fly", "meat_rig"];
+const LURE_TYPES = ["spoon", "plug", "attractor", "fly", "meat_rig", "crankbait", "crawler_harness"];
 /** Shops whose pages and photos the files cite, by their web address. */
 const RETAILERS: Record<string, string> = { "fishusa.com": "FishUSA", "discounttackle.com": "Discount Tackle", "cabelas.ca": "Cabela's", "sportsmans.com": "Sportsman's Warehouse", "walmart.com": "Walmart", "dickssportinggoods.com": "Dick's Sporting Goods" };
 
@@ -37,7 +39,13 @@ export function fullSize(url: string): string | null {
 const num = (v: string | undefined) => { const n = Number(v); return v && Number.isFinite(n) && n > 0 ? n : undefined; };
 const compact = (s: string) => s.replace(/[^a-z0-9]/gi, "").toUpperCase();
 
-export function mergeCatalogCsv(input: CatalogFile, modelsCsv: string, colorsCsv: string, checkedOn: string): CsvMerge {
+/** The deepest a row's note says the lure goes: "Trolls to 27 ft", "Runs 7 to 16 ft", "Swims 9 to 11 ft". Null when the note states none. */
+export function diveFtInNote(note: string | undefined): number | null {
+  const m = /\b(?:trolls|runs|swims|dives)\s+(?:to\s+)?(?:(\d+(?:\.\d+)?)\s+to\s+)?(\d+(?:\.\d+)?)\s*ft\b/i.exec(note ?? "");
+  return m ? Number(m[2]) : null;
+}
+
+export function mergeCatalogCsv(input: CatalogFile, modelsCsv: string, colorsCsv: string, checkedOn: string, opts: { target?: "salmon_trout" | "walleye" } = {}): CsvMerge {
   const file: CatalogFile = JSON.parse(JSON.stringify(input));
   const problems: string[] = [], notes: string[] = [];
   const counts = { makers: 0, models: 0, sizes: 0, colorways: 0, photos: 0 };
@@ -64,8 +72,11 @@ export function mergeCatalogCsv(input: CatalogFile, modelsCsv: string, colorsCsv
         ...(first.lure_type === "attractor" && (first.body_style === "dodger" || first.body_style === "flasher") ? { attractor_kind: first.body_style } : {}),
         ...(first.body_style ? { body_style: first.body_style } : {}),
         ...(first.source_url ? { source_url: first.source_url } : {}),
+        ...(opts.target === "walleye" ? { target: "walleye" } : {}),
         sizes: [], colorways: [],
       };
+      const deepest = first.lure_type === "crankbait" ? Math.max(0, ...rows.map((r) => diveFtInNote(r.notes) ?? 0)) : 0;
+      if (deepest) model.max_dive_ft = deepest;
       maker.models.push(model); counts.models++;
     }
     model.sizes ??= []; model.colorways ??= [];
