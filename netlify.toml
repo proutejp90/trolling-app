@@ -8,3 +8,27 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# The app moved from terntrolling.com to waypointtrolling.com (Dec 2026). The old name is still an alias of this
+# project, and without these it served the app itself: a second origin with its own saved setup, log and sign-in.
+# Every address on it goes to the same address on the new name before a page, and so any sign-in, loads.
+[[redirects]]
+  from = "https://terntrolling.com/*"
+  to = "https://waypointtrolling.com/:splat"
+  status = 301
+  force = true
+[[redirects]]
+  from = "https://www.terntrolling.com/*"
+  to = "https://waypointtrolling.com/:splat"
+  status = 301
+  force = true
+[[redirects]]
+  from = "http://terntrolling.com/*"
+  to = "https://waypointtrolling.com/:splat"
+  status = 301
+  force = true
+[[redirects]]
+  from = "http://www.terntrolling.com/*"
+  to = "https://waypointtrolling.com/:splat"
+  status = 301
+  force = true
