@@ -8,7 +8,7 @@ const MAX_MINUTES = 60;
 
 export interface HomeAnswers {
   port: string; date: string; window: string | null; sky: string | null; wind: string | null; mode: string | null; target: string | null;
-  depthKind: "none" | "break" | "lure"; depthValue: string; waterPoint: string | null;
+  depthKind: "none" | "break" | "lure" | "marks"; depthValue: string; waterPoint: string | null;
 }
 type Saved = HomeAnswers & { saved_at: string };
 
@@ -24,7 +24,7 @@ export function returningTo(raw: string | null, port: string, now: Date): HomeAn
   if (!s || s.port !== port || typeof s.saved_at !== "string" || typeof s.date !== "string") return null;
   const age = (now.getTime() - Date.parse(s.saved_at)) / 60_000;
   if (!(age >= 0 && age <= MAX_MINUTES)) return null;
-  if (!["none", "break", "lure"].includes(s.depthKind as string)) return null;
+  if (!["none", "break", "lure", "marks"].includes(s.depthKind as string)) return null;
   const a = s as Saved;
   return { port: a.port, date: a.date, window: a.window ?? null, sky: a.sky ?? null, wind: a.wind ?? null, mode: a.mode ?? null, target: a.target ?? null, depthKind: a.depthKind, depthValue: typeof a.depthValue === "string" ? a.depthValue : "", waterPoint: a.waterPoint ?? null };
 }

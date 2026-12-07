@@ -86,6 +86,8 @@ export function rulesLine(season: { cold: boolean; basis: string; temp_f: number
   // A trout target's rules apply because the angler picked that fish; the water's temperature did not decide.
   if (target === "brown_trout") return "Brown trout rules";
   if (target === "lake_trout") return "Lake trout rules";
+  // A walleye port runs the walleye rules, whatever the season.
+  if (target === "walleye") return "Walleye rules";
   const temp = season.temp_f === null ? null : Math.round(season.temp_f);
   const decided = temp !== null && (season.basis === "measured" || season.basis === "modeled" || (season.basis === "summer_guard" && season.line)) ? ` · surface ${temp} °F` : "";
   return `${season.cold ? "Cold-water rules" : "Chinook rules"}${decided}`;

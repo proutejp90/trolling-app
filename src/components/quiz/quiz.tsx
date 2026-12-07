@@ -49,7 +49,7 @@ type Window = "first_light" | "morning" | "midday" | "evening";
 type Clarity = ClarityValue;
 type Sky = "bright" | "overcast" | "low_light";
 
-const QUESTION_NAME: Record<QuestionField, string> = { clarity: "Water clarity", sky: "Sky", wind: "Wind", mode: "Where are you fishing", depth: "Depth" };
+const QUESTION_NAME: Record<QuestionField, string> = { clarity: "Water clarity", sky: "Sky", wind: "Wind", mode: "Where are you fishing", depth: "Depth", marks: "Depth of marks on sonar" };
 const inputClass = "h-touch w-full rounded-md border border-border-strong bg-surface-2 px-3 text-body text-ink hover:border-border-strong";
 
 const WINDOWS = [{ value: "first_light", label: "First light" }, { value: "morning", label: "Morning" }, { value: "midday", label: "Midday" }, { value: "evening", label: "Evening" }] as const;
@@ -117,7 +117,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   const [mode, setMode] = useState<"offshore" | "staging" | null>(null);
   // The fish the setup is for. Until the angler picks one, it follows the month of the date shown.
   const [pickedTarget, setTarget] = useState<Target | null>(null);
-  const [depthKind, setDepthKind] = useState<"none" | "break" | "lure">("none");
+  const [depthKind, setDepthKind] = useState<"none" | "break" | "lure" | "marks">("none");
   const [depthValue, setDepthValue] = useState("");
   const [lines, setLines] = useState<number | null>(null);
   const [waterPoint, setWaterPoint] = useState<"near" | "mid" | "off" | null>(null);
@@ -274,9 +274,10 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   };
 
   const depthNumber = Number(depthValue);
-  const depthGiven = depthKind !== "none" && depthValue !== "" && depthNumber >= 0 && depthNumber <= 400;
+  const depthGiven = depthKind !== "none" && depthValue !== "" && depthNumber >= 0 && depthNumber <= (depthKind === "marks" ? 200 : 400);
   // With preferred targets and no fish picked, the server picks among the season's; the picker shows what it picked.
-  const sentTarget = date ? pickedTarget ?? (prefs.length ? null : defaultTarget(date)) : "chinook";
+  // A walleye port is fished for walleye: the port decides, and the server holds to it.
+  const sentTarget = setupTarget === "walleye" ? "walleye" as const : date ? pickedTarget ?? (prefs.length ? null : defaultTarget(date)) : "chinook";
   const target = date ? pickedTarget ?? rec?.engine.target ?? defaultTarget(date) : "chinook";
   const rods = chosen && totalRods(chosen.rods) ? chosen.rods : null;
   const request = useMemo(() => (portName && date && boat ? {
@@ -287,6 +288,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
       ...(clarity ? { clarity } : {}), ...(sky ? { sky } : {}), ...(wind ? { wind } : {}), ...(mode ? { mode } : {}), ...(lines ? { lines } : {}), ...(waterPoint ? { water_point: waterPoint } : {}),
       ...(depthGiven && depthKind === "break" ? { break_depth_ft: depthNumber } : {}),
       ...(depthGiven && depthKind === "lure" ? { lure_depth_ft: depthNumber } : {}),
+      ...(depthGiven && depthKind === "marks" && setupTarget === "walleye" ? { marks_depth_ft: depthNumber } : {}),
     },
   } : null), [portName, date, sentTarget, boat === null, JSON.stringify(rods), chosen?.name, JSON.stringify(prefs), isToday, window_, remembered, clarityAt, clarity, sky, wind, mode, lines, waterPoint, depthGiven, depthKind, depthNumber]);
 
@@ -452,12 +454,22 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
       </Disclosure>
     </div>
   );
-  const control = (f: Prefilled["field"]) =>
+  // A walleye port asks one thing about depth: where the fish are marking (docs/LAKES-WALLEYE-SPEC.md, 12).
+  const marksControl = (
+    <label className="flex flex-col gap-1" data-marks-depth>
+      <span className="text-ui">Depth of marks on sonar</span>
+      <span className="text-small text-ink-2">In feet down. Lures run at the marks and just above them, never below.</span>
+      <input type="number" inputMode="numeric" min={0} max={200} value={depthKind === "marks" ? depthValue : ""} aria-label="Depth of marks on sonar, in feet"
+        onChange={(e) => { setDepthValue(e.target.value); setDepthKind(e.target.value === "" ? "none" : "marks"); }} className={inputClass} />
+    </label>
+  );
+  const control = (f: Prefilled["field"] | "marks") =>
     f === "clarity" ? <Choice legend="Water clarity" value={clarity} onChange={answerClarity} options={clarityOptions(setupTarget)} />
     : f === "sky" ? <Choice legend="Sky" value={sky ?? (rec?.inputs.sky as Sky | null) ?? null} onChange={setSky} options={SKIES} />
     : f === "wind" ? <Choice legend="Wind" value={wind ?? (rec?.inputs.wind_calm == null ? null : rec.inputs.wind_calm ? "calm" : "breezy")} onChange={setWind} options={WINDS} />
     : f === "mode" ? <Choice legend="Where are you fishing" hint="In August some fish are still offshore and some are staging." value={mode} onChange={setMode} options={MODES} />
     : f === "time_window" ? <Choice legend="Time on the water" value={window_ ?? (isToday ? WINDOWS.find((w) => w.value === rec?.clock?.window)?.value ?? null : "first_light")} onChange={setWindow} options={WINDOWS} />
+    : f === "marks" || (f === "depth" && setupTarget === "walleye") ? marksControl
     : f === "depth" ? depthControl
     : f === "water_point" ? (
       <Choice
@@ -594,7 +606,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   const checked = clockAt(rec?.day.checked_at), readingsFrom = clockAt(rec?.day.readings_at);
   // The questions in Waterline's groups, each its own panel. A group shows only when something in it is asked.
   const groups = ([
-    { title: "Your trip", fields: ["mode"] }, { title: "On the water", fields: ["clarity", "sky", "wind"] }, { title: "Depth", fields: ["depth"] },
+    { title: "Your trip", fields: ["mode"] }, { title: "On the water", fields: ["clarity", "sky", "wind"] }, { title: "Depth", fields: ["depth", "marks"] },
   ] as const).map((g) => ({ title: g.title, fields: g.fields.filter(show), left: g.fields.filter((f) => show(f) && rec?.questions.includes(f)).length })).filter((g) => g.fields.length);
   const dayControls = (
     <>
@@ -681,7 +693,8 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   const stale = Boolean(fresh?.stale);
   const dateLine = tripDateLine({ date, today, updatedAt: rec?.day.checked_at ?? null, stale }, timeZone);
   const isHome = (boat?.default_port ?? homePort) === portName;
-  const targetPicker = <TargetPicker value={target === "walleye" ? "chinook" : target} onChange={setTarget} />;
+  // A walleye port has one fish, so there is nothing to pick.
+  const targetPicker = setupTarget === "walleye" ? null : <TargetPicker value={target === "walleye" ? "chinook" : target} onChange={setTarget} />;
   const reduced = reducedNow;
   const toReadings = () => document.querySelector("[data-ai-readings], [data-water-now]")?.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
   const briefHeading = `${isToday ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })} at ${portName}`;
