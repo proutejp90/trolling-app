@@ -4,6 +4,7 @@ import * as bundled from "@/lib/ruleset";
 import type { PortRow } from "./conditions";
 import { scopedThresholds, type ThresholdScopeRow } from "@/lib/threshold-scope";
 import type { Queryable } from "./db";
+import { portWorked } from "./lakes";
 
 export interface Ruleset { rules: Rule[]; thresholds: Threshold[]; threshold_scopes: ThresholdScopeRow[]; catalog: Catalog; ports: PortRow[]; source: "database" | "bundled" }
 
@@ -55,7 +56,8 @@ export async function loadRuleset(q: Queryable): Promise<Ruleset> {
     q.query("select name, value, species, lake, basin from public.threshold_scopes"),
     q.query(CATALOG_LURES_SQL),
     q.query(CATALOG_COLORWAYS_SQL),
-    q.query("select id, name, shore, lat, lon, time_zone, lake, basin from public.ports where active order by lat"),
+    // A port on a lake that is off is not recommended for; one on a lake in testing is, so the owner can try it.
+    q.query(`select id, name, shore, lat, lon, time_zone, lake, basin from public.ports where ${portWorked()} order by lat`),
   ]);
   const n = (v: unknown) => (v === null ? null : Number(v));
   return {
