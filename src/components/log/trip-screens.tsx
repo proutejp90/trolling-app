@@ -5,6 +5,7 @@ import { haptic, motionMs, PRESS, ScreenTransition, Sheet } from "@/components/u
 import { AlarmClock, Check, CloudOff, CloudUpload, NotebookPen, Thermometer, TriangleAlert } from "lucide-react";
 import { cameUpLine, justDown, rodIconFor, rodOrder, sheetRods, todaysSetupFor } from "@/lib/edit-rods";
 import { defaultSetupOf, setupsFor, targetOf } from "@/lib/boat";
+import { clarityOptions } from "@/lib/clarity";
 import { EditRodsSheet, RodIcon } from "./edit-rods";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -33,7 +34,9 @@ import type { SyncState } from "@/lib/use-log";
 
 type Apply = (step: (s: LogState) => LogState) => void;
 const inputClass = "h-touch w-full rounded-md border border-border-strong bg-surface-2 px-3 text-body text-ink hover:border-border-strong";
-const CLARITIES: { value: Clarity; label: string }[] = [{ value: "clear", label: "Clear" }, { value: "stained", label: "Stained" }, { value: "murky", label: "Murky" }, { value: "unknown", label: "Not sure" }];
+// A trip is a salmon and trout trip until walleye trips are built (docs/LAKES-WALLEYE-SPEC.md, 16), so these are the
+// salmon and trout words. A walleye trip will ask with clarityOptions("walleye"): Clear, Stained, Muddy.
+const CLARITIES: { value: Clarity; label: string }[] = clarityOptions("salmon_trout");
 const SPEED_SOURCES: { value: SpeedSource; label: string }[] = [{ value: "gps", label: "Phone GPS" }, { value: "probe", label: "Probe at the ball" }];
 const newId = () => crypto.randomUUID();
 const stamp = () => new Date().toISOString();

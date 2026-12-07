@@ -1734,6 +1734,16 @@ Step 10 of `docs/LAKES-WALLEYE-SPEC.md` (sections 2 and 4). Only Lake Michigan i
 - **A walleye port has no headline on the map.** The brief is written for salmon and trout; the port's sheet shows its readings only until the walleye brief exists (step 13).
 - **Not built here:** station pins and the hollow "Out for the season" pin, the Ontario line (step 12), and Lake St. Clair's map layers (no model).
 
+## Water clarity entry (Dec 2026)
+
+Step 11 of `docs/LAKES-WALLEYE-SPEC.md` (section 8). Most of it was already built: Home, trip start and the trip have asked for clarity since the first phases, and the walleye rules have read it since step 8 (W08, W15 to W17, and "Water clarity unknown, so the colors are the pick for all conditions" when there is none).
+
+- **A walleye port says Clear, Stained, Muddy.** The value kept, sent and stored is still `murky`, the rules' word, on every lake. A salmon and trout port keeps "Murky", so no Lake Michigan screen changes.
+- **One place for the words and the kept answer** (`src/lib/clarity.ts`): the choices by what the port is fished for, an answer's name, and reading and writing the port's last answer on the phone. Home uses it; the answer is shown back in the same words in You said and the basis tiles.
+- **Trip start and the trip still say "Murky".** A trip is a salmon and trout trip until walleye trips are built (step 13); the trip screens read the same list and will pass "walleye" then.
+- **Home's answer and the trip's answer stay separate**, as they are today. Making them one answer would change Lake Michigan's Home, which the spec's checks forbid; it is the owner's call.
+- **Satellite clarity is not built**, and its thresholds (`clarity_port_miles`, `clarity_max_age_days`) are not seeded: nothing reads them yet. The spec says to confirm which CoastWatch dataset is maintained first.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

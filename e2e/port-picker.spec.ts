@@ -337,4 +337,30 @@ test.describe("port picker with lake tabs", () => {
       await db.query("delete from public.lake_surface where lake_id = 'erie'");
     }
   });
+
+  test("water clarity is asked as Clear, Stained, Muddy on a walleye port and in Lake Michigan's own words on a Lake Michigan port; the answer is kept for the port", async ({ page }) => {
+    // Lake Michigan, as a visitor: the words it has always used.
+    await page.goto("/?port=Ludington");
+    const group = page.getByRole("group", { name: "Water clarity", exact: true });
+    await expect(group.getByRole("radio")).toHaveCount(4);
+    await expect(group.locator("label")).toHaveText(["Clear", "Stained", "Murky", "Not sure"]);
+
+    // A walleye port, as the owner: Muddy, and every choice 48px tall.
+    await signIn(page, owner);
+    await page.goto("/?port=Test%20Monroe");
+    await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
+    await expect(group.locator("label")).toHaveText(["Clear", "Stained", "Muddy", "Not sure"]);
+    for (const label of await group.locator("label").all()) expect((await label.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    for (const theme of ["night", "day", "red"]) {
+      await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+      await expect(group.getByText("Muddy", { exact: true })).toBeVisible();
+    }
+    // One tap. The value kept is the rules' own word, with the time it was given.
+    await group.getByText("Muddy", { exact: true }).click();
+    const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("clarity:Test Monroe") ?? "null") as { value: string; at: string } | null);
+    expect(kept?.value).toBe("murky");
+    expect(Number.isNaN(Date.parse(kept!.at))).toBe(false);
+    // Lake Michigan's answer is its own: nothing was kept for Ludington.
+    expect(await page.evaluate(() => localStorage.getItem("clarity:Ludington"))).toBeNull();
+  });
 });

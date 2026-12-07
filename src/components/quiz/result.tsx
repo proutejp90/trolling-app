@@ -1,5 +1,6 @@
 "use client";
 
+import type { SetupTarget } from "@recommender/engine";
 import { RadarForRec } from "@/components/weather/radar-card";
 import { portSlug } from "@/lib/lake-map";
 import { AskHomeCard } from "@/components/ask/ask-sheet";
@@ -184,15 +185,17 @@ export function columnFor(rec: Recommendation) {
   return { column, source, point, mixed };
 }
 
-export function Result({ rec, explanation, writing, modeAnswered, onConditions, date = "", isToday = true, brief = null, from = null, startTrip = null, checked = null, readingsFrom = null, boatLine = null }: {
+export function Result({ rec, explanation, writing, modeAnswered, onConditions, date = "", isToday = true, brief = null, from = null, startTrip = null, checked = null, readingsFrom = null, boatLine = null, fishedFor = "salmon_trout" }: {
   rec: Recommendation; explanation: Explanation; writing: boolean; modeAnswered: boolean;
   onConditions: () => void;
   /** The trip date and whether it is today; the brief at the top of the answer card, the From row at its foot, and Start a trip under it. */
   date?: string; isToday?: boolean; brief?: ReactNode; from?: ReactNode; startTrip?: ReactNode; /** My boat row's summary; no row without it. */ boatLine?: string | null;
   /** When the app checked and when the readings are from, in the port's time: the water card's note. */
   checked?: string | null; readingsFrom?: string | null;
+  /** What the port is fished for: a walleye port's answers are shown in its own words ("muddy"). */
+  fishedFor?: SetupTarget;
 }) {
-  return <PhoneResult {...{ rec, explanation, writing, modeAnswered, onConditions, date, isToday, brief, from, startTrip, checked, readingsFrom, boatLine }} />;
+  return <PhoneResult {...{ rec, explanation, writing, modeAnswered, onConditions, date, isToday, brief, from, startTrip, checked, readingsFrom, boatLine, fishedFor }} />;
 }
 
 type PanelKey = "column" | "why" | "details";
@@ -208,9 +211,9 @@ const scrollTo = (id: string, afterOpen = false) => {
  * The phone result (docs/HOME-H1C.md): the answer card, Start a trip, the water card, then Go deeper's list.
  * Nothing the result showed before is gone; most of it is in the list's rows.
  */
-function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, date, isToday, brief, from, startTrip, checked, readingsFrom, boatLine }: {
+function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, date, isToday, brief, from, startTrip, checked, readingsFrom, boatLine, fishedFor }: {
   rec: Recommendation; explanation: Explanation; writing: boolean; modeAnswered: boolean; onConditions: () => void; date: string; isToday: boolean;
-  brief: ReactNode; from: ReactNode; startTrip: ReactNode; checked: string | null; readingsFrom: string | null; boatLine: string | null;
+  brief: ReactNode; from: ReactNode; startTrip: ReactNode; checked: string | null; readingsFrom: string | null; boatLine: string | null; fishedFor: SetupTarget;
 }) {
   const result: EngineResult = rec.engine;
   const c = rec.conditions;
@@ -249,7 +252,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
   // The inputs as tiles: the same words as the chips (basisRows), and the angler's own log as the last tile.
   const basis = basisRows({
     water: { temp_f: c.water_temp_surface_f, has_station: c.surface_source === "Measured", modeled: c.surface_source === "Modeled" }, inputs: rec.inputs, sources: rec.sources, upwelling: Boolean(result.upwelling_likely),
-  });
+    }, fishedFor);
   const ownSentence = own && own.status !== "too_few"
     ? (own.status === "applied"
       ? `Your own results moved ${own.best!.level === "finish" ? own.best!.name : own.best!.name.toLowerCase()} to the top.${HOME_HIDDEN.setupWhy ? "" : " The counts are under Why this setup."}`
