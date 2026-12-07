@@ -1640,6 +1640,12 @@ Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the bu
 - **No admin screen for the lake switches** in this step. They are set by SQL on the owner's word.
 - **Not changed:** the log's port list (`/api/catalog`) is the listed ports, so an admin cannot yet log a trip at a test port; that comes with the walleye log steps.
 
+## The database connection limit (Dec 2026)
+Seven deploys in an hour on 7 December left old and new copies of the server running together, and Supabase's session pooler, which takes 15 clients, refused connections for a few seconds at a time ("max clients reached in session mode"). The catalog, the recommendation and three signed-in reads answered with errors.
+- **Two connections a server copy, not three,** given back after five idle seconds (`POOL_OPTIONS` in `src/server/db.ts`). A request's parallel reads queue on the two.
+- **A full pooler is waited out:** the pool tries again after 150, 400 and 1000 ms. The refusal comes at connect, before any statement runs, so nothing is repeated. Any other error is passed on at once.
+- **Not done:** moving `DATABASE_URL` to Supabase's transaction pooler, which is the larger fix and the owner's setting to change. It needs a check that nothing relies on a session (the boat save takes a transaction-scoped advisory lock, which is fine there).
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
