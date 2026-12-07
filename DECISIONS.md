@@ -1585,7 +1585,7 @@ Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the bu
 - Home port: the spec asks for `profiles.home_port_id`. `profiles.default_port_id` already is the home port, so no second column was added. `last_port_by_lake` is new.
 - `ports.jurisdiction` allows MI, WI, IL, IN, OH, PA, NY and ON (the spec lists five; the existing ports are in Wisconsin, Illinois and Indiana too). It is filled from `state` for every existing port.
 - `ports.target_species` defaults to chinook, brown trout and lake trout, which is what every existing port offers. Walleye ports will say walleye when they are seeded (step 4).
-- Thresholds gain `species`, `lake` and `basin` columns, all null on today's rows. The name stays unique for now; scoped rows and the lookup order (basin, lake, default) are step 2.
+- Thresholds gained `species`, `lake` and `basin` columns here; step 2 moved scoped values to their own table (see Threshold scopes, below).
 - New thresholds `border_notice_miles` 2, `clarity_port_miles` 5 and `clarity_max_age_days` 5 are the spec's starting values. Nothing reads them yet.
 - Recommendations get no new columns: a recommendation's delivery record will sit inside its stored engine output. `passes` has the columns.
 - The walleye spoon tier is a size label on `model_sizes`, not a new column.
@@ -1599,6 +1599,15 @@ Built from `docs/MY-BOAT.md`. Its placeholders, and what the spec left to the bu
 - **The old domain served the app.** `terntrolling.com` and `www.terntrolling.com` answered 200 with the app, a second origin with its own saved setup, log and sign-in. `netlify.toml` now sends every address on them to the same address on `waypointtrolling.com` with a 301, before any page loads.
 - **What an angler sees now.** The error is taken out of the address and said in the app's words with Try again and Close (docs/ACCOUNTS-PRIVACY.md, Sign-in). The provider's description is never shown, being text from the address bar.
 - **In-app browsers.** Google refuses to sign in inside an embedded browser, and a hand-off part-way loses the attempt. There the Google button is replaced by a line pointing to the email link. Chosen over an "Open in your browser" button because no link opens Safari from Facebook's browser on an iPhone; the line says where the menu is.
+
+## Threshold scopes (Dec 2026)
+`docs/LAKES-WALLEYE-SPEC.md`, build step 2, the first half.
+- **Scoped values sit in their own table, `threshold_scopes`.** Step 1 put `species`, `lake` and `basin` columns on `thresholds`. About twenty places read a threshold by its name alone; a second row with the same name would have changed what they read. So `thresholds` keeps one default row per name, read exactly as before, and the three columns are dropped again. A scoped row must name a threshold that exists and at least one of species, lake or basin.
+- **Lookup order:** basin, then lake, then the default. At the same level a row for the asked species beats a row for every species. A species row with no lake applies on every lake, below any lake or basin row.
+- **Who reads the scoped value:** the recommendation (`rulesetForPort` in `src/server/ruleset.ts`). The other readers (jobs, summaries, Ask, the log) still read the defaults; each moves over when a scoped value it reads is first seeded.
+- **No scoped row is seeded**, so every port reads the defaults and nothing changes.
+- **The per-lake fishable cutoffs are not built.** The spec gives walleye-lake cutoffs for "caution" and "not fishable" and calls the Lake Michigan ones "existing". There are none: the build spec says "Give no go or no-go advice, no comfort rating, and no color that implies safe or unsafe conditions", and Ask Waypoint reports the forecast only. Stopped and asked the owner.
+- The admin screen does not edit scoped values yet; there are none to edit.
 
 ## Still open for later phases
 

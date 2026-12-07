@@ -2,13 +2,20 @@
 import type { Catalog, CatalogLure, Rule, Threshold } from "@recommender/engine";
 import * as bundled from "@/lib/ruleset";
 import type { PortRow } from "./conditions";
+import { scopedThresholds, type ThresholdScopeRow } from "@/lib/threshold-scope";
 import type { Queryable } from "./db";
 
-export interface Ruleset { rules: Rule[]; thresholds: Threshold[]; catalog: Catalog; ports: PortRow[]; source: "database" | "bundled" }
+export interface Ruleset { rules: Rule[]; thresholds: Threshold[]; threshold_scopes: ThresholdScopeRow[]; catalog: Catalog; ports: PortRow[]; source: "database" | "bundled" }
+
+/** The ruleset as one port reads it: each threshold's value for the port's basin, else its lake, else the default. */
+export function rulesetForPort(ruleset: Ruleset, port: Pick<PortRow, "lake" | "basin">, species?: string | null): Ruleset {
+  if (!ruleset.threshold_scopes.length) return ruleset;
+  return { ...ruleset, thresholds: scopedThresholds(ruleset.thresholds, ruleset.threshold_scopes, { lake: port.lake ?? null, basin: port.basin ?? null, species }) };
+}
 
 export function bundledRuleset(): Ruleset {
   return {
-    rules: bundled.rules, thresholds: bundled.thresholds, catalog: bundled.catalog, source: "bundled",
+    rules: bundled.rules, thresholds: bundled.thresholds, threshold_scopes: [], catalog: bundled.catalog, source: "bundled",
     ports: bundled.ports.map((p) => ({ id: null, name: p.name, shore: p.shore, lat: p.lat, lon: p.lon })),
   };
 }
@@ -42,18 +49,20 @@ export const CATALOG_COLORWAYS_SQL = `
   where c.approved order by c.created_at, c.maker_color_name`;
 
 export async function loadRuleset(q: Queryable): Promise<Ruleset> {
-  const [rules, thresholds, lures, finishes, ports] = await Promise.all([
+  const [rules, thresholds, scopes, lures, finishes, ports] = await Promise.all([
     q.query(`select code, stage, priority, "when", recommend, tags, source_note, lakes, species, enabled, version from public.rules`),
     q.query("select name, value, unit, is_owner_estimate, note from public.thresholds"),
+    q.query("select name, value, species, lake, basin from public.threshold_scopes"),
     q.query(CATALOG_LURES_SQL),
     q.query(CATALOG_COLORWAYS_SQL),
-    q.query("select id, name, shore, lat, lon, time_zone from public.ports where active order by lat"),
+    q.query("select id, name, shore, lat, lon, time_zone, lake, basin from public.ports where active order by lat"),
   ]);
   const n = (v: unknown) => (v === null ? null : Number(v));
   return {
     source: "database",
     rules: rules.rows as Rule[],
     thresholds: thresholds.rows as Threshold[],
+    threshold_scopes: scopes.rows as ThresholdScopeRow[],
     ports: ports.rows as PortRow[],
     catalog: {
       lures: lures.rows.map((l): CatalogLure => ({
