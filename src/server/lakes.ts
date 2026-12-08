@@ -42,3 +42,30 @@ export function lakeAt(lakes: Pick<Lake, "id" | "lat_min" | "lat_max" | "lon_min
   const area = (l: (typeof lakes)[number]) => (l.lat_max - l.lat_min) * (l.lon_max - l.lon_min);
   return lakes.filter((l) => lat > l.lat_min && lat < l.lat_max && lon > l.lon_min && lon < l.lon_max).sort((a, b) => area(a) - area(b))[0]?.id ?? null;
 }
+
+/** Off: nobody sees it and the jobs fetch nothing for it. Testing: admins only. On: everyone. */
+export type LakeState = "off" | "testing" | "on";
+export const LAKE_STATES: readonly LakeState[] = ["off", "testing", "on"];
+export const lakeState = (l: Pick<Lake, "active" | "admin_only">): LakeState => (!l.active ? "off" : l.admin_only ? "testing" : "on");
+export interface AdminLake { id: string; name: string; state: LakeState; ports: number }
+
+/** Every lake with its switch and how many ports it has, for the admin Lakes tab. */
+export async function adminLakes(q: Queryable): Promise<AdminLake[]> {
+  const counts = new Map((await q.query("select lake, count(*)::int as n from public.ports where active group by lake")).rows.map((r) => [r.lake as string, Number(r.n)]));
+  return (await readLakes(q)).map((l) => ({ id: l.id, name: l.name, state: lakeState(l), ports: counts.get(l.id) ?? 0 }));
+}
+
+/**
+ * Sets a lake's switch (docs/LAKES-WALLEYE-SPEC.md, 1: "Each lake turns on with its own flag in admin"). Lake Michigan
+ * stays on, and a lake with no ports cannot be shown. Nothing else is checked: whether a lake's reports and rules are
+ * ready is the owner's call.
+ */
+export async function setLakeState(q: Queryable, id: unknown, state: unknown): Promise<{ lake: AdminLake } | { problems: string[] }> {
+  if (typeof id !== "string" || typeof state !== "string" || !(LAKE_STATES as readonly string[]).includes(state)) return { problems: ["That wasn't a lake and a setting."] };
+  const lake = (await adminLakes(q)).find((l) => l.id === id);
+  if (!lake) return { problems: ["There is no such lake."] };
+  if (lake.id === "michigan" && state !== "on") return { problems: ["Lake Michigan stays on."] };
+  if (state !== "off" && lake.ports === 0) return { problems: [`${lake.name} has no ports yet, so there is nothing to show.`] };
+  await q.query("update public.lakes set active = $2, admin_only = $3 where id = $1", [id, state !== "off", state === "testing"]);
+  return { lake: { ...lake, state: state as LakeState } };
+}
