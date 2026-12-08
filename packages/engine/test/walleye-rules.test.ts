@@ -225,6 +225,31 @@ describe("the spread on a walleye boat", () => {
     expect(lines.every((l) => l.depth_ft <= 28)).toBe(true);
     expect(new Set(lines.map((l) => l.setup_rank)).size).toBe(lines.length);
   });
+  it("a walleye spread puts the board lines on two sides, each shallowest outside, and says how each rod gets the lure down", () => {
+    const r = run({ date: "2026-05-20", marks_depth_ft: 28, lines_available: 6 });
+    const lines = buildSpread(r.setups, TYPICAL_WALLEYE_BOAT, thresholdMap(thresholds), "walleye");
+    const boards = lines.filter((l) => l.rod_type === "inline_board");
+    expect(boards.map((l) => [l.side, l.board_position, l.depth_ft])).toEqual([["port", "outside", 23], ["starboard", "outside", 25], ["port", "inside", 26], ["starboard", "inside", 28]]);
+    expect(boards.map((l) => l.delivery?.delivery_method)).toEqual(["snap_weight", "snap_weight", "flat_line", "flat_line"]);
+    expect(boards.every((l) => l.delivery?.board === "inline" && l.delivery.board_position === l.board_position && l.delivery.lead_ft === null)).toBe(true);
+    const divers = lines.filter((l) => l.rod_type === "diver");
+    expect(divers.map((l) => [l.side ?? null, l.delivery?.delivery_method, l.delivery?.board])).toEqual([[null, "mini_diver", "none"], [null, "mini_diver", "none"]]);
+    // The lines and their depths are the same lines either way.
+    const plain = buildSpread(r.setups, TYPICAL_WALLEYE_BOAT, thresholdMap(thresholds));
+    expect(lines.map((l) => [l.rod, l.setup_rank, l.depth_ft])).toEqual(plain.map((l) => [l.rod, l.setup_rank, l.depth_ft]));
+    expect(plain.every((l) => l.delivery === undefined && l.side === undefined)).toBe(true);
+  });
+  it("a board rod keeps the side it was given, and carries its own weight", () => {
+    const r = run({ date: "2026-05-20", marks_depth_ft: 28, lines_available: 3 });
+    const rows = [
+      { rod_type: "inline_board" as const, count: 2, behind_board: "snap_weight" as const, weight_oz: 2, side: "starboard" as const },
+      { rod_type: "mast_board" as const, count: 1, behind_board: "jet_diver" as const, side: "either" as const },
+    ];
+    const lines = buildSpread(r.setups, rows, thresholdMap(thresholds), "walleye");
+    expect(lines.map((l) => [l.side, l.board_position])).toEqual([["starboard", "outside"], ["starboard", "inside"], ["port", null]]);
+    expect(lines[0]!.delivery).toEqual({ delivery_method: "snap_weight", lead_ft: null, weight_oz: 2, leadcore_colors: null, diver_model: null, diver_setting: null, board: "inline", board_position: "outside" });
+    expect(lines[2]!.delivery).toMatchObject({ delivery_method: "mini_diver", diver_model: "Jet Diver", board: "mast", board_position: null });
+  });
   it("one board line runs at the marks", () => {
     const r = run({ date: "2026-05-20", marks_depth_ft: 28, lines_available: 1 });
     const lines = buildSpread(r.setups, [{ ...TYPICAL_WALLEYE_BOAT[0]!, count: 1 }], thresholdMap(thresholds));

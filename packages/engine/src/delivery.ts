@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 import { DELIVERY_METHODS } from "./schema";
-import { BEHIND_BOARD, rodTypesFor, type BehindBoard, type RodRow, type RodType, type SetupTarget } from "./rods";
+import { BEHIND_BOARD, deliveryMethodOf, rodTypesFor, type BehindBoard, type SetupTarget } from "./rods";
 
 export type DeliveryMethod = (typeof DELIVERY_METHODS)[number];
 export const DELIVERY_BOARDS = ["none", "inline", "mast"] as const;
@@ -25,17 +25,6 @@ export const deliverySchema = z.object({
 export type Delivery = z.infer<typeof deliverySchema>;
 /** The record's fields, as a pass's columns are named. */
 export const DELIVERY_FIELDS = ["delivery_method", "lead_ft", "weight_oz", "leadcore_colors", "diver_model", "diver_setting", "board", "board_position"] as const;
-
-const BEHIND: Record<BehindBoard, DeliveryMethod> = { flat: "flat_line", snap_weight: "snap_weight", diving_weight: "inline_weight", jet_diver: "mini_diver", leadcore_segment: "lead_core" };
-const BY_ROD: Partial<Record<RodType, DeliveryMethod>> = { downrigger: "downrigger", diver: "mini_diver", flat_line: "flat_line", bottom_bouncer: "bottom_bouncer", lead_core: "lead_core" };
-
-/** The method a rod delivers its lure by; null for a salmon rod with no walleye method (a copper, a slide diver). */
-export function deliveryMethodOf(rod: Pick<RodRow, "rod_type" | "behind_board">): DeliveryMethod | null {
-  if (rod.rod_type === "inline_board" || rod.rod_type === "mast_board") return BEHIND[rod.behind_board ?? "flat"];
-  return BY_ROD[rod.rod_type] ?? null;
-}
-/** The board a rod's line runs off. */
-export const deliveryBoardOf = (rod: Pick<RodRow, "rod_type">): (typeof DELIVERY_BOARDS)[number] => (rod.rod_type === "inline_board" ? "inline" : rod.rod_type === "mast_board" ? "mast" : "none");
 
 /** Every method the rod types offered for a target can supply. */
 export function deliveryMethodsSupplied(target: SetupTarget = "walleye"): DeliveryMethod[] {

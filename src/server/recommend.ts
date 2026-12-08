@@ -24,6 +24,7 @@ import { buildConditions, loadConditions, type Conditions, type DataSource, type
 import { clockReading, type ClockReading } from "./clock";
 import { confidenceFor } from "./confidence";
 import type { Queryable } from "./db";
+import { spreadLeads } from "./depths";
 import { localDate } from "./forecast-panel";
 import { latestProbe, probeMessage, type ProbeStatus } from "./log/probe";
 import { lurePhotos, type LurePhoto } from "./lure-photos";
@@ -403,6 +404,9 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const md = (name: string, fallback: number) => limit(name, fallback);
   const coldLine = md("cold_season_max_f", 50);
   const winterMonth = month === 12 || month <= 3;
+  // A walleye spread says how each line gets down, and takes its leads from the angler's own depths (docs/LAKES-WALLEYE-SPEC.md, 7).
+  const built = rodCount && status === "ok" && engine.setups.length ? buildSpread(engine.setups, rods, thresholdMap(ruleset.thresholds), walleye ? "walleye" : "salmon_trout") : null;
+  const spread = built && walleye ? (deps.db && deps.user ? await spreadLeads(deps.db, deps.user.id, built, engine.setups) : built.map((l) => ({ ...l, lead: null }))) : built;
   return {
     season: {
       ...engine.season, station: reading.station,
@@ -417,7 +421,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     },
     status, questions, engine, conditions, temp_source_level: level, temp_bands,
     boat: rodCount ? { name: input.boat_name ?? "My rods", default: false, rods: rodCount } : { name: "Default", default: true, rods: null },
-    spread: rodCount && status === "ok" && engine.setups.length ? buildSpread(engine.setups, rods, thresholdMap(ruleset.thresholds)) : null,
+    spread,
     day: { is_today: conditions.is_today, kind: conditions.day_kind, time_window: conditions.time_window, days_to_trip: conditions.days_to_trip, updated_at: updated,
       checked_at: conditions.forecast_panel.fetched_at ?? updated, readings_at: conditions.observations_at },
     prefilled, clock, probe: found,

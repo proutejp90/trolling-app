@@ -9,6 +9,7 @@ import { setupsFor, targetOf, type Boat } from "@/lib/boat";
 import { spreadLine } from "@/lib/home-h1c";
 import type { Recommendation } from "@/server/recommend";
 import { RodsList } from "./rods-list";
+import { WalleyeSpread } from "./spread-view";
 
 /**
  * Start a trip on Home (docs/HOME-H1C.md, 4): the screen's one lume button, opening the log at Start a trip through
@@ -52,7 +53,7 @@ export function StartTripBlock({ boat, target = "salmon_trout", picked, onPick, 
               </select>
             </div>
           ) : null}
-          {rec?.spread?.length ? (
+          {rec?.spread?.length && target === "walleye" ? <WalleyeSpread spread={rec.spread} setups={rec.engine.setups} /> : rec?.spread?.length ? (
             <ul className="boat-spread" aria-label="On your rods" data-boat-spread>
               {rec.spread.map((l, i) => (
                 <li key={i} data-rod-type={l.rod_type}>

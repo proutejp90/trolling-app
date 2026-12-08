@@ -3,8 +3,11 @@
  * measured when it ticked bottom, the anglers' shared figure, and a maker's printed figures. Every statement names
  * the angler's id, because this connection bypasses row-level security.
  */
-import { depthFor, feetOutBand, type DepthAnswer, type DepthInput, type DepthQuery, type DiveObservation, type MyDepth } from "@/lib/dive-depth";
+import type { Setup, SpreadLine } from "@recommender/engine";
+import { depthFor, deviceWords, feetOutBand, leadFor, type DepthAnswer, type DepthInput, type DepthQuery, type DiveObservation, type MyDepth } from "@/lib/dive-depth";
 import type { Queryable } from "./db";
+
+export { deviceWords };
 
 const COLUMNS = "o.id, o.lure_model_id, o.device_id, o.line_type, o.line_test_lb, o.feet_out, o.speed_mph, o.depth_ft, o.method, o.created_at, o.source_url, o.source_note";
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
@@ -48,20 +51,6 @@ export async function removeDepth(q: Queryable, userId: string, id: string): Pro
   const { rows } = await q.query("delete from public.dive_observations where id = $1 and user_id = $2 returning pass_id", [id, userId]);
   if (rows[0]?.pass_id) await q.query("update public.passes p set ticked_bottom = false from public.trips t where p.id = $1 and t.id = p.trip_id and t.user_id = $2", [rows[0].pass_id, userId]);
   return rows.length > 0;
-}
-
-/** What took the lure down, in a few words, from a pass's delivery record: "2 oz snap weight", "3 colors lead core". Null for a flat line. */
-export function deviceWords(p: { delivery_method?: string | null; weight_oz?: number | null; leadcore_colors?: number | null; diver_model?: string | null; diver_setting?: number | null }): string | null {
-  const n = (v: number) => String(Math.round(v * 10) / 10);
-  switch (p.delivery_method) {
-    case "snap_weight": return p.weight_oz ? `${n(p.weight_oz)} oz snap weight` : "Snap weight";
-    case "inline_weight": return p.weight_oz ? `${n(p.weight_oz)} oz inline weight` : "Inline weight";
-    case "bottom_bouncer": return p.weight_oz ? `${n(p.weight_oz)} oz bottom bouncer` : "Bottom bouncer";
-    case "lead_core": return p.leadcore_colors ? `${n(p.leadcore_colors)} colors lead core` : "Lead core";
-    case "mini_diver": return p.diver_model ? `${p.diver_model}${p.diver_setting ? `, setting ${n(p.diver_setting)}` : ""}` : "Diver";
-    case "downrigger": return "Downrigger";
-    default: return null;
-  }
 }
 
 /**
@@ -114,4 +103,22 @@ export async function lookupDepth(q: Queryable, userId: string | null, k: DepthQ
   ]);
   const minAnglers = Number(floor.rows[0]?.value);
   return depthFor(k, { mine: mine.rows.map(toRow), shared, maker: maker.rows.map(toRow), minAnglers: Number.isFinite(minAnglers) && minAnglers > 0 ? minAnglers : 5 });
+}
+
+/**
+ * A walleye spread's leads (docs/LAKES-WALLEYE-SPEC.md, section 7): for each line, the feet of line out that put the
+ * same lure behind the same weight or diver at the line's depth, from the angler's own depths and nowhere else. A
+ * line with no such depth keeps an empty lead. A downrigger's depth is set at the ball, so it is not looked up.
+ */
+export async function spreadLeads(q: Queryable, userId: string, spread: readonly SpreadLine[], setups: readonly Setup[]): Promise<SpreadLine[]> {
+  const mine = (await q.query(`select ${COLUMNS} from public.dive_observations o where o.user_id = $1 and o.method <> 'maker' order by o.created_at desc`, [userId])).rows.map(toRow);
+  if (!mine.length) return spread.map((l) => ({ ...l, lead: null }));
+  const sizes = setups.map((s) => s.lure_id).filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  const models = new Map((await q.query("select id, model_id from public.model_sizes where id = any($1::uuid[])", [sizes])).rows.map((r) => [r.id as string, r.model_id as string]));
+  return spread.map((l) => {
+    const setup = setups.find((s) => s.rank === l.setup_rank);
+    if (!setup || !l.delivery || l.delivery.delivery_method === "downrigger") return { ...l, lead: null };
+    const lead = leadFor({ lure_model_id: models.get(setup.lure_id) ?? null, device: deviceWords(l.delivery), depth_ft: l.depth_ft, range: setup.depth_ft }, mine);
+    return { ...l, lead, delivery: lead ? { ...l.delivery, lead_ft: lead.feet_out } : l.delivery };
+  });
 }
