@@ -229,6 +229,17 @@ export function setLine(s: LogState, index: number, setup: Setup, at: string, ne
 }
 
 /**
+ * The lure on a line that is down ticked bottom (docs/LAKES-WALLEYE-SPEC.md, 7): the pass is marked, and it keeps the
+ * water depth at that moment and the feet of line out. With all three the server keeps a measured dive depth.
+ */
+export function tickBottom(s: LogState, index: number, at: { water_depth_ft: number; lead_ft: number }): LogState {
+  const t = s.trip, line = t?.lines[index];
+  if (!t || !line?.current || t.ended_at) return s;
+  const current: ActivePass = { ...line.current, ticked_bottom: true, water_depth_ft: at.water_depth_ft, lead_ft: at.lead_ft, delivery_method: line.current.delivery_method ?? "flat_line" };
+  return { ...s, trip: { ...withLine(t, index, { ...line, current }), water_depth_ft: at.water_depth_ft } };
+}
+
+/**
  * Saves a probe reading. It is queued for the server, where it sets the depth of the angler's
  * next recommendation, and it rides along on every pass that goes down after it. The break also
  * becomes the trip's carried-forward break depth.

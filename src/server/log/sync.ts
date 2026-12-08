@@ -35,7 +35,7 @@ const passOp = z.object({
   type: z.literal("pass"), id, trip_id: id,
   line_name: text(40).nullish(),
   started_at: when, ended_at: when,
-  lure_type: z.enum(["spoon", "flasher_fly", "meat_rig", "plug"]),
+  lure_type: z.enum(["spoon", "flasher_fly", "meat_rig", "plug", "crankbait", "crawler_harness"]),
   lure_id: id.nullish(), finish_id: id.nullish(), attractor_id: id.nullish(), attractor_finish_id: id.nullish(),
   /** A lure the catalog lacks, in the angler's words. Untrusted text: stored and shown, never acted on. */
   lure_name_text: text(80).nullish(), lure_size_text: text(40).nullish(), lure_color_text: text(60).nullish(),

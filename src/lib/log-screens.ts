@@ -18,8 +18,8 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 const isHit = (p: DataPass) => p.outcome !== "no_hit";
 const typeName = (t: string) => (TYPE_NAME as Record<string, string>)[t] ?? t;
 const round2 = (v: number) => Math.round(v * 100) / 100;
-const SPECIES_ORDER = ["chinook", "coho", "steelhead", "lake_trout", "brown_trout", "other"];
-const SPECIES_WORD: Record<string, string> = { chinook: "Chinook", coho: "Coho", steelhead: "Steelhead", lake_trout: "Lake trout", brown_trout: "Brown trout", other: "Other" };
+const SPECIES_ORDER = ["chinook", "coho", "steelhead", "lake_trout", "brown_trout", "walleye", "other"];
+const SPECIES_WORD: Record<string, string> = { chinook: "Chinook", coho: "Coho", steelhead: "Steelhead", lake_trout: "Lake trout", brown_trout: "Brown trout", walleye: "Walleye", other: "Other" };
 /** "Chinook" for "chinook", "Lake trout" for "lake_trout"; anything unknown is "Other". */
 export const speciesWord = (s: string | null) => SPECIES_WORD[s ?? "other"] ?? "Other";
 const speciesKey = (s: string | null) => (s && SPECIES_WORD[s] ? s : "other");

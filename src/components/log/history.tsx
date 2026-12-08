@@ -18,7 +18,7 @@ import { TYPE_NAME } from "@/lib/reasons";
 import { tripDay } from "@/lib/sign-in";
 import { accessToken } from "@/lib/supabase";
 import { queue, UNDO_SECONDS, type LogState, type Op, type Outcome } from "@/lib/trip";
-import { SPECIES } from "@/lib/trip-view";
+import { speciesFor } from "@/lib/trip-view";
 import { Select } from "./trip-screens";
 import { RecapCard } from "./recap";
 
@@ -147,7 +147,9 @@ export function PassEditor({ pass, onSave, onDelete, onCancel }: { pass: DataPas
   const [depth, setDepth] = useState<number | null>(pass.lure_depth_ft);
   const [speed, setSpeed] = useState<number | null>(pass.speed_mph);
   const [outcome, setOutcome] = useState<Outcome>(pass.outcome as Outcome);
-  const [species, setSpecies] = useState(pass.species ?? "chinook");
+  // A walleye pass (a walleye landed, or a crankbait or harness run) offers the walleye trip's fish; every other pass is as it was.
+  const SPECIES = speciesFor(pass.species === "walleye" || pass.lure_type === "crankbait" || pass.lure_type === "crawler_harness" ? "walleye" : "salmon_trout");
+  const [species, setSpecies] = useState(pass.species ?? SPECIES[0]!.value);
   return (
     <div className="flex flex-col gap-4 border-t border-border bg-surface-1 p-4">
       <Stepper label="Depth" value={depth} onChange={setDepth} step={5} min={0} max={400} unit="ft" />

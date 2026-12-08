@@ -5,9 +5,9 @@ import { haptic, motionMs, PRESS, ScreenTransition, Sheet } from "@/components/u
 import { AlarmClock, Check, CloudOff, CloudUpload, NotebookPen, Thermometer, TriangleAlert } from "lucide-react";
 import { cameUpLine, justDown, rodIconFor, rodOrder, sheetRods, todaysSetupFor } from "@/lib/edit-rods";
 import { defaultSetupOf, setupsFor, targetOf } from "@/lib/boat";
-import { clarityOptions } from "@/lib/clarity";
+import { clarityName, clarityOptions } from "@/lib/clarity";
 import { EditRodsSheet, RodIcon } from "./edit-rods";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Chip } from "@/components/ui/chip";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ import { LurePicture } from "@/components/ui/lure-picture";
 import { Stepper } from "@/components/ui/stepper";
 import { setupsForTrip, todaysRecFor } from "@/lib/last-rec";
 import type { Catalog } from "@/lib/log-store";
-import { addLines, addProbe, dismissHit, editTrip, endTrip, finishTrip, fishOn, linesOn, presetLines, pull, removeLines, resolveHit, setLine, startTrip, summary, undoHit, UNDO_SECONDS, type Clarity, type LineState, type LogState, type Position, type ProbeReading, type Setup, type SpeedSource, type TripState } from "@/lib/trip";
+import { addLines, addProbe, dismissHit, editTrip, endTrip, finishTrip, fishOn, linesOn, presetLines, pull, removeLines, resolveHit, setLine, startTrip, summary, tickBottom, undoHit, UNDO_SECONDS, type Clarity, type LineState, type LogState, type Position, type ProbeReading, type Setup, type SpeedSource, type TripState } from "@/lib/trip";
 import { BorderReminder } from "./border-reminder";
 import { RecapCard } from "./recap";
 export type { NoteAbout } from "./trip-parts";
@@ -26,18 +26,20 @@ import { VoicePanel } from "./voice";
 import { MiniColumn, MoreMenu, NoteSheet, Ring, SyncWord, syncWord, type NoteAbout } from "./trip-parts";
 import { boatSpeed, breakOffset, downMinutes, speedLine, speedTrack, SWAP_MINUTES, swapAlert, swapDue, swapFraction, todaysSpeedRange, type Range } from "@/lib/log-screens";
 import { swatchParts } from "@/lib/swatch";
-import { attractors, defaultSetup, LINE_NAMES, LURE_TYPES, luresFor, setupLine, SPECIES, takesAttractor, trollingSpeed, withType } from "@/lib/trip-view";
+import { attractors, BOARD_OPTIONS, catalogFor, defaultSetup, deliveryAsks, deliveryLine, DELIVERY_OPTIONS, LINE_NAMES, lureTypesFor, luresFor, PLACE_OPTIONS, setupLine, speciesFor, takesAttractor, tripTarget, trollingSpeed, withDelivery, withType } from "@/lib/trip-view";
 import { useNow, usePosition, useWakeLock } from "@/lib/use-boat";
 import { useMyBoat } from "@/lib/my-boat";
-import { rodLineNames, type RodRow } from "@recommender/engine";
+import { rodLineNames, type RodRow, type SetupTarget } from "@recommender/engine";
 import { RodsList } from "@/components/boat/rods-list";
 import type { SyncState } from "@/lib/use-log";
 
 type Apply = (step: (s: LogState) => LogState) => void;
 const inputClass = "h-touch w-full rounded-md border border-border-strong bg-surface-2 px-3 text-body text-ink hover:border-border-strong";
-// A trip is a salmon and trout trip until walleye trips are built (docs/LAKES-WALLEYE-SPEC.md, 16), so these are the
-// salmon and trout words. A walleye trip will ask with clarityOptions("walleye"): Clear, Stained, Muddy.
-const CLARITIES: { value: Clarity; label: string }[] = clarityOptions("salmon_trout");
+/**
+ * What the trip is for (docs/LAKES-WALLEYE-SPEC.md, 3): the port decides. A walleye trip asks clarity as Clear,
+ * Stained, Muddy, offers walleye lures and fish, and asks how each line gets down. Every other trip is as it was.
+ */
+const TripTarget = createContext<SetupTarget>("salmon_trout");
 const SPEED_SOURCES: { value: SpeedSource; label: string }[] = [{ value: "gps", label: "Phone GPS" }, { value: "probe", label: "Probe at the ball" }];
 const newId = () => crypto.randomUUID();
 const stamp = () => new Date().toISOString();
@@ -90,6 +92,7 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
     try { const saved = JSON.parse(recall("log-lines") ?? "null") as string[] | null; if (saved?.length) return saved.filter((n) => LINE_NAMES.includes(n)); } catch { /* use the default */ }
     return LINE_NAMES.slice(0, 4);
   });
+  const target = tripTarget(catalog, port);
   const [clarity, setClarity] = useState<Clarity | null>(null);
   const [speedSource, setSpeedSource] = useState<SpeedSource>("gps");
   // A saved boat setup (docs/SETUP-FLOW-SPEC.md): its rods are the lines, and the trip records which setup it used.
@@ -97,11 +100,12 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
   const setups = boat?.setups ?? [];
   const [setupPick, setSetupPick] = useState<string | null>(null);
   const setupKey = (i: number) => setups[i]?.id ?? `device-${i}`;
-  // A trip is a salmon and trout trip until walleye trips are built (docs/LAKES-WALLEYE-SPEC.md, 16): walleye setups are not offered here.
-  const usual = defaultSetupOf(boat);
+  // Only the setups for what the port is fished for are offered: walleye rods at a walleye port, salmon and trout rods elsewhere.
+  const usual = defaultSetupOf(boat, target);
   const defaultPick = usual ? setupKey(setups.indexOf(usual)) : null;
-  const pick = setupPick ?? defaultPick;
-  const chosenSetup = setups.find((x, i) => setupKey(i) === pick && targetOf(x) === "salmon_trout") ?? null;
+  const picked = setupPick !== null && (setupPick === "none" || setups.some((x, i) => setupKey(i) === setupPick && targetOf(x) === target)) ? setupPick : null;
+  const pick = picked ?? defaultPick;
+  const chosenSetup = setups.find((x, i) => setupKey(i) === pick && targetOf(x) === target) ?? null;
   const names = chosenSetup ? rodLineNames(chosenSetup.rods) : LINE_NAMES;
   const [setupLines, setSetupLines] = useState<Record<string, string[]>>({});
   const shown = chosenSetup ? setupLines[pick!] ?? names : lines;
@@ -117,7 +121,7 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
     const at = setups.findIndex((_, i) => setupKey(i) === pick);
     void save(at >= 0
       ? { ...boat, setups: boat.setups.map((x, i) => (i === at ? { ...x, rods: rows } : x)) }
-      : { ...boat, setups: rows.length ? [...boat.setups, { id: null, name: "My rods", is_default: !setupsFor(boat).length, people_fishing: boat.people_fishing, rods: rows }] : boat.setups });
+      : { ...boat, setups: rows.length ? [...boat.setups, { id: null, name: target === "walleye" ? "Walleye rods" : "My rods", is_default: !setupsFor(boat, target).length, people_fishing: boat.people_fishing, rods: rows, ...(target === "walleye" ? { target } : {}) }] : boat.setups });
     if (at >= 0 && pick) setSetupLines((m) => { const rest = { ...m }; delete rest[pick]; return rest; });
     // A first setup becomes the default, so it is the one picked once My boat saves it.
     else if (rows.length) setSetupPick(null);
@@ -141,7 +145,7 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
         <Select label="Port" value={port} onChange={(v) => setPort(v ?? port)} options={ports.map((p) => ({ id: p, name: p }))} />
         {setups.length ? (
           <Choice legend="Setup" hint="Your rods from My boat. Its rods are today's lines."
-            options={[...setups.map((x, i) => ({ value: setupKey(i), label: x.name, target: targetOf(x) })).filter((o) => o.target === "salmon_trout").map(({ value, label }) => ({ value, label })), { value: "none", label: "Pick lines one by one" }]} value={pick ?? "none"} onChange={setSetupPick} />
+            options={[...setups.map((x, i) => ({ value: setupKey(i), label: x.name, target: targetOf(x) })).filter((o) => o.target === target).map(({ value, label }) => ({ value, label })), { value: "none", label: "Pick lines one by one" }]} value={pick ?? "none"} onChange={setSetupPick} />
         ) : null}
         <fieldset className="flex flex-col gap-2" aria-label="Lines">
           <div className="flex items-center justify-between gap-3">
@@ -156,7 +160,7 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
         {advice ? (
           <CheckTile checked={useAdvice} onChange={() => setUseAdvice(!useAdvice)}>Start with today&apos;s {advice.rec.engine.setups.length === 1 ? "setup" : `${advice.rec.engine.setups.length} setups`}</CheckTile>
         ) : null}
-        <Choice legend="Water clarity" hint="Asked once per trip. You can change it later." options={CLARITIES} value={clarity} onChange={setClarity} />
+        <Choice legend="Water clarity" hint="Asked once per trip. You can change it later." options={clarityOptions(target)} value={clarity} onChange={setClarity} />
         <Choice legend="Speed comes from" options={SPEED_SOURCES} value={speedSource} onChange={setSpeedSource} />
         <div className="flex flex-col gap-2">
           <Button variant="primary" disabled={!shown.length} onClick={begin}>Start trip</Button>
@@ -166,11 +170,46 @@ export function StartTrip({ catalog, apply, onCancel }: { catalog: Catalog | nul
       <Sheet open={rodsOpen} onClose={() => setRodsOpen(false)} className="lg-sheet" aria-label="My rods">
         <div className="lg-sheet-in">
           <div className="lg-sheet-top" data-sheet-handle><span className="lg-grab" aria-hidden="true" /></div>
-          <RodsList rows={chosenSetup?.rods ?? []} onChange={saveRods} />
+          <RodsList rows={chosenSetup?.rods ?? []} onChange={saveRods} target={target} />
           <button type="button" className="wl-btn wl-glass-control" onClick={() => setRodsOpen(false)}>Done</button>
         </div>
       </Sheet>
     </Panel>
+  );
+}
+
+/** A number typed in, 48px tall, with its unit. Empty is no value. */
+function NumberField({ label, unit, value, onChange, max, step = "1", hint }: { label: string; unit: string; value: number | null; onChange: (v: number | null) => void; max: number; step?: string; hint?: string }) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="wl-label">{label}</label>
+      <span className="flex items-center gap-2">
+        <input id={id} type="number" inputMode="decimal" min={0} max={max} step={step} className={inputClass} value={value ?? ""} aria-describedby={hint ? `${id}-hint` : undefined}
+          onChange={(e) => { const v = e.target.value === "" ? null : Number(e.target.value); onChange(v === null || !Number.isFinite(v) || v < 0 ? null : Math.min(max, v)); }} />
+        <span className="shrink-0 text-small text-ink-2">{unit}</span>
+      </span>
+      {hint ? <p id={`${id}-hint`} className="text-small text-ink-2">{hint}</p> : null}
+    </div>
+  );
+}
+
+/**
+ * Ticked bottom (docs/LAKES-WALLEYE-SPEC.md, 7): the lure touched bottom, so the water depth right now is how deep
+ * it ran. It needs that depth and the feet of line out; with a lure named it is kept in My depths.
+ */
+function TickBottomForm({ pass, onSave, onCancel }: { pass: Setup; onSave: (at: { water_depth_ft: number; lead_ft: number }) => void; onCancel: () => void }) {
+  const [water, setWater] = useState<number | null>(pass.water_depth_ft ?? null);
+  const [lead, setLead] = useState<number | null>(pass.lead_ft ?? null);
+  const ok = Boolean(water && water > 0 && water <= 400 && lead && lead > 0);
+  return (
+    <div className="flex flex-col gap-3 p-3" data-tick-form>
+      <p className="text-small text-ink-2">The lure touched bottom. The water depth right now is how deep it ran, and it is kept in My depths.</p>
+      <NumberField label="Water depth now" unit="ft" value={water} max={400} onChange={setWater} />
+      <NumberField label="Feet out" unit="ft" value={lead} max={1000} onChange={setLead} />
+      <Button disabled={!ok} onClick={() => onSave({ water_depth_ft: water!, lead_ft: lead! })}>{ok ? "Save ticked bottom" : "Type both numbers"}</Button>
+      <Button variant="quiet" onClick={onCancel}>Cancel</Button>
+    </div>
   );
 }
 
@@ -183,8 +222,13 @@ function SetLineForm({ line, start, catalog, boatMph, onSave, onCancel, fromToda
   /** The starting setup is the one today's recommendation gives this rod (docs/TRIP-EDIT-RODS.md, section 3). */
   fromToday?: boolean; cancelLabel?: string;
 }) {
-  const [setup, setSetup] = useState<Setup>(start);
+  const target = useContext(TripTarget), walleye = target === "walleye";
+  // A walleye line always says how it gets down: a flat line with no board until the angler says otherwise.
+  const [setup, setSetup] = useState<Setup>(() => (walleye && !start.delivery_method ? { ...start, delivery_method: "flat_line", board: "none" } : start));
   const set = (change: Partial<Setup>) => setSetup((s) => ({ ...s, ...change }));
+  const asks = deliveryAsks(setup.delivery_method);
+  // A walleye line's depth is typed: the app has no depth to start it from.
+  const depthOk = !walleye || setup.lure_depth_ft > 0;
   const lures = luresFor(catalog, setup.lure_type), lure = lures.find((l) => l.id === setup.lure_id);
   const flashers = attractors(catalog), flasher = flashers.find((l) => l.id === setup.attractor_id);
   // Typing a lure the catalog lacks: the name is needed; size and colour are optional.
@@ -194,8 +238,8 @@ function SetLineForm({ line, start, catalog, boatMph, onSave, onCancel, fromToda
   const save = () => onSave(atBoat(typing ? { ...setup, lure_name_text: setup.lure_name_text!.trim(), lure_size_text: setup.lure_size_text?.trim() || null, lure_color_text: setup.lure_color_text?.trim() || null } : setup));
   return (
     <div className="flex flex-col gap-4 p-3">
-      {line.last && !line.current && !fromToday ? <Button onClick={() => onSave(atBoat(line.last!))}>Reset: {setupLine(line.last, catalog)}, {line.last.lure_depth_ft} ft</Button> : null}
-      <Choice legend="Lure type" tag={fromToday ? <span className="text-small font-semibold text-lume-text" data-from-today>· from today&apos;s setup</span> : undefined} options={LURE_TYPES} value={setup.lure_type} onChange={(type) => setSetup((s) => withType(s, type))} />
+      {line.last && !line.current && !fromToday ? <Button onClick={() => onSave(atBoat(line.last!.ticked_bottom ? { ...line.last!, ticked_bottom: false } : line.last!))}>Reset: {setupLine(line.last, catalog)}, {line.last.lure_depth_ft} ft</Button> : null}
+      <Choice legend="Lure type" tag={fromToday ? <span className="text-small font-semibold text-lume-text" data-from-today>· from today&apos;s setup</span> : undefined} options={lureTypesFor(target)} value={setup.lure_type} onChange={(type) => setSetup((s) => withType(s, type))} />
       <Select
         label="Lure" value={typing ? OTHER : setup.lure_id} none="Not recorded" options={[...lures, { id: OTHER, name: "Not in the list: type it" }]}
         onChange={(id) => (id === OTHER ? set({ lure_id: null, finish_id: null, lure_name_text: setup.lure_name_text ?? "" }) : set({ lure_id: id, finish_id: null, lure_name_text: null, lure_size_text: null, lure_color_text: null }))}
@@ -216,11 +260,32 @@ function SetLineForm({ line, start, catalog, boatMph, onSave, onCancel, fromToda
           <Stepper label="Leader" value={setup.leader_in} onChange={(v) => set({ leader_in: v })} step={2} min={6} max={120} unit="in" start={24} />
         </>
       ) : null}
-      <Stepper label="Depth" value={setup.lure_depth_ft} onChange={(v) => set({ lure_depth_ft: v })} step={5} min={0} max={400} unit="ft" />
-      <Stepper label="Water depth" value={setup.water_depth_ft ?? null} onChange={(v) => set({ water_depth_ft: v })} step={10} min={10} max={1000} unit="ft" start={100} />
-      <Stepper label="Break depth" value={setup.break_depth_ft ?? null} onChange={(v) => set({ break_depth_ft: v })} step={5} min={5} max={400} unit="ft" start={50} />
+      {walleye ? (
+        <div className="flex flex-col gap-4" data-delivery>
+          <Select label="How it gets down" value={setup.delivery_method ?? "flat_line"} options={DELIVERY_OPTIONS} onChange={(m) => setSetup((s) => withDelivery(s, { delivery_method: (m ?? "flat_line") as Setup["delivery_method"] }))} />
+          {asks.weight ? <NumberField label="Weight" unit="oz" value={setup.weight_oz ?? null} max={64} step="0.25" onChange={(v) => set({ weight_oz: v })} /> : null}
+          {asks.colors ? <NumberField label="Lead core colors" unit="colors" value={setup.leadcore_colors ?? null} max={10} onChange={(v) => set({ leadcore_colors: v })} /> : null}
+          {asks.diver ? (
+            <>
+              <TextField label="Diver (optional)" value={setup.diver_model ?? ""} max={60} onChange={(v) => set({ diver_model: v || null })} />
+              <NumberField label="Diver setting (optional)" unit="setting" value={setup.diver_setting ?? null} max={10} step="0.5" onChange={(v) => set({ diver_setting: v })} />
+            </>
+          ) : null}
+          <NumberField label="Feet out" unit="ft" value={setup.lead_ft ?? null} max={1000} onChange={(v) => set({ lead_ft: v })} hint="From the lure to the weight, the board or the rod tip." />
+          <Choice legend="Board" options={BOARD_OPTIONS} value={setup.board ?? "none"} onChange={(board) => setSetup((s) => withDelivery(s, { board }))} />
+          {setup.board && setup.board !== "none" ? <Choice legend="Place on its side" options={PLACE_OPTIONS} value={setup.board_position ?? null} onChange={(board_position) => set({ board_position })} /> : null}
+          <NumberField label="Depth" unit="ft" value={setup.lure_depth_ft || null} max={400} onChange={(v) => set({ lure_depth_ft: v ?? 0 })} hint="How deep the lure runs." />
+          <NumberField label="Water depth" unit="ft" value={setup.water_depth_ft ?? null} max={1000} onChange={(v) => set({ water_depth_ft: v })} />
+        </div>
+      ) : (
+        <>
+          <Stepper label="Depth" value={setup.lure_depth_ft} onChange={(v) => set({ lure_depth_ft: v })} step={5} min={0} max={400} unit="ft" />
+          <Stepper label="Water depth" value={setup.water_depth_ft ?? null} onChange={(v) => set({ water_depth_ft: v })} step={10} min={10} max={1000} unit="ft" start={100} />
+          <Stepper label="Break depth" value={setup.break_depth_ft ?? null} onChange={(v) => set({ break_depth_ft: v })} step={5} min={5} max={400} unit="ft" start={50} />
+        </>
+      )}
       <div className="flex flex-col gap-2">
-        <Button disabled={!typedOk} onClick={save}>{!typedOk ? "Type the lure's name" : line.current ? "Change it" : "Line down"}</Button>
+        <Button disabled={!typedOk || !depthOk} onClick={save}>{!typedOk ? "Type the lure's name" : !depthOk ? "Type the depth" : line.current ? "Change it" : "Line down"}</Button>
         <Button variant="quiet" onClick={onCancel}>{cancelLabel}</Button>
       </div>
     </div>
@@ -231,8 +296,8 @@ function SetLineForm({ line, start, catalog, boatMph, onSave, onCancel, fromToda
 function NewRodCard({ trip, index, fromToday, catalog, boatMph, onSave, onLater }: {
   trip: TripState; index: number; fromToday: boolean; catalog: Catalog | null; boatMph: number | null; onSave: (setup: Setup) => void; onLater: () => void;
 }) {
-  const line = trip.lines[index]!;
-  const base = defaultSetup(line.last, trip.lines.map((l) => l.current ?? l.last));
+  const line = trip.lines[index]!, target = useContext(TripTarget);
+  const base = defaultSetup(line.last, trip.lines.map((l) => l.current ?? l.last), target);
   return (
     <section className="lg-card lg-rod er-new" aria-labelledby={`new-rod-${index}`} data-new-rod={line.name}>
       <div className="lg-rod-head">
@@ -245,13 +310,14 @@ function NewRodCard({ trip, index, fromToday, catalog, boatMph, onSave, onLater 
 }
 
 function HitPrompt({ line, index, now, apply }: { line: LineState; index: number; now: number; apply: Apply }) {
-  const [species, setSpecies] = useState("chinook");
+  const fish = speciesFor(useContext(TripTarget));
+  const [species, setSpecies] = useState(fish[0]!.value);
   const hit = line.hit!;
   const left = UNDO_SECONDS - Math.floor((now - Date.parse(hit.at)) / 1000);
   return (
     <div className="flex flex-col gap-3 p-3">
       <p role="status" className="text-ui">Fish on at {clock(hit.at)}.</p>
-      <Select label="Species" value={species} onChange={(v) => setSpecies(v ?? species)} options={SPECIES.map((x) => ({ id: x.value, name: x.label }))} />
+      <Select label="Species" value={species} onChange={(v) => setSpecies(v ?? species)} options={fish.map((x) => ({ id: x.value, name: x.label }))} />
       <div className="grid grid-cols-2 gap-3">
         <Button onClick={() => { haptic("catch"); apply((s) => resolveHit(s, index, "landed", species)); }}>Landed</Button>
         <Button onClick={() => apply((s) => resolveHit(s, index, "lost", null))}>Lost</Button>
@@ -271,8 +337,11 @@ function RodCard({ trip, line, index, now, catalog, apply, editing, onEdit, boat
   /** Just put down from Edit rods: it sorts first and says so until the next change. */
   fresh?: boolean;
 }) {
+  const target = useContext(TripTarget);
+  const [ticking, setTicking] = useState(false);
   const down = line.current;
   const shown = down ?? line.hit?.pass ?? null;
+  const how = shown ? deliveryLine(shown) : null;
   const look = shown ? lookOf(shown, catalog) : null;
   const brk = trip.probe?.break_depth_ft ?? null;
   const put = (setup: Setup) => { apply((s) => setLine(s, index, setup, stamp(), newId, where())); onEdit(false); };
@@ -284,11 +353,12 @@ function RodCard({ trip, line, index, now, catalog, apply, editing, onEdit, boat
         <div className="lg-rod-name">
           <h3 id={`rod-${index}`} className="text-body font-semibold">{line.name}</h3>
           {shown ? <p className="lg-rod-lure text-small text-ink-2">{look ? <i className="lg-dot" style={{ background: swatchParts(look).body }} aria-hidden="true" /> : null}{setupLine(shown, catalog)}</p> : null}
+          {how ? <p className="text-small text-ink-2" data-line-delivery>{how}{shown?.ticked_bottom ? " · ticked bottom" : ""}</p> : null}
         </div>
       </div>
       {line.hit ? <div className="m-row-add"><div><HitPrompt line={line} index={index} now={now} apply={apply} /></div></div> : null}
       {editing && down ? (
-        <SetLineForm line={line} start={defaultSetup(down, trip.lines.map((l) => l.current ?? l.last))} catalog={catalog} boatMph={boatMph} onSave={put} onCancel={() => onEdit(false)} />
+        <SetLineForm line={line} start={defaultSetup(down, trip.lines.map((l) => l.current ?? l.last), target)} catalog={catalog} boatMph={boatMph} onSave={put} onCancel={() => onEdit(false)} />
       ) : down ? (
         <>
           <div className="lg-grid lg-rod-tiles">
@@ -316,7 +386,9 @@ function RodCard({ trip, line, index, now, catalog, apply, editing, onEdit, boat
           <div className="lg-grid lg-rod-actions">
             <Button className="lg-span-3" onClick={() => onEdit(true)}>Change</Button>
             <Button className="lg-span-3" onClick={() => apply((s) => pull(s, index, stamp()))}>Pull, no hit</Button>
+            {target === "walleye" && !ticking ? <Button className="lg-span-6" onClick={() => setTicking(true)} data-tick-bottom>{down.ticked_bottom ? "Ticked bottom: change it" : "Ticked bottom"}</Button> : null}
           </div>
+          {target === "walleye" && ticking ? <TickBottomForm pass={down} onCancel={() => setTicking(false)} onSave={(at) => { apply((s) => tickBottom(s, index, at)); setTicking(false); }} /> : null}
         </>
       ) : null}
     </section>
@@ -329,12 +401,13 @@ function RodsUp({ trip, catalog, apply, setting, onSet, boatMph, where, hide = n
   /** A rod whose Set a rod form is open at the top, from Edit rods. */
   hide?: number | null;
 }) {
+  const target = useContext(TripTarget);
   const up = linesOn(trip).filter(({ line, index }) => !line.current && !line.hit && index !== hide);
   if (!up.length) return null;
   const open = setting !== null ? up.find((u) => u.index === setting) ?? null : null;
   if (open) {
     const { line, index } = open;
-    const base = defaultSetup(line.last, trip.lines.map((l) => l.current ?? l.last));
+    const base = defaultSetup(line.last, trip.lines.map((l) => l.current ?? l.last), target);
     return (
       <section className="lg-card lg-rod" aria-labelledby={`rod-${index}`}>
         <div className="lg-rod-head">
@@ -439,7 +512,14 @@ function InfoBar({ trip, speed, range }: { trip: TripState; speed: number | null
   );
 }
 
-export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: TripState; catalog: Catalog | null; apply: Apply; sync: SyncState; waiting: number }) {
+type ActiveTripProps = { trip: TripState; catalog: Catalog | null; apply: Apply; sync: SyncState; waiting: number };
+/** The trip in progress. Its port decides what it is for, and with that the lures, fish and words every part of it uses. */
+export function ActiveTrip(props: ActiveTripProps) {
+  const target = tripTarget(props.catalog, props.trip.port);
+  const catalog = useMemo(() => catalogFor(props.catalog, target), [props.catalog, target]);
+  return <TripTarget.Provider value={target}><ActiveTripIn {...props} catalog={catalog} /></TripTarget.Provider>;
+}
+function ActiveTripIn({ trip, catalog, apply, sync, waiting }: ActiveTripProps) {
   useHideAskPill();
   const now = useNow(true);
   const position = usePosition(true);
@@ -537,7 +617,8 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
   // Rods added mid-trip at the top for the rest of the trip, newest first; the pads in the same order.
   const inWater = rodOrder(linesOn(trip).filter(({ line }) => line.current || line.hit));
   const pads = rodOrder(linesOn(trip).filter(({ line }) => line.current));
-  const clarity = trip.clarity ? `${CLARITIES.find((c) => c.value === trip.clarity)!.label} water` : "Clarity not set";
+  const target = useContext(TripTarget);
+  const clarity = trip.clarity ? `${clarityName(trip.clarity, target)} water` : "Clarity not set";
   return (
     <ScreenTransition id="trip" dir="back" className="lg-page lg-trip">
       <div className="lg-head">
@@ -552,7 +633,7 @@ export function ActiveTrip({ trip, catalog, apply, sync, waiting }: { trip: Trip
       {editing ? (
         <section className="lg-card m-row-add" aria-labelledby="this-trip"><div className="flex flex-col gap-4 p-3">
           <h3 id="this-trip" className="text-ui">This trip</h3>
-          <Choice legend="Water clarity" options={CLARITIES} value={trip.clarity} onChange={(clarity) => apply((s) => editTrip(s, { clarity }))} />
+          <Choice legend="Water clarity" options={clarityOptions(target)} value={trip.clarity} onChange={(clarity) => apply((s) => editTrip(s, { clarity }))} />
           <Choice legend="Speed comes from" options={SPEED_SOURCES} value={trip.speed_source} onChange={(speed_source) => apply((s) => editTrip(s, { speed_source }))} />
           <Button onClick={() => setEditing(false)}>Done</Button>
         </div></section>
