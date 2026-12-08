@@ -1,0 +1,6 @@
+{
+ "url": "https://api.weather.gov/alerts/active?zone=MIZ083",
+ "recorded_at": "2026-12-08T19:06:27.262Z",
+ "status": 200,
+ "body": "{\n    \"@context\": {\n        \"@version\": \"1.1\"\n    },\n    \"type\": \"FeatureCollection\",\n    \"features\": [],\n    \"title\": \"Current watches, warnings, and advisories for Monroe (MIZ083) MI\",\n    \"updated\": \"2026-12-08T19:04:02+00:00\"\n}"
+}

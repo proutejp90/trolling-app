@@ -4,8 +4,8 @@ import { bundledRuleset } from "../src/server/ruleset";
 import type { DataPass } from "../src/lib/log-stats";
 
 describe("each lookup's input (docs/ASK-TERN.md, 1)", () => {
-  it("there are exactly the eight lookups the spec names, and the links lookup the other lakes added", () => {
-    expect(LOOKUP_NAMES).toEqual(["get_conditions", "get_whats_working", "get_recommendation", "explain_recommendation", "get_my_log", "get_season", "search_catalog", "resolve_place_time", "get_port_links"]);
+  it("there are exactly the eight lookups the spec names, and the two the other lakes added", () => {
+    expect(LOOKUP_NAMES).toEqual(["get_conditions", "get_whats_working", "get_recommendation", "explain_recommendation", "get_my_log", "get_season", "search_catalog", "resolve_place_time", "get_port_links", "get_my_depths"]);
   });
   it("accepts what it should and turns away the rest", () => {
     expect(LOOKUP_INPUTS.get_conditions.safeParse({ port: "Ludington", date: "2026-10-15", part_of_day: "morning" }).success).toBe(true);

@@ -1,0 +1,6 @@
+{
+ "url": "https://www.ndbc.noaa.gov/data/realtime2/45200.txt",
+ "recorded_at": "2026-12-08T19:06:20.156Z",
+ "status": 404,
+ "body": "<!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n<html><head>\n<title>404 Not Found</title>\n</head><body>\n<h1>Not Found</h1>\n<p>The requested URL was not found on this server.</p>\n</body></html>\n"
+}

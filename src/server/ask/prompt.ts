@@ -7,7 +7,7 @@ import { z as z4 } from "zod/v4";
 import type { QuestionKind } from "./answer";
 import { LOOKUP_HELP, LOOKUP_NAMES, type LookupResult } from "./lookups";
 
-export const ASK_PROMPT_VERSION = "ask-3";
+export const ASK_PROMPT_VERSION = "ask-4";
 
 /**
  * The route's arguments: one set of named fields, each null when it does not apply, filled by the model as structured
@@ -31,6 +31,7 @@ const routeArgs = z4.object({
   colors: z4.array(z4.string()).nullable(),
   jurisdiction: z4.string().nullable(),
   notice: z4.string().nullable(),
+  marks_depth_ft: z4.number().nullable(),
 });
 export type RouteArgs = z4.infer<typeof routeArgs>;
 
@@ -43,13 +44,14 @@ export const routeWire = z4.object({
 const TAKES: Record<string, (keyof RouteArgs)[]> = {
   get_conditions: ["port", "date", "part_of_day"],
   get_whats_working: ["port", "species", "days"],
-  get_recommendation: ["port", "date", "part_of_day", "species"],
-  explain_recommendation: ["port", "date", "part_of_day", "species"],
+  get_recommendation: ["port", "date", "part_of_day", "species", "marks_depth_ft"],
+  explain_recommendation: ["port", "date", "part_of_day", "species", "marks_depth_ft"],
   get_my_log: ["port", "from", "to", "depth_min_ft", "depth_max_ft", "lure_type", "species"],
   get_season: ["port", "species", "month"],
   search_catalog: ["text", "lure_type", "colors"],
   resolve_place_time: ["text"],
   get_port_links: ["port", "jurisdiction", "notice"],
+  get_my_depths: ["text"],
 };
 
 /** The route's fields for one lookup: nulls dropped, and a month (with its year, or this year) made the log's month. Values are passed as sent, so the lookup's schema decides. */
@@ -69,12 +71,13 @@ export const answerWire = z4.object({
 const ARGS: Record<string, string> = {
   get_conditions: "port, date, part_of_day (optional)",
   get_whats_working: "port, species (optional), days (optional, 1 to 21, default 21)",
-  get_recommendation: "port, date, part_of_day (optional), species (optional: chinook, brown_trout or lake_trout)",
-  explain_recommendation: "port, date, part_of_day (optional), species (optional)",
+  get_recommendation: "port, date, part_of_day (optional), species (optional: chinook, brown_trout or lake_trout), marks_depth_ft (optional: where the angler says fish are marking on sonar, in feet)",
+  explain_recommendation: "port, date, part_of_day (optional), species (optional), marks_depth_ft (optional)",
   get_my_log: "port (optional), year and month (optional), from and to (optional), depth_min_ft and depth_max_ft (optional), lure_type (optional: spoon, flasher_fly, meat_rig, plug, crankbait, crawler_harness), species (optional)",
   get_season: "port, species (optional), month (optional, 1 to 12)",
   search_catalog: "text (the angler's words), lure_type (optional: spoon, plug, fly, meat_rig, attractor, crankbait, crawler_harness), colors (optional)",
   resolve_place_time: "text (the question)",
+  get_my_depths: "text (the question)",
   get_port_links: "port, jurisdiction (optional: MI, WI, IL, IN, OH, PA, NY or ON, when the question names one), notice (optional: algae or low_oxygen)",
 };
 
@@ -92,6 +95,8 @@ Rules:
 - "Why" a setup: explain_recommendation and get_recommendation.
 - Questions about the angler's own catches ("for me", "my log"): get_my_log, and only if the angler is signed in.
 - A lure, maker or color on its own: search_catalog.
+- When the angler says where fish are marking ("marks at 24 feet"), pass that as marks_depth_ft to get_recommendation and explain_recommendation.
+- How much line to let out, or how far back, for a lure: get_my_depths and nothing else, and only if the angler is signed in.
 - Limits, seasons, licences, an algae bloom or low oxygen: get_port_links and nothing else. The app links out and never states a rule.
 - Never ask about several ports at once; never call anything else.`;
 
