@@ -65,6 +65,8 @@ try {
 } finally {
   for (const l of lakesBefore) await db.query("update public.lakes set active = $2, admin_only = $3 where id = $1", [l.id, l.active, l.admin_only]);
   await db.query(CACHE);
+  // The replay looked up the Lake Erie ports' forecast grid and marine zone; put a lake that was off back as it was.
+  await db.query("update public.ports set marine_zone = null, nws = null where lake = any($1)", [lakesBefore.filter((l) => !l.active).map((l) => l.id)]);
   await removeMaker(db, MAKER);
   await db.query("delete from public.ask_queries where device_id like 'device-ask-eval-run-%' or user_id = $1", [user]);
   await db.query("delete from auth.users where id = $1", [user]);

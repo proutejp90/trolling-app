@@ -46,6 +46,8 @@ describe.skipIf(!url)("Ask Waypoint walleye evals, keyword router", () => {
     await db.query("delete from auth.users where id = $1", [user]);
     await db.query("update public.lakes set active = false, admin_only = false where id in ('erie', 'huron')");
     await db.query("truncate public.observations, public.forecasts, public.marine_forecasts, public.recommendations cascade");
+    // The replay looked up the Lake Erie ports' forecast grid and marine zone; a lake that is off has none.
+    await db.query("update public.ports set marine_zone = null, nws = null where lake <> 'michigan'");
     await removeMaker(db, MAKER);
     await db.end();
   });
