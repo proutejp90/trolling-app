@@ -1848,6 +1848,16 @@ Lakes and walleye, build step 13, third part (`docs/LAKES-WALLEYE-SPEC.md`, 7 an
 - **Found while recording, not fixed here:** with Lake Erie on, station discovery took 346 Seagull datasets named "GLAMR sample" on Lake Erie for stations. They were removed from the local database and are not in the fixture. This needs its own fix before Lake Erie is turned on.
 - **Left out:** evals for the explaining agent and the brief on walleye days through the real model (`npm run evals` still runs Lake Michigan contexts only; the agent's prompt speaks of Lake Michigan trout and salmon). The paid evals were not run for `ask-4`.
 
+## The lake switch in admin (Dec 2026)
+- **What** (docs/LAKES-WALLEYE-SPEC.md, 1 and build step 14: "Each lake turns on with its own flag in admin; a lake in testing shows to admin accounts only"). The admin screens have a Lakes tab: each lake with its port count and three settings. Off: nobody sees it and the jobs fetch nothing for it. Testing: admin accounts only. On: everyone. Until now the flags were set by SQL.
+- **On for everyone asks once more** ("Every angler will see Lake Erie."), because it is the one setting every angler notices. Off and Testing do not ask.
+- **Lake Michigan stays on.** The server refuses to turn it off or put it in testing, so a slip cannot take the app away from everyone.
+- **A lake with no ports cannot be shown.** That is the only readiness check. Whether a lake's report source works and its rules are reviewed is the owner's call, as the spec puts it; the switch does not guess.
+- **Off also clears the testing flag**, so the two columns never sit in a half-set state.
+- **When it takes effect.** The port picker and Ask Waypoint read the flags on each request. The data jobs read them at their next run, so a lake just turned on has no conditions until the refresh has run once (within half an hour).
+- **Left out:** a record of who flipped a switch and when (there is one owner); turning single ports on and off; launching W1 itself, which is the owner pressing the switch.
+- **Before Lake Erie is turned on:** station discovery there takes Seagull's "GLAMR sample" datasets for stations (see "Walleye evals"). That is not fixed yet.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

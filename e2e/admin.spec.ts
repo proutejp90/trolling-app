@@ -329,6 +329,50 @@ test.describe("admin", () => {
       await expect(row).toContainText("On the card");
     } finally { await db.query("delete from public.port_webcams where name = 'E2E harbor cam'"); }
   });
+  test("the Lakes tab: the owner puts Lake Erie in testing, turns it on only after saying so twice, and turns it off; Lake Michigan stays on", async ({ page }) => {
+    const before = (await db.query("select id, active, admin_only from public.lakes")).rows;
+    try {
+      await db.query("update public.lakes set active = (id = 'michigan'), admin_only = false");
+      await signIn(page, owner);
+      await page.goto("/admin");
+      await page.getByRole("navigation", { name: "Admin" }).getByRole("button", { name: /^Lakes/ }).click();
+      const tab = page.locator("[data-admin-lakes]");
+      const erie = tab.locator("[data-lake-row='erie']"), michigan = tab.locator("[data-lake-row='michigan']");
+      await expect(erie).toContainText("Lake Erie");
+      await expect(erie).toContainText("4 ports");
+      await expect(erie.locator("[data-lake-state]")).toHaveText("Off");
+      await expect(michigan.locator("[data-lake-state]")).toHaveText("On for everyone");
+      await expect(michigan.getByRole("button", { name: "Lake Michigan: On" })).toBeDisabled();
+
+      await erie.getByRole("button", { name: "Lake Erie: Testing" }).click();
+      await expect(tab.getByRole("status")).toHaveText("Lake Erie is in testing: admins only.");
+      await expect(erie.locator("[data-lake-state]")).toHaveText("Testing: admins only");
+      expect((await db.query("select active, admin_only from public.lakes where id = 'erie'")).rows[0]).toEqual({ active: true, admin_only: true });
+
+      // On for everyone asks once more, and Cancel changes nothing.
+      await erie.getByRole("button", { name: "Lake Erie: On" }).click();
+      const sure = erie.getByRole("group", { name: "Turn Lake Erie on for everyone?" });
+      await expect(sure).toContainText("Every angler will see Lake Erie.");
+      await sure.getByRole("button", { name: "Cancel" }).click();
+      expect((await db.query("select admin_only from public.lakes where id = 'erie'")).rows[0].admin_only).toBe(true);
+      await erie.getByRole("button", { name: "Lake Erie: On" }).click();
+      await erie.getByRole("button", { name: "Turn on" }).click();
+      await expect(tab.getByRole("status")).toHaveText("Lake Erie is on for everyone.");
+      expect((await db.query("select active, admin_only from public.lakes where id = 'erie'")).rows[0]).toEqual({ active: true, admin_only: false });
+
+      await erie.getByRole("button", { name: "Lake Erie: Off" }).click();
+      await expect(erie.locator("[data-lake-state]")).toHaveText("Off");
+      await michigan.getByRole("button", { name: "Lake Michigan: Off" }).click();
+      await expect(tab.getByRole("alert")).toHaveText("Lake Michigan stays on.");
+      await expect(michigan.locator("[data-lake-state]")).toHaveText("On for everyone");
+
+      // Not the owner: the switch is refused.
+      const r = await page.request.post("/api/admin/lakes", { data: { id: "erie", state: "on" }, headers: { authorization: `Bearer ${tokenFor(angler).token}` } });
+      expect(r.status()).toBe(403);
+      expect((await page.request.post("/api/admin/lakes", { data: { id: "erie", state: "on" } })).status()).toBe(401);
+      expect((await db.query("select active from public.lakes where id = 'erie'")).rows[0].active).toBe(false);
+    } finally { for (const l of before) await db.query("update public.lakes set active = $2, admin_only = $3 where id = $1", [l.id, l.active, l.admin_only]); }
+  });
   test("the lure queue lists lures anglers typed, most anglers first, and the owner approves, merges or rejects each", async ({ page }) => {
     await db.query("delete from public.catalog_submissions");
     await db.query(`insert into public.catalog_submissions (key, raw_name, lure_type, size_text, color_text, times_logged, anglers, built_at) values
