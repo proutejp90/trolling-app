@@ -90,8 +90,6 @@ export async function lakeOverview(deps: SummaryDeps & { db: Queryable | null },
       const date = localDate(deps.now, p.tz);
       const rec = await recommend({ port: p.name, date }, { db: deps.db, now: deps.now, store: false, user: null });
       const { brief, facts } = await briefForRec(rec, { date, place: "home" }, deps);
-      // The brief is written for salmon and trout. A walleye port shows its readings and no headline until its own brief exists.
-      const walleyeOnly = p.target_species.every((s) => s === "walleye");
       const c = rec.conditions;
       const station = c.readings.find((r) => r.used_for.includes("wind") && r.wind_speed_mph !== null) ?? null;
       const fc = c.forecast;
@@ -102,7 +100,7 @@ export async function lakeOverview(deps: SummaryDeps & { db: Queryable | null },
         surface_f: c.water_temp_surface_f === null ? null : Math.round(c.water_temp_surface_f), surface_source: c.surface_source,
         wind_mph: windMph === null ? null : Math.round(windMph), wind_from: windDir === null ? null : compassPoint(windDir), wind_source: station ? "Measured" : windMph !== null ? "Forecast" : null,
         break_ft: facts.break ? { min: facts.break.min_ft, max: facts.break.max_ft } : null, break_modeled: Boolean(facts.break?.modeled),
-        headline: walleyeOnly ? "" : brief.headline, brief_source: walleyeOnly ? "template" : brief.source, label_time: brief.label_time,
+        headline: brief.headline, brief_source: brief.source, label_time: brief.label_time,
       };
     } catch (err) {
       console.error(`lake snapshot failed for ${p.name}`, err);

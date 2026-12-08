@@ -16,8 +16,8 @@ import { agentConfigured, agentModel, callSummary } from "../agent/client";
 import { recommend, recommendInput, type Recommendation } from "../recommend";
 import { speciesFor } from "../reports/use";
 import { checkBrief, checkDigest } from "./checks";
-import { appCatchGroup, briefFacts, digestFacts, surfaceChange, type BriefFacts, type DigestFacts } from "./facts";
-import { BRIEF_SYSTEM, DIGEST_SYSTEM, SUMMARY_PROMPT_VERSION, userMessage } from "./prompt";
+import { appCatchGroup, briefFacts, digestFacts, surfaceChange, walleyePlace, type BriefFacts, type DigestFacts } from "./facts";
+import { BRIEF_SYSTEM, BRIEF_SYSTEM_WALLEYE, DIGEST_SYSTEM, SUMMARY_PROMPT_VERSION, userMessage } from "./prompt";
 import { briefOutput, digestOutput, type Brief, type BriefOutput, type Digest, type DigestOutput } from "./schema";
 import { templateBrief, templateDigest } from "./template";
 
@@ -108,7 +108,7 @@ export async function makeBrief(f: BriefFacts, ctx: SummaryDeps & { portId: stri
       if (fresh && !retryTemplate) return briefView(hit.id, hit.text as BriefOutput, hit.source, f, hit.prompt_version);
     }
   }
-  const { out, rejections } = call && model ? await write("brief", BRIEF_SYSTEM, f, briefOutput, (o) => checkBrief(o, f), call, ctx.timeoutMs ?? 10_000) : { out: null, rejections: [] };
+  const { out, rejections } = call && model ? await write("brief", f.walleye ? BRIEF_SYSTEM_WALLEYE : BRIEF_SYSTEM, f, briefOutput, (o) => checkBrief(o, f), call, ctx.timeoutMs ?? 10_000) : { out: null, rejections: [] };
   const text = out ? { ...out, fishing_meaning: f.place === "setup" ? out.fishing_meaning : null } : templateBrief(f);
   const source = out ? "agent" as const : "template" as const;
   const id = ctx.db && ctx.portId
@@ -165,7 +165,10 @@ export async function briefForRec(rec: Recommendation, input: { date: string; pl
   const portId = rec.conditions.port.id;
   const maxMiles = rec.conditions.limits?.max_miles ?? 25;
   const surface = deps.db && portId && rec.conditions.is_today ? await surfaceChange(deps.db, portId, deps.now, maxMiles).catch(() => null) : null;
-  const f = briefFacts(rec, { place: input.place, surface, now: deps.now, date: input.date });
+  // A walleye port's brief names its lake and basin and its measured chop (docs/LAKES-WALLEYE-SPEC.md, 12).
+  const walleye = deps.db && portId && rec.engine.target === "walleye"
+    ? await walleyePlace(deps.db, portId, deps.now, maxMiles).catch(() => null) : null;
+  const f = briefFacts(rec, { place: input.place, surface, now: deps.now, date: input.date, walleye, clarity_answer: input.clarity ?? null });
   // The angler's own probe reading or clarity answer makes the brief theirs alone.
   const own = rec.temp_source_level === 0 || (input.place === "setup" && Boolean(input.clarity));
   const personal = own ? (deps.user ? `user:${deps.user.id}` : input.device_id ? `device:${input.device_id}` : `once:${deps.now.getTime()}`) : null;

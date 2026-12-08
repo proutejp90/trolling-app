@@ -1811,6 +1811,19 @@ Lakes and walleye, build step 13, third part (`docs/LAKES-WALLEYE-SPEC.md`, 7 an
 - **Limits.** A weight over 64 oz, a lead over 1,000 ft or more than 10 colors is asked for again, because a pass cannot hold it.
 - **Left out.** Other fish on a walleye trip (the owner has not listed them), a board or its place by voice, a diver's model by voice, and walleye voice evals (they come with the walleye evals).
 
+## A walleye port's conditions brief (Dec 2026)
+
+`docs/LAKES-WALLEYE-SPEC.md`, section 12: "Home: the brief names the lake and basin and uses clarity and wave wording for walleye ports" and "Conditions brief: a walleye variant of `brief_facts`." Step 13, part 4.
+
+- **Facts.** A walleye port's brief facts gain a `walleye` part: the lake's name, the basin's name, the clarity word and measured chop. Its fish is walleye alone, and it carries no upwelling (those rules are Lake Michigan's east shore's). A salmon and trout port's facts are unchanged, so its stored briefs and their cache are too.
+- **Instructions.** A walleye port is written from `BRIEF_SYSTEM_WALLEYE`; every other port from the instructions it had. `SUMMARY_PROMPT_VERSION` is bumped because a prompt was added.
+- **Checks.** The words must name the lake, and the basin when the port has one; may name no other Great Lake; may not say "murky", salmon or trout; may say clear, stained or muddy only when the facts hold that word; may say "chop" or "steep" only when the facts hold chop. The template line starts "Lake Erie, Western Basin."
+- **Clarity is the angler's own.** It is said only in a brief that is theirs alone (the setup screen, with their answer), as Clear, Stained or Muddy. Home's brief is shared by everyone at the port for the hour, so it never states a clarity, and the rules' default is never said as if someone saw it.
+- **Wave wording.** A measured wave is called "short, steep chop" under the same test as the forecast line (height in feet over half the period in seconds, from the port's `steep_wave_min_ft`), from the nearest station in range that measured a wave in the last 6 hours. Today only. It names the wave and rates nothing.
+- **Map headline.** A walleye port on the lake map now shows its brief's headline, the same stored brief Home shows. Before this it showed none.
+- **Season calendar: not built.** The spec shows it "per port once `calendar_raw` has rows". There is no such table, no rows and no calendar screen on any lake yet, and the figures come from Ohio's and Michigan's yearly reports, which have not been extracted. Nothing is shown until that data exists.
+- **Left out.** Walleye wording in the reports digest (its sentence template says "Fish in reports" where it has no name), and evals for the walleye brief (they come with the walleye evals).
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

@@ -339,6 +339,8 @@ test.describe("port picker with lake tabs", () => {
       await expect(bar).toHaveCount(0);
       await expect(page.locator("[data-port-sheet]")).toContainText("Test Monroe");
       expect(await page.evaluate(() => localStorage.getItem("last-port"))).toBe("Test Monroe");
+      // Its headline is the walleye brief's: it starts with the lake and basin (no AI key here, so the template's line).
+      await expect(page.locator("[data-port-sheet] [data-headline]")).toContainText("Lake Erie, Western Basin.");
 
       // Back on Lake Michigan the map is Lake Michigan's again, and now it is the lake being visited.
       await chip.click();
@@ -459,6 +461,8 @@ test.describe("port picker with lake tabs", () => {
     await expect(page.locator("[data-you-said]")).toContainText("24 ft");
     await expect(page.locator("body")).toContainText(/E2E Deep Crank|E2E Harness|E2E Streak/);
     await expect(page.locator("body")).not.toContainText("Flasher");
+    // The brief names the lake and basin (the template's line here: the run has no AI key).
+    await expect(page.locator("[data-brief]").first()).toContainText("Lake Erie, Western Basin.");
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/walleye-home.png`, fullPage: true });
   });
 
