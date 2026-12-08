@@ -15,6 +15,8 @@ import { bundledRuleset, loadRuleset, type Ruleset } from "../ruleset";
 import { briefFacts } from "../summaries/facts";
 import { lurePhotos } from "../lure-photos";
 import { setupTargetFor } from "@/lib/boat";
+import { depthLabel, depthLine, methodWords, UNKNOWN_DEPTH, type MyDepth } from "@/lib/dive-depth";
+import { listMyDepths } from "../depths";
 import type { Fallback } from "@/lib/port-fallback";
 import { portLinks, type NoticeKind } from "../limits";
 import { portIn, resolvePlaceTime, type PlaceCtx, type PlaceTime } from "./place-time";
@@ -24,6 +26,8 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const port = z.string().min(1).max(80);
 const part = z.enum(["now", "first_light", "morning", "midday", "evening"]);
 const species = z.enum(["chinook", "coho", "steelhead", "brown_trout", "lake_trout", "salmon", "trout", "walleye"]);
+/** Where the fish are marking on the angler's sonar, when the question says: a walleye port's one depth question. */
+const marks = z.number().min(0).max(200);
 const jurisdiction = z.enum(["MI", "WI", "IL", "IN", "OH", "PA", "NY", "ON"]);
 const target = z.enum(["chinook", "brown_trout", "lake_trout"]);
 
@@ -31,8 +35,8 @@ const target = z.enum(["chinook", "brown_trout", "lake_trout"]);
 export const LOOKUP_INPUTS = {
   get_conditions: z.object({ port, date: isoDate, part_of_day: part.nullish() }).strict(),
   get_whats_working: z.object({ port, species: species.nullish(), days: z.number().int().min(1).max(21).default(21) }).strict(),
-  get_recommendation: z.object({ port, date: isoDate, part_of_day: part.nullish(), species: target.nullish() }).strict(),
-  explain_recommendation: z.object({ recommendation_id: z.string().uuid().nullish(), port: port.nullish(), date: isoDate.nullish(), part_of_day: part.nullish(), species: target.nullish() }).strict()
+  get_recommendation: z.object({ port, date: isoDate, part_of_day: part.nullish(), species: target.nullish(), marks_depth_ft: marks.nullish() }).strict(),
+  explain_recommendation: z.object({ recommendation_id: z.string().uuid().nullish(), port: port.nullish(), date: isoDate.nullish(), part_of_day: part.nullish(), species: target.nullish(), marks_depth_ft: marks.nullish() }).strict()
     .refine((x) => x.recommendation_id || (x.port && x.date), "Give the recommendation's id, or its port and date."),
   get_my_log: z.object({
     port: port.nullish(), month: z.object({ year: z.number().int().min(2000).max(2100), month: z.number().int().min(1).max(12) }).nullish(),
@@ -43,11 +47,12 @@ export const LOOKUP_INPUTS = {
   search_catalog: z.object({ text: z.string().min(1).max(120), lure_type: z.enum(["spoon", "plug", "fly", "meat_rig", "attractor", "crankbait", "crawler_harness"]).nullish(), colors: z.array(z.string().min(1).max(40)).max(4).nullish() }).strict(),
   resolve_place_time: z.object({ text: z.string().min(1).max(300) }).strict(),
   get_port_links: z.object({ port, jurisdiction: jurisdiction.nullish(), notice: z.enum(["algae", "low_oxygen"]).nullish() }).strict(),
+  get_my_depths: z.object({ text: z.string().min(1).max(300) }).strict(),
 } as const;
 export type LookupName = keyof typeof LOOKUP_INPUTS;
 export const LOOKUP_NAMES = Object.keys(LOOKUP_INPUTS) as LookupName[];
 /** Lookups that read the signed-in angler's own data. */
-export const PRIVATE_LOOKUPS: readonly LookupName[] = ["get_my_log"];
+export const PRIVATE_LOOKUPS: readonly LookupName[] = ["get_my_log", "get_my_depths"];
 
 /** One line each, for the model's tool list. */
 export const LOOKUP_HELP: Record<LookupName, string> = {
@@ -59,6 +64,7 @@ export const LOOKUP_HELP: Record<LookupName, string> = {
   get_season: "The season calendar's rating for a port, fish and month.",
   search_catalog: "Lures and colors in the catalog matching words such as a maker, model or color.",
   resolve_place_time: "The port, date and part of day a question is about, from its words.",
+  get_my_depths: "The signed-in angler's own dive depths for the lure the words name: how far back the line was and how deep the lure ran. The app keeps no dive chart of its own.",
   get_port_links: "Links out for a port: the page of the agency that sets its limits, seasons and licence rules (the port's own, or the jurisdiction asked about), and whether its lake's algae or low oxygen forecast notice is showing now. Links and status only, never a rule.",
 };
 
@@ -85,6 +91,16 @@ export interface RecommendationData {
   questions: string[];
   /** Where the depth came from, as the result screen says it ("your sonar marks"). A depth is never said without it. */
   depth_label?: string | null;
+}
+export interface DepthsData {
+  /** The lure the words named, as the angler's depths name it. Null when none of their depths is for a lure in the words. */
+  lure: string | null;
+  /** "80 ft back at 2 mph: 18 ft down", newest first. */
+  rows: { line: string; how: string }[];
+  /** What every depth from here is labeled with. */
+  label: string;
+  /** Said when the angler has no depth for the lure: the app's own starting line. */
+  unknown: string;
 }
 export interface LinksData {
   port: string; lake: string;
@@ -115,7 +131,8 @@ export type LookupResult =
   | { lookup: "get_season"; input: z.infer<typeof LOOKUP_INPUTS.get_season>; data: { available: false; note: string } }
   | { lookup: "search_catalog"; input: z.infer<typeof LOOKUP_INPUTS.search_catalog>; data: { hits: CatalogHit[] } }
   | { lookup: "resolve_place_time"; input: z.infer<typeof LOOKUP_INPUTS.resolve_place_time>; data: PlaceTime }
-  | { lookup: "get_port_links"; input: z.infer<typeof LOOKUP_INPUTS.get_port_links>; data: LinksData };
+  | { lookup: "get_port_links"; input: z.infer<typeof LOOKUP_INPUTS.get_port_links>; data: LinksData }
+  | { lookup: "get_my_depths"; input: z.infer<typeof LOOKUP_INPUTS.get_my_depths>; data: DepthsData };
 
 export interface LookupCtx {
   db: Queryable | null; now: Date; user: { id: string } | null;
@@ -134,11 +151,11 @@ class Memo {
   private recs = new Map<string, Promise<Recommendation>>();
   private ruleset: Promise<Ruleset> | null = null;
   constructor(private ctx: LookupCtx) {}
-  rec(port: string, date: string, part: string | null | undefined, species: string | null | undefined) {
-    const key = [port, date, part ?? "", species ?? ""].join("|");
+  rec(port: string, date: string, part: string | null | undefined, species: string | null | undefined, marksFt?: number | null) {
+    const key = [port, date, part ?? "", species ?? "", marksFt ?? ""].join("|");
     let p = this.recs.get(key);
     if (!p) {
-      p = recommend({ port, date, ...(part ? { time_window: part as "now" } : {}), ...(species ? { target: species as "chinook" } : {}), answers: {} }, { db: this.ctx.db, now: this.ctx.now, store: false, user: this.ctx.user });
+      p = recommend({ port, date, ...(part ? { time_window: part as "now" } : {}), ...(species ? { target: species as "chinook" } : {}), answers: marksFt != null ? { marks_depth_ft: marksFt } : {} }, { db: this.ctx.db, now: this.ctx.now, store: false, user: this.ctx.user });
       this.recs.set(key, p);
     }
     return p;
@@ -213,13 +230,24 @@ async function whatsWorking(i: z.infer<typeof LOOKUP_INPUTS.get_whats_working>, 
 }
 
 async function recommendation(i: z.infer<typeof LOOKUP_INPUTS.get_recommendation>, memo: Memo): Promise<RecommendationData> {
-  const rec = await memo.rec(i.port, i.date, i.part_of_day, i.species);
+  const rec = await memo.rec(i.port, i.date, i.part_of_day, i.species, i.marks_depth_ft);
   const e = rec.engine;
   return {
     port: rec.conditions.port.name, date: i.date, status: rec.status, recommendation_id: rec.recommendation_id ?? null, confidence: rec.confidence, target: e.target,
     depth_ft: e.depth_ft, speed_mph: e.spread_speed_mph,
     setups: e.setups.map((s) => ({ rank: s.rank, lure_type: (TYPE_NAME as Record<string, string>)[s.lure_type] ?? s.lure_type, lure: s.lure_name, finish: s.finish_name, depth_ft: s.depth_ft, speed_mph: s.speed_mph })),
     questions: rec.questions, depth_label: e.depth_ft ? rec.sources.depth : null,
+  };
+}
+
+/** The angler's own depths for the lure their words name: a row counts when its maker's name is in the words. */
+export function summarizeDepths(rows: readonly MyDepth[], text: string): DepthsData {
+  const said = ` ${text.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ")} `;
+  const named = rows.filter((r) => r.lure_name && said.includes(` ${r.lure_name.toLowerCase().split(/\s+/)[0]} `));
+  const lure = named[0]?.lure_name ?? null;
+  return {
+    lure, rows: named.filter((r) => r.lure_name === lure).slice(0, 3).map((r) => ({ line: depthLine(r), how: methodWords(r.method) })),
+    label: depthLabel("mine"), unknown: UNKNOWN_DEPTH,
   };
 }
 
@@ -246,7 +274,7 @@ async function explain(i: z.infer<typeof LOOKUP_INPUTS.explain_recommendation>, 
     if (row) { portName = row.name; date = row.date; }
   }
   if (!portName || !date) return { port: portName ?? "", date: date ?? "", first: null, reasons: [], dropped: [] };
-  const rec = await memo.rec(portName, date, i.part_of_day, i.species);
+  const rec = await memo.rec(portName, date, i.part_of_day, i.species, i.marks_depth_ft);
   const first = rec.engine.setups[0];
   return {
     port: rec.conditions.port.name, date,
@@ -344,6 +372,10 @@ export async function runLookup(name: LookupName, raw: unknown, ctx: LookupCtx, 
       const input = parsed.data as z.infer<typeof LOOKUP_INPUTS.resolve_place_time>;
       const rules = await memo.rules();
       return { lookup: name, input, data: resolvePlaceTime(input.text, { ports: ctx.place?.portRows?.map((p) => p.name) ?? rules.ports.map((p) => p.name), now: ctx.now, timeZone: ctx.timeZone, current: ctx.current, home: ctx.home, ...ctx.place }) };
+    }
+    case "get_my_depths": {
+      const input = parsed.data as z.infer<typeof LOOKUP_INPUTS.get_my_depths>;
+      return { lookup: name, input, data: summarizeDepths(ctx.db ? await listMyDepths(ctx.db, ctx.user!.id) : [], input.text) };
     }
     case "get_port_links": { const input = parsed.data as z.infer<typeof LOOKUP_INPUTS.get_port_links>; return { lookup: name, input, data: await links(input, memo, ctx) }; }
   }

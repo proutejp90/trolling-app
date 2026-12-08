@@ -232,4 +232,7 @@ Added with the walleye lakes; Lake Michigan's answers are unchanged.
 - The port decides the fish. A walleye port's lookups read walleye reports, walleye lures and the walleye rules; a salmon question there is answered for walleye and says so first.
 - A depth at a walleye port is written only with the label of the lookup it came from. No answer there speaks of a temperature break.
 - A ninth lookup, `get_port_links`, answers limits, season and licence questions with the agency's own page, and algae or low oxygen questions with the status line and the forecast's link when the notice is in season. The server words both; no rule, limit or season date is ever stated.
+- A tenth lookup, `get_my_depths {text}`, answers how much line to let out for a named lure at a walleye port, from the angler's own depths only. It is private like `get_my_log`: signed out, the answer asks for a sign-in. With no depth of their own for that lure the answer is the app's one starting line. The server words it; there is no dive chart.
+- Sonar marks said in the question ("marks at 24 feet") are passed to `get_recommendation` and `explain_recommendation` as `marks_depth_ft`.
+- Evals: 20 walleye questions in `evals/ask-questions-walleye.ts`, run on the Lake Erie replay fixture by `tests/ask-evals-walleye.db.test.ts` (keyword router) and by `npm run evals:ask` (real model, after the first 42).
 

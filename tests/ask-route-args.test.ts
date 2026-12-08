@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { argsFor, routeWire } from "../src/server/ask/prompt";
 import { LOOKUP_INPUTS } from "../src/server/ask/lookups";
 
-const empty = { port: null, date: null, part_of_day: null, species: null, days: null, year: null, month: null, from: null, to: null, depth_min_ft: null, depth_max_ft: null, lure_type: null, text: null, colors: null, jurisdiction: null, notice: null };
+const empty = { port: null, date: null, part_of_day: null, species: null, days: null, year: null, month: null, from: null, to: null, depth_min_ft: null, depth_max_ft: null, lure_type: null, text: null, colors: null, jurisdiction: null, notice: null, marks_depth_ft: null };
 
 describe("the route's arguments", () => {
   it("are a structured object the model fills, not a string of JSON", () => {

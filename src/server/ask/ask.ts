@@ -45,7 +45,7 @@ function followupsFor(kind: QuestionKind, place: PlaceTime, signedIn: boolean, w
   const port = place.port ?? "my port";
   const own = signedIn ? "Show my log for this" : "Is it fishable tomorrow?";
   // A walleye port has no temperature break to ask after.
-  if (walleye || kind === "limits" || kind === "notice") {
+  if (walleye || kind === "limits" || kind === "notice" || kind === "depths") {
     const all = [`What's working out of ${port}?`, `How's the water off ${port} today?`, `Is it fishable tomorrow out of ${port}?`];
     return all.filter((_, i) => !(i === 0 && kind === "working") && !(i === 1 && kind === "conditions") && !(i === 2 && kind === "fishable"));
   }
@@ -103,6 +103,7 @@ function summarize(rs: readonly LookupResult[]): Record<string, unknown> {
     : r.lookup === "get_conditions" ? { break: r.data.break, surface: r.data.surface?.temp_f ?? null, waves: r.data.waves?.ft ?? null, alerts: r.data.alerts.length }
     : r.lookup === "get_my_log" ? { passes: r.data.passes, hits: r.data.hits }
     : r.lookup === "search_catalog" ? { hits: r.data.hits.length }
+    : r.lookup === "get_my_depths" ? { rows: r.data.rows.length }
     : r.lookup === "get_port_links" ? { link: r.data.link?.jurisdiction ?? null, notices: r.data.notices.filter((n) => n.showing).length }
     : r.lookup === "get_recommendation" ? { status: r.data.status, setups: r.data.setups.length } : {}]));
 }
@@ -154,9 +155,9 @@ export async function ask(raw: z.input<typeof askInput>, deps: AskDeps): Promise
     if (hits.length && (normalized.split(" ").length <= 2 || classify(input.question) === "lures")) fast = { kind: "lures", plan: [{ lookup: "search_catalog", args: { text: input.question } }] };
   }
 
-  const kind: QuestionKind = fast?.kind ?? classify(input.question, { links });
+  const kind: QuestionKind = fast?.kind ?? classify(input.question, { links, walleye });
   // Limits and notices are links, worded by the server alone: no model plans or writes them.
-  const linkOnly = kind === "limits" || kind === "notice";
+  const linkOnly = kind === "limits" || kind === "notice" || kind === "depths";
   // A salmon or trout question at a walleye port: the port's own fish is answered, and the answer says so first.
   const offTarget = walleye && !linkOnly && /\b(salmon|chinook|kings?|coho|steelhead|trout|lakers?)\b/i.test(input.question)
     ? `${place.port} is a walleye port, so this is for walleye. Waypoint has no salmon or trout numbers there.` : null;
@@ -171,11 +172,14 @@ export async function ask(raw: z.input<typeof askInput>, deps: AskDeps): Promise
       return { ...base, id: null, answer: `That's ${signedIn ? lim.signedIn : lim.anonymous} questions today, the daily limit${signedIn ? "" : " without signing in"}. Port, lure and color searches still work.`, emphasis: [], source_line: "", cards: [], missing: [], followups: [], footer: null, check: "template", fast: false, limited: true };
     }
   }
+  if (kind === "depths" && !signedIn) {
+    return { ...base, id: null, answer: "Sign in to see your own depths. Waypoint keeps no dive chart of its own.", emphasis: [], source_line: "", cards: [], missing: [], followups: followupsFor("working", place, false, walleye), footer: null, check: "template", fast: false, sign_in: true };
+  }
   if (kind === "log" && !signedIn) {
     return { ...base, id: null, answer: "Sign in to search your log.", emphasis: [], source_line: "", cards: [], missing: [], followups: followupsFor("working", place, false), footer: null, check: "template", fast: false, sign_in: true };
   }
   const portId = place.port ? rules.ports.find((p) => p.name === place.port)?.id ?? null : null;
-  if (!fast && kind !== "log" && deps.db) {
+  if (!fast && kind !== "log" && kind !== "depths" && deps.db) {
     const reuse = (await deps.db.query(
       `select answer, emphasis, cards, missing, followups, source_line, footer, check_status from public.ask_queries
        where normalized = $1 and port_id is not distinct from $2 and not ('get_my_log' = any(lookups_used))
