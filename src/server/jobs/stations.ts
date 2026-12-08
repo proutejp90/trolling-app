@@ -11,6 +11,8 @@ import { lakeAt, portWorked, readLakes } from "../lakes";
 import { fetchDatasets, fetchParameters, inLakeMichigan, metaFor } from "../sources/seagull-live";
 
 const DAY_MS = 24 * 3_600_000;
+/** Seagull's platform type for a one-off sampling site. */
+const SAMPLE_SITE = "sampling_location";
 export interface DiscoverySummary { listed: number; stored: number; links: number }
 
 /** True when the last discovery was more than a day ago, or never. */
@@ -28,6 +30,8 @@ export async function discoverStations(q: Queryable, now: Date, thresholds: Thre
   const lakeOf = (lat: number, lon: number) => (inLakeMichigan(lat, lon) ? "michigan" : lakeAt(others, lat, lon));
   const summary: DiscoverySummary = { listed: datasets.length, stored: 0, links: 0 };
   for (const d of datasets) {
+    // A place where a water sample was once taken is not a station: it never reports. Seagull lists hundreds of them.
+    if (d.platform_type === SAMPLE_SITE) continue;
     const lake = lakeOf(d.lat, d.lon);
     if (!lake) continue;
     const meta = metaFor(d, params);
@@ -56,5 +60,7 @@ export async function discoverStations(q: Queryable, now: Date, thresholds: Thre
       summary.links++;
     }
   }
+  // Sample sites an earlier discovery stored go, with their port links. None has ever held a reading.
+  await q.query("delete from public.stations where source = 'seagull' and meta->>'platform_type' = $1", [SAMPLE_SITE]);
   return summary;
 }

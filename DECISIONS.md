@@ -1856,7 +1856,15 @@ Lakes and walleye, build step 13, third part (`docs/LAKES-WALLEYE-SPEC.md`, 7 an
 - **Off also clears the testing flag**, so the two columns never sit in a half-set state.
 - **When it takes effect.** The port picker and Ask Waypoint read the flags on each request. The data jobs read them at their next run, so a lake just turned on has no conditions until the refresh has run once (within half an hour).
 - **Left out:** a record of who flipped a switch and when (there is one owner); turning single ports on and off; launching W1 itself, which is the owner pressing the switch.
-- **Before Lake Erie is turned on:** station discovery there takes Seagull's "GLAMR sample" datasets for stations (see "Walleye evals"). That is not fixed yet.
+- **Before Lake Erie is turned on:** station discovery there took Seagull's "GLAMR sample" datasets for stations (see "Walleye evals"). Fixed in "Sample sites are not stations".
+
+## Sample sites are not stations (Dec 2026)
+- **What was wrong.** Seagull's dataset list holds one dataset for every water sample a research programme once took ("GLAMR sample ... collected 2019-08-27 ..."). Its platform type is `sampling_location`. The samples share a platform that has a water temperature parameter, so discovery's test ("measures something the app reads") let them through. Recorded live on 2026-12-08: 231 of them on Lake Erie, 24 on Lake Michigan, none on Lake Huron.
+- **On Lake Michigan today:** production holds 25 of them as stations, one linked to Holland and South Haven. None has ever held a reading, so no screen or number has used one. They cost a little work each cycle and nothing else.
+- **The fix.** Discovery skips a dataset whose platform type is `sampling_location`, and removes any such station an earlier discovery stored, with its port links. That is one delete of rows that never held a reading; it runs at the next daily discovery after deploy.
+- **Chosen over** matching the name "GLAMR": the type is Seagull's own field and covers a programme with another name. Chosen over a migration to remove the old rows: the job cleans up after itself on every database, local ones too.
+- **Unchanged:** every buoy, tower, fixed station and pier. The existing discovery fixture already held the 25 Lake Michigan sample sites, so no new recording was needed.
+- **Not checked:** the lists were not recorded with Lake Huron or Lake Erie on in production. After a lake is put in testing, the station count for it is worth a look.
 
 ## Still open for later phases
 
