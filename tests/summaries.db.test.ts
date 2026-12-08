@@ -111,3 +111,84 @@ describe.skipIf(!url)("AI summaries", () => {
     expect(await castVote(db, { summary_id: fallback.brief!.id!, vote: "up", user_id: null, device_id: "device-cccc-3333" })).toBe(false);
   });
 });
+
+describe.skipIf(!url)("a walleye port's brief and map headline (docs/LAKES-WALLEYE-SPEC.md, 12)", () => {
+  let db: pg.Client;
+  const now = new Date("2026-08-20T14:00:00Z");
+  const PORT = "Brief Test Monroe";
+  const clear = async () => {
+    await db.query("delete from public.ai_summaries where port_id in (select id from public.ports where name = $1)", [PORT]);
+    await db.query("delete from public.observations where station_id in (select id from public.stations where external_id = 'BRIEFT1')");
+    await db.query("delete from public.port_stations where station_id in (select id from public.stations where external_id = 'BRIEFT1')");
+    await db.query("delete from public.stations where external_id = 'BRIEFT1'");
+    await db.query("delete from public.ports where name = $1", [PORT]);
+  };
+  const seen: { system: string; user: string }[] = [];
+  const answer = { headline: "Lake Erie is muddy with a short chop", brief: "The Western Basin is muddy today. Surface is 72 °F. Waves are 2 ft at 3 seconds: short, steep chop.", what_changed: null, fishing_meaning: null, facts_used: ["walleye", "surface"] };
+  const call: SummaryCall = async ({ system, user }) => { seen.push({ system, user }); return answer; };
+
+  beforeAll(async () => {
+    db = new pg.Client({ connectionString: url }); await db.connect();
+    await clear();
+    await db.query("update public.lakes set active = true, admin_only = true where id = 'erie'");
+    const port = (await db.query(`insert into public.ports (name, state, lake, lat, lon, basin, jurisdiction, target_species, time_zone) values
+      ($1, 'MI', 'erie', 41.90, -83.33, 'erie_west', 'MI', '{walleye}', 'America/Detroit') returning id`, [PORT])).rows[0].id;
+    const station = (await db.query("insert into public.stations (source, external_id, name, lake, lat, lon) values ('ndbc', 'BRIEFT1', 'Brief test buoy', 'erie', 41.92, -83.30) returning id")).rows[0].id;
+    await db.query("insert into public.port_stations (port_id, station_id, distance_mi, rank) values ($1, $2, 2, 1)", [port, station]);
+    // 22 °C is 72 °F; 0.61 m is 2 ft, at 3 seconds: steep, and over the Western Basin's 1.5 ft.
+    await db.query("insert into public.observations (station_id, observed_at, water_temp_c, wind_dir_deg, wind_speed_ms, wave_height_m, wave_period_s) values ($1, $2, 22, 225, 4.5, 0.61, 3)", [station, new Date(now.getTime() - 20 * 60_000)]);
+  });
+  afterAll(async () => {
+    await clear();
+    await db.query("update public.lakes set active = false, admin_only = false where id = 'erie'");
+    await db.end();
+  });
+
+  it("is written from the walleye instructions and facts: the lake, the basin, Muddy, the measured chop and walleye alone", async () => {
+    const r = await summariesFor({ port: PORT, date: "2026-08-20", place: "setup", answers: { clarity: "murky" }, device_id: "brief-test-device" }, { db, now, call, model: "test-model" });
+    expect(r.brief).toMatchObject({ source: "agent", headline: "Lake Erie is muddy with a short chop" });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.system).toMatch(/trolling for walleye/);
+    expect(seen[0]!.system).not.toMatch(/Lake Michigan/);
+    const facts = JSON.parse(seen[0]!.user.replace(/^Facts, as JSON:\n/, ""));
+    expect(facts.walleye).toEqual({ lake: "Lake Erie", basin: "Western Basin", clarity: "Muddy", chop: { height_ft: 2, period_s: 3 } });
+    expect(facts.season).toMatchObject({ targets: ["Walleye"], rules: "Walleye rules" });
+    expect(facts.upwelling).toBeNull();
+    expect(facts.surface).toMatchObject({ temp_f: 72, source: "measured" });
+    // That brief is the angler's own. Home's shared one says nothing about clarity, so it cannot say "muddy".
+    const home = await summariesFor({ port: PORT, date: "2026-08-20", place: "home", answers: { clarity: "murky" } }, { db, now, call, model: "test-model" });
+    expect(JSON.parse(seen[1]!.user.replace(/^Facts, as JSON:\n/, "")).walleye.clarity).toBeNull();
+    expect(home.brief).toMatchObject({ source: "template" });
+    expect(home.brief!.headline).not.toMatch(/water/i);
+  });
+
+  it("when the model's words fail the checks twice, the line is the template's, starting with the lake and basin", async () => {
+    await db.query("delete from public.ai_summaries where port_id in (select id from public.ports where name = $1)", [PORT]);
+    const bad: SummaryCall = async () => ({ ...answer, headline: "A murky day for salmon" });
+    const r = await summariesFor({ port: PORT, date: "2026-08-20", place: "home" }, { db, now, call: bad, model: "test-model" });
+    expect(r.brief).toMatchObject({ source: "template", brief: null });
+    expect(r.brief!.headline).toMatch(/^Lake Erie, Western Basin\. Surface 72 °F\./);
+  });
+
+  it("the lake map shows the port's headline, the same stored brief as Home", async () => {
+    await db.query("delete from public.ai_summaries where port_id in (select id from public.ports where name = $1)", [PORT]);
+    const { lakeOverview } = await import("../src/server/lake");
+    const shared: SummaryCall = async () => ({ ...answer, headline: "Lake Erie has a short chop", brief: "The Western Basin has waves of 2 ft at 3 seconds: short, steep chop. Surface is 72 °F." });
+    const map = await lakeOverview({ db, now, call: shared, model: "test-model" }, { lake: "erie", admin: true });
+    const snap = map.ports.find((p) => p.name === PORT)!;
+    expect(snap).toMatchObject({ headline: "Lake Erie has a short chop", brief_source: "agent", surface_f: 72 });
+    const home = await summariesFor({ port: PORT, date: "2026-08-20", place: "home" }, { db, now, call: async () => { throw new Error("no second call"); }, model: "test-model" });
+    expect(home.brief!.headline).toBe("Lake Erie has a short chop");
+  });
+
+  it("Muskegon's brief is written from the instructions it always had, with no walleye part in its facts", async () => {
+    const before = seen.length;
+    await db.query("delete from public.ai_summaries where port_id in (select id from public.ports where name = 'Muskegon')");
+    await summariesFor({ port: "Muskegon", date: "2026-08-20", place: "home" }, { db, now, call: async (a) => { seen.push(a); return { headline: "A quiet day on the lake", brief: "Little is reporting near Muskegon right now.", what_changed: null, fishing_meaning: null, facts_used: [] }; }, model: "test-model" });
+    const mine = seen[before]!;
+    expect(mine.system).toMatch(/anglers trolling Lake Michigan/);
+    expect(mine.system).not.toMatch(/walleye/i);
+    expect(mine.user).not.toMatch(/walleye/i);
+    await db.query("delete from public.ai_summaries where port_id in (select id from public.ports where name = 'Muskegon')");
+  });
+});
