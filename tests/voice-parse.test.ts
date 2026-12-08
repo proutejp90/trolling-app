@@ -94,3 +94,33 @@ describe("the phone parser", () => {
     expect(parseDevice("raise the port rigger", DOWN).rest).toBe("raise the port rigger");
   });
 });
+
+describe("the phone parser on a walleye trip (docs/LAKES-WALLEYE-SPEC.md, 12)", () => {
+  const BOARDS = ["Port board 1", "Port board 2", "Starboard board 1", "Port diver"];
+  const WALLEYE = { lines: BOARDS, down: BOARDS, target: "walleye" as const };
+
+  it("\"40 back\" lets a line out that far, and changes nothing else about it", () => {
+    const setting = (back_ft: number) => ({ back_ft, diver_setting: null, copper_ft: null, leadcore_colors: null });
+    expect(parseDevice("Port diver 40 back", WALLEYE).actions).toEqual([{ intent: "change_line", line: "Port diver", setting: setting(40) }]);
+    expect(parseDevice("let the starboard board out to sixty feet back", WALLEYE).actions).toEqual([{ intent: "change_line", line: "Starboard board 1", setting: setting(60) }]);
+    // Two boards on the port side: the angler is asked which.
+    const two = parseDevice("port board forty back", WALLEYE);
+    expect(two.actions).toEqual([{ intent: "change_line", line: null, setting: setting(40) }]);
+    expect(two.unsure).toEqual([{ action: 0, field: "line", options: ["Port board 1", "Port board 2"] }]);
+  });
+
+  it("anything more than a line and its feet back goes whole to the model", () => {
+    for (const said of ["Port diver, purple crankbait, 40 back", "port diver two ounce snap weight 40 back", "port diver three colors"]) expect(parseDevice(said, WALLEYE).rest).toBe(said);
+  });
+
+  it("landed names a walleye; any other fish goes to the model", () => {
+    expect(parseDevice("Landed, walleye, about five pounds", WALLEYE).actions).toEqual([{ intent: "outcome", landed: true, species: "walleye", weight_lb: 5 }]);
+    expect(parseDevice("landed a king", WALLEYE).rest).toBe("landed a king");
+    expect(parseDevice("landed a lake trout", WALLEYE).rest).toBe("landed a lake trout");
+  });
+
+  it("on a salmon and trout trip none of this is heard: the words go to the model as before", () => {
+    expect(parseDevice("Port diver 40 back", DOWN).rest).toBe("Port diver 40 back");
+    expect(parseDevice("landed a walleye", DOWN).rest).toBe("landed a walleye");
+  });
+});

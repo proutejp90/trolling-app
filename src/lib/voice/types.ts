@@ -5,7 +5,14 @@
 export const INTENTS = ["fish_on", "outcome", "set_line", "change_line", "pull_line", "probe_speed", "probe_temp", "note", "correct"] as const;
 export type Intent = (typeof INTENTS)[number];
 
-export interface RigSetting { back_ft: number | null; diver_setting: number | null; copper_ft: number | null; leadcore_colors: number | null }
+export const SAID_METHODS = ["flat_line", "snap_weight", "inline_weight", "bottom_bouncer", "lead_core", "mini_diver"] as const;
+export type SaidMethod = (typeof SAID_METHODS)[number];
+/**
+ * How the rig was let out, as said. On a walleye trip (docs/LAKES-WALLEYE-SPEC.md, 12) a sentence can also name a
+ * weight in ounces and what gets the lure down ("two ounce snap weight"); those two are never set on a salmon trip.
+ */
+export interface RigSetting { back_ft: number | null; diver_setting: number | null; copper_ft: number | null; leadcore_colors: number | null; weight_oz?: number | null; method?: SaidMethod | null }
+export type VoiceTarget = "salmon_trout" | "walleye";
 
 export interface VoiceAction {
   intent: Intent;
@@ -42,4 +49,6 @@ export const SPECIES_WORDS: [RegExp, string][] = [
   [/\b(atlantics?|atlantic salmon)\b/, "atlantic_salmon"],
   [/\b(pinks?|pink salmon)\b/, "pink_salmon"],
 ];
-export const speciesIn = (text: string): string | null => SPECIES_WORDS.find(([re]) => re.test(text))?.[1] ?? null;
+/** On a walleye trip the only fish the phone names is walleye; any other fish said goes to the model, and from there to a note. */
+export const WALLEYE_SPECIES_WORDS: [RegExp, string][] = [[/\b(walleyes?)\b/, "walleye"]];
+export const speciesIn = (text: string, target: VoiceTarget = "salmon_trout"): string | null => (target === "walleye" ? WALLEYE_SPECIES_WORDS : SPECIES_WORDS).find(([re]) => re.test(text))?.[1] ?? null;

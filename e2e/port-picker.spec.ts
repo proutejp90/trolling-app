@@ -553,6 +553,15 @@ test.describe("port picker with lake tabs", () => {
     await other.close();
 
     await signIn(page, owner);
+    // A fake speech engine, so the test says exactly what the angler said (as in e2e/voice.spec.ts).
+    await page.addInitScript(() => {
+      const w = window as unknown as Record<string, unknown>;
+      const live: { on: boolean; opts: { onText: (t: string) => void; onEnd: () => void } }[] = [];
+      w.__fathomSpeech = { onDevice: "available", create: (opts: never) => { const r = { on: false, opts, start() { r.on = true; live.push(r); }, stop() { r.on = false; setTimeout(() => (opts as { onEnd: () => void }).onEnd(), 10); }, abort() { r.on = false; } }; return r; } };
+      w.__say = (text: string) => { const r = [...live].reverse().find((x) => x.on); if (!r) throw new Error("nothing is listening"); r.opts.onText(text); };
+      window.speechSynthesis.speak = () => {};
+      localStorage.setItem("fathom-hands-free", "off");
+    });
     await page.goto("/log");
     await page.getByRole("button", { name: "Start a trip" }).click();
     const port = page.getByLabel("Port", { exact: true }), clarity = page.getByRole("group", { name: "Water clarity" });
@@ -623,6 +632,24 @@ test.describe("port picker with lake tabs", () => {
     // The measured depth is in My depths.
     expect((await db.query("select feet_out::float, depth_ft::float, method, device_id from public.dive_observations where user_id = $1 and method = 'ticked_bottom'", [owner.id])).rows)
       .toEqual([{ feet_out: 40, depth_ft: 23, method: "ticked_bottom", device_id: "2 oz snap weight" }]);
+
+    // Said, not tapped: "60 back" lets the line out again with the same lure and weight, and a walleye is landed by voice.
+    const talk = async (words: string) => {
+      const button = page.locator("[data-talk]");
+      await button.dispatchEvent("pointerdown");
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+      await page.evaluate((w) => (window as unknown as { __say: (t: string) => void }).__say(w), words);
+      await button.dispatchEvent("pointerup");
+    };
+    await talk("port rigger sixty back");
+    await expect(rod.locator("[data-line-delivery]")).toHaveText("2 oz snap weight, 60 ft out, inline board, outside");
+    await talk("fish on, port rigger");
+    await expect(rod.getByLabel("Species")).toBeVisible();
+    await talk("landed, walleye, five pounds");
+    await expect.poll(async () => (await db.query(
+      `select x.delivery_method, x.weight_oz::float, x.lead_ft::float, x.lure_depth_ft::float, x.species, x.outcome, x.weight_lb::float, x.entered_by, x.ticked_bottom, x.rig_setting
+       from public.passes x join public.trips t on t.id = x.trip_id where t.user_id = $1 and x.lead_ft = 60`, [owner.id])).rows)
+      .toEqual([{ delivery_method: "snap_weight", weight_oz: 2, lead_ft: 60, lure_depth_ft: 22, species: "walleye", outcome: "landed", weight_lb: 5, entered_by: "voice", ticked_bottom: false, rig_setting: null }]);
     await db.query("delete from public.trips where user_id = $1", [owner.id]);
     await db.query("delete from public.dive_observations where user_id = $1", [owner.id]);
   });
