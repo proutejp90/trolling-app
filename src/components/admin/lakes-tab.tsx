@@ -38,15 +38,16 @@ export function LakesTab() {
   if (error) return <div className="adm-empty" role="alert"><h2>Couldn&apos;t load</h2><p>{error}</p></div>;
   if (!lakes) return <LoadingLines label="Loading lakes" />;
   return (
-    <div className="adm-cams" data-admin-lakes>
+    <div className="adm-lakes" data-admin-lakes>
       <p className="adm-note">Off: nobody sees the lake and nothing is fetched for it. Testing: only admin accounts see it. On: everyone does. The data jobs pick up a change at their next run, within half an hour.</p>
       {note ? <p className="adm-note" role="status">{note}</p> : null}
       {problems.length ? <ul role="alert" className="adm-note">{problems.map((p) => <li key={p}>{p}</li>)}</ul> : null}
       <ul className="adm-list">
         {lakes.map((l) => (
           <li key={l.id} className="mr-listrow" data-lake-row={l.id}>
-            <span className="mr-title">{l.name}<span className="adm-audit-observed">{l.ports} {l.ports === 1 ? "port" : "ports"}</span></span>
+            <span className="mr-title">{l.name}</span>
             <span className="mr-meta">
+              <span className="mr-badge">{l.ports} {l.ports === 1 ? "port" : "ports"}</span>
               <span className="mr-badge" data-lake-state>{WORD[l.state]}</span>
               {asking === l.id ? (
                 <span role="group" aria-label={`Turn ${l.name} on for everyone?`} style={{ display: "inline-flex", gap: "var(--space-2)", alignItems: "center" }}>
