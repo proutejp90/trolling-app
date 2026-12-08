@@ -169,3 +169,93 @@ describe("a rod turned off with Edit rods (docs/TRIP-EDIT-RODS.md)", () => {
     expect(r.state.trip!.lines[2]!.off).toBe(true);
   });
 });
+
+describe("what was said on a walleye trip (docs/LAKES-WALLEYE-SPEC.md, 12)", () => {
+  const wcat: Catalog = {
+    ports: ["Ludington", "Monroe"], lures: catalog.lures,
+    walleye: { ports: ["Monroe"], lures: [
+      { id: "crank-1", lure_type: "crankbait", name: "Lakeside Deep Runner", finishes: [{ id: "wf-p", name: "Purple" }] },
+      { id: "harness-1", lure_type: "crawler_harness", name: "Colorado blade harness", finishes: [{ id: "wf-c", name: "Chartreuse" }] },
+      { id: "wspoon-1", lure_type: "spoon", name: "Small flutter spoon", finishes: [] },
+    ] },
+  } as Catalog;
+  const wctx = () => ({ ...ctx(), catalog: wcat });
+  const crank: Setup = { lure_type: "crankbait", lure_id: "crank-1", finish_id: "wf-p", attractor_id: null, attractor_finish_id: null, leader_in: null, lure_depth_ft: 18, speed_mph: 2, delivery_method: "flat_line", lead_ft: 70, board: "inline", board_position: "outside" };
+  function wtrip(): LogState {
+    let s = startTrip(emptyLog(), { port: "Monroe", lines: ["Port board", "Starboard board", "Port diver"], clarity: "stained", speed_source: "gps" }, T0, newId);
+    s = setLine(s, 0, crank, T0, newId);
+    return s;
+  }
+  const parsed = (a: object) => ({ actions: [a as never], unsure: [], rest: null });
+  const none = { back_ft: null, diver_setting: null, copper_ft: null, leadcore_colors: null };
+
+  it("\"40 back\" changes the lead on that line and keeps its lure, depth, method and board", () => {
+    const r = applyVoice(wtrip(), entry("Port board 40 back"), parsed({ intent: "change_line", line: "Port board", setting: { ...none, back_ft: 40 } }), wctx());
+    const p = r.state.trip!.lines[0]!.current!;
+    expect({ lure: p.lure_id, depth: p.lure_depth_ft, method: p.delivery_method, lead: p.lead_ft, board: p.board, place: p.board_position, rig: p.rig_setting ?? null, by: p.entered_by })
+      .toEqual({ lure: "crank-1", depth: 18, method: "flat_line", lead: 40, board: "inline", place: "outside", rig: null, by: "voice" });
+    expect(r.said).toBe("Port board: Flat line, 40 ft out, inline board, outside");
+    expect(r.problems).toEqual([]);
+  });
+
+  it("\"two ounce snap weight\" sets the method and its weight; \"three colors\" is lead core, and the weight goes", () => {
+    let r = applyVoice(wtrip(), entry("port board two ounce snap weight fifty back"), parsed({ intent: "change_line", line: "Port board", setting: { ...none, back_ft: 50, weight_oz: 2, method: "snap_weight" } }), wctx());
+    let p = r.state.trip!.lines[0]!.current!;
+    expect({ method: p.delivery_method, oz: p.weight_oz, lead: p.lead_ft, colors: p.leadcore_colors ?? null }).toEqual({ method: "snap_weight", oz: 2, lead: 50, colors: null });
+    expect(r.said).toBe("Port board: 2 oz snap weight, 50 ft out, inline board, outside");
+    r = applyVoice(r.state, entry("port board three colors"), parsed({ intent: "change_line", line: "Port board", setting: { ...none, leadcore_colors: 3 } }), wctx());
+    p = r.state.trip!.lines[0]!.current!;
+    expect({ method: p.delivery_method, oz: p.weight_oz ?? null, colors: p.leadcore_colors, lead: p.lead_ft }).toEqual({ method: "lead_core", oz: null, colors: 3, lead: 50 });
+  });
+
+  it("a weight said with no method is kept only on a line whose method takes one", () => {
+    const r = applyVoice(wtrip(), entry("port board three ounce"), parsed({ intent: "change_line", line: "Port board", setting: { ...none, weight_oz: 3 } }), wctx());
+    const p = r.state.trip!.lines[0]!.current!;
+    expect({ method: p.delivery_method, oz: p.weight_oz ?? null }).toEqual({ method: "flat_line", oz: null });
+  });
+
+  it("a harness is a crawler harness from the walleye lures, set with how it was let out and no salmon rig setting", () => {
+    const r = applyVoice(wtrip(), entry("starboard board chartreuse harness two ounce snap weight 40 back at 20 feet"),
+      parsed({ intent: "set_line", line: "Starboard board", lure_text: "chartreuse harness", depth_ft: 20, setting: { ...none, back_ft: 40, weight_oz: 2, method: "snap_weight" } }), wctx());
+    const p = r.state.trip!.lines[1]!.current!;
+    expect({ type: p.lure_type, lure: p.lure_id, finish: p.finish_id, depth: p.lure_depth_ft, method: p.delivery_method, oz: p.weight_oz, lead: p.lead_ft, rig: p.rig_setting ?? null })
+      .toEqual({ type: "crawler_harness", lure: "harness-1", finish: "wf-c", depth: 20, method: "snap_weight", oz: 2, lead: 40, rig: null });
+    expect(r.said).toBe("Starboard board: Chartreuse Colorado blade harness, 2 oz snap weight, 40 ft out, 20 ft");
+    expect(r.status).toBe("saved");
+  });
+
+  it("a crankbait by its name is found among the walleye lures, never the salmon ones", () => {
+    expect(matchLure("purple deep runner crankbait", { inWater: [], catalog: { ...wcat, lures: wcat.walleye!.lures }, target: "walleye" })).toEqual({ lure_type: "crankbait", lure_id: "crank-1", finish_id: "wf-p" });
+    expect(matchLure("wonderbread spoon", { inWater: [], catalog: { ...wcat, lures: wcat.walleye!.lures }, target: "walleye" })).toMatchObject({ lure_type: "spoon", lure_id: null });
+  });
+
+  it("a line with no depth yet needs one said: nothing is guessed, and the words are kept as a note", () => {
+    const r = applyVoice(wtrip(), entry("port diver purple crankbait 40 back"), parsed({ intent: "set_line", line: "Port diver", lure_text: "purple crankbait", setting: { ...none, back_ft: 40 } }), wctx());
+    expect(r.problems).toEqual(["Say how deep the Port diver runs."]);
+    expect(r.status).toBe("kept_as_note");
+    expect(r.state.trip!.lines[2]!.current).toBeNull();
+  });
+
+  it("landed, walleye is said back as walleye", () => {
+    const hit = fishOn(wtrip(), 0, T1, null);
+    const r = applyVoice(hit, entry("landed walleye five pounds"), parsed({ intent: "outcome", landed: true, species: "walleye", weight_lb: 5 }), wctx());
+    expect(r.said).toBe("Landed, walleye, 5 lb");
+    expect(passes(r.state).at(-1)).toMatchObject({ outcome: "landed", species: "walleye", weight_lb: 5 });
+  });
+
+  it("a weight, a lead or a color count past what a pass holds is asked for again", () => {
+    const s = wtrip();
+    const d = (setting: object) => doubts(s, parsed({ intent: "change_line", line: "Port board", setting: { ...none, ...setting } }), "walleye");
+    expect(d({ weight_oz: 80 })).toEqual([{ message: "80 oz is past what the log takes. Say it again.", fatal: true }]);
+    expect(d({ back_ft: 1200 })).toEqual([{ message: "1200 ft back is past what the log takes. Say it again.", fatal: true }]);
+    expect(d({ leadcore_colors: 12 })).toEqual([{ message: "12 colors is past what the log takes. Say it again.", fatal: true }]);
+    expect(d({ back_ft: 40, weight_oz: 2 })).toEqual([]);
+  });
+
+  it("a salmon and trout trip is untouched: the rig setting is kept as said and no delivery is written", () => {
+    const r = applyVoice(trip(), entry("raise the port rigger to 45"), parsed({ intent: "change_line", line: "Port rigger", depth_ft: 45, setting: { ...none, back_ft: 150 } }), wctx());
+    const p = r.state.trip!.lines[0]!.current!;
+    expect({ depth: p.lure_depth_ft, rig: p.rig_setting, method: p.delivery_method ?? null }).toEqual({ depth: 45, rig: { ...none, back_ft: 150 }, method: null });
+    expect(r.said).toBe("Port rigger: 45 ft");
+  });
+});

@@ -1798,6 +1798,19 @@ Lakes and walleye, build step 13, third part (`docs/LAKES-WALLEYE-SPEC.md`, 7 an
 - **The border reminder** from step 12 can now be reached: it shows on a trip at a port near the line.
 - **Not in this part.** Voice terms ("40 back", "two ounce snap weight", "three colors", "harness", the new makers) and the voice model's walleye fish and lures. Filling a line's delivery from its rod, or from the recommended line. Line names for a walleye trip started without a rod setup are still the salmon names ("Port rigger"). A trip started from today's setups rounds a walleye depth to the nearest 5 ft, as it does for salmon. History's lake filter.
 
+## Voice on a walleye trip (Dec 2026)
+
+`docs/LAKES-WALLEYE-SPEC.md`, section 12: "Voice parser learns '40 back', 'two ounce snap weight', 'three colors', 'harness' and the new maker names." Step 13, part 3 (voice half).
+
+- **Which trip.** A trip at a walleye port is a walleye trip, as in the log. The phone works it out from the catalog (`tripTarget`); the server from the trip's own port, never from what the phone sends. A salmon and trout trip keeps its parser, prompt, wire shape and checks exactly as they were; tests hold that.
+- **On the phone, with no signal.** Only two things are new: "<line> 40 back" (also "let the <line> out to 60 back") changes that line's lead, and "landed, walleye" names the fish. Anything longer goes whole to the model, as before.
+- **The model on a walleye trip** gets its own rules (`SYSTEM_WALLEYE`), the walleye lures that share a word with the sentence, and the walleye makers' names so a misheard one can be placed. Its setting also carries `weight_oz` and `method` (`voiceWireWalleye`). Checks: a lure id must be a walleye lure, the only species is walleye, a method outside the list fails the whole reading and the words are kept as a note.
+- **Where it lands.** What was said about the rig goes on the pass's delivery fields (`withSaid`): "40 back" is `lead_ft`, "two ounce snap weight" the method and `weight_oz`, "three colors" lead core. The salmon `rig_setting` is never written on a walleye pass. A weight said with no method is kept only if the line's method takes a weight. A line set for the first time by voice takes no rig details from another line.
+- **Words.** "Harness" and "crawler" are a crawler harness; "crankbait", "crank", "stickbait", "body bait" and "plug" are a crankbait.
+- **Depth still has to be said** the first time a line is set, as it has to be typed when tapping. With none, nothing is set and the words are kept as a note. Open: whether a walleye line may go down with no depth.
+- **Limits.** A weight over 64 oz, a lead over 1,000 ft or more than 10 colors is asked for again, because a pass cannot hold it.
+- **Left out.** Other fish on a walleye trip (the owner has not listed them), a board or its place by voice, a diver's model by voice, and walleye voice evals (they come with the walleye evals).
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

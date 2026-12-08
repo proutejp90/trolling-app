@@ -5,16 +5,16 @@
  */
 import type { Catalog } from "../log-store";
 import { addNote, addProbe, fishOn, pull, resolveHit, setLine, type EnteredBy, type LogState, type LureType, type Op, type Position, type Setup, type TripState, type VoiceOp } from "../trip";
-import { defaultSetup, withType } from "../trip-view";
+import { catalogFor, defaultSetup, deliveryAsks, deliveryLine, tripTarget, withDelivery, withType } from "../trip-view";
 import { UNDO_SECONDS } from "../trip";
-import type { Parsed, VoiceAction } from "./types";
+import type { Parsed, RigSetting, VoiceAction, VoiceTarget } from "./types";
 
 export interface VoiceCtx { at: string; where: Position | null; newId: () => string; catalog: Catalog | null; timeZone?: string }
 export interface VoiceEntry { id: string; text: string; spoken_at: string; parser: "device" | "model" }
 export interface Applied { state: LogState; said: string; status: VoiceOp["status"]; problems: string[] }
 
 const VOICE: EnteredBy = "voice";
-const SPECIES_NAME: Record<string, string> = { chinook: "chinook", coho: "coho", steelhead: "steelhead", lake_trout: "lake trout", brown_trout: "brown trout", atlantic_salmon: "Atlantic salmon", pink_salmon: "pink salmon" };
+const SPECIES_NAME: Record<string, string> = { chinook: "chinook", coho: "coho", steelhead: "steelhead", lake_trout: "lake trout", brown_trout: "brown trout", atlantic_salmon: "Atlantic salmon", pink_salmon: "pink salmon", walleye: "walleye" };
 const clock = (iso: string, timeZone?: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", ...(timeZone ? { timeZone } : {}) });
 
 // ---- Lures --------------------------------------------------------------------------------------------------
@@ -25,8 +25,16 @@ const TYPE_WORDS: [RegExp, LureType][] = [
   [/\b(flies|fly|flashers?|squids?)\b/, "flasher_fly"],
   [/\b(meat|cut bait|herring|bait head|meat rig)\b/, "meat_rig"],
 ];
+/** On a walleye trip: a harness is a crawler harness, and a plug, stickbait or crank is a crankbait (docs/LAKES-WALLEYE-SPEC.md, 12). */
+const WALLEYE_TYPE_WORDS: [RegExp, LureType][] = [
+  [/\b(harness|harnesses|crawlers?)\b/, "crawler_harness"],
+  [/\b(crank ?baits?|cranks?|stick ?baits?|body ?baits?|plugs?)\b/, "crankbait"],
+  [/\bspoons?\b/, "spoon"],
+];
 const CATALOG_TYPE: Record<LureType, string> = { spoon: "spoon", plug: "plug", flasher_fly: "fly", meat_rig: "meat_rig", crankbait: "crankbait", crawler_harness: "crawler_harness" };
 const IGNORE = new Set(["the", "a", "an", "with", "on", "and", "spoon", "spoons", "plug", "plugs", "fly", "flies", "flasher", "rig", "meat", "back", "feet", "ft", "setting"]);
+/** Words about how a walleye line was let out, which are never part of a lure's or a finish's name. */
+const WALLEYE_IGNORE = new Set([...IGNORE, "harness", "harnesses", "crawler", "crawlers", "crankbait", "crankbaits", "crank", "cranks", "ounce", "ounces", "oz", "snap", "weight", "colors", "color", "out", "board", "behind"]);
 const wordsOf = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
 
 export type LureMatch = { lure_type: LureType; lure_id: string; finish_id: string | null } | { lure_type: LureType | null; lure_id: null; finish_id: null; text: string };
@@ -36,19 +44,20 @@ export type LureMatch = { lure_type: LureType; lure_id: string; finish_id: strin
  * its name was said; a lure only when a distinctive word of its name was. Two equally good matches are never
  * guessed between: the words are kept instead, for the angler to fix after the trip.
  */
-export function matchLure(text: string, ctx: { inWater: Setup[]; catalog: Catalog | null; lureId?: string | null }): LureMatch {
+export function matchLure(text: string, ctx: { inWater: Setup[]; catalog: Catalog | null; lureId?: string | null; target?: VoiceTarget }): LureMatch {
   const said = wordsOf(text.replace(/-/g, " "));
   const saidSet = new Set(said);
-  const type = TYPE_WORDS.find(([re]) => re.test(said.join(" ")))?.[1] ?? null;
+  const walleye = ctx.target === "walleye", IGNORE_HERE = walleye ? WALLEYE_IGNORE : IGNORE;
+  const type = (walleye ? WALLEYE_TYPE_WORDS : TYPE_WORDS).find(([re]) => re.test(said.join(" ")))?.[1] ?? null;
   const lures = (ctx.catalog?.lures ?? []).filter((l) => (ctx.lureId ? l.id === ctx.lureId : !type || l.lure_type === CATALOG_TYPE[type]));
   const typeOf = (catalogType: string): LureType => (catalogType === "fly" ? "flasher_fly" : (catalogType as LureType));
   type Cand = { lure_type: LureType; lure_id: string; finish_id: string | null; score: number; inWater: boolean };
   const cands: Cand[] = [];
   const water = new Set(ctx.inWater.map((s) => `${s.lure_id}|${s.finish_id}`));
   for (const l of lures) {
-    const named = wordsOf(l.name).some((w) => w.length >= 4 && !IGNORE.has(w) && saidSet.has(w));
+    const named = wordsOf(l.name).some((w) => w.length >= 4 && !IGNORE_HERE.has(w) && saidSet.has(w));
     for (const f of l.finishes) {
-      const fw = wordsOf(f.name).filter((w) => !IGNORE.has(w));
+      const fw = wordsOf(f.name).filter((w) => !IGNORE_HERE.has(w));
       const full = fw.length > 0 && fw.every((w) => saidSet.has(w));
       if (full) cands.push({ lure_type: typeOf(l.lure_type), lure_id: l.id, finish_id: f.id, score: 2 + (named ? 1 : 0), inWater: water.has(`${l.id}|${f.id}`) });
     }
@@ -77,7 +86,7 @@ const lureLabel = (setup: Setup, catalog: Catalog | null) => {
  * outright is fatal: it is said again or tapped. A believable but surprising one, like a lure deeper than the water,
  * can be saved anyway.
  */
-export function doubts(s: LogState, parsed: Parsed): { message: string; fatal: boolean }[] {
+export function doubts(s: LogState, parsed: Parsed, target: VoiceTarget = "salmon_trout"): { message: string; fatal: boolean }[] {
   const out: { message: string; fatal: boolean }[] = [];
   const water = s.trip?.water_depth_ft ?? null;
   for (const a of parsed.actions) {
@@ -90,9 +99,38 @@ export function doubts(s: LogState, parsed: Parsed): { message: string; fatal: b
       else if (a.speed_mph < 0.8 || a.speed_mph > 4.5) out.push({ message: `${a.speed_mph} mph is an unusual trolling speed. Save it anyway?`, fatal: false });
     }
     if (a.temp_f != null && (a.temp_f < 32 || a.temp_f > 85)) out.push({ message: `${a.temp_f} °F is past what the log takes (32 to 85 °F). Say it again.`, fatal: true });
+    if (target === "walleye" && a.setting) {
+      // What a walleye pass can hold: a weight up to 64 oz, a lead up to 1,000 ft, lead core up to 10 colors.
+      const st = a.setting;
+      if (st.weight_oz != null && (st.weight_oz <= 0 || st.weight_oz > 64)) out.push({ message: `${st.weight_oz} oz is past what the log takes. Say it again.`, fatal: true });
+      if (st.back_ft != null && (st.back_ft < 0 || st.back_ft > 1000)) out.push({ message: `${st.back_ft} ft back is past what the log takes. Say it again.`, fatal: true });
+      if (st.leadcore_colors != null && (st.leadcore_colors <= 0 || st.leadcore_colors > 10)) out.push({ message: `${st.leadcore_colors} colors is past what the log takes. Say it again.`, fatal: true });
+    }
     if (a.weight_lb != null && (a.weight_lb <= 0 || a.weight_lb > 80)) out.push({ message: `${a.weight_lb} lb is past what the log takes. Say it again.`, fatal: true });
   }
   return out;
+}
+
+// ---- How a walleye line was let out ---------------------------------------------------------------------------
+
+/**
+ * What was said about getting a walleye lure down, put on the line's own delivery fields: "40 back" is the lead,
+ * "two ounce snap weight" the method and its weight, "three colors" lead core. A weight said with no method keeps
+ * the line's method when it takes a weight; nothing is guessed past that.
+ */
+export function withSaid(setup: Setup, st: RigSetting | null | undefined): Setup {
+  if (!st) return setup;
+  const named = st.method ?? (st.leadcore_colors != null ? "lead_core" : st.diver_setting != null ? "mini_diver" : null);
+  const method = named ?? setup.delivery_method ?? (st.back_ft != null ? "flat_line" : null);
+  if (!method) return setup;
+  const next = withDelivery({ ...setup, delivery_method: method }, {}), asks = deliveryAsks(method);
+  return {
+    ...next,
+    lead_ft: st.back_ft ?? next.lead_ft ?? null,
+    weight_oz: asks.weight ? st.weight_oz ?? next.weight_oz ?? null : null,
+    leadcore_colors: asks.colors ? st.leadcore_colors ?? next.leadcore_colors ?? null : null,
+    diver_setting: asks.diver ? st.diver_setting ?? next.diver_setting ?? null : null,
+  };
 }
 
 // ---- Applying -----------------------------------------------------------------------------------------------
@@ -108,6 +146,9 @@ export function applyVoice(s: LogState, e: VoiceEntry, parsed: Parsed, c: VoiceC
     if (r.problems.length) return { ...r, status: "saved", state: queueVoice(r.state, { ...e, parsed, status: "saved", entry_ids: [] }) };
     return r;
   }
+  // A trip at a walleye port is a walleye trip: its lures, its fish and its delivery fields.
+  const target = tripTarget(c.catalog, t0?.port), walleye = target === "walleye";
+  const catalog = catalogFor(c.catalog, target);
   let cur = s;
   const said: string[] = [], problems: string[] = [];
   let made: Made[] = [];
@@ -146,24 +187,34 @@ export function applyVoice(s: LogState, e: VoiceEntry, parsed: Parsed, c: VoiceC
         const base = line.current ?? line.last;
         if (!base) { problems.push(`${line.name} has no lure set yet.`); break; }
         const depth = a.depth_ft ?? base.lure_depth_ft;
+        if (walleye) {
+          const next = withSaid({ ...base, lure_depth_ft: depth }, a.setting);
+          step(setLine(cur, i, next, c.at, c.newId, c.where, VOICE), `${line.name}: ${a.depth_ft != null || !deliveryLine(next) ? `${depth} ft` : deliveryLine(next)}`);
+          break;
+        }
         step(setLine(cur, i, { ...base, lure_depth_ft: depth, rig_setting: a.setting ?? base.rig_setting ?? null }, c.at, c.newId, c.where, VOICE), `${line.name}: ${depth} ft`);
         break;
       }
       case "set_line": {
         if (!line) { problems.push("Say which line."); break; }
         const inWater = trip.lines.flatMap((l) => [l.current, l.last]).filter((x): x is Setup => Boolean(x));
-        const m = matchLure(a.lure_text ?? "", { inWater, catalog: c.catalog, lureId: a.lure_id ?? null });
-        const base = defaultSetup(line.last, trip.lines.map((l) => l.last));
+        const m = matchLure(a.lure_text ?? "", { inWater, catalog, lureId: a.lure_id ?? null, target });
+        const base = defaultSetup(line.last, trip.lines.map((l) => l.last), target);
         const type = m.lure_type ?? line.last?.lure_type ?? null;
         if (!type) { problems.push(`Couldn't tell the lure type. Set the ${line.name} by tapping.`); break; }
-        const depth = a.depth_ft ?? line.current?.lure_depth_ft ?? line.last?.lure_depth_ft ?? null;
+        // A walleye line with no depth typed yet carries 0: that is not a depth, so one has to be said.
+        const depth = a.depth_ft ?? (walleye ? line.current?.lure_depth_ft || line.last?.lure_depth_ft || null : line.current?.lure_depth_ft ?? line.last?.lure_depth_ft ?? null);
         if (depth === null) { problems.push(`Say how deep the ${line.name} runs.`); break; }
         const typed = withType(base, type);
-        const setup: Setup = m.lure_id
+        const made: Setup = m.lure_id
           ? { ...typed, lure_id: m.lure_id, finish_id: m.finish_id, lure_name_text: null, lure_size_text: null, lure_color_text: null, lure_depth_ft: depth, rig_setting: a.setting ?? null }
           : { ...typed, lure_id: null, finish_id: null, lure_name_text: (a.lure_text ?? "").trim().slice(0, 80) || null, lure_depth_ft: depth, rig_setting: a.setting ?? null };
+        // On a walleye trip what was said about the rig goes on the delivery fields, and no salmon rig setting is kept.
+        // A line set for the first time by voice takes nothing about its rig from another line: only what was said.
+        const own = line.last ? {} : { delivery_method: null, lead_ft: null, weight_oz: null, leadcore_colors: null, diver_model: null, diver_setting: null, board: null, board_position: null };
+        const setup = walleye ? withSaid({ ...made, ...own, rig_setting: null }, a.setting) : made;
         if (!m.lure_id) needsFix = true;
-        step(setLine(cur, i, setup, c.at, c.newId, c.where, VOICE), `${line.name}: ${lureLabel(setup, c.catalog)}, ${depth} ft`);
+        step(setLine(cur, i, setup, c.at, c.newId, c.where, VOICE), [`${line.name}: ${lureLabel(setup, catalog)}`, walleye ? deliveryLine(setup) : null, `${depth} ft`].filter(Boolean).join(", "));
         break;
       }
       case "probe_speed":

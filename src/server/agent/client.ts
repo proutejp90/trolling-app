@@ -6,7 +6,7 @@ import { briefWire, digestWire } from "../summaries/schema";
 import type { SummaryCall } from "../summaries/make";
 import type { ModelCall } from "./explain";
 import { extractedWalleyeWire, extractedWire, type ExtractCall } from "../reports/extract";
-import { voiceWire, type VoiceModelCall } from "../voice/model";
+import { voiceWire, voiceWireWalleye, type VoiceModelCall } from "../voice/model";
 import { recapWire, type RecapCall } from "../recap/make";
 
 /** The model name lives in an env var, as the spec asks. Opus 5.5 is the default. */
@@ -90,14 +90,14 @@ export const callSummary: SummaryCall = async ({ kind, system, user, retryNote, 
  * Voice logging's call (docs/VOICE-AND-RECAP.md): one short spoken sentence into log actions. Small and latency
  * sensitive (someone may have a fish on), so effort is low; what comes back is checked in src/server/voice/model.ts.
  */
-export const callVoice: VoiceModelCall = async ({ system, user, signal }) => {
+export const callVoice: VoiceModelCall = async ({ system, user, signal, walleye }) => {
   client ??= new Anthropic({ maxRetries: 0 });
   const response = await client.messages.parse(
     {
       model: agentModel(), max_tokens: 2000, ...thinkingFor(agentModel()),
       system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: user }],
-      output_config: { effort: "low", format: zodOutputFormat(voiceWire) },
+      output_config: { effort: "low", format: zodOutputFormat(walleye ? voiceWireWalleye : voiceWire) },
     },
     { signal },
   );

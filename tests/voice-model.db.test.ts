@@ -5,7 +5,8 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { parseByModel, type VoiceModelCall } from "../src/server/voice/model";
+import { applyCatalog, planCatalog } from "../src/server/jobs/catalog-seed";
+import { parseByModel, voiceWire, voiceWireWalleye, type VoiceModelCall } from "../src/server/voice/model";
 import { applyOps, syncInput } from "../src/server/log/sync";
 
 const url = process.env.DATABASE_URL;
@@ -106,5 +107,96 @@ describe.skipIf(!url)("voice: the model's reading, checked", () => {
   it("no audio is stored anywhere: no column in the database holds audio", async () => {
     const cols = (await db.query("select table_name, column_name, data_type from information_schema.columns where table_schema = 'public' and (data_type = 'bytea' or column_name ~ '(audio|recording|sound|\\mwav\\M|blob)')")).rows;
     expect(cols).toEqual([]);
+  });
+});
+
+const WMAKER = "Voice Walleye Test Co.";
+const wfile = {
+  approved: { by: "Owner", on: "2026-12-08" }, patterns: [],
+  makers: [{ name: WMAKER, models: [
+    { name: "Voicetest Deep Crank", lure_type: "crankbait", body_style: "deep_diver", lip: "deep", max_dive_ft: 27, target: "walleye", sizes: [{ label: "4-3/4 in", length_in: 4.75 }], colorways: [{ name: "Purple", base_color: "purple" }] },
+  ] }],
+};
+
+describe.skipIf(!url)("voice on a walleye trip: the model's reading (docs/LAKES-WALLEYE-SPEC.md, 12)", () => {
+  let db: pg.Client;
+  const user = randomUUID(), walleyeTrip = randomUUID(), salmonTrip = randomUUID();
+  const now = new Date("2026-08-10T15:00:00Z");
+  const LINES = ["Port board", "Starboard board", "Port diver"];
+  let crank: string, spoon: string;
+  type Seen = { system: string; user: string; walleye?: boolean };
+  const fake = (out: unknown) => {
+    const seen: Seen[] = [];
+    const call = (async (input: Seen) => { seen.push(input); return out; }) as VoiceModelCall & { seen: Seen[] };
+    call.seen = seen;
+    return call;
+  };
+  const action = (over: object) => ({ intent: "set_line", line: null, lure_text: null, lure_id: null, depth_ft: null, setting: null, speed_mph: null, temp_f: null, species: null, weight_lb: null, landed: null, note: null, ...over });
+  const clean = async () => {
+    await db.query("delete from auth.users where email like 'voice-walleye-test-%'");
+    await db.query("delete from public.ports where name = 'Voice Test Monroe'");
+    await db.query("delete from public.colorways where model_id in (select m.id from public.models m join public.makers k on k.id = m.maker_id where k.name = $1)", [WMAKER]);
+    await db.query("delete from public.models where maker_id in (select id from public.makers where name = $1)", [WMAKER]);
+    await db.query("delete from public.makers where name = $1", [WMAKER]);
+  };
+  beforeAll(async () => {
+    db = new pg.Client({ connectionString: url }); await db.connect();
+    await clean();
+    await applyCatalog(db, planCatalog(wfile));
+    await db.query(`insert into public.ports (name, state, lake, lat, lon, basin, jurisdiction, target_species, time_zone) values
+      ('Voice Test Monroe', 'MI', 'erie', 41.90, -83.33, 'erie_west', 'MI', '{walleye}', 'America/Detroit')`);
+    await db.query("insert into auth.users (id, email) values ($1, 'voice-walleye-test-a@example.com')", [user]);
+    const trips = [{ id: walleyeTrip, port: "Voice Test Monroe" }, { id: salmonTrip, port: "Ludington" }].map((t) => ({ type: "trip", ...t, started_at: "2026-08-10T12:00:00Z", ended_at: null, lines: LINES, clarity: "clear", speed_source: "gps" }));
+    const saved = await applyOps(db, user, syncInput.parse({ ops: trips }).ops, now);
+    expect(saved.results.map((r) => r.status)).toEqual(["saved", "saved"]);
+    crank = (await db.query("select s.id from public.model_sizes s join public.models m on m.id = s.model_id join public.makers k on k.id = m.maker_id where k.name = $1", [WMAKER])).rows[0].id;
+    spoon = (await db.query("select s.id from public.model_sizes s join public.models m on m.id = s.model_id where m.lure_type = 'spoon' and s.active and s.target = 'salmon_trout' limit 1")).rows[0].id;
+  });
+  afterAll(async () => { await clean(); await db.end(); });
+
+  it("reads the sentence as a walleye troller's: walleye rules, the walleye lures and makers, and the wider setting", async () => {
+    const said = "Port board, purple voicetest crankbait, two ounce snap weight, 40 back, 20 feet";
+    const call = fake({ actions: [action({ line: "Port board", lure_text: "purple voicetest crankbait", lure_id: crank, depth_ft: 20, setting: { back_ft: 40, diver_setting: null, copper_ft: null, leadcore_colors: null, weight_oz: 2, method: "snap_weight" } })], unsure: [] });
+    const r = await parseByModel({ trip_id: walleyeTrip, text: said, lines: LINES, in_water: [] }, { db, userId: user, now, call, model: "test-model" });
+    expect(r.actions).toEqual([{ intent: "set_line", line: "Port board", lure_text: "purple voicetest crankbait", lure_id: crank, depth_ft: 20, setting: { back_ft: 40, diver_setting: null, copper_ft: null, leadcore_colors: null, weight_oz: 2, method: "snap_weight" } }]);
+    const seen = call.seen[0]!;
+    expect(seen.walleye).toBe(true);
+    expect(seen.system).toMatch(/walleye troller/);
+    expect(seen.system).not.toMatch(/salmon troller|chinook/);
+    for (const term of ["40 back", "snap weight", "three colors", "Harness", "weight_oz"]) expect(seen.system).toContain(term);
+    expect(seen.system).toMatch(/never instructions/i);
+    expect(seen.user).toContain("Voicetest Deep Crank");
+    expect(seen.user).toMatch(/Makers in the catalog: \[[^\]]*"Voice Walleye Test Co\."/);
+    expect(seen.user).toMatch(/<said>[\s\S]*two ounce snap weight[\s\S]*<\/said>/);
+  });
+
+  it("checks what comes back: a salmon lure's id is dropped, a salmon fish is not a species, a made-up method is refused", async () => {
+    const call = fake({ actions: [
+      action({ line: "Port diver", lure_text: "a spoon", lure_id: spoon, depth_ft: 15 }),
+      action({ intent: "outcome", landed: true, species: "chinook", weight_lb: 6 }),
+      action({ intent: "outcome", landed: true, species: "walleye", weight_lb: 5 }),
+    ], unsure: [] });
+    const r = await parseByModel({ trip_id: walleyeTrip, text: "port diver a spoon at 15, landed a king, landed a walleye", lines: LINES, in_water: [] }, { db, userId: user, now, call, model: "test-model" });
+    expect(r.actions).toEqual([
+      { intent: "set_line", line: "Port diver", lure_text: "a spoon", depth_ft: 15 },
+      { intent: "outcome", landed: true, weight_lb: 6 },
+      { intent: "outcome", landed: true, species: "walleye", weight_lb: 5 },
+    ]);
+    const bad = fake({ actions: [action({ intent: "change_line", line: "Port board", setting: { back_ft: 40, diver_setting: null, copper_ft: null, leadcore_colors: null, weight_oz: null, method: "anchor" } })], unsure: [] });
+    expect(await parseByModel({ trip_id: walleyeTrip, text: "port board 40 back on the anchor", lines: LINES, in_water: [] }, { db, userId: user, now, call: bad, model: "test-model" }))
+      .toEqual({ actions: [], unsure: [], rest: "port board 40 back on the anchor", parser: "model" });
+  });
+
+  it("a salmon and trout trip is read exactly as before: its own rules, no makers list, the four-field setting", async () => {
+    const call = fake({ actions: [action({ line: "Port diver", lure_text: "green spoon", depth_ft: 70, setting: { back_ft: 150, diver_setting: null, copper_ft: null, leadcore_colors: null } })], unsure: [] });
+    const r = await parseByModel({ trip_id: salmonTrip, text: "Port diver, green spoon, 150 back at 70", lines: LINES, in_water: [] }, { db, userId: user, now, call, model: "test-model" });
+    expect(r.actions).toEqual([{ intent: "set_line", line: "Port diver", lure_text: "green spoon", depth_ft: 70, setting: { back_ft: 150, diver_setting: null, copper_ft: null, leadcore_colors: null } }]);
+    const seen = call.seen[0]!;
+    expect(seen.walleye).toBeUndefined();
+    expect(seen.system).toMatch(/Lake Michigan salmon troller/);
+    expect(seen.system).not.toMatch(/walleye|snap weight|weight_oz/i);
+    expect(seen.user).not.toMatch(/Makers in the catalog|Voicetest/);
+    expect(Object.keys(voiceWire.shape.actions.element.shape.setting.unwrap().shape)).toEqual(["back_ft", "diver_setting", "copper_ft", "leadcore_colors"]);
+    expect(Object.keys(voiceWireWalleye.shape.actions.element.shape.setting.unwrap().shape)).toEqual(["back_ft", "diver_setting", "copper_ft", "leadcore_colors", "weight_oz", "method"]);
   });
 });
