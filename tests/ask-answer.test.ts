@@ -89,3 +89,69 @@ describe("the check (docs/ASK-TERN.md, 2.6)", () => {
     expect(checkAnswer("Fish are at 50 ft.", ["60 ft"], results, place)).toContain('emphasis "60 ft" is not in the answer');
   });
 });
+
+describe("the other lakes (docs/LAKES-WALLEYE-SPEC.md, 12)", () => {
+  const erie = { port: "Luna Pier", port_from: "lake" as const, date: "2026-10-14", part_of_day: null, month: null, lake: "Lake Erie", basin: null };
+  const linkData = (over: Record<string, unknown> = {}) => ({
+    port: "Luna Pier", lake: "Lake Erie", link: { jurisdiction: "ON", name: "Ontario", url: "https://www.ontario.ca/zone-19" }, asked: null,
+    notices: [{ kind: "algae" as const, text: "Algae bloom forecast active", url: "https://example.gov/algae", showing: true }], notice_asked: null, ...over,
+  });
+  const links = (over: Record<string, unknown> = {}): LookupResult => ({ lookup: "get_port_links", input: { port: "Luna Pier" }, data: linkData(over) });
+  const walleyeWork = summarizeWorking({
+    port: "Luna Pier", windowDays: 21, floor: 5, now: new Date("2026-10-14T14:00:00Z"), shared: null, walleye: true, fallback: { level: "report", label: "Michigan DNR report, Oct 8" },
+    rows: [{ port: "Luna Pier", report_date: "2026-10-08", distance_mi: 0, lure_depth_min_ft: 18, lure_depth_max_ft: 24, water_depth_min_ft: null, water_depth_max_ft: null, lures: ["crawler harness"], colors: ["purple"] }],
+  });
+  const setup: LookupResult = { lookup: "get_recommendation", input: { port: "Luna Pier", date: "2026-10-14" }, data: {
+    port: "Luna Pier", date: "2026-10-14", status: "ok", recommendation_id: null, confidence: "medium", target: "walleye", depth_ft: { min: 18, max: 22 }, speed_mph: { min: 2, max: 2 },
+    setups: [{ rank: 1, lure_type: "Crankbait", lure: "Bandit Walleye Deep", finish: "Purple Chrome", depth_ft: { min: 18, max: 22 }, speed_mph: { min: 2, max: 2 } }], questions: [], depth_label: "your sonar marks" } };
+
+  it("limits and notices are read only for a port that links out, so Lake Michigan's questions are read as before", () => {
+    expect(classify("What's the walleye limit in Ontario?", { links: true })).toBe("limits");
+    expect(classify("Do I need an Ontario licence?", { links: true })).toBe("limits");
+    expect(classify("Is there an algae bloom?", { links: true })).toBe("notice");
+    expect(classify("What's the walleye limit in Ontario?")).not.toBe("limits");
+    expect(classify("Is there an algae bloom?")).not.toBe("notice");
+    expect(keywordPlan("limits", "What's the walleye limit in Ontario?", erie)).toEqual([{ lookup: "get_port_links", args: { port: "Luna Pier", jurisdiction: "ON" } }]);
+    expect(keywordPlan("limits", "What's the limit here?", erie)).toEqual([{ lookup: "get_port_links", args: { port: "Luna Pier" } }]);
+    expect(keywordPlan("notice", "Any low oxygen near bottom?", erie)).toEqual([{ lookup: "get_port_links", args: { port: "Luna Pier", notice: "low_oxygen" } }]);
+  });
+  it("a limits answer is a link and never a number or a rule", () => {
+    const t = templateAnswer("limits", [links()], erie);
+    expect(t.answer).toBe("Waypoint does not state limits, seasons or licence rules. Ontario sets them for its waters of Lake Erie: its own page is linked below.");
+    expect(t.answer).not.toMatch(/\d/);
+    expect(buildCards([links({ notices: [] })])).toEqual([{ kind: "links", lookup: "get_port_links", title: "Check current limits", header: "Ontario · Lake Erie", link: { href: "https://www.ontario.ca/zone-19", label: "Ontario's page" } }]);
+    expect(templateAnswer("limits", [links({ link: null, asked: "Ohio" })], erie).answer).toBe("Waypoint does not state limits, seasons or licence rules. It has no page yet for Ohio on Lake Erie.");
+  });
+  it("an algae answer is the status line and the link in season, and says nothing is showing out of it", () => {
+    const inSeason = templateAnswer("notice", [links({ notice_asked: "algae" })], erie);
+    expect(inSeason.answer).toBe("Algae bloom forecast active for Lake Erie. The forecast's own page, linked below, shows where. Waypoint does not say whether it reaches Luna Pier.");
+    expect(buildCards([links({ link: null, notice_asked: "algae" })]).map((c) => [c.title, c.link.href])).toEqual([["Algae bloom forecast active", "https://example.gov/algae"]]);
+    const out = [links({ link: null, notice_asked: "algae", notices: [{ kind: "algae", text: "Algae bloom forecast active", url: "https://example.gov/algae", showing: false }] })];
+    expect(templateAnswer("notice", out, erie).answer).toBe("No algae bloom forecast notice is showing for Luna Pier now.");
+    expect(buildCards(out)).toEqual([]);
+    expect(templateAnswer("notice", [links({ notice_asked: "low_oxygen" })], erie).answer).toBe("Waypoint has no low oxygen forecast notice for Luna Pier.");
+  });
+  it("names the port in the source line when the question named a lake or a basin", () => {
+    const rs: LookupResult[] = [{ lookup: "get_whats_working", input: { port: "Luna Pier", days: 21 }, data: walleyeWork }];
+    expect(sourceLine(rs, erie)).toBe("For Luna Pier, Lake Erie. From 1 DNR report.");
+    expect(sourceLine(rs, { ...erie, port_from: "basin", basin: "the Western Basin" })).toBe("For Luna Pier, Western Basin, Lake Erie. From 1 DNR report.");
+    expect(sourceLine(rs, { ...erie, port_from: "question" })).toBe("From 1 DNR report.");
+  });
+  it("a walleye depth is said with where it came from, in the template and in the check", () => {
+    const rs: LookupResult[] = [{ lookup: "get_whats_working", input: { port: "Luna Pier", days: 21 }, data: walleyeWork }, setup];
+    expect(templateAnswer("working", rs, erie).answer).toBe("DNR reports near Luna Pier put walleye at 18 to 24 ft, mostly on crawler harness in purple. From 1 report in the last 6 days.");
+    expect(templateAnswer("setup", rs, erie).answer).toBe("Today's top setup at Luna Pier: Bandit Walleye Deep, Purple Chrome at 18 to 22 ft, from your sonar marks, 2 mph.");
+    for (const kind of ["working", "setup"] as const) expect(checkAnswer(templateAnswer(kind, rs, erie).answer, [], rs, erie)).toEqual([]);
+    expect(checkAnswer("Run crankbaits at 18 to 22 ft.", [], rs, erie).join(" ")).toMatch(/without saying where it came from/);
+    expect(checkAnswer("Your sonar marks put the crankbait at 18 to 22 ft.", [], rs, erie)).toEqual([]);
+  });
+  it("a walleye port with no report says which level stands in, and its conditions never speak of a break", () => {
+    const none = summarizeWorking({ port: "Luna Pier", windowDays: 21, floor: 5, now: new Date("2026-10-14T14:00:00Z"), shared: null, rows: [], walleye: true, fallback: { level: "pattern", label: "Starting pattern. No catches logged here yet." } });
+    expect(templateAnswer("working", [{ lookup: "get_whats_working", input: { port: "Luna Pier", days: 21 }, data: none }], erie).answer).toBe("No reports from Luna Pier in the last 21 days. Starting pattern. No catches logged here yet.");
+    const c: LookupResult = { lookup: "get_conditions", input: { port: "Luna Pier", date: "2026-10-14" }, data: {
+      port: "Luna Pier", date: "2026-10-14", day_kind: "today", part_of_day: null, surface: { temp_f: 58, source: "modeled", station: null, age_minutes: null }, break: null,
+      wind: { from: "west", mph: { min: 8, max: 12 }, source: "forecast" }, waves: { ft: 2, source: "forecast", station: null, age_minutes: null }, sky: null, marine: null, alerts: [], more_url: "", walleye: true, source: "NOAA lake model", missing: [] } };
+    expect(templateAnswer("conditions", [c], erie).answer).toBe("Off Luna Pier: surface 58 °F, west wind 8 to 12 mph, waves 2 ft.");
+    expect(buildCards([c])[0]!.numbers!.map((n) => n.label)).toEqual(["Surface", "Waves"]);
+  });
+});

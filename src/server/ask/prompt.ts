@@ -7,7 +7,7 @@ import { z as z4 } from "zod/v4";
 import type { QuestionKind } from "./answer";
 import { LOOKUP_HELP, LOOKUP_NAMES, type LookupResult } from "./lookups";
 
-export const ASK_PROMPT_VERSION = "ask-2";
+export const ASK_PROMPT_VERSION = "ask-3";
 
 /**
  * The route's arguments: one set of named fields, each null when it does not apply, filled by the model as structured
@@ -29,6 +29,8 @@ const routeArgs = z4.object({
   lure_type: z4.string().nullable(),
   text: z4.string().nullable(),
   colors: z4.array(z4.string()).nullable(),
+  jurisdiction: z4.string().nullable(),
+  notice: z4.string().nullable(),
 });
 export type RouteArgs = z4.infer<typeof routeArgs>;
 
@@ -47,6 +49,7 @@ const TAKES: Record<string, (keyof RouteArgs)[]> = {
   get_season: ["port", "species", "month"],
   search_catalog: ["text", "lure_type", "colors"],
   resolve_place_time: ["text"],
+  get_port_links: ["port", "jurisdiction", "notice"],
 };
 
 /** The route's fields for one lookup: nulls dropped, and a month (with its year, or this year) made the log's month. Values are passed as sent, so the lookup's schema decides. */
@@ -68,25 +71,28 @@ const ARGS: Record<string, string> = {
   get_whats_working: "port, species (optional), days (optional, 1 to 21, default 21)",
   get_recommendation: "port, date, part_of_day (optional), species (optional: chinook, brown_trout or lake_trout)",
   explain_recommendation: "port, date, part_of_day (optional), species (optional)",
-  get_my_log: "port (optional), year and month (optional), from and to (optional), depth_min_ft and depth_max_ft (optional), lure_type (optional: spoon, flasher_fly, meat_rig, plug), species (optional)",
+  get_my_log: "port (optional), year and month (optional), from and to (optional), depth_min_ft and depth_max_ft (optional), lure_type (optional: spoon, flasher_fly, meat_rig, plug, crankbait, crawler_harness), species (optional)",
   get_season: "port, species (optional), month (optional, 1 to 12)",
-  search_catalog: "text (the angler's words), lure_type (optional: spoon, plug, fly, meat_rig, attractor), colors (optional)",
+  search_catalog: "text (the angler's words), lure_type (optional: spoon, plug, fly, meat_rig, attractor, crankbait, crawler_harness), colors (optional)",
   resolve_place_time: "text (the question)",
+  get_port_links: "port, jurisdiction (optional: MI, WI, IL, IN, OH, PA, NY or ON, when the question names one), notice (optional: algae or low_oxygen)",
 };
 
-export const ROUTE_SYSTEM = `You route questions from Lake Michigan trolling anglers to the app Waypoint's lookups. You do not answer them.
+export const ROUTE_SYSTEM = `You route questions from Great Lakes trolling anglers to the app Waypoint's lookups. You do not answer them.
 
-Return up to four lookup calls that together hold what the answer needs. Each call has a lookup and an args object. Fill the args each lookup takes, below, and set every other field to null. Port is a port's name as the angler would say it ("Grand Haven"); dates are YYYY-MM-DD; species is one of chinook, coho, steelhead, brown_trout, lake_trout, salmon, trout. Use only these lookups:
+Return up to four lookup calls that together hold what the answer needs. Each call has a lookup and an args object. Fill the args each lookup takes, below, and set every other field to null. Port is a port's name as the angler would say it ("Grand Haven"); dates are YYYY-MM-DD; species is one of chinook, coho, steelhead, brown_trout, lake_trout, salmon, trout, walleye. Use only these lookups:
 ${LOOKUP_NAMES.map((n) => `- ${n}: ${LOOKUP_HELP[n]} Arguments: ${ARGS[n]}`).join("\n")}
 
 Rules:
-- Use the port the question names. With none, use the port given as "Port on screen or home port". With neither, return no calls.
+- Use the port the question names. With none, use the port given as "Port on screen or home port": when the question names a lake or a basin, that port is already the one to use for it. With neither, return no calls.
+- The port decides the fish: a walleye port is answered for walleye, whatever fish the question names.
 - Dates are YYYY-MM-DD in the angler's time zone. "Today" is the date given. "Tomorrow" is the day after. A weekday is the next one, today included.
 - "What's working": get_whats_working, get_conditions and get_recommendation for that port and day.
 - Water, the break or weather: get_conditions. "Is it fishable": get_conditions for that day and part of day.
 - "Why" a setup: explain_recommendation and get_recommendation.
 - Questions about the angler's own catches ("for me", "my log"): get_my_log, and only if the angler is signed in.
 - A lure, maker or color on its own: search_catalog.
+- Limits, seasons, licences, an algae bloom or low oxygen: get_port_links and nothing else. The app links out and never states a rule.
 - Never ask about several ports at once; never call anything else.`;
 
 export function routeUser(a: { question: string; today: string; port: string | null; timeZone: string; signedIn: boolean }): string {
@@ -98,6 +104,7 @@ export const ANSWER_SYSTEM = `You write Waypoint's answer to an angler's questio
 Rules:
 - Two or three plain sentences, 60 words at most. Lead with the direct answer.
 - Every number, depth, speed, temperature, lure, color, port and date you write must appear in the results. Never round a number into one the results do not hold, never invent a range.
+- At a walleye port (a result's "walleye" is true, or its target is walleye): write a depth only with where it came from, in the result's own words ("depth_label" for a setup, "label" for reports), and never speak of a temperature break.
 - What's working: the depth range, the presentation and color, then how fresh the evidence is ("from 3 reports in the last 10 days").
 - Conditions: the two or three facts that matter, such as break depth, wind and waves. Name any marine alert first.
 - Is it fishable: what the forecast shows for wave height, wind and alerts at that time. Never tell the angler to go or to stay home, and never judge safety.

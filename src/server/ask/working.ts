@@ -29,6 +29,12 @@ export interface Working {
   /** The footer line when shared catches are below the floor. */
   shared_note: string | null;
   missing: string[];
+  /** A walleye port's reports: its answers name the fish, and its depths are said as the DNR reports'. */
+  walleye?: boolean;
+  /** What a depth from here is labeled with in an answer. */
+  label?: string;
+  /** A port with no figures of its own: which level of the new-port order stands in, and its label ("Across the Western Basin"). */
+  fallback?: { level: string; label: string | null } | null;
 }
 
 const BAND = 10;
@@ -53,7 +59,7 @@ const range = (a: number | null, b: number | null): Range | null => {
   return { min: Math.min(x, y), max: Math.max(x, y) };
 };
 
-export function summarizeWorking(input: { port: string; windowDays: number; rows: readonly ReportLike[]; shared: SharedLike | null; floor: number; now: Date }): Working {
+export function summarizeWorking(input: { port: string; windowDays: number; rows: readonly ReportLike[]; shared: SharedLike | null; floor: number; now: Date; walleye?: boolean; fallback?: { level: string; label: string | null } | null }): Working {
   const rows = [...input.rows].sort((a, b) => b.report_date.localeCompare(a.report_date) || a.distance_mi - b.distance_mi);
   const depths = rows.map((r) => range(r.lure_depth_min_ft, r.lure_depth_max_ft));
   const bands = new Map<number, number>();
@@ -78,6 +84,7 @@ export function summarizeWorking(input: { port: string; windowDays: number; rows
     shared, shared_floor: input.floor,
     shared_note: shared ? null : `No shared catches here this week: fewer than ${input.floor} anglers have shared.`,
     missing: rows.length ? [] : [`No reports from ${input.port} in the last ${input.windowDays} days.`],
+    ...(input.walleye ? { walleye: true, label: "DNR reports", fallback: input.fallback ? { level: input.fallback.level, label: input.fallback.label } : null } : {}),
   };
 }
 

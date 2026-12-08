@@ -1824,6 +1824,19 @@ Lakes and walleye, build step 13, third part (`docs/LAKES-WALLEYE-SPEC.md`, 7 an
 - **Season calendar: not built.** The spec shows it "per port once `calendar_raw` has rows". There is no such table, no rows and no calendar screen on any lake yet, and the figures come from Ohio's and Michigan's yearly reports, which have not been extracted. Nothing is shown until that data exists.
 - **Left out.** Walleye wording in the reports digest (its sentence template says "Fish in reports" where it has no name), and evals for the walleye brief (they come with the walleye evals).
 
+## Ask Waypoint on the other lakes (Dec 2026)
+- **Lake and basin names** (docs/LAKES-WALLEYE-SPEC.md, 12). A question that names a lake or a basin and no port is answered for one port on that water: the port on screen if it is there, else the port the angler last used on that lake, else the lake's busiest, else its first. The source line says which ("For Luna Pier, Lake Erie. From ..."). Nothing tells the screen to change port.
+- **"Busiest" was left open by the spec.** It is the port with the most trips logged, by all anglers, over all time. Only the order is used; no count is shown.
+- **A lake answers to its short name except Lake Michigan**, because "Michigan" alone is far more often the state. "Saginaw Bay" alone means either half of it.
+- **Who may ask about a lake.** The same people who are offered it in the port picker: a lake in testing is an admin's only, a lake that is off is nobody's. Anyone else naming one of its ports is asked which port, as for any unknown place.
+- **The port decides the fish.** At a walleye port the reports read are the walleye lines, catalog searches read the walleye lures (also for the words crankbait, harness and walleye anywhere), and the setup is the walleye rules'. A salmon or trout question asked there is answered for walleye and says so first; that answer is the server's own words, not the model's.
+- **A depth with its label.** At a walleye port an answer that states a depth must also say where it came from, in the lookup's own words ("your sonar marks", "DNR reports", "your log"); the check turns away one that does not. Lake Michigan's answers are checked as before.
+- **No temperature break at a walleye port.** Its conditions answer, card, missing notes and follow-up questions do not speak of one.
+- **Limits and notices are a ninth lookup, `get_port_links`**, and two kinds of question, read only for a port off Lake Michigan (Lake Michigan has no link rows, and its questions are read as they always were). A limits, season or licence question gets one sentence saying the app does not state them, and the agency's own page as a card: the jurisdiction the question names (Ontario, Ohio and so on), else the port's own. A state with no confirmed page yet is said to have none. An algae or low oxygen question gets the spec's status line and the forecast's link while the notice is in season, and "No ... notice is showing" outside it. The season's dates are never handed to the answer. Both are worded by the server alone: no model plans or writes them.
+- **Chosen over** teaching the model to write regulation answers: a fixed sentence and a link cannot state a rule by mistake.
+- **Prompts** changed (`ask-3`): the route knows walleye, the two walleye lure types and the links lookup; the answer rule adds the depth label. The 20 walleye eval questions are the next part.
+- **Left out:** a what's-working answer summed across a whole basin (the answer is one port's, with the basin fallback label the port already carries); more than one lake in one question.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

@@ -7,8 +7,9 @@
 import { z } from "zod";
 import type { Queryable } from "../db";
 import { bundledRuleset, loadRuleset } from "../ruleset";
-import { buildCards, checkAnswer, classify, findResult, keywordPlan, sourceLine, templateAnswer, type AskCard, type PlanCall, type QuestionKind } from "./answer";
-import { LOOKUP_INPUTS, LOOKUP_NAMES, newMemo, PRIVATE_LOOKUPS, runLookup, searchCatalog, type LookupCtx, type LookupName, type LookupResult } from "./lookups";
+import { isAdmin } from "../admin";
+import { buildCards, checkAnswer, classify, clipWords, findResult, keywordPlan, sourceLine, templateAnswer, type AskCard, type PlanCall, type QuestionKind } from "./answer";
+import { isWalleyePort, LOOKUP_INPUTS, LOOKUP_NAMES, newMemo, PRIVATE_LOOKUPS, runLookup, searchCatalog, type LookupCtx, type LookupName, type LookupResult } from "./lookups";
 import { portIn, resolvePlaceTime, type PlaceTime } from "./place-time";
 
 export const askInput = z.object({
@@ -40,9 +41,14 @@ export interface AskDeps {
 export const normalize = (q: string) => q.toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();
 const QUESTION_WORDS = /[?]|\b(what|what's|whats|where|where's|how|how's|when|why|is|are|did|does|should|can|show)\b/i;
 
-function followupsFor(kind: QuestionKind, place: PlaceTime, signedIn: boolean): string[] {
+function followupsFor(kind: QuestionKind, place: PlaceTime, signedIn: boolean, walleye = false): string[] {
   const port = place.port ?? "my port";
   const own = signedIn ? "Show my log for this" : "Is it fishable tomorrow?";
+  // A walleye port has no temperature break to ask after.
+  if (walleye || kind === "limits" || kind === "notice") {
+    const all = [`What's working out of ${port}?`, `How's the water off ${port} today?`, `Is it fishable tomorrow out of ${port}?`];
+    return all.filter((_, i) => !(i === 0 && kind === "working") && !(i === 1 && kind === "conditions") && !(i === 2 && kind === "fishable"));
+  }
   switch (kind) {
     case "working": return [`Where's the break off ${port} today?`, `Why this setup at ${port} today?`, own];
     case "conditions": return [`What's working out of ${port}?`, `Is it fishable tomorrow out of ${port}?`];
@@ -51,6 +57,7 @@ function followupsFor(kind: QuestionKind, place: PlaceTime, signedIn: boolean): 
     case "log": return [`What's working out of ${port}?`];
     case "lures": return [`What's working out of ${port}?`];
     case "setup": return [`Why this setup at ${port} today?`, `What's working out of ${port}?`];
+    default: return [];
   }
 }
 
@@ -96,6 +103,7 @@ function summarize(rs: readonly LookupResult[]): Record<string, unknown> {
     : r.lookup === "get_conditions" ? { break: r.data.break, surface: r.data.surface?.temp_f ?? null, waves: r.data.waves?.ft ?? null, alerts: r.data.alerts.length }
     : r.lookup === "get_my_log" ? { passes: r.data.passes, hits: r.data.hits }
     : r.lookup === "search_catalog" ? { hits: r.data.hits.length }
+    : r.lookup === "get_port_links" ? { link: r.data.link?.jurisdiction ?? null, notices: r.data.notices.filter((n) => n.showing).length }
     : r.lookup === "get_recommendation" ? { status: r.data.status, setups: r.data.setups.length } : {}]));
 }
 
@@ -103,11 +111,26 @@ export async function ask(raw: z.input<typeof askInput>, deps: AskDeps): Promise
   const started = Date.now();
   const input = askInput.parse(raw);
   const rules = deps.db ? await loadRuleset(deps.db) : bundledRuleset();
-  const portNames = rules.ports.map((p) => p.name);
+  // The ports this person is offered: a lake in testing is an admin's only, a lake that is off is nobody's.
+  const lakeRows = deps.db ? (await deps.db.query("select id, name, admin_only from public.lakes where active order by sort")).rows as { id: string; name: string; admin_only: boolean }[] : [{ id: "michigan", name: "Lake Michigan", admin_only: false }];
+  const admin = deps.db && deps.user && lakeRows.some((l) => l.admin_only) ? await isAdmin(deps.db, deps.user.id) : false;
+  const lakes = lakeRows.filter((l) => !l.admin_only || admin);
+  const offered = rules.ports.filter((p) => lakes.some((l) => l.id === (p.lake ?? "michigan")));
+  const portNames = offered.map((p) => p.name);
+  // With a second lake offered, a question may name a lake or a basin: its last-used port, else its busiest by trips logged.
+  const many = lakes.length > 1 && deps.db;
+  const placeCtx = {
+    portRows: offered.map((p) => ({ name: p.name, lake: p.lake ?? "michigan", basin: p.basin ?? null })), lakes: lakes.map(({ id, name }) => ({ id, name })),
+    lastByLake: many && deps.user ? ((await deps.db!.query("select last_port_by_lake from public.profiles where user_id = $1", [deps.user.id])).rows[0]?.last_port_by_lake ?? {}) as Record<string, string> : {},
+    busiest: many ? (await deps.db!.query("select p.name from public.ports p join public.trips t on t.port_id = p.id group by p.name order by count(*) desc, p.name")).rows.map((r) => r.name as string) : [],
+  };
   const home = deps.user && deps.db ? (await deps.db.query("select home_port from public.angler_choices where user_id = $1", [deps.user.id])).rows[0]?.home_port ?? null : null;
   const current = input.port && portNames.includes(input.port) ? input.port : null;
-  const ctx: LookupCtx = { db: deps.db, now: deps.now, user: deps.user, timeZone: input.time_zone, current, home };
-  const place = resolvePlaceTime(input.question, { ports: portNames, now: deps.now, timeZone: input.time_zone, current, home });
+  const place = resolvePlaceTime(input.question, { ports: portNames, now: deps.now, timeZone: input.time_zone, current, home, ...placeCtx });
+  const asked = offered.find((p) => p.name === place.port);
+  // The port decides the fish, and whether it links out for limits and notices. Lake Michigan's ports are as they were.
+  const walleye = isWalleyePort(asked), links = Boolean(asked) && (asked!.lake ?? "michigan") !== "michigan";
+  const ctx: LookupCtx = { db: deps.db, now: deps.now, user: deps.user, timeZone: input.time_zone, current, home, place: placeCtx, walleye };
   // Today in the angler's time zone. The model is told this, not the question's day: told the question's "tomorrow" as
   // today, it planned the day after (2026-12-02).
   const today = resolvePlaceTime("", { ports: portNames, now: deps.now, timeZone: input.time_zone, current: null, home: null }).date;
@@ -123,12 +146,20 @@ export async function ask(raw: z.input<typeof askInput>, deps: AskDeps): Promise
     const at = { ...place, port: named, port_from: "question" as const };
     fast = { kind: "working", plan: keywordPlan("working", input.question, at) };
     Object.assign(place, at);
+  } else if ((place.port_from === "lake" || place.port_from === "basin") && !QUESTION_WORDS.test(input.question) && normalized.split(" ").length <= 4) {
+    // A lake or a basin on its own, like a port on its own.
+    fast = { kind: "working", plan: keywordPlan("working", input.question, place) };
   } else if (!QUESTION_WORDS.test(input.question) && normalized.split(" ").length <= 4) {
-    const hits = (await searchCatalog({ text: input.question }, await memo.rules(), null)).hits;
+    const hits = (await searchCatalog({ text: input.question }, await memo.rules(), null, walleye)).hits;
     if (hits.length && (normalized.split(" ").length <= 2 || classify(input.question) === "lures")) fast = { kind: "lures", plan: [{ lookup: "search_catalog", args: { text: input.question } }] };
   }
 
-  const kind: QuestionKind = fast?.kind ?? classify(input.question);
+  const kind: QuestionKind = fast?.kind ?? classify(input.question, { links });
+  // Limits and notices are links, worded by the server alone: no model plans or writes them.
+  const linkOnly = kind === "limits" || kind === "notice";
+  // A salmon or trout question at a walleye port: the port's own fish is answered, and the answer says so first.
+  const offTarget = walleye && !linkOnly && /\b(salmon|chinook|kings?|coho|steelhead|trout|lakers?)\b/i.test(input.question)
+    ? `${place.port} is a walleye port, so this is for walleye. Waypoint has no salmon or trout numbers there.` : null;
   const base = { question: input.question, kind, port: place.port, date: place.date, cached: false };
 
   // ---- Limits and the cache (fast-path searches are free and are not cached) ----
@@ -161,7 +192,7 @@ export async function ask(raw: z.input<typeof askInput>, deps: AskDeps): Promise
   // Why the model's plan was or was not used, kept on the row for review: an error, a timeout, no calls, or calls a lookup's schema turned down.
   let route: RouteOutcome | null = null;
   const usable = (calls: PlanCall[]) => calls.filter((c) => LOOKUP_NAMES.includes(c.lookup) && LOOKUP_INPUTS[c.lookup].safeParse(c.args).success && (signedIn || !PRIVATE_LOOKUPS.includes(c.lookup)));
-  if (!fast && deps.route) {
+  if (!fast && !linkOnly && deps.route) {
     const routed = await attempt(deps.timeoutMs ?? 8000, (signal) => deps.route!({ question: input.question, today, port: place.port, timeZone: input.time_zone, signedIn, signal }));
     if ("error" in routed) {
       route = { status: routed.timedOut ? "timeout" : "error", error: routed.error, dropped: [] };
@@ -201,7 +232,7 @@ export async function ask(raw: z.input<typeof askInput>, deps: AskDeps): Promise
   let written: { answer: string; emphasis: string[]; missing: string[]; followups: string[] } | null = null;
   let check: AskAnswer["check"] = "template";
   let problems: string[] = [];
-  if (!fast && deps.write && results.length) {
+  if (!fast && !linkOnly && !offTarget && deps.write && results.length) {
     const first = await withTimeout(deps.timeoutMs ?? 8000, (signal) => deps.write!({ question: input.question, kind, results, signal }));
     problems = first ? checkAnswer(first.answer, first.emphasis, results, at, portNames) : ["no answer"];
     if (first && !problems.length) { written = first; check = "passed"; }
@@ -211,13 +242,13 @@ export async function ask(raw: z.input<typeof askInput>, deps: AskDeps): Promise
       if (second && !again.length) { written = second; check = "retried"; } else problems = again;
     }
   }
-  const words = written ?? { ...template, followups: [] };
+  const words = written ?? { ...template, ...(offTarget ? { answer: clipWords(`${offTarget} ${template.answer}`) } : {}), followups: [] };
   const working = findResult(results, "get_whats_working")?.data;
   const answer: Omit<AskAnswer, "id"> = {
     ...base, port: at.port, date: at.date, answer: words.answer, emphasis: words.emphasis.filter((e) => words.answer.includes(e)),
-    source_line: sourceLine(results), cards: buildCards(results),
-    missing: [...new Set([...template.missing, ...(written?.missing ?? [])])].slice(0, 4),
-    followups: (written?.followups.length ? written.followups : followupsFor(kind, at, signedIn)).filter((f) => f.length <= 80).slice(0, 3),
+    source_line: sourceLine(results, at), cards: buildCards(results),
+    missing: [...new Set([...(offTarget ? [offTarget] : []), ...template.missing, ...(written?.missing ?? [])])].slice(0, 4),
+    followups: (written?.followups.length ? written.followups : followupsFor(kind, at, signedIn, walleye)).filter((f) => f.length <= 80).slice(0, 3),
     footer: working?.shared_note ?? null, check, fast: Boolean(fast),
   };
 

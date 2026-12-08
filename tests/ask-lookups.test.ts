@@ -4,8 +4,8 @@ import { bundledRuleset } from "../src/server/ruleset";
 import type { DataPass } from "../src/lib/log-stats";
 
 describe("each lookup's input (docs/ASK-TERN.md, 1)", () => {
-  it("there are exactly the eight lookups the spec names", () => {
-    expect(LOOKUP_NAMES).toEqual(["get_conditions", "get_whats_working", "get_recommendation", "explain_recommendation", "get_my_log", "get_season", "search_catalog", "resolve_place_time"]);
+  it("there are exactly the eight lookups the spec names, and the links lookup the other lakes added", () => {
+    expect(LOOKUP_NAMES).toEqual(["get_conditions", "get_whats_working", "get_recommendation", "explain_recommendation", "get_my_log", "get_season", "search_catalog", "resolve_place_time", "get_port_links"]);
   });
   it("accepts what it should and turns away the rest", () => {
     expect(LOOKUP_INPUTS.get_conditions.safeParse({ port: "Ludington", date: "2026-10-15", part_of_day: "morning" }).success).toBe(true);
@@ -48,6 +48,16 @@ describe("search_catalog", () => {
     expect(hits.length).toBeGreaterThan(0);
     expect(hits.every((h) => h.lure_type === "spoon" && /green/i.test(`${h.finish} ${h.lure}`))).toBe(true);
     expect((await searchCatalog({ text: "zzzz nothing" }, rules, null)).hits).toEqual([]);
+  });
+  it("reads the walleye lures at a walleye port or for walleye's own words, and never mixes the two lists", async () => {
+    const lure = (id: string, lure_type: string, name: string) => ({ id, lure_type, name, is_house_brand: false, active: true, finishes: [{ id: `${id}-f`, name: "Purple Chrome", base_color: "purple", finish_types: [], active: true }] });
+    const rules = { ...bundledRuleset(), walleye_catalog: { lures: [lure("w1", "crankbait", "Bandit Walleye Deep"), lure("w2", "crawler_harness", "Crawler harness")] } } as unknown as ReturnType<typeof bundledRuleset>;
+    expect((await searchCatalog({ text: "purple crankbaits" }, rules, null)).hits.map((h) => h.lure)).toEqual(["Bandit Walleye Deep"]);
+    expect((await searchCatalog({ text: "purple" }, rules, null, true)).hits.map((h) => h.lure_type).sort()).toEqual(["crankbait", "crawler_harness"]);
+    expect((await searchCatalog({ text: "bandit" }, rules, null)).hits).toEqual([]);
+    expect((await searchCatalog({ text: "green glow spoons" }, rules, null, true)).hits).toEqual([]);
+    expect(LOOKUP_INPUTS.get_my_log.safeParse({ lure_type: "crankbait", species: "walleye" }).success).toBe(true);
+    expect(LOOKUP_INPUTS.get_whats_working.safeParse({ port: "Luna Pier", species: "walleye" }).success).toBe(true);
   });
 });
 
