@@ -138,6 +138,12 @@ async function limitsFrom(q: Queryable): Promise<CombineLimits> {
 }
 
 /**
+ * The combined figures and the lure review queue are Lake Michigan's salmon and trout figures: a pass at a walleye
+ * port, or on a walleye lure type, is left out of both (docs/LAKES-WALLEYE-SPEC.md, 11: levels are never mixed).
+ */
+const NOT_WALLEYE = "t.port_id not in (select id from public.ports where 'walleye' = any(coalesce(target_species, '{}'))) and x.lure_type in ('spoon', 'flasher_fly', 'meat_rig', 'plug')";
+
+/**
  * The nightly rebuild. Reads the yes anglers' passes, works out every figure, and replaces both
  * tables in one call each, so a reader sees the old figures or the new, never a mix.
  */
@@ -148,7 +154,8 @@ export async function rebuildCombined(q: Queryable, now: Date, ruleset?: Ruleset
             extract(month from x.started_at at time zone 'America/Detroit')::int as month
      from public.passes x join public.trips t on t.id = x.trip_id
      join public.angler_choices a on a.user_id = t.user_id and a.improve_app = 'yes'
-     left join public.colorways c on c.id = x.finish_id`);
+     left join public.colorways c on c.id = x.finish_id
+     where ${NOT_WALLEYE}`);
   const passes: CombinedPass[] = rows.map((r) => ({
     angler: r.angler as string, lure_type: r.lure_type as SetupLureType, pattern_id: (r.pattern_id as string | null) ?? null,
     depth_ft: r.lure_depth_ft === null ? null : Number(r.lure_depth_ft), clarity: (r.clarity as string | null) ?? null, sky: (r.sky as string | null) ?? null,
@@ -164,7 +171,7 @@ export async function rebuildCombined(q: Queryable, now: Date, ruleset?: Ruleset
     `select t.user_id::text as angler, x.lure_type, x.lure_name_text as name, x.lure_size_text as size, x.lure_color_text as color
      from public.passes x join public.trips t on t.id = x.trip_id
      join public.angler_choices a on a.user_id = t.user_id and a.improve_app = 'yes'
-     where x.lure_name_text is not null`)).rows as TypedLure[];
+     where x.lure_name_text is not null and ${NOT_WALLEYE}`)).rows as TypedLure[];
   const submissions = gatherSubmissions(typedRows);
   await q.query("select public.replace_catalog_submissions($1::jsonb, $2)", [JSON.stringify(submissions), now]);
   return { passes_read: passes.length, anglers: new Set(passes.map((p) => p.angler)).size, figures: stats.length, audit: audit.length, submissions: submissions.length };

@@ -536,4 +536,94 @@ test.describe("port picker with lake tabs", () => {
     await page.goto("/?port=Ludington");
     await expect(page.locator("[data-walleye-spread]")).toHaveCount(0);
   });
+
+  test("a walleye trip: Muddy at the start, walleye lures, how the line gets down, ticked bottom and a walleye landed; a Lake Michigan port and another angler get the trip they always had", async ({ page, browser }) => {
+    await db.query(
+      `insert into public.angler_choices (user_id, improve_app, privacy_version_seen, answered_at) values ($1, 'no', 'test', now()), ($2, 'no', 'test', now())
+       on conflict (user_id) do update set improve_app = 'no', privacy_version_seen = 'test', answered_at = now()`, [owner.id, angler.id]);
+    // Another angler: the lake is in testing, so the walleye port is not offered.
+    const other = await browser.newPage();
+    await other.clock.setFixedTime(new Date(NOW));
+    await other.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
+    await signIn(other, angler);
+    await other.goto("/log");
+    await other.getByRole("button", { name: "Start a trip" }).click();
+    await expect(other.getByLabel("Port", { exact: true }).locator("option", { hasText: "Ludington" })).toHaveCount(1);
+    await expect(other.getByLabel("Port", { exact: true }).locator("option", { hasText: "Test Monroe" })).toHaveCount(0);
+    await other.close();
+
+    await signIn(page, owner);
+    await page.goto("/log");
+    await page.getByRole("button", { name: "Start a trip" }).click();
+    const port = page.getByLabel("Port", { exact: true }), clarity = page.getByRole("group", { name: "Water clarity" });
+    // A Lake Michigan port asks in Lake Michigan's words.
+    await port.selectOption("Ludington");
+    await expect(clarity.locator("label")).toHaveText(["Clear", "Stained", "Murky", "Not sure"]);
+    await port.selectOption("Test Monroe");
+    await expect(clarity.locator("label")).toHaveText(["Clear", "Stained", "Muddy", "Not sure"]);
+    // The lines are picked one by one here, whatever rods an earlier test saved.
+    const setup = page.getByRole("group", { name: "Setup" });
+    if (await setup.count()) { await expect(setup).not.toContainText("My rods"); await setup.getByText("Pick lines one by one").click(); }
+    await clarity.getByText("Muddy", { exact: true }).click();
+    await page.getByRole("button", { name: "Start trip" }).click();
+    await expect(page.getByRole("heading", { name: "Test Monroe" })).toBeVisible();
+    await expect(page.locator(".lg-head")).toContainText("Muddy water");
+
+    // The first rod: a walleye crankbait behind a 2 oz snap weight, 40 ft out, on the outside inline board.
+    await page.getByRole("button", { name: "Set a rod" }).click();
+    const rod = page.locator("section").filter({ has: page.getByRole("heading", { name: "Port rigger", exact: true }) });
+    await expect(rod.getByRole("group", { name: "Lure type" }).locator("label")).toHaveText(["Crankbait", "Crawler harness", "Spoon"]);
+    const lure = rod.getByLabel("Lure", { exact: true });
+    await expect(lure.locator("option", { hasText: "E2E Deep Crank" })).toHaveCount(1);
+    await expect(lure.locator("option", { hasText: "Magnum spoon" })).toHaveCount(0);
+    await lure.selectOption({ label: (await lure.locator("option", { hasText: "E2E Deep Crank" }).textContent())! });
+    await rod.getByLabel("Finish").selectOption({ label: "Purple" });
+    await expect(rod.getByRole("button", { name: /Break depth/ })).toHaveCount(0);
+    const delivery = rod.locator("[data-delivery]");
+    await delivery.getByLabel("How it gets down").selectOption({ label: "Snap weight" });
+    await delivery.getByLabel("Weight", { exact: true }).fill("2");
+    await delivery.getByLabel("Feet out").fill("40");
+    await delivery.getByRole("group", { name: "Board" }).getByText("Inline board", { exact: true }).click();
+    await delivery.getByRole("group", { name: "Place on its side" }).getByText("Outside", { exact: true }).click();
+    // Every field is 48px tall, in each theme.
+    for (const theme of ["night", "day", "red"]) {
+      await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+      for (const field of await delivery.locator("input[type=number], select").all()) expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      if (process.env.SHOTS) { await page.waitForTimeout(600); await page.screenshot({ path: `${process.env.SHOTS}/walleye-line-${theme}.png`, fullPage: true }); }
+    }
+    // The depth is typed: the app has none to start from.
+    await expect(rod.getByRole("button", { name: "Type the depth" })).toBeDisabled();
+    await delivery.getByLabel("Depth", { exact: true }).fill("22");
+    await delivery.getByLabel("Water depth", { exact: true }).fill("30");
+    await rod.getByRole("button", { name: "Line down" }).click();
+    await expect(rod.locator("[data-line-delivery]")).toHaveText("2 oz snap weight, 40 ft out, inline board, outside");
+    await expect(rod.locator('[data-tile="depth"]')).toContainText("22 ft");
+
+    // Ticked bottom: the water depth then is how deep the lure ran.
+    const tick = rod.locator("[data-tick-bottom]");
+    expect((await tick.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await tick.click();
+    const form = rod.locator("[data-tick-form]");
+    await expect(form.getByLabel("Feet out")).toHaveValue("40");
+    await form.getByLabel("Water depth now").fill("23");
+    await form.getByRole("button", { name: "Save ticked bottom" }).click();
+    await expect(rod.locator("[data-line-delivery]")).toContainText("ticked bottom");
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/walleye-trip.png`, fullPage: true });
+
+    // A fish: the choices are a walleye trip's.
+    await page.getByRole("button", { name: "Fish on, Port rigger" }).click();
+    const species = rod.getByLabel("Species");
+    await expect(species.locator("option")).toHaveText(["Walleye", "Other"]);
+    await rod.getByRole("button", { name: "Landed" }).click();
+    await expect(page.getByText("Synced", { exact: true })).toBeVisible();
+    const kept = (await db.query(
+      `select x.lure_type, x.delivery_method, x.weight_oz::float, x.lead_ft::float, x.board, x.board_position, x.ticked_bottom, x.water_depth_ft::float, x.lure_depth_ft::float, x.species, x.outcome, x.clarity, p.name as port, x.lure_id is not null as lure
+       from public.passes x join public.trips t on t.id = x.trip_id join public.ports p on p.id = t.port_id where t.user_id = $1`, [owner.id])).rows;
+    expect(kept).toEqual([{ lure_type: "crankbait", delivery_method: "snap_weight", weight_oz: 2, lead_ft: 40, board: "inline", board_position: "outside", ticked_bottom: true, water_depth_ft: 23, lure_depth_ft: 22, species: "walleye", outcome: "landed", clarity: "murky", port: "Test Monroe", lure: true }]);
+    // The measured depth is in My depths.
+    expect((await db.query("select feet_out::float, depth_ft::float, method, device_id from public.dive_observations where user_id = $1 and method = 'ticked_bottom'", [owner.id])).rows)
+      .toEqual([{ feet_out: 40, depth_ft: 23, method: "ticked_bottom", device_id: "2 oz snap weight" }]);
+    await db.query("delete from public.trips where user_id = $1", [owner.id]);
+    await db.query("delete from public.dive_observations where user_id = $1", [owner.id]);
+  });
 });
