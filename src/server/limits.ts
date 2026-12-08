@@ -51,3 +51,26 @@ export async function portLimits(q: Queryable, portName: string, now: Date): Pro
     border: BORDER_LAKES.includes(port.lake) && Number.isFinite(m) && m > 0 ? { miles: m, links: byCode } : null,
   };
 }
+
+/**
+ * The same links and notices for Ask Waypoint (docs/LAKES-WALLEYE-SPEC.md, 12): every jurisdiction's page on the
+ * port's lake, the port's own jurisdiction, and each notice that covers the port with whether it is showing now.
+ * A notice's season is never handed on, only whether today is inside it.
+ */
+export async function portLinks(q: Queryable, portName: string, now: Date): Promise<{ own: string | null; byCode: Record<string, string>; notices: { kind: NoticeKind; text: string; url: string; showing: boolean }[] }> {
+  const port = (await q.query(
+    "select lake, basin, jurisdiction, target_species, coalesce(time_zone, 'America/Detroit') as time_zone from public.ports where name = $1 and active", [portName])).rows[0];
+  if (!port) return { own: null, byCode: {}, notices: [] };
+  const [links, notices] = await Promise.all([
+    q.query("select jurisdiction, species, url from public.regulation_links where lake = $1 order by species nulls last", [port.lake]),
+    q.query("select kind, season_start, season_end, url from public.lake_notices where active and lake = $1 and (basin is null or basin = $2) order by kind", [port.lake, port.basin]),
+  ]);
+  const species = (port.target_species ?? []) as string[];
+  const byCode: Record<string, string> = {};
+  for (const r of links.rows) if (r.species === null || species.includes(r.species)) byCode[r.jurisdiction] ??= r.url;
+  const today = monthDay(now, port.time_zone);
+  return {
+    own: port.jurisdiction ?? null, byCode,
+    notices: notices.rows.map((r) => ({ kind: r.kind as NoticeKind, text: NOTICE_TEXT[r.kind as NoticeKind], url: r.url, showing: inSeason(today, r.season_start, r.season_end) })),
+  };
+}

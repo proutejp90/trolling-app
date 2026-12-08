@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { argsFor, routeWire } from "../src/server/ask/prompt";
 import { LOOKUP_INPUTS } from "../src/server/ask/lookups";
 
-const empty = { port: null, date: null, part_of_day: null, species: null, days: null, year: null, month: null, from: null, to: null, depth_min_ft: null, depth_max_ft: null, lure_type: null, text: null, colors: null };
+const empty = { port: null, date: null, part_of_day: null, species: null, days: null, year: null, month: null, from: null, to: null, depth_min_ft: null, depth_max_ft: null, lure_type: null, text: null, colors: null, jurisdiction: null, notice: null };
 
 describe("the route's arguments", () => {
   it("are a structured object the model fills, not a string of JSON", () => {
@@ -35,5 +35,11 @@ describe("the route's arguments", () => {
     const a = argsFor("get_conditions", { ...empty, port: "Muskegon", date: "today" });
     expect(a).toEqual({ port: "Muskegon", date: "today" });
     expect(LOOKUP_INPUTS.get_conditions.safeParse(a).success).toBe(false);
+  });
+  it("hands the links lookup its port, the jurisdiction asked about and the notice, and nothing else", () => {
+    const a = argsFor("get_port_links", { ...empty, port: "Luna Pier", jurisdiction: "ON", species: "walleye" });
+    expect(a).toEqual({ port: "Luna Pier", jurisdiction: "ON" });
+    expect(LOOKUP_INPUTS.get_port_links.safeParse(a).success).toBe(true);
+    expect(LOOKUP_INPUTS.get_port_links.safeParse({ port: "Luna Pier", jurisdiction: "Ontario" }).success).toBe(false);
   });
 });

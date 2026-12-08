@@ -215,7 +215,7 @@ Add an "Ask" tab: questions per day, share answered by fast path, check failures
 ## Left out of the first version
 
 - Questions across several ports at once ("where is the best bite on the lake").
-- Walleye ports, until the walleye rules ship.
+- More than one lake in one question.
 - Season calendar answers, until calendar data is loaded. The lookup exists and returns "no calendar data yet".
 - Follow-up questions that depend on the previous answer. Each question stands alone; follow-up chips send a complete new question.
 
@@ -223,3 +223,13 @@ Add an "Ask" tab: questions per day, share answered by fast path, check failures
 
 1. **Free or paid.** Free with the daily limit for now, then part of the season pass? Recommendation: free at launch, so you can see what people ask.
 2. **"Is it fishable" questions.** Report the forecast only, as written here, or also show a caution level? Recommendation: forecast only, plus any official marine alert.
+
+## The other lakes (docs/LAKES-WALLEYE-SPEC.md, 12)
+
+Added with the walleye lakes; Lake Michigan's answers are unchanged.
+
+- `resolve_place_time` reads lake and basin names. A question about a lake or basin is answered for the port on screen if it is on that water, else the angler's last-used port there, else its busiest (most trips logged). The source line names the port. The port on screen does not change.
+- The port decides the fish. A walleye port's lookups read walleye reports, walleye lures and the walleye rules; a salmon question there is answered for walleye and says so first.
+- A depth at a walleye port is written only with the label of the lookup it came from. No answer there speaks of a temperature break.
+- A ninth lookup, `get_port_links`, answers limits, season and licence questions with the agency's own page, and algae or low oxygen questions with the status line and the forecast's link when the notice is in season. The server words both; no rule, limit or season date is ever stated.
+

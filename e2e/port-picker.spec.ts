@@ -427,6 +427,36 @@ test.describe("port picker with lake tabs", () => {
     await expect(page.locator("[data-ontario-line] path")).toHaveCount(1);
   });
 
+  test("Ask Waypoint at a walleye port: an Ontario limits question gets Ontario's page and no rule; a question about another lake names its port and leaves this one on screen", async ({ page }) => {
+    await signIn(page, owner);
+    await page.goto("/?port=Test%20Monroe");
+    await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
+    await page.locator(".ask-pill").click();
+    const sheet = page.getByRole("dialog", { name: "Ask Waypoint" });
+    await sheet.getByLabel("Your question").fill("What's the walleye limit in Ontario?");
+    await sheet.getByRole("button", { name: "Ask", exact: true }).click();
+    const answer = sheet.locator("[data-ask-answer]");
+    await expect(answer.locator(".ask-text")).toHaveText("Waypoint does not state limits, seasons or licence rules. Ontario sets them for its waters of Lake Erie: its own page is linked below.");
+    await expect(answer.locator(".ask-source")).toHaveText("From Ontario's own page.");
+    const link = answer.locator("[data-ask-card='links'] a.ask-card-head");
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveAttribute("href", "https://www.ontario.ca/document/ontario-fishing-regulations-summary/fisheries-management-zone-19");
+    await expect(link).toHaveAttribute("target", "_blank");
+    for (const theme of ["night", "day", "red"]) {
+      await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+      await expect(link).toBeVisible();
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    }
+
+    // Another lake by name: answered for one of its ports, which the source line names. The port on screen stays.
+    await sheet.getByLabel("Your question").fill("How's the water on Lake Michigan today?");
+    await sheet.getByRole("button", { name: "Ask", exact: true }).click();
+    await expect(answer.locator(".ask-source")).toHaveText(/^For .+, Lake Michigan\. From /);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
+  });
+
   test("a walleye port asks for the depth of marks on sonar and answers with walleye lures at and above them; Lake Michigan asks what it always did", async ({ page }) => {
     // Lake Michigan, as a visitor: no marks question, and the fish picker is there.
     await page.goto("/?port=Ludington");

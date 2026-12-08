@@ -9,14 +9,26 @@ import type { PlaceTime } from "./place-time";
 import { todayLine, type Working } from "./working";
 import { weatherHref } from "@/lib/weather-view";
 
-export type QuestionKind = "working" | "conditions" | "fishable" | "log" | "why" | "lures" | "setup";
+/** "limits" and "notice" are asked only of a port that links out for them (docs/LAKES-WALLEYE-SPEC.md, 12): the answer is a link, never a rule. */
+export type QuestionKind = "working" | "conditions" | "fishable" | "log" | "why" | "lures" | "setup" | "limits" | "notice";
 export interface PlanCall { lookup: LookupName; args: Record<string, unknown> }
 
 /** The most an answer may run to. */
 export const MAX_WORDS = 60;
 
-export function classify(question: string): QuestionKind {
+const NOTICE_WORDS = /\b(algae|algal|blooms?|hab|habs|low oxygen|hypoxia|hypoxic|dead zone)\b/;
+const LIMIT_WORDS = /\b(limits?|possession|legal|licen[cs]es?|regulations?|regs|keepers?|how many (can|may) i keep|in season|season (open|closed)|closed season)\b/;
+/** The jurisdiction a question names. */
+export function jurisdictionIn(question: string): string | null {
+  const q = question.toLowerCase();
+  return /\b(ontario|canada|canadian)\b/.test(q) ? "ON" : /\bohio\b/.test(q) ? "OH" : /\bpennsylvania\b/.test(q) ? "PA" : /\bnew york\b/.test(q) ? "NY" : /\bmichigan\b(?! side)/.test(q) && !/\blake michigan\b/.test(q) ? "MI" : null;
+}
+
+/** `links`: the question's port links out for limits and notices, so those two kinds may be read. Lake Michigan's ports do not. */
+export function classify(question: string, opts: { links?: boolean } = {}): QuestionKind {
   const q = ` ${question.toLowerCase().replace(/[’']/g, "'")} `;
+  if (opts.links && NOTICE_WORDS.test(q)) return "notice";
+  if (opts.links && LIMIT_WORDS.test(q)) return "limits";
   if (/\b(for me|my log|my passes|my trips|did i|have i|i (caught|ran|had|fished|landed))\b/.test(q)) return "log";
   if (/^\s*why\b|\bwhy\b/.test(q)) return "why";
   // Asking whether the catalog has a lure: "Do you have any UV blue spoons?", "Show me glow flies".
@@ -29,7 +41,7 @@ export function classify(question: string): QuestionKind {
   return "working";
 }
 
-const LURE_TYPE_WORDS: Record<string, string> = { spoon: "spoon", spoons: "spoon", fly: "flasher_fly", flies: "flasher_fly", flasher: "flasher_fly", flashers: "flasher_fly", meat: "meat_rig", plug: "plug", plugs: "plug" };
+const LURE_TYPE_WORDS: Record<string, string> = { crankbait: "crankbait", crankbaits: "crankbait", cranks: "crankbait", harness: "crawler_harness", harnesses: "crawler_harness", spoon: "spoon", spoons: "spoon", fly: "flasher_fly", flies: "flasher_fly", flasher: "flasher_fly", flashers: "flasher_fly", meat: "meat_rig", plug: "plug", plugs: "plug" };
 /** The plan the keyword router makes. The model's plan, when there is one, replaces it. */
 export function keywordPlan(kind: QuestionKind, question: string, place: PlaceTime): PlanCall[] {
   const port = place.port, date = place.date, part = place.part_of_day && place.part_of_day !== "now" ? { part_of_day: place.part_of_day } : {};
@@ -44,6 +56,8 @@ export function keywordPlan(kind: QuestionKind, question: string, place: PlaceTi
       } }];
     }
     case "lures": return [{ lookup: "search_catalog", args: { text: question.trim() } }];
+    case "limits": { const j = jurisdictionIn(question); return port ? [{ lookup: "get_port_links", args: { port, ...(j ? { jurisdiction: j } : {}) } }] : []; }
+    case "notice": return port ? [{ lookup: "get_port_links", args: { port, notice: /low oxygen|hypox|dead zone/i.test(question) ? "low_oxygen" : "algae" } }] : [];
     case "why": return at ? [{ lookup: "explain_recommendation", args: at }, { lookup: "get_recommendation", args: at }] : [];
     case "fishable": case "conditions": return at ? [{ lookup: "get_conditions", args: at }] : [];
     case "setup": return at ? [{ lookup: "get_recommendation", args: at }, { lookup: "get_conditions", args: at }] : [];
@@ -60,7 +74,12 @@ const weekday = (iso: string) => WEEKDAYS[new Date(`${iso}T12:00:00Z`).getUTCDay
 const clip = (text: string) => { const w = text.split(/\s+/); return w.length <= MAX_WORDS ? text : `${w.slice(0, MAX_WORDS).join(" ").replace(/[,;:]$/, "")}.`; };
 
 /** "From 3 DNR reports, Ludington Buoy and the app's rules." Built by the server, never by the model. */
-export function sourceLine(rs: readonly LookupResult[]): string {
+export function sourceLine(rs: readonly LookupResult[], place?: PlaceTime): string {
+  const line = sourceParts(rs);
+  // A question about a lake or a basin was answered for one port on it: the line says which.
+  return place?.port && (place.port_from === "lake" || place.port_from === "basin") ? `For ${place.port}, ${place.port_from === "basin" && place.basin ? `${place.basin.replace(/^the /, "")}${place.lake ? `, ${place.lake}` : ""}` : place.lake ?? "its lake"}.${line ? ` ${line}` : ""}` : line;
+}
+function sourceParts(rs: readonly LookupResult[]): string {
   const parts: string[] = [];
   const w = find(rs, "get_whats_working")?.data;
   if (w) parts.push(w.reports ? `${w.reports} DNR ${w.reports === 1 ? "report" : "reports"}${w.shared ? ` and shared catches from ${w.shared.anglers} anglers` : ""}` : "DNR reports (none recent)");
@@ -69,12 +88,16 @@ export function sourceLine(rs: readonly LookupResult[]): string {
   if (find(rs, "get_recommendation") || find(rs, "explain_recommendation")) parts.push("the app's rules");
   if (find(rs, "get_my_log")) parts.push("your log");
   if (find(rs, "search_catalog")) parts.push("the catalog");
+  const k = find(rs, "get_port_links")?.data;
+  // A limits question reads the agency's page, a notice question the forecast's: one or the other.
+  if (k?.link && !k.notice_asked) parts.push(`${k.link.name}'s own page`);
+  if (k?.notices.some((n) => n.showing && n.kind === k.notice_asked)) parts.push("the forecast's own page");
   const list = [...new Set(parts)];
   return list.length ? `From ${list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0]}.` : "";
 }
 
 export interface AskCard {
-  kind: "working" | "conditions" | "setup" | "reasons" | "log" | "lures";
+  kind: "working" | "conditions" | "setup" | "reasons" | "log" | "lures" | "links";
   lookup: LookupName; title: string; header: string;
   numbers?: { label: string; value: string }[];
   bands?: { label: string; reports: number }[];
@@ -117,7 +140,7 @@ export function buildCards(rs: readonly LookupResult[]): AskCard[] {
   if (c) cards.push({
     kind: "conditions", lookup: "get_conditions", title: c.day_kind === "today" ? "Conditions today" : `Conditions ${weekday(c.date)}`, header: c.source,
     numbers: [
-      { label: "Break", value: c.break ? rng({ min: c.break.min_ft, max: c.break.max_ft }, "ft", "–") : "—" },
+      ...(c.walleye ? [] : [{ label: "Break", value: c.break ? rng({ min: c.break.min_ft, max: c.break.max_ft }, "ft", "–") : "—" }]),
       { label: "Surface", value: c.surface ? `${c.surface.temp_f} °F` : "—" },
       { label: "Waves", value: c.waves ? `${c.waves.ft} ft` : "—" },
     ],
@@ -128,6 +151,9 @@ export function buildCards(rs: readonly LookupResult[]): AskCard[] {
     line: `${r.setups[0].lure}, ${r.setups[0].finish} at ${rng(r.setups[0].depth_ft, "ft", "–")}`, link: { href: `/?port=${encodeURIComponent(r.port)}`, label: "Full result" },
   });
   if (cat) cards.push({ kind: "lures", lookup: "search_catalog", title: "Lures", header: `${cat.hits.length} in the catalog`, lures: cat.hits.map((h) => ({ name: h.finish ? `${h.lure}, ${h.finish}` : h.lure, line: h.lure_type, photo: h.photo })), link: { href: "/", label: "Lure details" } });
+  const k = find(rs, "get_port_links")?.data;
+  if (k?.link && !k.notice_asked) cards.push({ kind: "links", lookup: "get_port_links", title: "Check current limits", header: `${k.link.name} · ${k.lake}`, link: { href: k.link.url, label: `${k.link.name}'s page` } });
+  for (const n of k?.notices ?? []) if (n.showing && n.kind === k!.notice_asked) cards.push({ kind: "links", lookup: "get_port_links", title: n.text, header: k!.lake, link: { href: n.url, label: "The forecast" } });
   return cards;
 }
 
@@ -135,13 +161,19 @@ export function buildCards(rs: readonly LookupResult[]): AskCard[] {
 export function templateAnswer(kind: QuestionKind, rs: readonly LookupResult[], place: PlaceTime): { answer: string; emphasis: string[]; missing: string[] } {
   const c = find(rs, "get_conditions")?.data, w = find(rs, "get_whats_working")?.data, r = find(rs, "get_recommendation")?.data;
   const why = find(rs, "explain_recommendation")?.data, log = find(rs, "get_my_log")?.data, cat = find(rs, "search_catalog")?.data;
-  const missing = [...(w?.missing ?? []), ...(c?.missing ?? []), ...(log?.missing ?? []), ...(r && !r.setups.length ? [`No setup for ${r.port} yet: the result screen needs ${r.questions.includes("depth") ? "the break depth" : "an answer"} first.`] : [])];
+  const missing = [...(w?.missing ?? []), ...(c?.missing ?? []), ...(log?.missing ?? []), ...(r && !r.setups.length ? [`No setup for ${r.port} yet: the result screen needs ${r.questions.includes("depth") ? "the break depth" : r.questions.includes("marks") ? "where the fish are marking on your sonar" : "an answer"} first.`] : [])];
   const alert = c?.alerts[0] ? `${c.alerts[0].event} in effect. ` : "";
   const out = (answer: string, emphasis: string[] = []) => { const a = clip(answer.replace(/\s+/g, " ").trim()); return { answer: a, emphasis: emphasis.filter((e) => a.includes(e)), missing }; };
   switch (kind) {
     case "working": {
+      // A walleye port with no report of its own says which level of the new-port order stands in, by its label.
+      if (w?.walleye && (!w.reports || !w.depth_ft)) return out(`${w.missing[0] ?? `No report near ${w.port} gives a depth.`}${w.fallback?.label ? ` ${w.fallback.label.replace(/\.$/, "")}.` : ""}`);
       if (!w || !w.reports || !w.depth_ft) return out(w?.missing[0] ?? `No recent reports${place.port ? ` from ${place.port}` : ""}.`);
       const depth = rng(w.depth_ft, "ft");
+      if (w.walleye) {
+        const lure = w.lures[0] ? `, mostly on ${lower(w.lures[0].name)}${w.colors[0] ? ` in ${lower(w.colors[0].name)}` : ""}` : "";
+        return out(`${w.label} near ${w.port} put walleye at ${depth}${w.water_ft ? ` over ${rng(w.water_ft, "ft")} of water` : ""}${lure}. From ${w.reports} ${w.reports === 1 ? "report" : "reports"} in the last ${w.days_back} days.`, [depth]);
+      }
       const water = w.water_ft ? ` over ${rng(w.water_ft, "ft")} of water` : "";
       const lure = w.lures[0] ? `, mostly on ${lower(w.lures[0].name)}${w.colors[0] ? ` in ${lower(w.colors[0].name)}` : ""}` : "";
       const line = todayLine(w, c?.break?.min_ft ?? null);
@@ -155,6 +187,10 @@ export function templateAnswer(kind: QuestionKind, rs: readonly LookupResult[], 
     }
     case "conditions": {
       if (!c) return out("No conditions for that port and day.");
+      if (c.walleye) {
+        const facts = [c.surface ? `surface ${c.surface.temp_f} °F` : null, c.wind ? `${c.wind.from ? `${c.wind.from} ` : ""}wind ${rng(c.wind.mph, "mph")}` : null, c.waves ? `waves ${c.waves.ft} ft` : null].filter(Boolean);
+        return out(`${alert}${facts.length ? `Off ${c.port}: ${facts.join(", ")}.` : `No readings for ${c.port} on that day.`}`, c.surface ? [`${c.surface.temp_f} °F`] : []);
+      }
       const brk = c.break ? `The break is at ${rng({ min: c.break.min_ft, max: c.break.max_ft }, "ft")} (${c.break.source})` : `No break depth for ${c.port} on that day`;
       const facts = [c.surface ? `surface ${c.surface.temp_f} °F` : null, c.wind ? `${c.wind.from ? `${c.wind.from} ` : ""}wind ${rng(c.wind.mph, "mph")}` : null, c.waves ? `waves ${c.waves.ft} ft` : null].filter(Boolean);
       return out(`${alert}${brk}${facts.length ? `, ${facts.join(", ")}` : ""}.`, c.break ? [rng({ min: c.break.min_ft, max: c.break.max_ft }, "ft")] : []);
@@ -176,7 +212,23 @@ export function templateAnswer(kind: QuestionKind, rs: readonly LookupResult[], 
     case "setup": {
       const s = r?.setups[0];
       if (!s) return out("No setup for that port and day yet. Answer the questions on the result screen.");
+      if (r!.target === "walleye") return out(`Today's top setup at ${r!.port}: ${s.lure}, ${s.finish} at ${rng(s.depth_ft, "ft")}${r!.depth_label ? `, from ${r!.depth_label}` : ""}, ${rng(s.speed_mph, "mph")}.`, [rng(s.depth_ft, "ft")]);
       return out(`Today's top setup at ${r!.port}: ${s.lure}, ${s.finish} at ${rng(s.depth_ft, "ft")}, ${rng(s.speed_mph, "mph")}.`, [rng(s.depth_ft, "ft")]);
+    }
+    case "limits": {
+      const k = find(rs, "get_port_links")?.data;
+      const none = "Waypoint does not state limits, seasons or licence rules.";
+      if (!k) return out(none);
+      if (k.link) return out(`${none} ${k.link.name} sets them for its waters of ${k.lake}: its own page is linked below.`);
+      return out(`${none} It has no page yet for ${k.asked ?? "this port"} on ${k.lake}.`);
+    }
+    case "notice": {
+      const k = find(rs, "get_port_links")?.data;
+      const kind = k?.notice_asked ?? "algae", name = kind === "algae" ? "algae bloom" : "low oxygen";
+      const n = k?.notices.find((x) => x.kind === kind);
+      if (!k || !n) return out(`Waypoint has no ${name} forecast notice for ${k?.port ?? place.port ?? "that port"}.`);
+      // The spec's status line, and the link. Never where a bloom is, or whether it is where the boat is.
+      return out(n.showing ? `${n.text} for ${k.lake}. The forecast's own page, linked below, shows where. Waypoint does not say whether it reaches ${k.port}.` : `No ${name} forecast notice is showing for ${k.port} now.`);
     }
   }
 }
@@ -209,10 +261,16 @@ export function checkAnswer(answer: string, emphasis: readonly string[], rs: rea
   for (const r of rs) if (r.lookup === "get_my_log" && r.input.month) months.add(MONTHS[r.input.month.month - 1]!);
   for (const m of MONTHS) if (new RegExp(`\\b${m}\\b`).test(answer) && !months.has(m)) problems.push(`names ${m}, which was not looked up`);
   for (const re of [...BANNED, ...SAFETY, /\b(you should|don't go|do not go|stay home|go out today|worth the trip)\b/i]) if (re.test(answer)) problems.push(`gives advice the lookups do not support (${re.source})`);
+  // A walleye depth is said with where it came from (docs/LAKES-WALLEYE-SPEC.md, 12): the label of a lookup that returned one.
+  const rec = find(rs, "get_recommendation")?.data, work = find(rs, "get_whats_working")?.data;
+  if ((rec?.target === "walleye" || work?.walleye) && /\d\s*(ft|feet|foot)\b/i.test(answer)) {
+    const labels = [rec?.depth_ft ? rec.depth_label : null, work?.depth_ft ? work.label : null, find(rs, "get_my_log")?.data.depth_ft ? "your log" : null].filter((l): l is string => Boolean(l));
+    if (!labels.some((l) => answer.toLowerCase().includes(l.toLowerCase()))) problems.push(labels.length ? `states a depth without saying where it came from (${labels.join(" or ")})` : "states a depth, and no lookup returned one");
+  }
   const count = answer.trim().split(/\s+/).filter(Boolean).length;
   if (count > MAX_WORDS) problems.push(`is ${count} words; the most is ${MAX_WORDS}`);
   for (const e of emphasis) if (!answer.includes(e)) problems.push(`emphasis "${e}" is not in the answer`);
   return problems;
 }
 
-export { find as findResult };
+export { find as findResult, clip as clipWords };

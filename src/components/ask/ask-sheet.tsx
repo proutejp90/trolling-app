@@ -232,11 +232,20 @@ function Card({ n, card }: { n: number; card: AskCard }) {
   const max = Math.max(1, ...(card.bands ?? []).map((b) => b.reports));
   return (
     <section className="ask-card" data-ask-card={card.kind} aria-label={card.title}>
-      <Link href={card.link.href} className="ask-card-head" aria-label={`${card.title}: ${card.link.label}`}>
-        <span className="ask-num" aria-hidden="true">{n}</span>
-        <span className="ask-card-title"><span>{card.title}</span><span className="ask-card-sub">{card.header}</span></span>
-        <ChevronRight size={20} strokeWidth={2.5} aria-hidden className="ask-chev" />
-      </Link>
+      {/* An agency's or a forecast's own page opens beside the app, never in place of it. */}
+      {(() => {
+        const head = (
+          <>
+            <span className="ask-num" aria-hidden="true">{n}</span>
+            <span className="ask-card-title"><span>{card.title}</span><span className="ask-card-sub">{card.header}</span></span>
+            <ChevronRight size={20} strokeWidth={2.5} aria-hidden className="ask-chev" />
+          </>
+        );
+        const label = `${card.title}: ${card.link.label}`;
+        return /^https?:/.test(card.link.href)
+          ? <a href={card.link.href} target="_blank" rel="noopener noreferrer" className="ask-card-head" aria-label={`${label}, opens in a new tab`}>{head}</a>
+          : <Link href={card.link.href} className="ask-card-head" aria-label={label}>{head}</Link>;
+      })()}
       {card.numbers?.length ? (
         <dl className="ask-nums">
           {card.numbers.map((x) => (
