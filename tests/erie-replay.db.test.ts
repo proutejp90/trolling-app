@@ -47,6 +47,25 @@ describe.skipIf(!url)("the Lake Erie replay fixture", () => {
     expect(by.get("KTTF")!.readings).toBeGreaterThan(0);
   });
 
+  it("each port's pin is on land, so it takes the marine zone whose water is nearest, with that zone's forecast text", async () => {
+    const rows = (await db.query("select p.name, p.marine_zone, p.nws->>'marine_office' as office, m.zone, m.forecast_text from public.ports p left join public.marine_forecasts m on m.port_id = p.id where p.lake = 'erie' order by p.name")).rows;
+    expect(rows.map((r) => [r.name, r.marine_zone, r.office, r.zone])).toEqual(["Bolles Harbor", "Lake Erie Metropark", "Luna Pier", "Sterling State Park"].map((n) => [n, "LEZ444", "DTX", "LEZ444"]));
+    for (const r of rows) expect(r.forecast_text, r.name).toMatch(/Michigan Waters of Lake Erie/i);
+  });
+
+  it("a port stored earlier under its county's land zone is moved to the marine zone at the next run, and its old text goes", async () => {
+    const port = (await db.query("select id, nws from public.ports where name = 'Luna Pier'")).rows[0];
+    await db.query("update public.ports set marine_zone = 'MIZ083', nws = nws - 'marine_office' where id = $1", [port.id]);
+    await db.query("update public.marine_forecasts set zone = 'MIZ083', forecast_text = 'Monroe County land forecast' where port_id = $1", [port.id]);
+    process.env.FIXTURES = "replay:erie";
+    let again: RefreshSummary;
+    try { again = await refreshConditions(db, now); } finally { delete process.env.FIXTURES; }
+    expect(again.errors).toEqual([]);
+    const after = (await db.query("select p.marine_zone, p.nws->>'marine_office' as office, p.nws->>'grid_id' as grid, m.zone, m.forecast_text from public.ports p left join public.marine_forecasts m on m.port_id = p.id where p.id = $1", [port.id])).rows[0];
+    expect(after).toMatchObject({ marine_zone: "LEZ444", office: "DTX", grid: "DTX", zone: "LEZ444" });
+    expect(after.forecast_text).not.toMatch(/Monroe County/);
+  });
+
   it("a walleye recommendation at Luna Pier is built on it: wind and sky from the forecast, depth from the sonar marks", async () => {
     const rec = await recommend({ port: "Luna Pier", date: "2026-12-08", answers: { marks_depth_ft: 22 } }, { db, now, store: false, user: null });
     expect(rec.status).toBe("ok");

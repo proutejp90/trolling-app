@@ -11,7 +11,7 @@ import type { Queryable } from "../db";
 import { fetchNdbc } from "../sources/ndbc";
 import type { Threshold } from "@recommender/engine";
 import { recordModelChecks } from "./model";
-import { fetchAlerts, fetchGrid, fetchNearshoreProduct, fetchPoint, fetchStationList, fetchStationObservations, fetchWaves, parseNearshore, type ForecastHour, type WaveHour } from "../sources/nws";
+import { fetchAlerts, fetchGrid, fetchMarineOutlines, fetchNearshoreProduct, fetchPoint, fetchStationList, fetchStationObservations, fetchWaves, isMarineZone, MARINE_AREA, MARINE_ZONE_MAX_MILES, nearestMarineZone, parseNearshore, type ForecastHour, type WaveHour, type ZoneOutline } from "../sources/nws";
 import { fetchSeagull } from "../sources/seagull";
 import { fetchLatest, type Latest } from "../sources/seagull-live";
 import { portWorked, stationWorked } from "../lakes";
@@ -139,16 +139,40 @@ export async function refreshConditions(q: Queryable, now: Date): Promise<Refres
 
   // --- Ports: resolve each one's NWS grid and nearest observation station once ---
   const ports = (await q.query(`select id, name, lake, lat, lon, nws, marine_zone from public.ports where ${portWorked()}`)).rows;
+  // A lake's marine zones and their outlines, read at most once a run and only when a port needs them.
+  const outlines = new Map<string, Promise<ZoneOutline[]>>();
+  const zonesOf = (lake: string) => {
+    const area = MARINE_AREA[lake];
+    if (!area) return Promise.resolve([] as ZoneOutline[]);
+    if (!outlines.has(area)) outlines.set(area, fetchMarineOutlines(area));
+    return outlines.get(area)!;
+  };
   for (const port of ports) {
-    // Ports linked before the forecast panel have a grid but no marine zone yet.
-    if (port.nws && port.marine_zone) continue;
+    // Ports linked before the forecast panel have a grid but no marine zone yet. A port whose pin is on land was
+    // given its county's zone by /points; that is no marine zone, and it is looked up again.
+    if (port.nws && isMarineZone(port.marine_zone)) continue;
     try {
       const point = await fetchPoint(port.lat, port.lon);
-      if (point.zone) {
-        port.marine_zone = point.zone;
-        await q.query("update public.ports set marine_zone = $2, time_zone = coalesce($3, time_zone) where id = $1", [port.id, point.zone, point.time_zone]);
+      let zone: string | null = isMarineZone(point.zone) ? point.zone : null, office: string | null = null;
+      if (!zone) {
+        // On land: the marine zone is the one whose water comes nearest, and its forecast is that zone's office's.
+        const near = nearestMarineZone(Number(port.lat), Number(port.lon), await zonesOf(port.lake));
+        if (near) { zone = near.id; office = near.office; }
+        else summary.errors.push(`NWS marine zone for ${port.name}: none within ${MARINE_ZONE_MAX_MILES} miles`);
       }
-      if (port.nws) continue;
+      if (zone !== port.marine_zone || point.time_zone) {
+        await q.query("update public.ports set marine_zone = $2, time_zone = coalesce($3, time_zone) where id = $1", [port.id, zone, point.time_zone]);
+        // A zone stored before under the county's name goes with its text and alerts: they were the land's.
+        if (port.marine_zone && zone !== port.marine_zone) await q.query("delete from public.marine_forecasts where port_id = $1", [port.id]);
+        port.marine_zone = zone;
+      }
+      if (port.nws) {
+        if (office && port.nws.marine_office !== office) {
+          port.nws = { ...port.nws, marine_office: office };
+          await q.query("update public.ports set nws = $2 where id = $1", [port.id, JSON.stringify(port.nws)]);
+        }
+        continue;
+      }
       const station = (await fetchStationList(point))[0];
       let stationRef: string | null = null;
       if (station) {
@@ -166,7 +190,7 @@ export async function refreshConditions(q: Queryable, now: Date): Promise<Refres
         );
         stationRef = station.id;
       }
-      port.nws = { ...point, station_id: stationRef };
+      port.nws = { ...point, zone, station_id: stationRef, ...(office ? { marine_office: office } : {}) };
       await q.query("update public.ports set nws = $2 where id = $1", [port.id, JSON.stringify(port.nws)]);
     } catch (err) {
       summary.errors.push(`NWS lookup for ${port.name}: ${(err as Error).message}`);
@@ -209,7 +233,8 @@ export async function refreshConditions(q: Queryable, now: Date): Promise<Refres
   for (const port of ports) {
     if (!port.marine_zone || !port.nws?.grid_id) continue;
     try {
-      const office = port.nws.grid_id as string;
+      // The text is the zone's own office's: a port's land grid can belong to another office than its water.
+      const office = (port.nws.marine_office ?? port.nws.grid_id) as string;
       if (!products.has(office)) products.set(office, await fetchNearshoreProduct(office));
       const product = products.get(office);
       const marine = product ? parseNearshore(product.text, port.marine_zone, product.issued_at) : null;

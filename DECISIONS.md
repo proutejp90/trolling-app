@@ -1866,6 +1866,17 @@ Lakes and walleye, build step 13, third part (`docs/LAKES-WALLEYE-SPEC.md`, 7 an
 - **Unchanged:** every buoy, tower, fixed station and pier. The existing discovery fixture already held the 25 Lake Michigan sample sites, so no new recording was needed.
 - **Not checked:** the lists were not recorded with Lake Huron or Lake Erie on in production. After a lake is put in testing, the station count for it is worth a look.
 
+## A port on land takes the nearest marine zone (2026-12-09)
+
+Found the day Lake Huron and Lake Erie were turned on: the National Weather Service answers a point lookup with a marine zone only when the pin is on the water. A pin on a ramp or a river mouth gets the county's land zone (MIZ083 for Monroe County), so 11 of the 12 new ports had no nearshore marine forecast and watched the county's alerts, not the lake's. Lake Michigan's ports never showed it because their pins sit on the water.
+
+- When the point lookup gives a zone that is not a Great Lakes marine zone (`isMarineZone`), the refresh job reads the lake's marine zones and their outlines from the Weather Service (`/zones?type=marine&area=LE` and one outline each) and takes the zone whose outline comes nearest the pin, within 10 miles (`nearestMarineZone`, `MARINE_ZONE_MAX_MILES`). Nearshore zones hug the shore, so they win over the open-lake zones. Nothing is typed from memory: the zone ids come from the Weather Service's own list.
+- A port already stored with a land zone is looked up again at the next run, its zone is corrected, and its old forecast text is removed. A port stored with a marine zone is left alone, so the outlines are read only when a port needs them and at most once per lake per run.
+- The marine zone's forecast office can differ from the land grid's (Au Gres: Gaylord on land, Detroit on the water). The office is kept as `nws.marine_office` and the nearshore text is read from that office.
+- A port with no marine zone within 10 miles gets no marine text or lake alerts, and the run's summary says so. It is not given a guess.
+- Port Austin sits where two zones meet (LHZ421 outer Saginaw Bay, LHZ441 Port Austin to Harbor Beach). Either is right; the nearer by the Weather Service's outline is taken.
+- Tests: `tests/marine-zone.test.ts` (recorded zone lists and outlines for LE and LH in `fixtures/erie`, outlines thinned to every fourth point) and two more cases in `tests/erie-replay.db.test.ts`.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
