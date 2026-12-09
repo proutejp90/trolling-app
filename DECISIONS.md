@@ -1917,6 +1917,15 @@ The first paid run of the walleye evals: 0 of 18 walleye explanations came from 
 - The server's checks now hold a walleye explanation to walleye: "salmon", any trout and "Lake Michigan" are rejected there, and "walleye" is rejected in a salmon or trout explanation.
 - Not changed: "harness" is not yet a guarded tackle word the way "crankbait" is, so the model could name a harness under another lure's reason. The fixed wording still shows a report's lure words as the report gave them.
 
+## Ask Waypoint's route fits the provider's limit again (2026-12-09)
+
+The first paid run of the Ask evals for `ask-4` showed two things.
+
+- **Every route call was refused.** The route's arguments were 17 fields that may each be a value or null, and the model provider refuses a schema with more than 16 such fields. The seventeenth, `marks_depth_ft`, came in with `ask-4`. The keyword router answered alone, which is why the lookup bars still read 100% and nothing looked broken. `text` is now an empty string and `colors` an empty list when unused, leaving 15; `argsFor` reads both as none. `tests/ask-route-args.test.ts` counts the fields so an eighteenth cannot do it again. `ASK_PROMPT_VERSION` is `ask-5`.
+- **Six walleye answers were graded as the model failing twice when no model was asked.** Limits, notice and depths questions, and a salmon question at a walleye port, are worded by the server alone. `modelWrites` (`evals/ask-grade.ts`) now leaves those out of the check bar.
+- The eval log now prints why the check turned an answer down, because the results file cannot be fetched from every machine.
+- With the route working, the model plans the lookups. On the `ask-5` run it chose conditions where a "why that color" question needed the setup's reasons (wy3). One of 20, inside the bar, and left as it is.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

@@ -8,6 +8,15 @@ interface StoredPlan { calls: { lookup: string; args: Record<string, unknown> }[
 
 const DATED = new Set(["get_conditions", "get_recommendation", "explain_recommendation"]);
 
+/**
+ * Whether the model was asked to write this answer. It is not for a search answered on the phone's own words, a sign-in
+ * prompt, a limits, notice or depths question (links and the angler's own numbers, worded by the server alone), or a
+ * salmon question at a walleye port (the server says whose port it is). Grading the check on those counted the app's
+ * own wording as the model failing twice.
+ */
+export const modelWrites = (e: Pick<AskEval, "kind">, a: Pick<AskAnswer, "fast" | "sign_in" | "answer">): boolean =>
+  !a.fast && !a.sign_in && !["limits", "notice", "depths"].includes(e.kind) && !/ is a walleye port, so this is for walleye\./.test(a.answer);
+
 /** `plan` is the stored row's plan, or null when nothing was stored (a sign-in answer). `usedModel`: the check is graded only when the model wrote. */
 export function gradeAsk(e: AskEval & Pick<WalleyeAskEval, "expect">, a: AskAnswer, plan: StoredPlan | null, usedModel: boolean): AskGrade {
   const problems: string[] = [];

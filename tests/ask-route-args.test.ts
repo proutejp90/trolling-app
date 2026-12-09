@@ -3,6 +3,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { describe, expect, it } from "vitest";
 import { argsFor, routeWire } from "../src/server/ask/prompt";
 import { LOOKUP_INPUTS } from "../src/server/ask/lookups";
+import { modelWrites } from "../evals/ask-grade";
 
 const empty = { port: null, date: null, part_of_day: null, species: null, days: null, year: null, month: null, from: null, to: null, depth_min_ft: null, depth_max_ft: null, lure_type: null, text: "", colors: [] as string[], jurisdiction: null, notice: null, marks_depth_ft: null };
 
@@ -53,5 +54,16 @@ describe("the route's arguments", () => {
     expect(a).toEqual({ port: "Luna Pier", jurisdiction: "ON" });
     expect(LOOKUP_INPUTS.get_port_links.safeParse(a).success).toBe(true);
     expect(LOOKUP_INPUTS.get_port_links.safeParse({ port: "Luna Pier", jurisdiction: "Ontario" }).success).toBe(false);
+  });
+});
+
+describe("which eval answers the model is graded on", () => {
+  const a = { fast: false, sign_in: false, answer: "Harnesses at 24 to 28 ft." };
+  it("the ones it wrote: not a limits, notice or depths answer, a sign-in, a phone search, or a salmon question at a walleye port", () => {
+    expect(modelWrites({ kind: "working" }, a)).toBe(true);
+    for (const kind of ["limits", "notice", "depths"] as const) expect(modelWrites({ kind }, a)).toBe(false);
+    expect(modelWrites({ kind: "working" }, { ...a, fast: true })).toBe(false);
+    expect(modelWrites({ kind: "log" }, { ...a, sign_in: true })).toBe(false);
+    expect(modelWrites({ kind: "working" }, { ...a, answer: "Luna Pier is a walleye port, so this is for walleye. Waypoint has no salmon or trout numbers there." })).toBe(false);
   });
 });
