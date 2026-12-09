@@ -1886,6 +1886,15 @@ With three lakes on, the conditions refresh no longer fit in the host's 30 secon
 - Six at a time was chosen as a polite number toward the Weather Service and NDBC, not from a published limit. Owner or a later phase can lower it if either source pushes back (HTTP 429 is already retried by the fetcher).
 - Seagull was already two requests for everything and is unchanged. The first-time lookup of a new port stays one at a time: it happens once per port.
 - Not measured before merge: production timing can only be seen in production. The after-merge check is that the scheduled refresh stops returning 504.
+## A port's one sample point stays on its own side of the Ontario line (2026-12-09)
+
+Lake Erie Metropark had no wave forecast. A port with no shore gets one lake-model sample point, the deepest node within 5 miles, and at the mouth of the Detroit River the deepest water is the shipping channel on the Ontario side. The National Weather Service answers "Data Unavailable For Requested Point" there, so no forecast cell and no waves.
+
+- The app now sends the job the Ontario line it already holds (`ONTARIO_LINE`, Natural Earth, as `ontario_line` in the job's setup), and `near_point` counts only nodes on the port's own side of it (`side_of` in `jobs/lake_model/lake_model.py`). The rule is otherwise the same: the deepest node within 5 miles.
+- When every node within reach is across the line the port gets no point, never one from the other side.
+- Ports that walk offshore to 60, 120 and 200 ft (Lake Michigan) are unchanged: none is near the line.
+- When a point moves to another node the app drops the forecast cell and wave hours kept for the old place (`storeModel`), so the new one is looked up at the next refresh.
+- The line is Natural Earth's and coarse. It is good enough to keep a point out of the far channel; it is not a survey. Not checked before merge: that the Weather Service covers the node the job now picks for the Metropark. The after-merge check is a wave forecast there.
 
 ## Still open for later phases
 

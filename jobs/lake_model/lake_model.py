@@ -122,7 +122,27 @@ def miles(lat_a: float, lon_a: float, lat_b, lon_b):
     return np.sqrt(dx * dx + dy * dy)
 
 
-def sample_points(port: dict, lat: np.ndarray, lon: np.ndarray, h: np.ndarray, max_miles: float = 40.0) -> list[dict]:
+def side_of(line: list, lat_at: float, lon_at: float, lat, lon) -> np.ndarray:
+    """
+    Which side of a line each point is on: +1 left of its nearest stretch, -1 right of it, walking the line in
+    the order given. The line is [lon, lat] pairs. Flat miles around lat_at, lon_at, which is all a few miles need.
+    """
+    k = math.cos(math.radians(lat_at)) * 69.17
+    px, py = (np.atleast_1d(np.asarray(lon, dtype=float)) - lon_at) * k, (np.atleast_1d(np.asarray(lat, dtype=float)) - lat_at) * 69.05
+    best, cross = np.full(px.shape, np.inf), np.zeros(px.shape)
+    for (lon_a, lat_a), (lon_b, lat_b) in zip(line[:-1], line[1:]):
+        ax, ay, bx, by = (lon_a - lon_at) * k, (lat_a - lat_at) * 69.05, (lon_b - lon_at) * k, (lat_b - lat_at) * 69.05
+        dx, dy = bx - ax, by - ay
+        length = dx * dx + dy * dy
+        t = np.zeros(px.shape) if length == 0 else np.clip(((px - ax) * dx + (py - ay) * dy) / length, 0.0, 1.0)
+        gap = np.hypot(px - (ax + t * dx), py - (ay + t * dy))
+        nearer = gap < best
+        best = np.where(nearer, gap, best)
+        cross = np.where(nearer, dx * (py - ay) - dy * (px - ax), cross)
+    return np.where(cross > 0, 1, -1)
+
+
+def sample_points(port: dict, lat: np.ndarray, lon: np.ndarray, h: np.ndarray, max_miles: float = 40.0, border: list | None = None) -> list[dict]:
     """
     Three grid nodes on a line straight offshore from the port, over about 60, 120 and 200 ft of water.
     Offshore is west from the east shore and east from the west shore. For each target the walk stops at
@@ -131,7 +151,7 @@ def sample_points(port: dict, lat: np.ndarray, lon: np.ndarray, h: np.ndarray, m
     the water never reaches those depths) gets one point instead: see near_point.
     """
     if port.get("shore") not in ("east", "west"):
-        return near_point(port, lat, lon, h)
+        return near_point(port, lat, lon, h, border=border)
     toward = -1.0 if port["shore"] == "east" else 1.0
     per_mile = 1.0 / (math.cos(math.radians(port["lat"])) * 69.17)
     line: list[int] = []
@@ -156,14 +176,18 @@ def sample_points(port: dict, lat: np.ndarray, lon: np.ndarray, h: np.ndarray, m
     return points
 
 
-def near_point(port: dict, lat: np.ndarray, lon: np.ndarray, h: np.ndarray, max_miles: float = NEAR_MILES) -> list[dict]:
+def near_point(port: dict, lat: np.ndarray, lon: np.ndarray, h: np.ndarray, max_miles: float = NEAR_MILES, border: list | None = None) -> list[dict]:
     """
     One point, labeled "near", for a port with no shore: the deepest grid node within max_miles of the port,
     so the point is out on the water and not in the harbor or the river mouth. Nothing when the model has no
-    node that close.
+    node that close. With the Ontario line given, only nodes on the port's own side of it count: the National
+    Weather Service forecasts no waves for a point across the line, and the port's anglers fish their own side.
     """
     gap = miles(port["lat"], port["lon"], lat, lon)
     close = np.nonzero(gap <= max_miles)[0]
+    if border and len(border) > 1 and len(close):
+        home = side_of(border, port["lat"], port["lon"], port["lat"], port["lon"])[0]
+        close = close[side_of(border, port["lat"], port["lon"], np.asarray(lat)[close], np.asarray(lon)[close]) == home]
     if not len(close):
         return []
     best = int(close[np.argmax(np.asarray(h)[close])])
@@ -399,7 +423,7 @@ def read_source(site: str, setup: dict, source: str, lakes: list[dict], run_at: 
     """One model: the sample points off its lakes' ports, their profiles, then each lake's surface grid. False when it read nothing."""
     lat, lon, h, siglay = read_grid(file_url(run_at, "f", 0, source))
     ports = ports_on(setup, lakes)
-    points = [p for port in ports for p in sample_points(port, lat, lon, h)]
+    points = [p for port in ports for p in sample_points(port, lat, lon, h, border=setup.get("ontario_line"))]
     print(f"{source} run {run_at:%Y-%m-%d %H}Z, {len(ports)} ports, {len(points)} points", file=sys.stderr)
     run = run_at.strftime("%Y-%m-%dT%H:%M:%SZ")
 
