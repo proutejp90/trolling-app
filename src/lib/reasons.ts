@@ -64,6 +64,29 @@ export const REASONS: Record<string, string> = {
   L05: "Deep or in low light, glow and UV finishes show best to lake trout.",
   L06: "Under a bright sky, green, blue, chartreuse and white lead for lake trout.",
   L11: "Lake trout take a slow, steady troll.",
+  // Walleye (docs/LAKES-WALLEYE-SPEC.md, section 10). Each says what its rule does and no more; the rules are starting
+  // values for the captains to confirm, and a sentence changes with its rule.
+  W01: "Walleye are often suspended and spread out, so the spread is staggered to cover water.",
+  W02: "In spring and fall, walleye are shallow.",
+  W03: "Lures run at the depth of your sonar marks and just above it, never below the fish.",
+  W04: "In spring, depth starts from the season's usual range for walleye.",
+  W05: "In summer, depth starts from the season's usual range for walleye.",
+  W06: "In fall, depth starts from the season's usual range for walleye.",
+  W07: "In cold water, stickbaits are the only lure in the spread, and they are run slow.",
+  W08: "In stained or muddy water, crankbaits go first.",
+  W09: "In spring, crankbaits lead and crawler harnesses follow.",
+  W10: "In summer, crawler harnesses lead, spoons follow, and a crankbait is added.",
+  W11: "In fall, crankbaits lead again and spoons follow.",
+  W12: "In cold water, walleye take a slow troll.",
+  W13: "A crawler harness is trolled slowly.",
+  W14: "In warm water, spoons and crankbaits take a faster troll.",
+  W15: "In stained or muddy water, chartreuse, orange, black and purple show best.",
+  W16: "In clear water, natural silver and white lead.",
+  W17: "In clear water, run longer leads.",
+  W18: "Depth is staggered across the board lines, shallowest outside and deepest inside.",
+  W19: "On late fall nights on Lake Erie, walleye come in near shore.",
+  W20: "In the Central Basin in summer, how deep the lures run is capped.",
+  W21: "Lake St. Clair is too shallow for depth bands, so the fishing is weed edges, the shipping channel and speed.",
 };
 
 export const TYPE_NAME: Record<SetupLureType, string> = {
