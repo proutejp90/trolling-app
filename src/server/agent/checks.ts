@@ -38,7 +38,9 @@ export const numbers = (text: string) => (text.match(/\d+(?:\.\d+)?/g) ?? []).ma
  * fish named in the sentence of a rule it cites or in a report's own species. Cold-water advice about Chinook, or
  * summer advice about steelhead, is rejected.
  */
-export const FISH = ["chinook", "chinooks", "king", "kings", "coho", "cohos", "steelhead", "steelheads", "brown", "browns", "laker", "lakers", "trout"];
+export const FISH = ["chinook", "chinooks", "king", "kings", "coho", "cohos", "steelhead", "steelheads", "brown", "browns", "laker", "lakers", "trout", "walleye", "walleyes"];
+/** At a walleye port not even "salmon" in general is the fish, and the lake is never Lake Michigan. */
+const NOT_AT_A_WALLEYE_PORT = /\blake michigan\b/i;
 export const fishWords = (names: readonly string[]) => new Set(names.flatMap((n) => {
   const w = words(n);
   return [...w, ...(w.includes("chinook") ? ["chinooks", "king", "kings"] : []), ...(w.includes("lake") && w.includes("trout") ? ["laker", "lakers"] : []), ...w.map((x) => `${x}s`)];
@@ -85,10 +87,12 @@ export function checkAgentOutput(out: AgentOutput, engine: EngineResult, conditi
   const plural = (set: Set<string>) => new Set([...set].flatMap((w) => [w, `${w}s`, w.replace(/s$/, ""), w === "fly" ? "flies" : w]));
 
   const targets = engine.season?.targets ?? ["Chinook"];
+  const walleyePort = engine.target === "walleye";
   const reportFish = reports.map((r) => r.species.replace(/_/g, " "));
   const prose = (label: string, text: string, tackleAllowed: Set<string>, alsoFish: readonly string[] = []) => {
     const fish = fishWords([...targets, ...alsoFish]);
-    for (const w of words(text)) if (FISH.includes(w) && !fish.has(w)) problems.push(`${label}: names ${w}, which is not a target this time of year`);
+    for (const w of words(text)) if ((FISH.includes(w) || (walleyePort && w === "salmon")) && !fish.has(w)) problems.push(`${label}: names ${w}, which is not a target this time of year`);
+    if (walleyePort && NOT_AT_A_WALLEYE_PORT.test(text)) problems.push(`${label}: names Lake Michigan, which is not this port's lake`);
     for (const n of numbers(text)) if (!okNumbers.has(n)) problems.push(`${label}: states ${n}, which the engine did not produce`);
     for (const re of BANNED) if (re.test(text)) problems.push(`${label}: promises a catch (${re.source})`);
     for (const re of SAFETY) if (re.test(text)) problems.push(`${label}: gives safety or navigation advice (${re.source})`);

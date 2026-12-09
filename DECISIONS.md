@@ -1907,6 +1907,16 @@ Walleye explanations went live with the lakes and nothing held the model to them
 - Also found: for a cold-season or single-fish spread the fallback wording shows a report's lure words as the report gave them. A report's lure words come from the report reader, 60 characters at most. They are shown as data in a sentence about the report and nothing acts on them, but an order written into a report would be visible there. Left as it is, and reported to the owner.
 - The Ask Waypoint evals need a database and a model key, and no machine but GitHub's holds the key. `.github/workflows/ask-evals.yml` runs `npm run evals:ask` when started by hand and keeps the results file with the run. It never runs on its own: it costs money.
 
+## Walleye rules get their sentences, and the model may answer for them (2026-12-09)
+
+The first paid run of the walleye evals: 0 of 18 walleye explanations came from the model. Every one was rejected twice and the fixed wording served, with no reason under any walleye lure group. Three causes, all fixed here.
+
+- The walleye rules W01 to W21 had no sentence in `src/lib/reasons.ts`. Each now has one. A sentence says what its rule does and no more, carries no number, and names no lure or color its rule does not (`tests/walleye-reasons.test.ts`). They are as unreviewed as the rules: when a captain changes a rule, its sentence changes with it.
+- The model's answer could only name spoon, flasher and fly, meat rig or plug. Crankbait and crawler harness are added (`agentOutput`, `agentWire`).
+- The model's instructions said Lake Michigan trout and salmon and nothing of walleye. They now open with both, and one line says what a walleye port is: walleye only, its three lure types, depth from the angler's own sonar marks and never below them. `PROMPT_VERSION` is 2026-12-09.1.
+- The server's checks now hold a walleye explanation to walleye: "salmon", any trout and "Lake Michigan" are rejected there, and "walleye" is rejected in a salmon or trout explanation.
+- Not changed: "harness" is not yet a guarded tackle word the way "crankbait" is, so the model could name a harness under another lure's reason. The fixed wording still shows a report's lure words as the report gave them.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

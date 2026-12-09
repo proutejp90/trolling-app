@@ -12,7 +12,7 @@ const sentence = z.string().min(1).max(260);
 /** The structured output requested from the model. */
 export const agentOutput = z.object({
   groups: z.array(z.object({
-    lure_type: z.enum(["spoon", "flasher_fly", "meat_rig", "plug"]),
+    lure_type: z.enum(["spoon", "flasher_fly", "meat_rig", "plug", "crankbait", "crawler_harness"]),
     reasons: z.array(z.object({ text: sentence, rule_codes: z.array(z.string()).min(1).max(4) })).min(1).max(8),
   })).max(4),
   report_notes: z.array(z.object({ text: sentence, report_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), agrees: z.boolean() })).max(4),
@@ -27,7 +27,7 @@ export type AgentOutput = z.infer<typeof agentOutput>;
  */
 export const agentWire = z4.object({
   groups: z4.array(z4.object({
-    lure_type: z4.enum(["spoon", "flasher_fly", "meat_rig", "plug"]),
+    lure_type: z4.enum(["spoon", "flasher_fly", "meat_rig", "plug", "crankbait", "crawler_harness"]),
     reasons: z4.array(z4.object({ text: z4.string(), rule_codes: z4.array(z4.string()) })),
   })),
   report_notes: z4.array(z4.object({ text: z4.string(), report_date: z4.string(), agrees: z4.boolean() })),
