@@ -50,6 +50,8 @@ async function run(e: AskEval | WalleyeAskEval, at: Date, into: AskGrade[]): Pro
   into.push(g);
   rows.push({ id: e.id, question: e.question, plan: row?.plan ?? null, answer: a.answer, check: a.check, check_problems: row?.check_problems ?? [], latency_ms: Date.now() - t0, grade: g });
   console.log(`${e.id}: ${g.problems.length ? `MISS ${g.problems.join("; ")}` : "ok"} (${a.check}, ${Date.now() - t0} ms)`);
+  // Why the check turned an answer down, so a miss can be read from the run's log.
+  if (a.check !== "passed" && (row?.check_problems ?? []).length) console.log(`   check: ${(row!.check_problems as string[]).slice(0, 4).join(" | ")}`);
 }
 try {
   for (const e of ASK_EVALS) await run(e, now, grades);

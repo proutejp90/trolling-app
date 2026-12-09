@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { argsFor, routeWire } from "../src/server/ask/prompt";
 import { LOOKUP_INPUTS } from "../src/server/ask/lookups";
 
-const empty = { port: null, date: null, part_of_day: null, species: null, days: null, year: null, month: null, from: null, to: null, depth_min_ft: null, depth_max_ft: null, lure_type: null, text: null, colors: null, jurisdiction: null, notice: null, marks_depth_ft: null };
+const empty = { port: null, date: null, part_of_day: null, species: null, days: null, year: null, month: null, from: null, to: null, depth_min_ft: null, depth_max_ft: null, lure_type: null, text: "", colors: [] as string[], jurisdiction: null, notice: null, marks_depth_ft: null };
 
 describe("the route's arguments", () => {
   it("are a structured object the model fills, not a string of JSON", () => {
@@ -17,6 +17,18 @@ describe("the route's arguments", () => {
     const args = JSON.parse(schema).schema.properties.calls.items.properties.args;
     expect(args.required.sort()).toEqual(Object.keys(empty).sort());
     expect(args.additionalProperties).toBe(false);
+  });
+  it("stay inside the model provider's limit of 16 fields that may be one type or another, with one to spare", () => {
+    // 17 was refused outright ("Schemas contains too many parameters with union types"), and every route call failed.
+    const args = JSON.parse(JSON.stringify(zodOutputFormat(routeWire))).schema.properties.calls.items.properties.args.properties as Record<string, { anyOf?: unknown[]; type?: unknown }>;
+    const either = Object.values(args).filter((f) => Array.isArray(f.anyOf) || Array.isArray(f.type)).length;
+    expect(Object.keys(args).length).toBe(17);
+    expect(either).toBeLessThanOrEqual(15);
+  });
+  it("read an empty list of colors or an empty text as none", () => {
+    expect(argsFor("search_catalog", { ...empty, text: "spoons", colors: [] })).toEqual({ text: "spoons" });
+    expect(argsFor("search_catalog", { ...empty, text: "", colors: ["green"] })).toEqual({ colors: ["green"] });
+    expect(argsFor("resolve_place_time", { ...empty, text: "" })).toEqual({});
   });
   it("keep only the fields each lookup takes, so its strict schema passes", () => {
     const c = argsFor("get_conditions", { ...empty, port: "Grand Haven", date: "2026-12-03", part_of_day: "morning", species: "chinook", text: "x" });
