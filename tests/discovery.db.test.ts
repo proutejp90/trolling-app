@@ -56,6 +56,22 @@ describe.skipIf(!url)("station discovery", () => {
     expect((await db.query("select count(*)::int as n from public.port_stations")).rows[0].n).toBe(links);
   });
 
+  it("a place where water samples were taken is not a station: none is stored, and one stored before is removed", async () => {
+    // Seagull lists each one-off sample as a dataset of type sampling_location (25 on Lake Michigan in this recording,
+    // hundreds on Lake Erie). They never report. One is put in first, as an earlier discovery stored it, linked to a port.
+    const old = (await db.query(
+      `insert into public.stations (source, external_id, name, lake, lat, lon, has_temp_profile, seasonal, meta)
+       values ('seagull', '375', 'GLAMR sample samp_2232', 'michigan', 42.77, -86.3, false, false, '{"platform_type":"sampling_location","params":{"temps":[]}}') returning id`)).rows[0].id;
+    await db.query("insert into public.port_stations (port_id, station_id, distance_mi, rank) values ($1, $2, 30, 99)", [muskegon.id, old]);
+    const found = await discoverStations(db, now, await thresholds());
+    expect((await db.query("select count(*)::int as n from public.stations where source = 'seagull' and (meta->>'platform_type' = 'sampling_location' or name like 'GLAMR sample%')")).rows[0].n).toBe(0);
+    expect((await db.query("select count(*)::int as n from public.port_stations where station_id = $1", [old])).rows[0].n).toBe(0);
+    // The real stations are all still there: buoys, towers and fixed stations that measure something the app reads.
+    expect(found.stored).toBe(101);
+    const types = (await db.query("select meta->>'platform_type' as t, count(*)::int as n from public.stations where source = 'seagull' and meta ? 'discovered_at' group by 1 order by 1")).rows;
+    expect(types).toEqual([{ t: "fixed", n: 8 }, { t: "moored_buoy", n: 71 }, { t: "tower", n: 22 }]);
+  });
+
   it("with the summer buoys out, Muskegon shows the covering buoy's wind, waves and water, each with its name and age", async () => {
     const s = summary();
     await refreshSeagull(db, now, await thresholds(), s);
