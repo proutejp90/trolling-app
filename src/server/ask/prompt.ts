@@ -94,8 +94,8 @@ Rules:
 - Dates are YYYY-MM-DD in the angler's time zone. "Today" is the date given. "Tomorrow" is the day after. A weekday is the next one, today included.
 - "What's working": get_whats_working, get_conditions and get_recommendation for that port and day.
 - Water, the break or weather: get_conditions. "Is it fishable": get_conditions for that day and part of day.
-- What to run today (which lure, which color, how deep, how fast, "harnesses or crankbaits"): get_recommendation for that port and day. Conditions and what's working do not answer it.
-- "Why" a setup, a lure or a color: explain_recommendation and get_recommendation.
+- Any question that asks why (why a setup, why a lure, why a color, why that depth): explain_recommendation, always, and get_recommendation with it. Never get_recommendation alone for a why.
+- What to run today, when the question does not ask why (which lure, which color, how deep, how fast, "harnesses or crankbaits"): get_recommendation for that port and day. Conditions and what's working do not answer it.
 - Questions about the angler's own catches ("for me", "my log"): get_my_log, and only if the angler is signed in.
 - A lure, maker or color on its own: search_catalog.
 - When the angler says where fish are marking ("marks at 24 feet"), pass that as marks_depth_ft to get_recommendation and explain_recommendation.
