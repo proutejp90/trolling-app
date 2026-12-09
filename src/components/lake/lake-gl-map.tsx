@@ -12,7 +12,7 @@ import { Clock } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Map as GlMap } from "maplibre-gl";
 import { ontarioMark } from "@/lib/border";
-import { CARD_FOOT, MICHIGAN_LAKE, cardShape, glBounds, latDegrees, shoreRings, type MapLake } from "@/lib/lake-geo";
+import { CARD_FOOT, MICHIGAN_LAKE, glBounds, latDegrees, shoreRings, type MapLake } from "@/lib/lake-geo";
 import { bandColor, breakBand, fieldImage, labelHit, layoutLabels, mapLabel, mercY, nearestCell, readout, surfaceGrid, tempBand, type LakeLayer, type SurfaceCell } from "@/lib/lake-map";
 import type { LakeSurface } from "@/server/lake";
 import type { PortSnapshot } from "@/server/lake";
@@ -246,7 +246,7 @@ export function LakeGlMap({ lake = MICHIGAN_LAKE, ports, selected, home, updated
 
   if (failed) return null;
   return (
-    <div className="wl-panel wl-glass-panel lake-map lake-gl" data-lake-map data-lake={lake.id} style={michigan ? undefined : { aspectRatio: cardShape(lake) }} data-engine="maplibre" data-surface-cells={surface?.cells.length ?? 0} data-layer={layer} data-field={drawn ? "smooth" : undefined}>
+    <div className="wl-panel wl-glass-panel lake-map lake-gl" data-lake-map data-lake={lake.id} data-engine="maplibre" data-surface-cells={surface?.cells.length ?? 0} data-layer={layer} data-field={drawn ? "smooth" : undefined}>
       <div ref={box} className="lake-gl-canvas" role="img" aria-label={mapLabel(ports.length, selected, surface, layer, lake.name)} />
       <svg className="lake-gl-overlay" width={size.w} height={size.h} viewBox={`0 0 ${size.w} ${size.h}`}>
         {/* Latitude labels at the left edge, over Wisconsin, so they never meet a port's label in the right column. */}

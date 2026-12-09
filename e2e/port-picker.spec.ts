@@ -303,6 +303,7 @@ test.describe("port picker with lake tabs", () => {
       await expect(chip).toHaveText("Lake Michigan");
       await expect(page.locator("[data-lake-map]")).toHaveAttribute("data-lake", "michigan");
       await expect(page.locator("[data-viewing-bar]")).toHaveCount(0);
+      const michiganCard = (await page.locator("[data-lake-map]").boundingBox())!;
       await chip.click();
       const items = page.locator("#lake-menu [data-lake]");
       await expect(items).toHaveText(["Lake Michigan", "Lake Erie"]);
@@ -313,6 +314,10 @@ test.describe("port picker with lake tabs", () => {
       await items.last().click();
       const map = page.locator("[data-lake-map][data-lake='erie']");
       await expect(map).toBeVisible();
+      // Every lake's map is the same size as Lake Michigan's.
+      const erieCard = (await map.boundingBox())!;
+      expect(Math.abs(erieCard.height - michiganCard.height)).toBeLessThan(1);
+      expect(Math.abs(erieCard.width - michiganCard.width)).toBeLessThan(1);
       await expect(chip).toHaveText("Lake Erie");
       await expect(chip).toHaveAttribute("aria-expanded", "false");
       await expect(map.locator("[data-port='Test Monroe']")).toBeVisible();

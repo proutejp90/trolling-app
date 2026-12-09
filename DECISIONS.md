@@ -1926,6 +1926,13 @@ The first paid run of the Ask evals for `ask-4` showed two things.
 - The eval log now prints why the check turned an answer down, because the results file cannot be fetched from every machine.
 - With the route working, the model plans the lookups. On the `ask-5` run it chose conditions where a "why that color" question needed the setup's reasons (wy3). One of 20, inside the bar, and left as it is.
 
+## Every lake's map is as tall as Lake Michigan's (Dec 2026)
+
+- The owner asked for the maps to all be the same height as Lake Michigan's. Lake Erie's card was 300 tall and Lake Huron's about 346, against Lake Michigan's 470 (in the 366-wide frame).
+- **Every lake's card is now 366 by 470.** The lake is drawn as large as fits both ways and sits in the middle. Lake Erie and Lake Huron are still limited by the card's width, so they are the same size on screen as before with open card above and below. A lake taller than the card's shape would be fitted to its height.
+- The lake is not stretched or zoomed past the card's width to fill the height: that would cut off ports at the east and west ends.
+- The per-lake card shape (`cardShape`) and the least height (`MIN_CARD_HEIGHT`) are gone. `.lake-gl`'s one shape in `lake.css` serves every lake.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
