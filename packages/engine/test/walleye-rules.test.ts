@@ -84,6 +84,16 @@ describe("walleye presentation and speed", () => {
     expect(W(r)).toEqual(expect.arrayContaining(["W07", "W12"]));
     expect(r.notes).toContain("Cold water: stickbaits, run slow.");
   });
+  it("below 48 F with no stickbait in the catalog: the crankbaits it has are run slow, and a note says so", () => {
+    const noStick: Catalog = { lures: catalog.lures.filter((l) => l.body_style !== "stickbait") };
+    const r = evaluate(ctx({ target: "walleye", lake: "erie", basin: "erie_west", date: "2026-12-09", clarity: "stained", marks_depth_ft: 20, season_temp: { temp_f: 41, source: "measured" } }), rules, thresholds, noStick);
+    expect(types(r)).toEqual(["crankbait"]);
+    expect(r.setups.length).toBeGreaterThan(0);
+    expect(r.spread_speed_mph).toEqual({ min: 1, max: 1.5 });
+    expect(r.notes).toContain("The catalog has no stickbait crankbaits, so its other crankbaits are shown.");
+    expect(r.notes).not.toContain("No lure in the catalog fits these conditions.");
+    expect(r.dropped_types.find((d) => d.lure_type === "crankbait")).toBeUndefined();
+  });
   it("spring in warmer water: crankbaits lead, at 2.0 to 3.0 mph, and harnesses are dropped because one speed cannot serve both", () => {
     const r = run({ date: "2026-05-20", marks_depth_ft: 20, season_temp: { temp_f: 56, source: "measured" } });
     expect(r.setups[0]!.lure_type).toBe("crankbait");
