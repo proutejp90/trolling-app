@@ -59,6 +59,26 @@ describe.skipIf(!url)("lake models, one lake at a time", () => {
     expect((await db.query("select mp.label, mp.lon from public.model_points mp where mp.port_id = $1", [port])).rows.map((r) => [r.label, Number(r.lon)])).toEqual([["near", -83.2569]]);
   });
 
+  it("the job is sent the Ontario line, so a sample point stays on its port's side of it", async () => {
+    const setup = await modelSetup(db, (await loadRuleset(db)).thresholds);
+    expect(setup.ontario_line.length).toBeGreaterThan(50);
+    // [lon, lat], from the St. Marys River to Buffalo.
+    for (const [lon, lat] of setup.ontario_line) { expect(lon).toBeLessThan(-78); expect(lon).toBeGreaterThan(-85); expect(lat).toBeGreaterThan(41); expect(lat).toBeLessThan(47); }
+  });
+
+  it("a sample point that moves to another node loses the forecast cell and the wave hours kept for the old one; one that stays keeps them", async () => {
+    const port = (await db.query("select id from public.ports where name = 'Model Test Monroe'")).rows[0].id as string;
+    const at = (node: number, lat: number) => modelUpload.parse({ run_at: "2026-08-10T12:00:00Z", profiles: [], points: [{ port_id: port, label: "near", lat, lon: -83.2569, node_index: node, bottom_depth_m: 6.69 }] });
+    await storeModel(db, at(288, 41.88251), now);
+    const id = (await db.query("update public.model_points set nws = '{\"grid_id\":\"DTX\",\"grid_x\":1,\"grid_y\":2,\"grid_url\":\"u\"}' where port_id = $1 returning id", [port])).rows[0].id;
+    await db.query("insert into public.wave_forecasts (model_point_id, run_at, valid_at, wave_height_m, source) values ($1, $2, $2, 0.5, 'nws_grid')", [id, now]);
+    const kept = async () => { const r = (await db.query("select nws, (select count(*)::int from public.wave_forecasts w where w.model_point_id = mp.id) as hours from public.model_points mp where id = $1", [id])).rows[0]; return [r.nws?.grid_id ?? null, r.hours]; };
+    await storeModel(db, at(288, 41.88251), now);
+    expect(await kept()).toEqual(["DTX", 1]);
+    await storeModel(db, at(301, 41.9), now);
+    expect(await kept()).toEqual([null, 0]);
+  });
+
   it("each lake keeps its own grid: the same hour for two lakes is two grids, and the map reads the one it asks for", async () => {
     await storeModel(db, grid(undefined, "2026-08-10T12:00:00Z", [[43.225, -86.725, 15]]), now);
     await storeModel(db, grid("erie", "2026-08-10T12:00:00Z", [[41.875, -83.225, 24], [41.925, -83.225, 25]]), now);

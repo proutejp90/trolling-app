@@ -282,6 +282,25 @@ def test_a_port_with_no_shore_gets_the_deepest_node_within_five_miles():
     assert lm.sample_points({**port, "shore": "west"}, lat, lon, h) == []
 
 
+def test_a_port_by_the_ontario_line_takes_the_deepest_node_on_its_own_side():
+    # Lake Erie Metropark, with the line running south down the Detroit River a mile and a half east of it.
+    port = {"id": "p", "lat": 42.08, "lon": -83.19, "shore": None}
+    per_mile = 1 / (np.cos(np.radians(42.08)) * 69.17)
+    line = [[-83.19 + 1.5 * per_mile, 42.3], [-83.19 + 1.5 * per_mile, 41.8]]   # [lon, lat], north to south
+    out = np.array([0.3, 1.0, 2.5, 4.0])                          # miles east of the port: the last two are across
+    lat, lon = np.full(out.size, 42.08), -83.19 + out * per_mile
+    h = np.array([2.0, 5.0, 9.0, 8.0])
+    assert lm.sample_points(port, lat, lon, h)[0]["node_index"] == 2                       # no line: the deepest
+    assert lm.sample_points(port, lat, lon, h, border=line)[0]["node_index"] == 1          # the deepest on its side
+    assert list(lm.side_of(line, 42.08, -83.19, lat, lon)) == [-1, -1, 1, 1]               # walking south, east is left
+    # Every node within reach is across the line: no point, never one from the other side.
+    assert lm.sample_points(port, lat[2:], lon[2:], h[2:], border=line) == []
+    # A line with nothing to it changes nothing, and neither does one far away.
+    assert lm.sample_points(port, lat, lon, h, border=[])[0]["node_index"] == 2
+    far = [[-80.0, 43.0], [-80.0, 42.0]]
+    assert lm.sample_points(port, lat, lon, h, border=far)[0]["node_index"] == 2
+
+
 def test_the_erie_sample_file_reads_like_lake_michigans():
     """Three real LEOFS nodes: the harbor mouth at Sterling State Park, the node the job picks for it, and the lake's deepest."""
     with netCDF4.Dataset(ERIE_SAMPLE) as d:

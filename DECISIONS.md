@@ -1877,6 +1877,16 @@ Found the day Lake Huron and Lake Erie were turned on: the National Weather Serv
 - Port Austin sits where two zones meet (LHZ421 outer Saginaw Bay, LHZ441 Port Austin to Harbor Beach). Either is right; the nearer by the Weather Service's outline is taken.
 - Tests: `tests/marine-zone.test.ts` (recorded zone lists and outlines for LE and LH in `fixtures/erie`, outlines thinned to every fourth point) and two more cases in `tests/erie-replay.db.test.ts`.
 
+## A port's one sample point stays on its own side of the Ontario line (2026-12-09)
+
+Lake Erie Metropark had no wave forecast. A port with no shore gets one lake-model sample point, the deepest node within 5 miles, and at the mouth of the Detroit River the deepest water is the shipping channel on the Ontario side. The National Weather Service answers "Data Unavailable For Requested Point" there, so no forecast cell and no waves.
+
+- The app now sends the job the Ontario line it already holds (`ONTARIO_LINE`, Natural Earth, as `ontario_line` in the job's setup), and `near_point` counts only nodes on the port's own side of it (`side_of` in `jobs/lake_model/lake_model.py`). The rule is otherwise the same: the deepest node within 5 miles.
+- When every node within reach is across the line the port gets no point, never one from the other side.
+- Ports that walk offshore to 60, 120 and 200 ft (Lake Michigan) are unchanged: none is near the line.
+- When a point moves to another node the app drops the forecast cell and wave hours kept for the old place (`storeModel`), so the new one is looked up at the next refresh.
+- The line is Natural Earth's and coarse. It is good enough to keep a point out of the far channel; it is not a survey. Not checked before merge: that the Weather Service covers the node the job now picks for the Metropark. The after-merge check is a wave forecast there.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
