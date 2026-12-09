@@ -1931,6 +1931,7 @@ The first paid run of the Ask evals for `ask-4` showed two things.
 - The owner asked for the maps to all be the same height as Lake Michigan's. Lake Erie's card was 300 tall and Lake Huron's about 346, against Lake Michigan's 470 (in the 366-wide frame).
 - **Every lake's card is now 366 by 470.** The lake is drawn as large as fits both ways and sits in the middle. Lake Erie and Lake Huron are still limited by the card's width, so they are the same size on screen as before with open card above and below. A lake taller than the card's shape would be fitted to its height.
 - The lake is not stretched or zoomed past the card's width to fill the height: that would cut off ports at the east and west ends.
+- **The pan limit follows the card, not the lake.** MapLibre zooms in to keep the view inside its pan limit. With the limit cut from Lake Erie's own box, the taller card showed only the western basin. The limit is now the box the card shows with the lake fitted, plus 35% each way.
 - The per-lake card shape (`cardShape`) and the least height (`MIN_CARD_HEIGHT`) are gone. `.lake-gl`'s one shape in `lake.css` serves every lake.
 
 ## Still open for later phases

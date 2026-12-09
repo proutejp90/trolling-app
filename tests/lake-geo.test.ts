@@ -87,6 +87,13 @@ describe("the lake map's frame", () => {
     expect(g.max[0][0]).toBeLessThan(-83.6); expect(g.max[1][0]).toBeGreaterThan(-78.8);
     expect(g.max[0][1]).toBeLessThan(41.3); expect(g.max[1][1]).toBeGreaterThan(43.0);
     expect(g.max[0][0]).toBeGreaterThan(-86);
+    // The card is taller than Lake Erie. The pan limit holds everything the card shows with the lake fitted, with
+    // room for the map's own padding: cut closer, MapLibre zooms in to stay inside it and the lake runs off the card.
+    for (const lake of [ERIE, HURON, ST_CLAIR]) {
+      const f = frameFor(lake), m = glBounds(lake).max;
+      expect(m[1][1] - m[0][1]).toBeGreaterThan((f.height / f.pxPerLat) * 1.3);
+      expect(m[0][1]).toBeLessThan(f.unproject(0, f.height).lat - 0.2); expect(m[1][1]).toBeGreaterThan(f.unproject(0, 0).lat + 0.2);
+    }
   });
 
   it("the viewing bar shows only while the map is on a lake the current port is not on", () => {

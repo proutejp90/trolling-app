@@ -66,8 +66,11 @@ export function latDegrees(lake: MapLake): number[] {
 export function glBounds(lake: MapLake): { fit: [[number, number], [number, number]]; max: [[number, number], [number, number]] } {
   // Lake Michigan's are the numbers its map has always used.
   if (lake.id === "michigan") return { fit: [[-88.15, 41.6], [-84.7, 46.15]], max: [[-91, 40.5], [-82, 47.5]] };
-  const b = lake.bounds, lonPad = (b.east - b.west) * 0.35, latPad = (b.north - b.south) * 0.35;
-  return { fit: [[b.west, b.south], [b.east, b.north]], max: [[b.west - lonPad, b.south - latPad], [b.east + lonPad, b.north + latPad]] };
+  // The map may pan a little past what the card shows when the lake is fitted. The card is taller than a wide lake, so
+  // this is the card's own box, not the lake's: a box cut closer than the card makes MapLibre zoom in to stay inside it.
+  const b = lake.bounds, f = frameFor(lake), nw = f.unproject(0, 0), se = f.unproject(f.width, f.height);
+  const lonPad = (se.lon - nw.lon) * 0.35, latPad = (nw.lat - se.lat) * 0.35;
+  return { fit: [[b.west, b.south], [b.east, b.north]], max: [[nw.lon - lonPad, se.lat - latPad], [se.lon + lonPad, nw.lat + latPad]] };
 }
 
 /** Room kept clear at the foot of a fitted lake's card for the reading chip and the attribution. */
