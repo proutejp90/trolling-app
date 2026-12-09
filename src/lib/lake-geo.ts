@@ -1,7 +1,7 @@
 /**
  * The lake map for any lake (docs/LAKES-WALLEYE-SPEC.md, 2): one lake at a time, framed to its bounds. Lake Michigan
  * keeps the frame and outline of the owner's board (lake-map.ts, lake-outline.ts), so its map is drawn as it always
- * was. Every other lake is fitted to the same 366-wide card from its bounds in `lakes` and Natural Earth's shoreline.
+ * was. Every other lake is fitted to a card the same size from its bounds in `lakes` and Natural Earth's shoreline.
  */
 import { MAP, lakeGeoJSON, project, unproject } from "./lake-map";
 import { LAKE_OUTLINE } from "./lake-outline";
@@ -20,26 +20,26 @@ export interface LakeFrame {
   pxPerLat: number;
 }
 const round1 = (v: number) => Math.round(v * 10) / 10;
-/** The least height of a fitted lake's card, in the frame's own pixels. */
-const MIN_CARD_HEIGHT = 300;
 /** Room around a fitted lake, in degrees, so the shore never touches the card's edge. */
 const MARGIN_DEG = 0.1;
 
 /**
- * The SVG map's frame. Lake Michigan's is the board's. Another lake's is equirectangular, as wide as the card, with a
+ * The SVG map's frame. Lake Michigan's is the board's. Another lake's is equirectangular, in a card the same size, with a
  * degree of longitude narrowed by the cosine of the lake's middle latitude so the lake keeps its shape.
  */
 export function frameFor(lake: MapLake): LakeFrame {
   if (lake.id === "michigan") return { width: MAP.width, height: MAP.height, project, unproject, pxPerLat: 96.95 };
-  const b = lake.bounds, west = b.west - MARGIN_DEG, north = b.north + MARGIN_DEG;
-  const pxPerLon = MAP.width / (b.east - b.west + 2 * MARGIN_DEG);
-  const pxPerLat = pxPerLon / Math.cos((((b.south + b.north) / 2) * Math.PI) / 180);
-  // A wide, short lake (Lake Erie) sits in the middle of a card tall enough for its ports' labels and the map's chips.
-  const fitted = Math.round((b.north - b.south + 2 * MARGIN_DEG) * pxPerLat), height = Math.max(fitted, MIN_CARD_HEIGHT), top = (height - fitted) / 2;
+  const b = lake.bounds, lonSpan = b.east - b.west + 2 * MARGIN_DEG, latSpan = b.north - b.south + 2 * MARGIN_DEG;
+  const cos = Math.cos((((b.south + b.north) / 2) * Math.PI) / 180);
+  // Every card is as tall as Lake Michigan's. The lake is as large as fits the card both ways, and sits in its middle:
+  // a wide, short lake (Lake Erie) has open card above and below it.
+  const pxPerLat = Math.min(MAP.width / (lonSpan * cos), MAP.height / latSpan), pxPerLon = pxPerLat * cos;
+  const left = (MAP.width - lonSpan * pxPerLon) / 2, top = (MAP.height - latSpan * pxPerLat) / 2;
+  const west = b.west - MARGIN_DEG, north = b.north + MARGIN_DEG;
   return {
-    width: MAP.width, height, pxPerLat,
-    project: (lat, lon) => ({ x: round1((lon - west) * pxPerLon), y: round1(top + (north - lat) * pxPerLat) }),
-    unproject: (x, y) => ({ lat: north - (y - top) / pxPerLat, lon: west + x / pxPerLon }),
+    width: MAP.width, height: MAP.height, pxPerLat,
+    project: (lat, lon) => ({ x: round1(left + (lon - west) * pxPerLon), y: round1(top + (north - lat) * pxPerLat) }),
+    unproject: (x, y) => ({ lat: north - (y - top) / pxPerLat, lon: west + (x - left) / pxPerLon }),
   };
 }
 
@@ -66,15 +66,13 @@ export function latDegrees(lake: MapLake): number[] {
 export function glBounds(lake: MapLake): { fit: [[number, number], [number, number]]; max: [[number, number], [number, number]] } {
   // Lake Michigan's are the numbers its map has always used.
   if (lake.id === "michigan") return { fit: [[-88.15, 41.6], [-84.7, 46.15]], max: [[-91, 40.5], [-82, 47.5]] };
-  const b = lake.bounds, lonPad = (b.east - b.west) * 0.35, latPad = (b.north - b.south) * 0.35;
-  return { fit: [[b.west, b.south], [b.east, b.north]], max: [[b.west - lonPad, b.south - latPad], [b.east + lonPad, b.north + latPad]] };
+  // The map may pan a little past what the card shows when the lake is fitted. The card is taller than a wide lake, so
+  // this is the card's own box, not the lake's: a box cut closer than the card makes MapLibre zoom in to stay inside it.
+  const b = lake.bounds, f = frameFor(lake), nw = f.unproject(0, 0), se = f.unproject(f.width, f.height);
+  const lonPad = (se.lon - nw.lon) * 0.35, latPad = (nw.lat - se.lat) * 0.35;
+  return { fit: [[b.west, b.south], [b.east, b.north]], max: [[nw.lon - lonPad, se.lat - latPad], [se.lon + lonPad, nw.lat + latPad]] };
 }
 
-/** The MapLibre card's shape for a fitted lake: its frame's. */
-export function cardShape(lake: MapLake): string {
-  const f = frameFor(lake);
-  return `${f.width} / ${f.height}`;
-}
 /** Room kept clear at the foot of a fitted lake's card for the reading chip and the attribution. */
 export const CARD_FOOT = 44;
 
