@@ -163,6 +163,60 @@ export async function fetchNearshoreProduct(office: string): Promise<{ text: str
   return { text: String(product.productText ?? ""), issued_at: product.issuanceTime ?? newest.issuanceTime ?? null };
 }
 
+/**
+ * A Great Lakes marine zone ("LMZ847", "LEZ444"), as against a county's land zone ("MIZ083"). /points gives a port
+ * that sits on the water its marine zone, and a port whose pin is on land (a launch ramp, a river mouth) the county's.
+ */
+export const isMarineZone = (zone: string | null | undefined): zone is string => typeof zone === "string" && /^L[MHECSO]Z\d{3}$/.test(zone);
+/** The NWS marine area code for each lake the app covers. */
+export const MARINE_AREA: Record<string, string> = { michigan: "LM", huron: "LH", erie: "LE", st_clair: "LC" };
+export interface MarineZone { id: string; name: string; office: string | null }
+export interface ZoneOutline extends MarineZone { points: [number, number][] }
+
+/** /zones?type=marine&area=LE: features[].properties.id, name and cwa (the forecast office). No outline comes with the list. */
+export function parseMarineZones(json: unknown): MarineZone[] {
+  const out: MarineZone[] = [];
+  for (const f of ((json as { features?: { properties?: { id?: unknown; name?: unknown; cwa?: unknown } }[] }).features ?? [])) {
+    const p = f.properties;
+    if (!p || !isMarineZone(p.id as string)) continue;
+    out.push({ id: p.id as string, name: String(p.name ?? p.id), office: Array.isArray(p.cwa) && typeof p.cwa[0] === "string" ? p.cwa[0] : null });
+  }
+  return out;
+}
+/** /zones/forecast/{id}: geometry is a Polygon or MultiPolygon of [lon, lat] pairs. Every vertex, as [lat, lon]. */
+export function parseZoneOutline(json: unknown): [number, number][] {
+  const out: [number, number][] = [];
+  const walk = (c: unknown): void => {
+    if (!Array.isArray(c)) return;
+    if (typeof c[0] === "number" && typeof c[1] === "number") out.push([c[1], c[0]]);
+    else for (const x of c) walk(x);
+  };
+  walk((json as { geometry?: { coordinates?: unknown } }).geometry?.coordinates);
+  return out;
+}
+const outlineMiles = (lat: number, lon: number, pts: [number, number][]) =>
+  pts.reduce((best, [a, b]) => Math.min(best, Math.hypot((a - lat) * 69, (b - lon) * 69 * Math.cos((lat * Math.PI) / 180))), Infinity);
+/** A port within this many miles of a marine zone's outline is on that zone's water. */
+export const MARINE_ZONE_MAX_MILES = 10;
+/** The marine zone whose outline comes nearest the point, when one comes within range. Nearshore zones hug the shore, so they win over the open lake's. */
+export function nearestMarineZone(lat: number, lon: number, zones: ZoneOutline[]): (MarineZone & { miles: number }) | null {
+  let best: (MarineZone & { miles: number }) | null = null;
+  for (const z of zones) {
+    const miles = outlineMiles(lat, lon, z.points);
+    if (miles <= MARINE_ZONE_MAX_MILES && (!best || miles < best.miles)) best = { id: z.id, name: z.name, office: z.office, miles };
+  }
+  return best;
+}
+/** Every marine zone of one lake with its outline: one request for the list and one per zone, a few at a time. */
+export async function fetchMarineOutlines(area: string): Promise<ZoneOutline[]> {
+  const zones = parseMarineZones(await getJson(`https://api.weather.gov/zones?type=marine&area=${area}`, `nws/zones/${area}`));
+  const out: ZoneOutline[] = [];
+  for (let i = 0; i < zones.length; i += 6) {
+    out.push(...(await Promise.all(zones.slice(i, i + 6).map(async (z) => ({ ...z, points: parseZoneOutline(await getJson(`https://api.weather.gov/zones/forecast/${z.id}`, `nws/zone/${z.id}`)) })))));
+  }
+  return out;
+}
+
 export const fetchPoint = async (lat: number, lon: number) => parsePoint(await getJson(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, `nws/points/${lat.toFixed(4)},${lon.toFixed(4)}`));
 export const fetchGrid = async (p: Pick<NwsPoint, "grid_id" | "grid_x" | "grid_y" | "grid_url">) => parseGrid(await getJson(p.grid_url, `nws/grid/${p.grid_id}-${p.grid_x}-${p.grid_y}`));
 export const fetchWaves = async (p: Pick<NwsPoint, "grid_id" | "grid_x" | "grid_y" | "grid_url">) => parseWaves(await getJson(p.grid_url, `nws/grid/${p.grid_id}-${p.grid_x}-${p.grid_y}`));
