@@ -474,9 +474,22 @@ export function evaluate(context: EngineContext, rules: Rule[], thresholds: Thre
     l.speed_min_mph !== null && l.speed_max_mph !== null ? { min: l.speed_min_mph, max: l.speed_max_mph } : null;
   const mainType = (type: SetupLureType) => (type === "flasher_fly" ? "fly" : type);
   const needsAttractor = (type: SetupLureType) => type === "flasher_fly" || type === "meat_rig";
-  const activeLures = (catalogType: string) => catalog.lures.filter((l) => l.lure_type === catalogType && l.active !== false && l.finishes.some((f) => f.active !== false) &&
-    (catalogType !== "plug" || (plugStyles.length ? plugStyles.includes(l.body_style ?? "") : !isBodyBait(l))) &&
-    (!typeStyles(catalogType).length || typeStyles(catalogType).includes(l.body_style ?? "")));
+  const styleMisses = new Set<string>();
+  const activeLures = (catalogType: string) => {
+    const all = catalog.lures.filter((l) => l.lure_type === catalogType && l.active !== false && l.finishes.some((f) => f.active !== false) &&
+      (catalogType !== "plug" || (plugStyles.length ? plugStyles.includes(l.body_style ?? "") : !isBodyBait(l))));
+    const styles = typeStyles(catalogType);
+    if (!styles.length) return all;
+    const styled = all.filter((l) => styles.includes(l.body_style ?? ""));
+    // A rule asks for a body style the catalog does not have (stickbaits, and every crankbait is a deep diver): the
+    // type's other lures run, and a note says so. An empty plan would hide lures the angler can still troll slow.
+    if (!styled.length && all.length && !styleMisses.has(catalogType)) {
+      styleMisses.add(catalogType);
+      const typeName = (TYPE_LABEL[catalogType as SetupLureType] ?? catalogType).toLowerCase();
+      notes.push(`The catalog has no ${styles.join(" or ")} ${typeName}, so its other ${typeName} are shown.`);
+    }
+    return styled.length ? styled : all;
+  };
   const wantsBodyBaits = plugStyles.length > 0 && plugStyles.every((x) => BODY_BAIT_STYLES.includes(x));
   const label = (type: SetupLureType) => (type === "plug" && wantsBodyBaits ? "Body baits" : TYPE_LABEL[type]);
   const attractors = () => {

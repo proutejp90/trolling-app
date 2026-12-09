@@ -1934,6 +1934,13 @@ The first paid run of the Ask evals for `ask-4` showed two things.
 - **The pan limit follows the card, not the lake.** MapLibre zooms in to keep the view inside its pan limit. With the limit cut from Lake Erie's own box, the taller card showed only the western basin. The limit is now the box the card shows with the lake fitted, plus 35% each way.
 - The per-lake card shape (`cardShape`) and the least height (`MIN_CARD_HEIGHT`) are gone. `.lake-gl`'s one shape in `lake.css` serves every lake.
 
+## A rule's body style the catalog lacks does not empty the plan (Dec 2026)
+
+- The owner reported that walleye lures were not showing. Below 48 F rule W07 allows only crankbaits and asks for stickbaits. Production's five crankbaits are recorded as `deep_diver` and `banana`, none as `stickbait`, so every Lake Erie and Lake Huron plan in cold water came back with no lures and "The catalog has no active crankbaits to run."
+- **When a rule asks a lure type for a body style and the catalog has that type but not that style, the type's other lures run**, and a note says so: "The catalog has no stickbait crankbaits, so its other crankbaits are shown." The rule's slow speed still applies. With a stickbait in the catalog nothing changes: only stickbaits run.
+- This covers `body_styles` (walleye). `plug_body_styles` on the salmon and trout side is unchanged.
+- **Left to the owner:** whether a catalog crankbait should be recorded as a stickbait (the Rapala Down Deep Husky Jerk is the likely one), or a true stickbait added. Body styles are catalog facts and were not changed here.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
