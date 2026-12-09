@@ -1877,6 +1877,15 @@ Found the day Lake Huron and Lake Erie were turned on: the National Weather Serv
 - Port Austin sits where two zones meet (LHZ421 outer Saginaw Bay, LHZ441 Port Austin to Harbor Beach). Either is right; the nearer by the Weather Service's outline is taken.
 - Tests: `tests/marine-zone.test.ts` (recorded zone lists and outlines for LE and LH in `fixtures/erie`, outlines thinned to every fourth point) and two more cases in `tests/erie-replay.db.test.ts`.
 
+## The refresh job asks its sources a few at a time, not one by one (2026-12-09)
+
+With three lakes on, the conditions refresh no longer fit in the host's 30 second limit: two of three attempts each half hour were cut off and the third got through only because the first two had warmed the fetcher's short cache. Every request waited for the one before it.
+
+- `fetchAhead` (`src/server/fetch-ahead.ts`) asks for a list of things at once, at most 6 out at a time (`FETCH_AT_ONCE`), and asks for a repeated key once. The job uses it for the NDBC files, the forecast grids, the nearshore products, the zone alerts, the airport observations, and the wave grids and new sample points.
+- Nothing else changes: what is stored, the order of the summary, and the error text for a station that fails are the same. A failure still costs that one station: its error is kept and raised where its answer is used.
+- Six at a time was chosen as a polite number toward the Weather Service and NDBC, not from a published limit. Owner or a later phase can lower it if either source pushes back (HTTP 429 is already retried by the fetcher).
+- Seagull was already two requests for everything and is unchanged. The first-time lookup of a new port stays one at a time: it happens once per port.
+- Not measured before merge: production timing can only be seen in production. The after-merge check is that the scheduled refresh stops returning 504.
 ## A port's one sample point stays on its own side of the Ontario line (2026-12-09)
 
 Lake Erie Metropark had no wave forecast. A port with no shore gets one lake-model sample point, the deepest node within 5 miles, and at the mouth of the Detroit River the deepest water is the shipping channel on the Ontario side. The National Weather Service answers "Data Unavailable For Requested Point" there, so no forecast cell and no waves.

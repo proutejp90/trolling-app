@@ -9,6 +9,7 @@ import type { SeagullMeta } from "../../../seed/stations";
 import { distanceMi } from "../../../seed/geo";
 import type { Queryable } from "../db";
 import { fetchNdbc } from "../sources/ndbc";
+import { fetchAhead } from "../fetch-ahead";
 import type { Threshold } from "@recommender/engine";
 import { recordModelChecks } from "./model";
 import { fetchAlerts, fetchGrid, fetchMarineOutlines, fetchNearshoreProduct, fetchPoint, fetchStationList, fetchStationObservations, fetchWaves, isMarineZone, MARINE_AREA, MARINE_ZONE_MAX_MILES, nearestMarineZone, parseNearshore, type ForecastHour, type WaveHour, type ZoneOutline } from "../sources/nws";
@@ -65,10 +66,11 @@ export async function refreshAlerts(q: Queryable, now: Date, ports?: ZonePort[])
   const list = ports ?? (await q.query(`select id, name, marine_zone from public.ports where ${portWorked()} and marine_zone is not null`)).rows as ZonePort[];
   const byZone = new Map<string, Awaited<ReturnType<typeof fetchAlerts>>>(), errors: string[] = [];
   let alerts = 0;
+  const asked = await fetchAhead(list.flatMap((p) => (p.marine_zone ? [p.marine_zone] : [])), fetchAlerts);
   for (const port of list) {
     if (!port.marine_zone) continue;
     try {
-      if (!byZone.has(port.marine_zone)) byZone.set(port.marine_zone, await fetchAlerts(port.marine_zone));
+      if (!byZone.has(port.marine_zone)) byZone.set(port.marine_zone, asked.take(port.marine_zone));
       const found = byZone.get(port.marine_zone)!;
       alerts += found.length;
       await q.query(
@@ -200,9 +202,11 @@ export async function refreshConditions(q: Queryable, now: Date): Promise<Refres
   const stations = (await q.query(`select id, source, external_id, name, meta from public.stations where ${stationWorked()} order by source, external_id`)).rows;
 
   // --- NDBC: one file per station per cycle ---
-  for (const s of stations.filter((x) => x.source === "ndbc")) {
+  const ndbc = stations.filter((x) => x.source === "ndbc");
+  const ndbcFiles = await fetchAhead(ndbc.map((s) => s.external_id as string), fetchNdbc);
+  for (const s of ndbc) {
     try {
-      const readings = await fetchNdbc(s.external_id);
+      const readings = ndbcFiles.take(s.external_id);
       if (readings === null) { report(s, [], "no file: pulled for the season"); continue; }
       const kept = recent(readings);
       await storeReadings(q, s.id, kept);
@@ -215,13 +219,14 @@ export async function refreshConditions(q: Queryable, now: Date): Promise<Refres
   await refreshSeagull(q, now, thresholds, summary);
 
   // --- NWS: forecast per port, wind history per observation station ---
-  const gridsDone = new Map<string, ForecastHour[]>();
+  const gridKey = (n: { grid_id: string; grid_x: number; grid_y: number }) => `${n.grid_id}/${n.grid_x},${n.grid_y}`;
+  const gridPorts = new Map<string, (typeof ports)[number]>();
+  for (const port of ports) if (port.nws?.grid_url && !gridPorts.has(gridKey(port.nws))) gridPorts.set(gridKey(port.nws), port);
+  const grids = await fetchAhead<ForecastHour[]>([...gridPorts.keys()], (key) => fetchGrid(gridPorts.get(key)!.nws));
   for (const port of ports) {
     if (!port.nws?.grid_url) continue;
     try {
-      const key = `${port.nws.grid_id}/${port.nws.grid_x},${port.nws.grid_y}`;
-      if (!gridsDone.has(key)) gridsDone.set(key, await fetchGrid(port.nws));
-      const hours = gridsDone.get(key)!;
+      const hours = grids.take(gridKey(port.nws));
       await storeForecast(q, port.id, hours, now);
       summary.forecasts.push({ port: port.name, hours: hours.length });
     } catch (err) {
@@ -229,14 +234,13 @@ export async function refreshConditions(q: Queryable, now: Date): Promise<Refres
     }
   }
   // --- Marine forecast text, one product per office, and alerts per zone ---
-  const products = new Map<string, Awaited<ReturnType<typeof fetchNearshoreProduct>>>();
+  // The text is the zone's own office's: a port's land grid can belong to another office than its water.
+  const officeOf = (port: (typeof ports)[number]) => (port.nws.marine_office ?? port.nws.grid_id) as string;
+  const products = await fetchAhead(ports.filter((p) => p.marine_zone && p.nws?.grid_id).map(officeOf), fetchNearshoreProduct);
   for (const port of ports) {
     if (!port.marine_zone || !port.nws?.grid_id) continue;
     try {
-      // The text is the zone's own office's: a port's land grid can belong to another office than its water.
-      const office = (port.nws.marine_office ?? port.nws.grid_id) as string;
-      if (!products.has(office)) products.set(office, await fetchNearshoreProduct(office));
-      const product = products.get(office);
+      const product = products.take(officeOf(port));
       const marine = product ? parseNearshore(product.text, port.marine_zone, product.issued_at) : null;
       await q.query(
         `insert into public.marine_forecasts (port_id, zone, forecast_text, issued_at, text_fetched_at) values ($1, $2, $3, $4, $5)
@@ -249,9 +253,11 @@ export async function refreshConditions(q: Queryable, now: Date): Promise<Refres
   }
   summary.errors.push(...(await refreshAlerts(q, now, ports)).errors);
 
-  for (const s of (await q.query(`select id, source, external_id, name from public.stations where source = 'nws' and ${stationWorked()}`)).rows) {
+  const airports = (await q.query(`select id, source, external_id, name from public.stations where source = 'nws' and ${stationWorked()}`)).rows;
+  const observed = await fetchAhead(airports.map((s) => s.external_id as string), (id) => fetchStationObservations(id, since));
+  for (const s of airports) {
     try {
-      const kept = recent(await fetchStationObservations(s.external_id, since));
+      const kept = recent(observed.take(s.external_id));
       await storeReadings(q, s.id, kept);
       report(s, kept);
     } catch (err) {
@@ -260,17 +266,27 @@ export async function refreshConditions(q: Queryable, now: Date): Promise<Refres
   }
 
   // --- Forecast waves at the lake model's sample points, from the NWS grid cell under each ---
-  const waveGrids = new Map<string, WaveHour[]>();
-  for (const point of (await q.query(`select mp.id, mp.lat, mp.lon, mp.nws, mp.label, p.name from public.model_points mp join public.ports p on p.id = mp.port_id where ${portWorked("p.")}`)).rows) {
+  const points = (await q.query(`select mp.id, mp.lat, mp.lon, mp.nws, mp.label, p.name from public.model_points mp join public.ports p on p.id = mp.port_id where ${portWorked("p.")}`)).rows;
+  // A new sample point's grid cell is looked up once and kept.
+  const unplaced = new Map<string, (typeof points)[number]>(points.filter((p) => !p.nws).map((p) => [p.id as string, p]));
+  const placed = await fetchAhead([...unplaced.keys()], (id) => fetchPoint(Number(unplaced.get(id)!.lat), Number(unplaced.get(id)!.lon)));
+  const lookupFailed = new Map<string, Error>();
+  for (const [id, point] of unplaced) {
     try {
-      if (!point.nws) {
-        const found = await fetchPoint(Number(point.lat), Number(point.lon));
-        point.nws = { grid_id: found.grid_id, grid_x: found.grid_x, grid_y: found.grid_y, grid_url: found.grid_url };
-        await q.query("update public.model_points set nws = $2 where id = $1", [point.id, JSON.stringify(point.nws)]);
-      }
-      const key = `${point.nws.grid_id}/${point.nws.grid_x},${point.nws.grid_y}`;
-      if (!waveGrids.has(key)) waveGrids.set(key, await fetchWaves(point.nws));
-      const hours = waveGrids.get(key)!;
+      const found = placed.take(id);
+      point.nws = { grid_id: found.grid_id, grid_x: found.grid_x, grid_y: found.grid_y, grid_url: found.grid_url };
+      await q.query("update public.model_points set nws = $2 where id = $1", [id, JSON.stringify(point.nws)]);
+    } catch (err) {
+      lookupFailed.set(id, err as Error);
+    }
+  }
+  const wavePoints = new Map<string, (typeof points)[number]>();
+  for (const point of points) if (point.nws && !wavePoints.has(gridKey(point.nws))) wavePoints.set(gridKey(point.nws), point);
+  const waveGrids = await fetchAhead<WaveHour[]>([...wavePoints.keys()], (key) => fetchWaves(wavePoints.get(key)!.nws));
+  for (const point of points) {
+    try {
+      if (lookupFailed.has(point.id)) throw lookupFailed.get(point.id)!;
+      const hours = waveGrids.take(gridKey(point.nws));
       if (hours.length) {
         await q.query(
           `insert into public.wave_forecasts (model_point_id, run_at, valid_at, wave_height_m, peak_period_s, direction_deg, source)
