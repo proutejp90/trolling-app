@@ -13,7 +13,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import pg from "pg";
-import { gradeAsk, tallyAsk, type AskGrade } from "../evals/ask-grade";
+import { gradeAsk, modelWrites, tallyAsk, type AskGrade } from "../evals/ask-grade";
 import { ASK_EVALS, ASK_NOW, type AskEval } from "../evals/ask-questions";
 import { ASK_EVALS_WALLEYE, ASK_NOW_WALLEYE, type WalleyeAskEval } from "../evals/ask-questions-walleye";
 import { agentConfigured, agentModel } from "../src/server/agent/client";
@@ -46,10 +46,12 @@ async function run(e: AskEval | WalleyeAskEval, at: Date, into: AskGrade[]): Pro
   const a = await ask({ question: e.question, port: e.on_screen, device_id: `device-ask-eval-run-${e.id}` },
     { db, now: at, user: e.signed_in ? { id: user } : null, route: callAskRoute, write: callAskAnswer, model: agentModel(), timeoutMs: 30_000 });
   const row = a.id ? (await db.query("select plan, check_problems from public.ask_queries where id = $1", [a.id])).rows[0] : null;
-  const g = gradeAsk(e, a, row?.plan ?? null, !a.fast && !a.sign_in);
+  const g = gradeAsk(e, a, row?.plan ?? null, modelWrites(e, a));
   into.push(g);
   rows.push({ id: e.id, question: e.question, plan: row?.plan ?? null, answer: a.answer, check: a.check, check_problems: row?.check_problems ?? [], latency_ms: Date.now() - t0, grade: g });
   console.log(`${e.id}: ${g.problems.length ? `MISS ${g.problems.join("; ")}` : "ok"} (${a.check}, ${Date.now() - t0} ms)`);
+  // Why the check turned an answer down, so a miss can be read from the run's log.
+  if (a.check !== "passed" && (row?.check_problems ?? []).length) console.log(`   check: ${(row!.check_problems as string[]).slice(0, 4).join(" | ")}`);
 }
 try {
   for (const e of ASK_EVALS) await run(e, now, grades);

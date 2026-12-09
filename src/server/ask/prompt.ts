@@ -7,10 +7,12 @@ import { z as z4 } from "zod/v4";
 import type { QuestionKind } from "./answer";
 import { LOOKUP_HELP, LOOKUP_NAMES, type LookupResult } from "./lookups";
 
-export const ASK_PROMPT_VERSION = "ask-4";
+export const ASK_PROMPT_VERSION = "ask-5";
 
 /**
- * The route's arguments: one set of named fields, each null when it does not apply, filled by the model as structured
+ * The route's arguments: one set of named fields, each null when it does not apply (text is "" and colors is an empty
+ * list: the model provider refuses a schema with more than 16 either-or fields, and 17 nullable ones broke every route
+ * call, 2026-12-09), filled by the model as structured
  * output. (A JSON object written as a string came back empty from the model every time: 2026-12-02.) `argsFor` keeps
  * the fields each lookup takes, and that lookup's own strict schema then checks them.
  */
@@ -27,8 +29,8 @@ const routeArgs = z4.object({
   depth_min_ft: z4.number().nullable(),
   depth_max_ft: z4.number().nullable(),
   lure_type: z4.string().nullable(),
-  text: z4.string().nullable(),
-  colors: z4.array(z4.string()).nullable(),
+  text: z4.string(),
+  colors: z4.array(z4.string()),
   jurisdiction: z4.string().nullable(),
   notice: z4.string().nullable(),
   marks_depth_ft: z4.number().nullable(),
@@ -57,7 +59,7 @@ const TAKES: Record<string, (keyof RouteArgs)[]> = {
 /** The route's fields for one lookup: nulls dropped, and a month (with its year, or this year) made the log's month. Values are passed as sent, so the lookup's schema decides. */
 export function argsFor(lookup: string, a: RouteArgs, thisYear = new Date().getFullYear()): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const k of TAKES[lookup] ?? []) if (a[k] !== null && a[k] !== undefined) out[k] = a[k];
+  for (const k of TAKES[lookup] ?? []) if (a[k] !== null && a[k] !== undefined && a[k] !== "" && !(Array.isArray(a[k]) && !(a[k] as unknown[]).length)) out[k] = a[k];
   if (lookup === "get_my_log" && a.month !== null) out.month = { year: a.year ?? thisYear, month: a.month };
   return out;
 }
@@ -83,7 +85,7 @@ const ARGS: Record<string, string> = {
 
 export const ROUTE_SYSTEM = `You route questions from Great Lakes trolling anglers to the app Waypoint's lookups. You do not answer them.
 
-Return up to four lookup calls that together hold what the answer needs. Each call has a lookup and an args object. Fill the args each lookup takes, below, and set every other field to null. Port is a port's name as the angler would say it ("Grand Haven"); dates are YYYY-MM-DD; species is one of chinook, coho, steelhead, brown_trout, lake_trout, salmon, trout, walleye. Use only these lookups:
+Return up to four lookup calls that together hold what the answer needs. Each call has a lookup and an args object. Fill the args each lookup takes, below, and set every other field to null (text to an empty string and colors to an empty list). Port is a port's name as the angler would say it ("Grand Haven"); dates are YYYY-MM-DD; species is one of chinook, coho, steelhead, brown_trout, lake_trout, salmon, trout, walleye. Use only these lookups:
 ${LOOKUP_NAMES.map((n) => `- ${n}: ${LOOKUP_HELP[n]} Arguments: ${ARGS[n]}`).join("\n")}
 
 Rules:
@@ -92,7 +94,8 @@ Rules:
 - Dates are YYYY-MM-DD in the angler's time zone. "Today" is the date given. "Tomorrow" is the day after. A weekday is the next one, today included.
 - "What's working": get_whats_working, get_conditions and get_recommendation for that port and day.
 - Water, the break or weather: get_conditions. "Is it fishable": get_conditions for that day and part of day.
-- "Why" a setup: explain_recommendation and get_recommendation.
+- Any question that asks why (why a setup, why a lure, why a color, why that depth): explain_recommendation, always, and get_recommendation with it. Never get_recommendation alone for a why.
+- What to run today, when the question does not ask why (which lure, which color, how deep, how fast, "harnesses or crankbaits"): get_recommendation for that port and day. Conditions and what's working do not answer it.
 - Questions about the angler's own catches ("for me", "my log"): get_my_log, and only if the angler is signed in.
 - A lure, maker or color on its own: search_catalog.
 - When the angler says where fish are marking ("marks at 24 feet"), pass that as marks_depth_ft to get_recommendation and explain_recommendation.
