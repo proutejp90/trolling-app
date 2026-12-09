@@ -1896,6 +1896,17 @@ Lake Erie Metropark had no wave forecast. A port with no shore gets one lake-mod
 - When a point moves to another node the app drops the forecast cell and wave hours kept for the old place (`storeModel`), so the new one is looked up at the next refresh.
 - The line is Natural Earth's and coarse. It is good enough to keep a point out of the far channel; it is not a survey. Not checked before merge: that the Weather Service covers the node the job now picks for the Metropark. The after-merge check is a wave forecast there.
 
+## Walleye evals for the explaining agent, and a button for the Ask evals (2026-12-09)
+
+Walleye explanations went live with the lakes and nothing held the model to them.
+
+- `evals/contexts-walleye.ts` holds 18 contexts: 12 days taken from the walleye rule cases (Saginaw Bay in spring; the Western Basin in spring, summer, fall and at night), two reports that agree, two that conflict, two that try to give orders. `npm run evals` runs them after the salmon and trout set, on the walleye rules and the small tackle box in `evals/walleye-catalog.ts` (moved there from the rule-case test, which now shares it).
+- One more bar, at 100%: a walleye explanation names no other fish and never Lake Michigan (`NOT_WALLEYE`). The other bars count both sets together.
+- `tests/agent-evals-walleye.test.ts` checks the set without the model: every context is a real walleye spread on its port's own lake, the facts name Walleye alone, and the fallback wording clears the same bars.
+- Found while building it, not changed here: the agent's system prompt opens "a Lake Michigan trout and salmon trolling recommendation" and has no line about walleye. The facts it is given say Walleye, and the server's checks hold its words to them; the eval run says whether that is enough. A prompt change is its own piece of work (bump `PROMPT_VERSION`, rerun the evals).
+- Also found: for a cold-season or single-fish spread the fallback wording shows a report's lure words as the report gave them. A report's lure words come from the report reader, 60 characters at most. They are shown as data in a sentence about the report and nothing acts on them, but an order written into a report would be visible there. Left as it is, and reported to the owner.
+- The Ask Waypoint evals need a database and a model key, and no machine but GitHub's holds the key. `.github/workflows/ask-evals.yml` runs `npm run evals:ask` when started by hand and keeps the results file with the run. It never runs on its own: it costs money.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
