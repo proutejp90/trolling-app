@@ -39,6 +39,11 @@ describe("lines in", () => {
     expect(linesInSetup(null, { ...spoon, lure_depth_ft: 40 })?.lure_depth_ft).toBe(40);
     expect(linesInSetup(null, null)).toBeNull();
   });
+  it("once a rod has run on this trip, its last setup comes first, so Down puts back what the angler chose", () => {
+    const today = { ...spoon, lure_depth_ft: 70 }, mine = { ...spoon, lure_type: "plug" as const, lure_depth_ft: 40 };
+    expect(linesInSetup(today, mine, true)).toEqual(mine);
+    expect(linesInSetup(today, null, true)).toEqual(today);
+  });
   it("counts only rods with a setup, and leaves the button out under two", () => {
     expect(allDownCount([spoon, spoon, null, spoon])).toBe(3);
     expect(allDownCount([spoon, null])).toBe(0);

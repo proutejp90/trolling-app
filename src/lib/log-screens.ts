@@ -280,7 +280,8 @@ export const setOrder = <T extends { line: { name: string } }>(rows: readonly T[
   rows.map((r, i) => ({ r, i })).sort((a, b) => setGroup(a.r.line.name) - setGroup(b.r.line.name) || a.i - b.i).map(({ r }) => r);
 
 /** What Down puts in (section 3): today's setup for the rod, then its last, else nothing (the rod shows Set). */
-export const linesInSetup = (today: Setup | null, last: Setup | null): Setup | null => today ?? last ?? null;
+/** Once the rod has run on this trip (`ran`), its last setup is what the angler chose, so it comes before today's. */
+export const linesInSetup = (today: Setup | null, last: Setup | null, ran = false): Setup | null => (ran && last ? last : today ?? last ?? null);
 /** The N in "All N down now": rods with a setup. Under two, the button is left out (0). */
 export function allDownCount(setups: readonly (Setup | null)[]): number {
   const n = setups.filter(Boolean).length;

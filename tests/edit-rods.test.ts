@@ -89,6 +89,15 @@ describe("today's setup for a rod turned on", () => {
     expect(todaysSetupFor("Port copper 300", rec, rows)).toMatchObject({ lure_id: "l2", lure_depth_ft: 60 });
   });
 
+  it("carries a walleye line's delivery record, with a lead only from the angler's own depths (docs/TRIP-LINES-FIRST.md, 9)", () => {
+    const delivery = { delivery_method: "snap_weight", lead_ft: null, weight_oz: 2, leadcore_colors: null, diver_model: null, diver_setting: null, board: "inline", board_position: "outside" };
+    const walleye = { ...rec!, spread: [{ ...line("Downrigger", 3, 22), delivery, lead: { feet_out: 50, depth_ft: 22, label: "yours" } }, { ...line("Low wire diver", 1, 18), delivery }] } as unknown as Parameters<typeof todaysSetupFor>[1];
+    expect(todaysSetupFor("Port rigger", walleye, rows)).toMatchObject({ lure_depth_ft: 22, delivery_method: "snap_weight", weight_oz: 2, lead_ft: 50, board: "inline", board_position: "outside" });
+    expect(todaysSetupFor("Port diver", walleye, rows)).toMatchObject({ delivery_method: "snap_weight", lead_ft: null });
+    // A salmon and trout line has none.
+    expect(todaysSetupFor("Port rigger", rec, rows)).not.toHaveProperty("delivery_method");
+  });
+
   it("is nothing for a spare rod, a name not on the boat, or with no spread", () => {
     expect(todaysSetupFor("Starboard rigger", rec, rows)).toBeNull();
     expect(todaysSetupFor("Starboard diver", rec, rows)).toBeNull();
