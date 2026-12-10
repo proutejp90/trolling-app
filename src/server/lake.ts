@@ -116,16 +116,10 @@ export async function lakeOverview(deps: SummaryDeps & { db: Queryable | null },
 }
 
 /**
- * How long Netlify's CDN may answer the lake map from its own copy. The readings change when the refresh job runs,
- * every half hour, so a visitor gets a copy up to two minutes old at once; an older one is still shown, at most 15
- * minutes old, while a fresh one is fetched behind it. An admin's answer (lakes in testing) is never kept, and a
- * request that carries a sign-in is kept apart from visitors', so an admin is never handed a visitor's copy.
+ * The lake map's answer is never kept by a cache. A CDN copy was tried (Dec 2026) and taken out the same day:
+ * Netlify's Next.js runtime keys its copies on the path alone, so a request for Lake Erie was answered with Lake
+ * Michigan's. An admin's answer (lakes in testing) is marked private as it always was.
  */
 export function lakeCacheHeaders(admin: boolean): Record<string, string> {
-  if (admin) return { "Cache-Control": "private, no-store" };
-  return {
-    "Cache-Control": "public, max-age=0, must-revalidate",
-    "Netlify-CDN-Cache-Control": "public, durable, s-maxage=120, stale-while-revalidate=900",
-    "Netlify-Vary": "header=authorization",
-  };
+  return admin ? { "Cache-Control": "private, no-store" } : { "Cache-Control": "no-store" };
 }

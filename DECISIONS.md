@@ -1946,9 +1946,8 @@ The first paid run of the Ask evals for `ask-4` showed two things.
 - The owner asked why the app is slow. Netlify's timings over two days put the lake map's data (`/api/lake`) at 3.4 s typical and 6.5 s for one load in ten, the slowest thing a visitor waits on.
 - **Cause.** The map builds a full plan for each of the lake's ports: 201 queries for Lake Michigan's ten ports, through a pool of two connections (the pooler's limit, see `POOL_OPTIONS`).
 - **The rules and the catalog are read once for the lake** and passed to each port's plan (`recommend`'s `ruleset`). 201 queries become 138. The answers are the same.
-- **Netlify's CDN keeps a visitor's answer for two minutes** and may show one up to 15 minutes old while it fetches a fresh one. The readings only change when the refresh job runs, every half hour, and the map shows the readings' own time. A lake switched on or off in Admin can take up to 15 minutes to show for visitors.
-- **An admin's answer is never kept,** and a request with a sign-in is kept apart from visitors' (`Netlify-Vary`), so an admin is never handed a visitor's copy without the lakes in testing.
-- **Not done here:** the 13 queries each port still runs; the pool of two; Home's own waits (the plan is built twice, once for the plan and once for the explanation). The CDN headers can only be checked on the live site.
+- **A CDN copy was tried and taken out the same day.** Netlify's CDN kept a visitor's answer for two minutes. On the live site a request for `?lake=erie` or `?lake=huron` was then answered with Lake Michigan's copy: the Next.js runtime's own `Netlify-Vary` keys a copy on the path and two of its own query names, and ours only added the sign-in header. The answer is `no-store` again. A copy keyed on `lake` and `port` may work, but it can only be proven on the live site, so it waits for a way to try it off production.
+- **Not done here:** the 13 queries each port still runs; the pool of two; Home's own waits (the plan is built twice, once for the plan and once for the explanation).
 
 ## Still open for later phases
 
