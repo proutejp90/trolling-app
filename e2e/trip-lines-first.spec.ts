@@ -174,8 +174,12 @@ test.describe("the trip screen, lines first (docs/TRIP-LINES-FIRST.md)", () => {
       await rod(page, "Port diver").locator("[data-row-open]").click();
       await expect(page.locator("[data-tile]")).toHaveCount(2);
       await expect(first.locator("[data-tile]")).toHaveCount(0);
-      await rod(page, "Port diver").getByRole("button", { name: "Pull, no hit" }).click();
-      await expect(page.locator("[data-rods-on]")).toHaveText("4 down · 2 up");
+      // The card is still sliding open when the button first shows; a tap that lands mid-slide is tried again.
+      await expect(async () => {
+        const pull = rod(page, "Port diver").getByRole("button", { name: "Pull, no hit" });
+        if (await pull.count()) await pull.click();
+        await expect(page.locator("[data-rods-on]")).toHaveText("4 down · 2 up", { timeout: 1000 });
+      }).toPass();
       expect(await names(page, "up")).toEqual(["Port diver", "Flat line"]);
       await expect(rod(page, "Port diver").locator("[data-row-setup]")).toHaveText("Up · Flasher and fly · 45 ft");
       await expect(rod(page, "Port diver").locator(".lg-line-icon-up")).toHaveCount(1);
