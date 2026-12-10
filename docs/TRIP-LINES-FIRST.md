@@ -33,7 +33,7 @@ The track and the per-rod segments go. They repeated what the numbers and the li
 
 While no rod is down, the section under the strip is **Lines in**, labeled "Today's setup" on the right.
 
-- One row per rod on the trip, in rod order: the rod icon (column 1), then the rod name and its setup in one line, "Spoon · Green glow · 50 ft" (columns 2 to 4). On the right is a 48px **Down** button (columns 5 and 6).
+- One row per rod on the trip, in the order crews set lines (section 3a): the rod icon (column 1), then the rod name and its setup in one line, "Spoon · Green glow · 50 ft" (columns 2 to 4). On the right is a 48px **Down** button (columns 5 and 6).
 - The setup comes from `todaysSetupFor` (today's recommendation for this rod, or the boat's rows), then the rod's last setup (`line.last`). A rod with neither shows "Not set yet", and its button reads **Set**.
 - **Down** logs the pass at once with that setup and the trip's boat speed. It is the same step as saving the set-line form today. It doesn't open the form.
 - **Set**, and a tap on the row anywhere outside the button, opens today's set-line form for that rod, filled with the setup shown. That is how a lure or depth gets changed before it goes in.
@@ -42,6 +42,17 @@ While no rod is down, the section under the strip is **Lines in**, labeled "Toda
   - With fewer than two such rods, the button is left out.
   - This is the screen's one lume button.
 - One line under the button: "Or tap Down as each one goes in. Change a lure or depth by tapping the rod."
+
+### 3a. Rod order
+
+Riggers go first, then divers, then everything else. Lines in and In the water use the same order, with down rods before up rods in In the water.
+
+1. Downriggers
+2. Divers and slide divers
+3. Lead core, copper, secret weapon rigs, torpedoes, inline and mast boards, and bottom bouncers
+4. Flat lines
+
+Inside each group, rods keep the trip's own order (`rodOrder`). The order is one list in `src/lib/log-screens.ts` (`SET_ORDER`), not a setting.
 
 ## 4. In the water (once a rod is down)
 
@@ -60,7 +71,7 @@ As soon as one rod is down, Lines in becomes **In the water**, labeled "3 down �
 
 ## 5. A trip left open
 
-When the trip screen opens, or comes back to the front, on a trip where nothing has been logged for `trip_stale_hours` (placeholder 12), a warn card sits at the top, under the head. It says "Still out from Friday?" and "This trip started Fri 6:12 AM. Nothing logged since 11:58 AM." It has three buttons:
+When the trip screen opens, or comes back to the front, on a trip where nothing has been logged for `trip_stale_hours` (4), a warn card sits at the top, under the head. It says "Still out from Friday?" and "This trip started Fri 6:12 AM. Nothing logged since 11:58 AM." It has three buttons:
 
 - **End it at Fri 11:58 AM:** ends the trip at the last thing logged on it (a pass, a hit, a note or a probe reading), or at its start if nothing was. It uses today's End trip step with that time instead of now.
 - **Pick an end time:** a time picker between the trip's start and now, then the same step.
@@ -98,11 +109,11 @@ The same screen. A walleye rod's setup line says how it gets down: "Crawler harn
 - Down on one row logs that rod without opening a form. Tapping the row opens the form, filled.
 - A rod with no known setup shows Set, and isn't counted in the lime button.
 - In the water lists every rod: down rods first, then up rods with Down. At swap time a row shows "Swap now" in words, not just colour.
-- A trip with nothing logged for 12 hours opens with the warn card. End it ends the trip at the last logged time, so the trip's length and its passes are right in Your log and Stats.
+- A trip with nothing logged for 4 hours opens with the warn card. End it ends the trip at the last logged time, so the trip's length and its passes are right in Your log and Stats.
 - `/log` shows the standard top bar with Log marked, and no "Setups" link.
 - At 360px and 390px, in Night, Day and Red: every target is at least 48px, and the page has no sideways scroll.
 
-## Open (build with the placeholder)
+## Settled
 
-1. **`trip_stale_hours`:** 12. A constant in `src/lib/log-screens.ts` until the owner sets it.
-2. **Rod order in Lines in:** the trip's rod order (`rodOrder`). The owner may want the order crews set lines in instead (riggers, then divers, then the rest).
+1. **`trip_stale_hours`:** 4 hours. The owner set this on 10 Dec 2026. It's a constant in `src/lib/log-screens.ts`.
+2. **Rod order:** riggers first (section 3a). The owner set this on 10 Dec 2026.

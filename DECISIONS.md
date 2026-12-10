@@ -2018,5 +2018,6 @@ The owner asked for the species part of the result to be more visual and less in
 |---|---|
 | The trip screen leads with the lines (`docs/TRIP-LINES-FIRST.md`, direction A of the rework board), replacing items 2 to 5 of `docs/LOG-SCREENS.md` section 2 | The owner picked it on 10 Dec 2026. Getting the lines in is the first job of every trip, and the live screen hid it behind a grey "Set a rod" button. |
 | Down logs a rod at once with today's setup (`todaysSetupFor`, then `line.last`); **All N down now** logs them all at the same time | It's one tap per rod, or one for the whole spread. A change goes through the same form as today. |
-| A trip with nothing logged for `trip_stale_hours` asks "Still out?", and End it uses the last logged time | A trip left open was counting past 139 hours. **Owner to confirm** the 12-hour placeholder. |
+| A trip with nothing logged for `trip_stale_hours` asks "Still out?", and End it uses the last logged time | A trip left open was counting past 139 hours. The owner set 4 hours. |
 | `/log` gets the standard top bar with Log marked | The "← Setups" link sent people away from the screen they were on. |
+| Lines in and In the water list riggers first, then divers, then the other rods, then flat lines | The owner's call: it's the order crews set lines. |
