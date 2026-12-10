@@ -10,6 +10,7 @@ import { localDate } from "./forecast-panel";
 import { MICHIGAN_LAKE, type MapLake } from "@/lib/lake-geo";
 import { activeLakes, portListed, portWorked } from "./lakes";
 import { recommend } from "./recommend";
+import { loadRuleset } from "./ruleset";
 import { briefForRec, type SummaryDeps } from "./summaries/make";
 
 export interface PortSnapshot {
@@ -85,10 +86,12 @@ export async function lakePorts(q: Queryable, lake: string, who: { admin?: boole
 
 export async function lakeOverview(deps: SummaryDeps & { db: Queryable | null }, view: { lake?: string; admin?: boolean } = {}): Promise<{ ports: PortSnapshot[]; updated_at: string | null }> {
   const ports = deps.db ? await lakePorts(deps.db, view.lake ?? "michigan", view) : [];
+  // One read of the rules and the catalog for the whole lake: read per port, they were a third of the map's queries.
+  const ruleset = deps.db && ports.length ? await loadRuleset(deps.db) : undefined;
   const snaps = await Promise.all(ports.map(async (p): Promise<PortSnapshot | null> => {
     try {
       const date = localDate(deps.now, p.tz);
-      const rec = await recommend({ port: p.name, date }, { db: deps.db, now: deps.now, store: false, user: null });
+      const rec = await recommend({ port: p.name, date }, { db: deps.db, now: deps.now, store: false, user: null, ruleset });
       const { brief, facts } = await briefForRec(rec, { date, place: "home" }, deps);
       const c = rec.conditions;
       const station = c.readings.find((r) => r.used_for.includes("wind") && r.wind_speed_mph !== null) ?? null;
@@ -110,4 +113,19 @@ export async function lakeOverview(deps: SummaryDeps & { db: Queryable | null },
   const ok = snaps.filter((s): s is PortSnapshot => s !== null);
   const updated = ok.map((s) => s.label_time).filter((t): t is string => Boolean(t)).sort().at(-1) ?? null;
   return { ports: ok, updated_at: updated };
+}
+
+/**
+ * How long Netlify's CDN may answer the lake map from its own copy. The readings change when the refresh job runs,
+ * every half hour, so a visitor gets a copy up to two minutes old at once; an older one is still shown, at most 15
+ * minutes old, while a fresh one is fetched behind it. An admin's answer (lakes in testing) is never kept, and a
+ * request that carries a sign-in is kept apart from visitors', so an admin is never handed a visitor's copy.
+ */
+export function lakeCacheHeaders(admin: boolean): Record<string, string> {
+  if (admin) return { "Cache-Control": "private, no-store" };
+  return {
+    "Cache-Control": "public, max-age=0, must-revalidate",
+    "Netlify-CDN-Cache-Control": "public, durable, s-maxage=120, stale-while-revalidate=900",
+    "Netlify-Vary": "header=authorization",
+  };
 }

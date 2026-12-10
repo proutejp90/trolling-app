@@ -167,9 +167,10 @@ export function cacheKey(input: RecommendInput, now: Date, userId?: string | nul
 
 export class UnknownPortError extends Error {}
 
-export async function recommend(raw: RecommendInput, deps: { db: Queryable | null; now: Date; store?: boolean; user?: { id: string } | null }): Promise<Recommendation> {
+export async function recommend(raw: RecommendInput, deps: { db: Queryable | null; now: Date; store?: boolean; user?: { id: string } | null; ruleset?: Ruleset }): Promise<Recommendation> {
   const input = recommendInput.parse(raw);
-  const all = deps.db ? await loadRuleset(deps.db) : bundledRuleset();
+  // A caller that plans for many ports at once (the lake map) reads the rules and the catalog once and passes them in.
+  const all = deps.ruleset ?? (deps.db ? await loadRuleset(deps.db) : bundledRuleset());
   const port = all.ports.find((p) => p.id === input.port || p.name.toLowerCase() === input.port.toLowerCase());
   if (!port) throw new UnknownPortError(`Unknown port: ${input.port}`);
   // Thresholds are the port's own: its basin's value, else its lake's, else the default (docs/LAKES-WALLEYE-SPEC.md, 8).
