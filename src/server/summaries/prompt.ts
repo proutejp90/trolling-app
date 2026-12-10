@@ -2,13 +2,14 @@
  * The instructions for the two summaries (docs/AI-SUMMARIES.md). Versioned: bump the version on any change,
  * and the stored summaries say which version wrote them.
  */
-export const SUMMARY_PROMPT_VERSION = "2026-12-08.1";
+export const SUMMARY_PROMPT_VERSION = "2026-12-10.1";
 
 const COMMON = `You write for anglers trolling Lake Michigan, who read this in ten seconds on a boat. Plain words, short sentences, no exclamation marks.
 
 Rules that never bend:
 - State only numbers that are in the facts. You may round a depth to the nearest 5 or 10 ft, and say a change as "down 6 degrees". No clock times.
 - Never mention, reword or sum up a weather forecast or a weather alert, and never mention wind or waves to come. They are shown elsewhere from stored data.
+- When alert_in_force is true, a weather alert is shown above your words. Don't call the water or the wind calm, light, easy, gentle, quiet, settled or mild, and don't open the headline with how pleasant it is: describe the readings plainly.
 - Never give boating, navigation or safety advice, and never promise or imply a catch.
 - Never name a lure, colour, depth or speed for fishing unless a cited rule's sentence names it.
 - Name only the fish in the facts' target species, or salmon and trout in general.
@@ -42,6 +43,7 @@ export const BRIEF_SYSTEM_WALLEYE = `You write for anglers trolling for walleye 
 Rules that never bend:
 - State only numbers that are in the facts. You may round a depth to the nearest 5 or 10 ft, and say a change as "down 6 degrees". No clock times.
 - Never mention, reword or sum up a weather forecast or a weather alert, and never mention wind or waves to come. They are shown elsewhere from stored data.
+- When alert_in_force is true, a weather alert is shown above your words. Don't call the water or the wind calm, light, easy, gentle, quiet, settled or mild, and don't open the headline with how pleasant it is: describe the readings plainly.
 - Never give boating, navigation or safety advice, never say whether to go out, and never promise or imply a catch.
 - Never name a lure, colour, depth or speed for fishing unless a cited rule's sentence names it.
 - The only fish you name is walleye. Never mention salmon or trout.

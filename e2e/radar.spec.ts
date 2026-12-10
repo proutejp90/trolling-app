@@ -9,6 +9,7 @@ import { expect, test, type Page, type Request } from "@playwright/test";
 import { stillFrame } from "../src/lib/radar-still";
 import { base, drawing, painted, ramp } from "./radar-drawing";
 import { answerHome } from "./answer-home";
+import { screens } from "./screens";
 
 const NOW = "2026-10-14T14:00:00Z";
 const HOST = "https://radar.e2e.test";
@@ -164,6 +165,19 @@ test("a dry port says how long, with the sun; a marine warning sits above the li
   const alert = await card.locator("[data-radar-alert]").boundingBox();
   const line = await card.locator("[data-radar-line]").boundingBox();
   expect(alert!.y).toBeLessThan(line!.y);
+});
+
+test("on Home the warning is said once: the advisory row near the top, not again inside the radar card", async ({ page }) => {
+  await radarHost(page);
+  await withRadar(page, { kind: "dry", hours: 18, at: null }, [{ event: "Small Craft Advisory", headline: "Small Craft Advisory issued", ends_at: "2026-10-15T00:00:00Z", issued_at: "2026-10-14T12:00:00Z", url: "https://alerts.weather.gov/x", severity: "Minor" }]);
+  await page.goto("/?port=Muskegon");
+  await answerHome(page);
+  const card = page.getByRole("region", { name: "Radar" });
+  await expect(card.locator("[data-radar-line]")).toHaveText("Dry for the next 18 hours");
+  await expect(card.locator("[data-radar-alert]")).toHaveCount(0);
+  await expect(page.getByText("Small Craft Advisory", { exact: true })).toHaveCount(1);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await screens(page, "home-fixes", [390]);
 });
 
 test("the line never states a time without likely or possible", async ({ page }) => {

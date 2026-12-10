@@ -93,7 +93,7 @@ The port page, the lake map and the reports screen don't exist in the app yet. T
 | Say when a temperature is modeled or the readings are old | Give boating, navigation or safety advice |
 | Say that reports agree or disagree with the rules | Promise or imply a catch |
 
-Wind and waves that were measured are readings, and the brief may state them. Forecasts and alerts stay out of AI words and are shown straight from stored data, as the agent section of `BUILD-SPEC.md` already requires. On every screen the alert row sits above the brief, never inside it.
+Wind and waves that were measured are readings, and the brief may state them. Forecasts and alerts stay out of AI words and are shown straight from stored data, as the agent section of `BUILD-SPEC.md` already requires. On every screen the alert row sits above the brief, never inside it. While an alert is in force, the facts carry only the flag `alert_in_force`, never the alert's words. The words may not then call the water or wind calm, light, easy, gentle, quiet, settled or mild. The headline may not say steady or flat either. The check refuses any of these, and any brief that names an advisory, warning or gale (Dec 2026: a brief opened "Calm and steady near shore today" under a Small Craft Advisory).
 
 ### 1.6 Server-side checks
 

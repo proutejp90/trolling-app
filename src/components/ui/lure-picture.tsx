@@ -24,7 +24,8 @@ export function LurePicture({ picture, size = 48, large = false }: { picture: Pi
   const tile = "shrink-0 overflow-hidden rounded-md border border-border-strong bg-surface-3";
   if (picture.photo) {
     // The photo's subject is named in the text beside it, so the image itself is decoration to a screen reader.
-    return <img src={large ? picture.photo.card : picture.photo.thumb} alt="" width={size} height={size} loading="lazy" className={`${tile} object-cover`} style={{ width: size, height: size }} />;
+    // Fitted whole on a light tile: a maker's photo often holds two views of the lure, and a crop cut them in half.
+    return <img src={large ? picture.photo.card : picture.photo.thumb} alt="" width={size} height={size} loading="lazy" className="lure-photo shrink-0 overflow-hidden rounded-md border border-border-strong" style={{ width: size, height: size }} />;
   }
   const p = swatchParts(picture.look);
   const clip = `lure-${id}`;

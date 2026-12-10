@@ -268,7 +268,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
       {/* A reading of the angler's own that was set aside: said ahead of the answer it changed. */}
       {rec.probe && !rec.probe.used ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{c.messages.find((m) => m.startsWith("Your probe reading")) ?? "Your probe reading was not used."}</p> : null}
 
-      <AnswerShell rec={rec} date={date} isToday={isToday} brief={brief} reason={explanation.confidence_reason} foot={from}>
+      <AnswerShell rec={rec} date={date} isToday={isToday} brief={brief} reason={explanation.confidence_reason} fallbackReason={rec.explanation.confidence_reason} readingsAt={isToday ? readingsFrom : null} foot={from}>
         <AnswerBody rec={rec} onLure={toLure} />
       </AnswerShell>
       {startTrip}
@@ -277,7 +277,8 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
       {HOME_HIDDEN.askToday ? null : <AskHomeCard port={c.port.name} why={whyQuestion(groups[0] ? typeName(groups[0].type, groups[0].setups[0]!.body_style) : null)} />}
       <WaterCard rec={rec} date={date} checked={checked} readingsFrom={readingsFrom} onConditions={onConditions} forecast={<ForecastRow c={c} />} />
       {/* The radar card, its own card right after the water card (docs/WEATHER-RADAR.md, 3). */}
-      <RadarForRec c={c} />
+      {/* Home's advisory row says any warning; the radar card doesn't repeat it. */}
+      <RadarForRec c={c} showAlert={false} />
 
       {/* Go deeper (docs/HOME-H1C.md, 6): one card, one list. Rows that open in place keep their home-*-open keys. */}
       <section aria-label="Go deeper" className="h1c-section" data-go-deeper>

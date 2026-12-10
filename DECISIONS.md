@@ -2045,3 +2045,12 @@ The owner asked for the species part of the result to be more visual and less in
 | The port picker with lake tabs stays for picking any port | The drawer is a shortcut to remembered ports. A lake with none, and "All N ports", open the picker on that lake. |
 | Home only for now | The map's chip views a lake without switching, and Weather keeps its picker. **Owner to confirm.** |
 | The lake drawer is replaced by lake rows at the top of Port and day, and Home names the lake in words on the date line (`docs/LAKE-DRAWER.md`, revised) | The owner, 10 Dec 2026: the chip looked like a lot and read wrong above the port. Lake, port and day now change in the one sheet people already use, and it's two taps to the port last used on another lake. |
+
+## Home fixes (Dec 2026)
+
+| Decision | Why |
+|---|---|
+| Under an alert, the brief may not reassure: the facts carry `alert_in_force` and the check refuses calm words. It still never names the alert | The owner's mock led the brief with the advisory. The AI-summaries spec keeps alerts out of AI words, so the alert row stays the place it's said, and the words stop contradicting it. |
+| The confidence line uses the agent's reason, then the template's, and shows the level alone when neither fits a line. It adds "readings 3:01 PM" today | The old fallback said "no live readings yet" whenever a reason ran long, over a card of live readings. |
+| Home's radar card doesn't repeat the advisory; the port screen's still does | Home's red row already says it, and the amber copy read as a second warning. |
+| Lure photos are fitted whole on a light tile (`--lure-photo-bg`, dim in Red) | A maker's photo with two views was cropped into halves. |

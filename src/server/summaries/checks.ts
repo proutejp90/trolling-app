@@ -41,6 +41,12 @@ function common(label: string, text: string, okNumbers: Set<number>, fish: Set<s
 }
 const plural = (ws: Iterable<string>) => new Set([...ws].flatMap((w) => [w, `${w}s`, w.replace(/s$/, ""), w === "fly" ? "flies" : w]));
 
+/** Words that reassure about the water, refused while a weather alert is in force. */
+const CALM_WORDS = /\b(calm|light|easy|gentle|quiet|settled|mild)\b/i;
+/** The headline also may not say steady; in the brief "steady" and "flat" can be about the temperature, which is fine. */
+const CALM_HEADLINE = /\b(calm|light|steady|easy|gentle|quiet|settled|mild|flat)\b/i;
+/** A weather alert named in AI words. */
+const ALERT_WORDS = /\b(small craft|gale|advisory|warning)\b/i;
 export function checkBrief(out: BriefOutput, f: BriefFacts): string[] {
   const problems: string[] = [];
   const ok = new Allowed();
@@ -54,6 +60,15 @@ export function checkBrief(out: BriefOutput, f: BriefFacts): string[] {
 
   const conditionsText = [out.headline, out.brief, out.what_changed ?? ""].join(" ");
   if (out.headline.trim().split(/\s+/).length > 8) problems.push("headline: more than 8 words");
+  // Under a red advisory row the words may not reassure, and the alert stays out of AI words (docs/AI-SUMMARIES.md, 2.3).
+  if (f.alert_in_force) {
+    for (const [field, text, words] of [["headline", out.headline, CALM_HEADLINE], ["brief", out.brief, CALM_WORDS]] as const) {
+      // "First light" and "low light" are times and skies, not the water.
+      const calm = text.replace(/\b(first|low) light\b/gi, "").match(words);
+      if (calm) problems.push(`${field}: alert in force: "${calm[1]!.toLowerCase()}"`);
+    }
+  }
+  if (ALERT_WORDS.test(conditionsText)) problems.push("names the alert, which shows from stored data");
   if (sentences(out.brief) > 3) problems.push("brief: more than three sentences");
   if (out.what_changed && sentences(out.what_changed) > 1) problems.push("what changed: more than one sentence");
   common("headline", out.headline, ok.set, fish, new Set(), problems);

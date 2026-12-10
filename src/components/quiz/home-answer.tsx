@@ -35,7 +35,12 @@ export function AdvisoryRow({ alert, now, timeZone }: { alert: StoredAlert; now:
  * The answer card (docs/HOME-H1C.md, 3): the brief, then the page's one h1, then confidence as one quiet line with its
  * icon and word. It stands while questions are open, holding the place of the answer.
  */
-export function AnswerShell({ rec, date, isToday, brief, reason, children, foot }: { rec: Recommendation | null; date: string; isToday: boolean; brief?: ReactNode; reason?: string | null; children: ReactNode; foot?: ReactNode }) {
+export function AnswerShell({ rec, date, isToday, brief, reason, fallbackReason = null, readingsAt = null, children, foot }: {
+  rec: Recommendation | null; date: string; isToday: boolean; brief?: ReactNode; reason?: string | null;
+  /** The template's reason, used when the agent's is too long for the line. */ fallbackReason?: string | null;
+  /** When today's readings are from ("3:01 PM"). */ readingsAt?: string | null;
+  children: ReactNode; foot?: ReactNode;
+}) {
   const level = rec && rec.status === "ok" ? rec.confidence : null;
   const Icon = level ? CONFIDENCE_ICON[level] : null;
   return (
@@ -45,7 +50,7 @@ export function AnswerShell({ rec, date, isToday, brief, reason, children, foot 
         <h1 className="h1c-title" tabIndex={-1} data-screen-heading>{isToday ? "Run this today" : `Run this on ${shortDate(date)}`}</h1>
         {level && Icon ? (
           <Refresh value={level} className="rounded-md">
-            <p className="h1c-confidence" data-confidence={level}><Icon aria-hidden="true" size={16} strokeWidth={2.5} className="shrink-0" /><span>{confidenceLine(level, reason)}</span></p>
+            <p className="h1c-confidence" data-confidence={level}><Icon aria-hidden="true" size={16} strokeWidth={2.5} className="shrink-0" /><span>{confidenceLine(level, reason, fallbackReason, readingsAt)}</span></p>
           </Refresh>
         ) : null}
       </header>

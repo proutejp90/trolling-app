@@ -91,6 +91,17 @@ describe("checks on the brief", () => {
     expect(check(edit((o) => { o.brief = "Surface is 47 °F and the modeled break sits near 40 ft."; })).join()).toMatch(/states 47/);
   });
 
+  it("with a weather alert in force, the brief may not call the water calm, light, steady or easy (the alert row says the rest)", () => {
+    const alerting = facts({ alert_in_force: true });
+    expect(check(edit((o) => { o.headline = "Calm and steady near shore today"; }), alerting).join()).toMatch(/alert in force: "calm"/);
+    expect(check(edit((o) => { o.brief = o.brief.replace(/^/, "Winds are light and easy. "); }), alerting).join()).toMatch(/alert in force: "light"/);
+    // Without an alert the same words are fine, and the alert itself is never named either way.
+    expect(check(edit((o) => { o.headline = "Calm and steady near shore today"; })).join()).not.toMatch(/alert in force/);
+    expect(check(edit((o) => { o.headline = "Small craft advisory until Friday"; }), alerting).join()).toMatch(/names the alert/);
+    // A temperature that held steady, and first light, are not the water's mood.
+    expect(check(edit((o) => { o.brief = o.brief.replace(/^/, "The surface held steady and flat overnight; fish first light. "); }), alerting).join()).not.toMatch(/alert in force/);
+  });
+
   it("a rule code that did not fire is rejected", () => {
     expect(check(edit((o) => { o.fishing_meaning!.rule_codes = ["R05"]; })).join()).toMatch(/R05/);
   });
