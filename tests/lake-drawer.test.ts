@@ -1,6 +1,6 @@
-/** The lake drawer (docs/LAKE-DRAWER.md): its rows, a lake's ports, and the small shapes. */
+/** The lake rows in Port and day (docs/LAKE-DRAWER.md, revised): where each goes, and the small shapes. */
 import { describe, expect, it } from "vitest";
-import { drawerPorts, drawerRows, thumbPath } from "@/lib/lake-drawer";
+import { drawerRows, thumbPath } from "@/lib/lake-drawer";
 import type { PickerPort } from "@/lib/port-picker";
 
 const port = (name: string, lake: string, lat: number, target_species: string[], basin: string | null = null): PickerPort =>
@@ -26,20 +26,6 @@ describe("the drawer's rows", () => {
       // A remembered port that isn't on the lake's list any more is no place to go.
       { id: "erie", name: "Lake Erie", fish: "Walleye", current: false, goTo: null },
     ]);
-  });
-});
-
-describe("a lake opened", () => {
-  it("puts the remembered port first, then the rest north to south, four at most, and counts them all", () => {
-    const got = drawerPorts(PORTS, "huron", { huron: "Linwood" }, null);
-    expect(got.ports.map((p) => p.name)).toEqual(["Linwood", "Rogers City", "Alpena", "Bay Port"]);
-    expect(got.total).toBe(5);
-    expect(got.more).toBe(true);
-  });
-  it("on the current lake lists the other ports", () => {
-    const got = drawerPorts(PORTS, "michigan", { michigan: "Grand Haven" }, "Grand Haven");
-    expect(got.ports.map((p) => p.name)).toEqual(["Ludington"]);
-    expect(got.more).toBe(false);
   });
 });
 

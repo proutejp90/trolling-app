@@ -1,5 +1,17 @@
 # The lake drawer
 
+> **Revised 10 December 2026.** On the live site the chip looked like a button stacked on the port's heading, so the owner chose a simpler design. It is "H1 + H2" on the Data Viz canvas, in the board "Lakes · less on Home: lakes move into Port and day". It replaces sections 1 to 3 below:
+>
+> - **Home has no lake button.** When more than one lake has a port, the lake is named as plain words at the start of the trip card's date line: "Lake Erie · Today, Wed Oct 14".
+> - **Port and day holds the lakes.** The picker's lake tabs become rows at the top of the sheet, one per lake (`lakeRows` on `PortPicker`). Each row shows the lake's shape and name.
+>   - Tapping a row's name swaps the list below ("Ports on Lake Erie"), as a tab did.
+>   - On the right, the current lake shows a check and the current port.
+>   - Another lake shows the port last used there as a button that goes straight to it. This button is "Go to Test Monroe, Lake Erie" to a screen reader.
+>   - A lake with no remembered port says "Pick a port".
+> - **What goes away:** the separate drawer and its chip. Weather keeps the tabs.
+>
+> Sections 4 to 6 still hold where they apply (words, grid, 48px targets, all three themes).
+
 The owner picked D3 on 10 December 2026. The design is on the Data Viz canvas, in the boards "Lakes · switching lakes: five other ways" (D1) and "Lakes · the lake chip opens a drawer (D)" (D3 and D4). Copies are in `docs/lake-drawer/`.
 
 This adds one way to switch lakes from Home. Everything else in section 2 of `docs/LAKES-WALLEYE-SPEC.md` stays as it is: the port picker with lake tabs (`src/components/ports/port-picker.tsx`), what a switch changes, what is remembered, and the lake map.

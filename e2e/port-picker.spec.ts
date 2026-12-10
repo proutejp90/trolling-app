@@ -88,7 +88,7 @@ test.describe("port picker with lake tabs", () => {
     await expect(page.locator("[data-port-select]")).toBeVisible();
     await expect(page.locator("[data-port-picker]")).toHaveCount(0);
     await expect(page.locator("[data-lake-line]")).toHaveCount(0);
-    await expect(page.locator("[data-lake-chip]")).toHaveCount(0);
+    await expect(page.locator("[data-lake-rows]")).toHaveCount(0);
     expect(await page.locator("[data-port-select] option").allTextContents()).not.toContain("Test Monroe, MI");
   });
 
@@ -99,7 +99,8 @@ test.describe("port picker with lake tabs", () => {
     await expect(picker).toBeVisible();
     await expect(page.locator("[data-port-select]")).toHaveCount(0);
     const tabs = picker.getByRole("tablist", { name: "Lake" }).getByRole("tab");
-    await expect(tabs).toHaveText(["Michigan", "Erie"]);
+    // On Home the lakes are rows at the top of Port and day (docs/LAKE-DRAWER.md, revised).
+    await expect(tabs).toHaveText(["Lake Michigan", "Lake Erie"]);
     await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
     // Measured once the sheet has stopped moving.
     await expect.poll(async () => Math.min(...(await Promise.all((await tabs.all()).map(async (t) => (await t.boundingBox())!.height))))).toBeGreaterThanOrEqual(48);
@@ -119,7 +120,7 @@ test.describe("port picker with lake tabs", () => {
     await picker.locator("[data-port-row='Test Monroe'] .pp-port").click();
     await expect(page.locator("[data-port-picker]")).toBeHidden();
     await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
-    await expect(page.locator("[data-lake-chip]")).toContainText("Lake Erie");
+    await expect(page.locator("[data-trip-card] [data-lake-line]")).toHaveText("Lake Erie");
     await expect(page.locator("[data-lake-toast]")).toHaveText("Now showing Lake Erie, walleye.");
     if (process.env.PREVIEW_DIR) { await page.waitForTimeout(700); await page.screenshot({ path: `${process.env.PREVIEW_DIR}/home-erie.png` }); }
 
@@ -127,7 +128,7 @@ test.describe("port picker with lake tabs", () => {
     await page.locator("[data-port-button]").click();
     await picker.getByRole("tab", { name: "Michigan" }).click();
     await picker.locator(`[data-port-row="${current}"] .pp-port`).click();
-    await expect(page.locator("[data-lake-chip]")).toContainText("Lake Michigan");
+    await expect(page.locator("[data-trip-card] [data-lake-line]")).toHaveText("Lake Michigan");
     await expect(page.locator("[data-lake-toast]")).toHaveCount(0);
     await page.locator("[data-port-button]").click();
     await picker.getByRole("tab", { name: "Erie" }).click();
@@ -136,56 +137,38 @@ test.describe("port picker with lake tabs", () => {
     expect(await db.query("select last_port_by_lake from public.profiles where user_id = $1", [owner.id]).then((r) => r.rows[0]?.last_port_by_lake)).toMatchObject({ erie: "Test Monroe", michigan: current });
   });
 
-  test("the lake drawer: the chip lists each lake with where it goes, one tap goes to the port last used there, a lake opens its ports, and All ports opens the picker on that lake", async ({ page }) => {
+  test("lake rows in Port and day: Home names the lake in words, each row shows where it goes, and a row's port goes there in one tap", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("waypoint.last-port-by-lake", JSON.stringify({ erie: "Test Monroe" })));
     await signIn(page, owner);
     await page.goto("/");
-    const chip = page.locator("[data-lake-chip]");
-    await expect(chip).toContainText("Lake Michigan");
-    await expect(page.locator("[data-lake-line]")).toHaveCount(0);
-    expect((await chip.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    // No lake button on Home: the lake is words on the date line.
+    await expect(page.locator("[data-trip-card] [data-lake-line]")).toHaveText("Lake Michigan");
+    await expect(page.locator("[data-trip-card] [data-lake-chip]")).toHaveCount(0);
     const current = (await page.locator("[data-port-name]").textContent())!;
 
-    await chip.click();
-    const drawer = page.getByRole("dialog", { name: "Lake" });
-    await expect(drawer).toBeVisible();
-    await expect(drawer.locator(".ld-name")).toHaveText(["Lake Michigan", "Lake Erie"]);
-    await expect(drawer.locator("[data-lake-row='michigan'] [role=radio]")).toHaveAttribute("aria-checked", "true");
-    await expect(drawer.locator("[data-lake-row='michigan'] [data-lake-to]")).toHaveText(current);
-    await expect(drawer.locator("[data-lake-row='erie'] [data-lake-to]")).toHaveText("Test Monroe");
-    await expect(drawer.locator("[data-lake-row='erie'] .ld-fish")).toHaveText("Walleye");
-    await expect.poll(async () => Math.min(...(await Promise.all((await drawer.locator(".ld-go, .ld-to").all()).map(async (b) => (await b.boundingBox())!.height))))).toBeGreaterThanOrEqual(48);
+    await page.locator("[data-port-button]").click();
+    const rows = page.locator("[data-lake-rows]");
+    await expect(rows.locator(".pp-lake-name")).toHaveText(["Lake Michigan", "Lake Erie"]);
+    await expect(rows.locator("[data-lake-row='michigan'] [data-lake-to]")).toHaveText(current);
+    await expect(rows.locator("[data-lake-row='erie'] [data-lake-to]")).toHaveText("Test Monroe");
+    await expect(page.getByRole("heading", { name: "Ports on Lake Michigan" })).toBeVisible();
+    await expect.poll(async () => Math.min(...(await Promise.all((await rows.locator(".pp-lake-tab, [data-lake-go]").all()).map(async (b) => (await b.boundingBox())!.height))))).toBeGreaterThanOrEqual(48);
     for (const theme of ["night", "day", "red"]) {
       await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
-      if (process.env.PREVIEW_DIR) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.PREVIEW_DIR}/lake-drawer-${theme}.png` }); }
+      if (process.env.PREVIEW_DIR) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.PREVIEW_DIR}/lake-rows-${theme}.png` }); }
     }
     await page.evaluate(() => document.documentElement.setAttribute("data-theme", "night"));
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
-    // One tap on Erie: Home is on Test Monroe, announced once.
-    await drawer.locator("[data-lake-row='erie'] [role=radio]").click();
-    await expect(drawer).toBeHidden();
-    await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
-    await expect(chip).toContainText("Lake Erie");
-    await expect(page.locator("[data-lake-toast]")).toHaveText("Now showing Lake Erie, walleye.");
-
-    // Michigan's port side opens its ports, the one just left first; a port there switches back.
-    await chip.click();
-    await drawer.locator("[data-lake-row='michigan'] [data-lake-to]").click();
-    const mich = drawer.locator("[data-lake-ports='michigan'] .ld-port-name");
-    await expect(mich.first()).toHaveText(current);
-    expect(await mich.count()).toBeLessThanOrEqual(4);
-    if (process.env.PREVIEW_DIR) await page.screenshot({ path: `${process.env.PREVIEW_DIR}/lake-drawer-opened.png` });
-    await mich.first().click();
+    // A row's name swaps the list only; its port goes there.
+    await rows.getByRole("tab", { name: "Lake Erie" }).click();
+    await expect(page.getByRole("heading", { name: "Ports on Lake Erie" })).toBeVisible();
     await expect(page.locator("[data-port-name]")).toHaveText(current);
-
-    // Erie's other ports run past four: All N Erie ports opens Port and day on Erie's tab.
-    await chip.click();
-    await drawer.locator("[data-lake-row='erie'] [data-lake-to]").click();
-    await drawer.getByRole("button", { name: /^All \d+ Erie ports$/ }).click();
-    const picker = page.locator("[data-port-picker]");
-    await expect(picker).toBeVisible();
-    await expect(picker.getByRole("tab", { name: "Erie" })).toHaveAttribute("aria-selected", "true");
+    await rows.getByRole("button", { name: "Go to Test Monroe, Lake Erie" }).click();
+    await expect(page.locator("[data-port-picker]")).toBeHidden();
+    await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
+    await expect(page.locator("[data-trip-card] [data-lake-line]")).toHaveText("Lake Erie");
+    await expect(page.locator("[data-lake-toast]")).toHaveText("Now showing Lake Erie, walleye.");
   });
 
   test("search covers every lake and names each result's lake; a row's home button sets the home port; all three themes", async ({ page }) => {
