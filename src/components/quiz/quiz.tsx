@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { readHomePort, useHomePort } from "@/lib/home-port";
 import { PortPicker } from "@/components/ports/port-picker";
+import { LakeChip, LakeDrawer } from "@/components/ports/lake-drawer";
 import { firstSwitchThisVisit, readLastPorts, recordLastPort } from "@/lib/last-ports";
 import { lakeOf, lakeTabs, pickerPort, switchToast, type PickerLake, type PickerPort } from "@/lib/port-picker";
 import { useOfferedPorts } from "@/lib/use-ports";
@@ -94,6 +95,9 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   const [step, setStep] = useState<Step>("home");
   // The port choice on the phone Home: closed until Change port is tapped, and closed again once a port is picked.
   const [portOpen, setPortOpen] = useState(false);
+  // The lake drawer (docs/LAKE-DRAWER.md), and the lake Port and day opens on when the drawer sends you there.
+  const [lakeOpen, setLakeOpen] = useState(false);
+  const [pickerLake, setPickerLake] = useState<string | null>(null);
   const [ports, setPorts] = useState(listed);
   // An admin's list grows once the lakes in testing arrive; the screen stays as it is.
   useEffect(() => { setPorts(listed); }, [listed]);
@@ -489,8 +493,8 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
     );
 
   // Port and location on one row, so the recommendation starts high on the screen.
-  const portField = (value: string, onChange: (name: string) => void) => tabs.length ? (
-    <PortPicker ports={listed} lakes={lakes} value={value || null} onPick={(p) => onChange(p.name)} home={boat?.default_port ?? homePort} onHome={(p) => setHomePort(p.name)} lastByLake={lastByLake} />
+  const portField = (value: string, onChange: (name: string) => void, startLake: string | null = null) => tabs.length ? (
+    <PortPicker ports={listed} lakes={lakes} value={value || null} onPick={(p) => onChange(p.name)} home={boat?.default_port ?? homePort} onHome={(p) => setHomePort(p.name)} lastByLake={lastByLake} startLake={startLake} />
   ) : (
     <div className="flex flex-col gap-1">
       <div className="flex items-end gap-2">
@@ -680,6 +684,9 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
       // The first move to another lake in a visit is said once (docs/LAKES-WALLEYE-SPEC.md, 2).
       const said = switchToast(lakeOf(listed, portName), to, lakes);
       if (said && firstSwitchThisVisit()) setLakeToast(said);
+      // The port being left is the one last used on its lake: the lake drawer goes back to it (docs/LAKE-DRAWER.md, 2).
+      const from = listed.find((p) => p.name === portName);
+      if (from) recordLastPort(from);
       setLastByLake(recordLastPort(to));
     }
     setPortOpen(false);
@@ -693,6 +700,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   const stale = Boolean(fresh?.stale);
   const dateLine = tripDateLine({ date, today, updatedAt: rec?.day.checked_at ?? null, stale }, timeZone);
   const isHome = (boat?.default_port ?? homePort) === portName;
+  const currentTab = tabs.find((t) => t.id === lakeOf(listed, portName)) ?? null;
   // A walleye port has one fish, so there is nothing to pick.
   const targetPicker = setupTarget === "walleye" ? null : <TargetPicker value={target === "walleye" ? "chinook" : target} onChange={setTarget} />;
   const reduced = reducedNow;
@@ -708,7 +716,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   // The sheet the trip card opens (docs/HOME-H1C.md, 2): the port, the day, and on another day the angler's hours.
   const tripSheet = (
     <>
-      {portField(portName, pickPort)}
+      {portField(portName, pickPort, pickerLake)}
       <div className="home-strip" data-strip>{dayControls}</div>
       {!isToday ? (
         <div className="flex flex-col gap-2">
@@ -750,7 +758,13 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
     <div className="home-top h1c">
       {/* 1. Where, when and what: one row opens the port and day sheet; the fish under it. */}
       {lakeToast ? <Toast onDone={() => setLakeToast(null)} className="wl-glass-panel pp-toast"><span data-lake-toast>{lakeToast}</span></Toast> : null}
-      <TripCard port={portName} lake={tabs.find((t) => t.id === lakeOf(listed, portName))?.name ?? null} home={isHome} dateLine={dateLine} stale={stale} open={portOpen} onOpen={() => setPortOpen(true)} onClose={() => setPortOpen(false)} sheet={tripSheet} fish={targetPicker} />
+      <TripCard port={portName} lake={currentTab?.name ?? null} home={isHome} dateLine={dateLine} stale={stale} open={portOpen} onOpen={() => { setPickerLake(null); setPortOpen(true); }} onClose={() => { setPortOpen(false); setPickerLake(null); }} sheet={tripSheet} fish={targetPicker}
+        lakeChip={currentTab ? <LakeChip lake={currentTab.id} name={currentTab.name} open={lakeOpen} onOpen={() => setLakeOpen(true)} /> : null} />
+      {tabs.length ? (
+        <LakeDrawer open={lakeOpen} onClose={() => setLakeOpen(false)} tabs={tabs} ports={listed} currentPort={portName || null} last={lastByLake}
+          onPick={(p) => { setLakeOpen(false); pickPort(p.name); }}
+          onPicker={(lake) => { setLakeOpen(false); setPickerLake(lake); setPortOpen(true); }} />
+      ) : null}
       {/* Off the sheet, the status still reaches screen readers when the day changes. */}
       {portOpen ? null : <div className="sr-only">{statusText}</div>}
 
