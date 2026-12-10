@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, Moon, Ship, Sun, Sunrise } from "lucide-react";
+import { Check, ChevronRight, Moon, Ship, Sun, Sunrise } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useShowSummaries } from "@/components/quiz/summaries";
-import { motionMs, PopoverPanel, PRESS, usePopover, useReduceMotion } from "@/components/ui/motion";
+import { motionMs, PopoverPanel, PRESS, Sheet, usePopover, useReduceMotion } from "@/components/ui/motion";
 
 const THEMES = [
   { id: "night", name: "Night", icon: Moon },
@@ -14,8 +14,10 @@ type Theme = (typeof THEMES)[number]["id"];
 
 /**
  * The theme control in the top bar: Night, Day, or Red light for keeping night vision before
- * sunrise. A 48px button that opens a small menu. Each choice is named in words and the current
- * one is checked, because in Red light colour tells nothing apart.
+ * sunrise, with the display settings kept beside it. A 48px button. On a phone it opens a Settings
+ * drawer from the bottom, like the app's other sheets; from 1024px wide, a small menu under it.
+ * Each choice is named in words and the current one is marked, because in Red light colour tells
+ * nothing apart.
  */
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme | null>(null);
@@ -23,6 +25,15 @@ export function ThemeToggle() {
   const [showAi, setShowAi] = useShowSummaries();
   const [reduce, setReduce] = useReduceMotion();
   const menu = useId();
+  // Phone or wide screen, read on the client: the drawer below 1024px, the menu from there up.
+  const [wide, setWide] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const on = () => setWide(mq.matches);
+    on(); mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
 
   useEffect(() => {
     const now = document.documentElement.dataset.theme;
@@ -40,20 +51,52 @@ export function ThemeToggle() {
     setTheme(next);
     setOpen(false);
   }
+  const isOpen = wide ? open : drawer;
 
   const current = THEMES.find((t) => t.id === theme) ?? THEMES[0];
   const Icon = current.icon;
   return (
     <div ref={root} className="relative">
       <button
-        ref={trigger} type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={menu} aria-label={`Theme: ${current.name}`} title={`Theme: ${current.name}`}
-        onClick={() => setOpen(!open)}
+        ref={trigger} type="button" aria-haspopup={wide ? "menu" : "dialog"} aria-expanded={isOpen} aria-controls={wide && mounted ? menu : undefined} aria-label={`Theme: ${current.name}`} title={`Theme: ${current.name}`}
+        onClick={() => (wide ? setOpen(!open) : setDrawer(true))}
         className={`${PRESS} inline-flex h-touch min-w-touch items-center justify-center rounded-md text-ink-2 hover:bg-surface-3 hover:text-ink`}
       >
         {/* The icon swaps with a fade. */}
         <Icon key={current.id} size={20} strokeWidth={2.5} aria-hidden="true" className="m-value" />
       </button>
-      {mounted ? (
+      {!wide ? (
+        <Sheet open={drawer} onClose={() => setDrawer(false)} className="lg-sheet" aria-label="Settings">
+          <div className="lg-sheet-in st" data-settings-drawer>
+            <div className="lg-sheet-top" data-sheet-handle><span className="lg-grab" aria-hidden="true" /></div>
+            <h2 className="text-title-3 m-0">Settings</h2>
+            {/* The same choices as the wide menu, with the same roles, laid out for a thumb. */}
+            <div role="menu" aria-label="Theme" className="st-body">
+              <span className="wl-label" aria-hidden="true">Theme</span>
+              <div className="st-seg">
+                {THEMES.map((t) => (
+                  <button key={t.id} type="button" role="menuitemradio" aria-checked={t.id === current.id} className="st-seg-item" onClick={() => { choose(t.id); setDrawer(false); }}>
+                    <t.icon size={18} strokeWidth={2.5} aria-hidden="true" />{t.name}
+                  </button>
+                ))}
+              </div>
+              <div className="st-card">
+                <button type="button" role="menuitemcheckbox" aria-checked={showAi} onClick={() => setShowAi(!showAi)} className="st-switch">
+                  <span className="flex flex-col"><span className="st-name">Show AI summaries</span><span className="text-small text-ink-2">Off hides the brief and the digest. Readings and reports still show.</span></span>
+                  <span aria-hidden="true" className={`ai-switch-mark ${showAi ? "on" : ""}`} />
+                </button>
+                <button type="button" role="menuitemcheckbox" aria-checked={reduce} onClick={() => setReduce(!reduce)} data-reduce-motion className="st-switch">
+                  <span className="flex flex-col"><span className="st-name">Reduce motion</span><span className="text-small text-ink-2">Things fade instead of sliding or growing.</span></span>
+                  <span aria-hidden="true" className={`ai-switch-mark ${reduce ? "on" : ""}`} />
+                </button>
+              </div>
+              <a role="menuitem" href="/boat" className="st-card st-link"><span className="flex items-center gap-2"><Ship size={20} strokeWidth={2.5} aria-hidden="true" />My boat</span><ChevronRight size={18} strokeWidth={2.5} aria-hidden="true" className="text-ink-3" /></a>
+            </div>
+            <button type="button" className="wl-btn wl-glass-control" onClick={() => setDrawer(false)}>Close</button>
+          </div>
+        </Sheet>
+      ) : null}
+      {wide && mounted ? (
         <PopoverPanel shown={shown} id={menu} role="menu" aria-label="Theme" className="absolute right-0 top-full mt-1 w-72 overflow-hidden rounded-md border border-border-strong bg-surface-2">
           {THEMES.map((t) => (
             <button
