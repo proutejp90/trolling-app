@@ -91,6 +91,8 @@ export interface TripState {
   /** The latest probe reading on this trip. Each new pass copies it. */
   probe?: (ProbeReading & { taken_at: string }) | null;
   lines: LineState[];
+  /** When the angler last logged anything on this trip (docs/TRIP-LINES-FIRST.md, 5). Set by `touched`. */
+  logged_at?: string;
 }
 export interface LogState {
   trip: TripState | null;
@@ -309,6 +311,19 @@ export function endTrip(s: LogState, at: string): LogState {
   const closing = t.lines.filter((l) => l.current).map((l) => entry(t, l, l.current!, at, "no_hit"));
   const ended: TripState = { ...count(t, closing.length), ended_at: at, lines: t.lines.map((l) => ({ ...l, current: null, hit: null })) };
   return { ...s, trip: ended, outbox: [...s.outbox, ...closing, tripOp(ended)] };
+}
+
+/**
+ * After a step on the trip screen: if it changed the open trip or queued something, the angler logged something, and the trip
+ * remembers when (docs/TRIP-LINES-FIRST.md, 5). A sync, the app opening, or GPS speed never come through here.
+ */
+export function touched(before: LogState, after: LogState, at: string): LogState {
+  const t = after.trip;
+  if (!t || t.ended_at || (after.trip === before.trip && after.outbox.length <= before.outbox.length)) return after;
+  const trip = { ...t, logged_at: at };
+  // A voice step keeps the trip it made, for its Undo: that is now this one.
+  const voiceLast = after.voiceLast && after.voiceLast.after === t ? { ...after.voiceLast, after: trip } : after.voiceLast;
+  return { ...after, trip, ...(voiceLast !== after.voiceLast ? { voiceLast } : {}) };
 }
 
 /** Puts an edit or a removal made from history or My data on the queue, behind whatever is already waiting. */

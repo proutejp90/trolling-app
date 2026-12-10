@@ -247,3 +247,35 @@ dialog.lg-sheet-float { width: calc(100% - 24px); margin: auto 12px 12px; border
 /* The border reminder (docs/LAKES-WALLEYE-SPEC.md, 9): a plain panel, since it is a reminder and not a warning. */
 .lg-border-note { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); }
 .lg-border-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+
+/* The trip screen, lines first (docs/TRIP-LINES-FIRST.md). */
+.lg-head.lg-grid { display: grid; column-gap: 12px; }
+.lg-icon-btn { display: inline-grid; place-items: center; width: 100%; min-width: var(--touch); height: var(--touch); border-radius: var(--radius-control); border: var(--stroke-hairline) solid var(--glass-edge, var(--border-strong)); background: var(--glass-control, var(--surface-2)); color: var(--ink); cursor: pointer; }
+.lg-icon-btn:focus-visible { outline: 2px solid var(--lume-text); outline-offset: 2px; }
+.lg-head-more { display: flex; justify-content: flex-end; }
+.lg-info { padding: 10px 12px; }
+.lg-info-small { font-size: 12px; line-height: 16px; color: var(--ink-3); white-space: nowrap; }
+.lg-lines { padding: 0 12px; }
+.lg-row + .lg-row { border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
+.lg-row-line { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 12px; align-items: center; min-height: 68px; padding: 10px 0; }
+.lg-row-icon { grid-column: 1; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-tile); background: var(--surface-2); color: var(--ink-2); }
+.lg-row-up .lg-row-icon { background: transparent; border: var(--stroke-hairline) dashed var(--border-strong); color: var(--ink-3); }
+.lg-row-words { grid-column: 2 / span 3; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lg-row-name { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--ink); }
+.lg-row-sub { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 13px; line-height: 18px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-row-up .lg-row-sub { color: var(--ink-3); }
+.lg-row-sub.lg-due { color: var(--warn); font-weight: 600; }
+.lg-row-depth { grid-column: 5; justify-self: end; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.lg-row-depth b { font-size: 20px; line-height: 24px; color: var(--ink); }
+.lg-row-ring { grid-column: 6; justify-self: end; }
+.lg-row-ring .lg-ring-in b { font-size: 13px; color: var(--ink); }
+.lg-row-hit { position: absolute; inset: 0; border: 0; background: transparent; cursor: pointer; border-radius: var(--radius-tile); }
+.lg-row-hit:focus-visible { outline: 2px solid var(--lume-text); outline-offset: -2px; }
+.lg-row-go { grid-column: 5 / span 2; position: relative; z-index: 1; min-height: var(--touch); }
+.lg-row-detail { display: flex; flex-direction: column; gap: 12px; padding-bottom: 12px; }
+.lg-row .wl-btn:has(svg) { gap: 6px; }
+.lg-lines-foot { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
+.lg-lines-foot p { text-align: center; }
+.lg-all-down { min-height: 56px; gap: 8px; }
+.lg-stale { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--radius-card); background: var(--warn-soft); box-shadow: inset 0 0 0 var(--stroke-hairline) var(--warn); color: var(--ink); }
+.lg-stale-title { display: flex; align-items: center; gap: 8px; font-size: 17px; line-height: 22px; font-weight: 700; color: var(--warn); }

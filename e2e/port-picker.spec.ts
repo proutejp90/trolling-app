@@ -618,7 +618,7 @@ test.describe("port picker with lake tabs", () => {
     await expect(page.locator(".lg-head")).toContainText("Muddy water");
 
     // The first rod: a walleye crankbait behind a 2 oz snap weight, 40 ft out, on the outside inline board.
-    await page.getByRole("button", { name: "Set a rod" }).click();
+    await page.getByRole("button", { name: /^(Set|Down), Port rigger$/ }).click();
     const rod = page.locator("section").filter({ has: page.getByRole("heading", { name: "Port rigger", exact: true }) });
     await expect(rod.getByRole("group", { name: "Lure type" }).locator("label")).toHaveText(["Crankbait", "Crawler harness", "Spoon"]);
     const lure = rod.getByLabel("Lure", { exact: true });
@@ -645,6 +645,7 @@ test.describe("port picker with lake tabs", () => {
     await delivery.getByLabel("Water depth", { exact: true }).fill("30");
     await rod.getByRole("button", { name: "Line down" }).click();
     await expect(rod.locator("[data-line-delivery]")).toHaveText("2 oz snap weight, 40 ft out, inline board, outside");
+    await page.getByRole("button", { name: /^Port rigger, \d+ minutes down$/ }).click();
     await expect(rod.locator('[data-tile="depth"]')).toContainText("22 ft");
 
     // Ticked bottom: the water depth then is how deep the lure ran.
