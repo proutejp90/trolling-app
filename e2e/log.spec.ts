@@ -69,7 +69,7 @@ test.describe("the log", () => {
   test("at 360px the top bar's Log link and the footer's Privacy link are 48px wide, and Log is marked on /log", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/log");
-    const log = page.getByRole("link", { name: "Log" }), privacy = page.getByRole("link", { name: "Privacy" });
+    const log = page.getByRole("link", { name: "Log" }), privacy = page.getByRole("link", { name: "Privacy", exact: true });
     await expect(log).toHaveAttribute("aria-current", "page");
     for (const link of [log, privacy]) { const box = (await link.boundingBox())!; expect(Math.round(Math.min(box.width, box.height))).toBeGreaterThanOrEqual(48); }
   });
