@@ -90,8 +90,12 @@ test.describe("edit rods mid-trip", () => {
     // Port rigger and Port diver go down.
     for (const name of ["Port rigger", "Port diver"]) {
       await tapRod(page, name);
-      await card(page, name).getByRole("button", { name: "Line down" }).click();
-      await expect(page.getByRole("button", { name: `Fish on, ${name}` })).toBeVisible();
+      // The form is still sliding open when its button first shows; a tap that lands mid-slide is tried again.
+      await expect(async () => {
+        const down = card(page, name).getByRole("button", { name: "Line down" });
+        if (await down.count()) await down.click();
+        await expect(page.getByRole("button", { name: `Fish on, ${name}` })).toBeVisible({ timeout: 1000 });
+      }).toPass();
     }
   }
 

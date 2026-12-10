@@ -86,8 +86,12 @@ test.describe("voice logging", () => {
       await tapRod(page, line);
       await c.getByLabel("Lure", { exact: true }).selectOption({ label: "Magnum spoon" });
       await c.getByLabel("Finish").selectOption({ label: "Green glow" });
-      await c.getByRole("button", { name: "Line down" }).click();
-      await expect(page.getByRole("button", { name: `Fish on, ${line}` })).toBeVisible();
+      // The form is still sliding open when its button first shows; a tap that lands mid-slide is tried again.
+      await expect(async () => {
+        const down = c.getByRole("button", { name: "Line down" });
+        if (await down.count()) await down.click();
+        await expect(page.getByRole("button", { name: `Fish on, ${line}` })).toBeVisible({ timeout: 1000 });
+      }).toPass();
     }
     await synced(page);
   }

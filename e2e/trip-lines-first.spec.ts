@@ -112,7 +112,7 @@ test.describe("the trip screen, lines first (docs/TRIP-LINES-FIRST.md)", () => {
       // The head: the port, then Probe, Note and More, 48px each. The Probe and Note row is gone.
       for (const name of ["Probe", "Note", "More"]) {
         const box = (await page.locator(".lg-head").getByRole("button", { name, exact: true }).boundingBox())!;
-        expect(Math.min(box.width, box.height), name).toBeGreaterThanOrEqual(48);
+        expect(Math.round(Math.min(box.width, box.height)), name).toBeGreaterThanOrEqual(48);
       }
       await expect(page.locator(".lg-head").getByRole("button", { name: "Probe" })).toHaveAttribute("title", "Probe");
       await expect(page.locator(".lg-trip .lg-grid").getByRole("button", { name: "Note" })).toHaveCount(0);

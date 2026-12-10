@@ -1262,7 +1262,12 @@ test.describe("the log screens' grid", () => {
       await page.getByRole("button", { name: "Start trip" }).click();
       for (const name of ["Port rigger", "Starboard rigger", "Port diver"]) {
         await tapRod(page, name);
-        await page.getByRole("button", { name: "Line down" }).click();
+        // The form is still sliding open when its button first shows; a tap that lands mid-slide is tried again.
+        await expect(async () => {
+          const down = page.getByRole("button", { name: "Line down" });
+          if (await down.count()) await down.click();
+          await expect(page.getByRole("button", { name: `Fish on, ${name}` })).toBeVisible({ timeout: 1000 });
+        }).toPass();
       }
       await expect(page.locator("[data-dock]").getByRole("button", { name: /^Fish on, / })).toHaveCount(3);
       await layout(page, "The trip", width);
