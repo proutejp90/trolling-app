@@ -1,6 +1,7 @@
 import { bandFloor } from "./chart-math";
 import { DEPTH_BAND_FT, SPEED_BAND_MPH, type DataNote, type DataPass, type DataTrip, type LogData } from "./log-stats";
 import { TYPE_NAME } from "./reasons";
+import type { Setup, TripState } from "./trip";
 
 /**
  * The arithmetic behind the log screens (docs/LOG-SCREENS.md): the trip's info bar and rod
@@ -49,6 +50,15 @@ export function speedLine(speed: number | null, range: Range | null, source: str
   const v = Number(fixed(speed));
   const pace = v > Number(fixed(range.max)) ? "a little fast" : v < Number(fixed(range.min)) ? "a little slow" : "on pace";
   return `${head} You're ${pace}.`;
+}
+
+/** The strip's small line under the speed (docs/TRIP-LINES-FIRST.md, 2): today's range, or the pace when outside it. None without a range. */
+export function speedCellLine(speed: number | null, range: Range | null): string | null {
+  if (!range) return null;
+  const v = speed === null ? null : Number(fixed(speed));
+  if (v !== null && v > Number(fixed(range.max))) return "A little fast";
+  if (v !== null && v < Number(fixed(range.min))) return "A little slow";
+  return `Range ${fixed(range.min)}–${fixed(range.max)}`;
 }
 
 /** The small track under the speed: today's range as a band and the boat as a tick, as fractions of the track. */
@@ -250,4 +260,60 @@ export function noteWhere(n: DataNote, trips: readonly DataTrip[], timeZone?: st
   const port = n.port ?? (n.subject_type === "trip" ? trips.find((t) => t.id === n.subject_id)?.port ?? null : null);
   const day = new Date(n.written_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone });
   return port ? `${port} · ${day}` : day;
+}
+
+// The trip screen, lines first (docs/TRIP-LINES-FIRST.md).
+
+/** Hours with nothing logged before the trip asks "Still out?" (section 5; the owner set 4, Dec 2026). */
+export const TRIP_STALE_HOURS = 4;
+
+/** The order crews set lines (section 3a): riggers, divers, the other rods, then flat lines. Read from the rod's name. */
+export function setGroup(name: string): 1 | 2 | 3 | 4 {
+  const n = name.toLowerCase();
+  if (/rigger/.test(n)) return 1;
+  if (/diver/.test(n)) return 2;
+  if (/flat/.test(n)) return 4;
+  return 3;
+}
+/** Rods in set order; inside a group they keep the order they came in. */
+export const setOrder = <T extends { line: { name: string } }>(rows: readonly T[]): T[] =>
+  rows.map((r, i) => ({ r, i })).sort((a, b) => setGroup(a.r.line.name) - setGroup(b.r.line.name) || a.i - b.i).map(({ r }) => r);
+
+/** What Down puts in (section 3): today's setup for the rod, then its last, else nothing (the rod shows Set). */
+export const linesInSetup = (today: Setup | null, last: Setup | null): Setup | null => today ?? last ?? null;
+/** The N in "All N down now": rods with a setup. Under two, the button is left out (0). */
+export function allDownCount(setups: readonly (Setup | null)[]): number {
+  const n = setups.filter(Boolean).length;
+  return n >= 2 ? n : 0;
+}
+
+const latest = (times: readonly (string | null | undefined)[]) => times.filter((x): x is string => Boolean(x)).reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a));
+/**
+ * The last thing the angler logged on the trip (section 5). A trip saved before `logged_at` existed falls back to what
+ * the phone still holds: rods that went down, a hit, the probe, a rod turned on, else the start.
+ */
+export function lastLogged(t: TripState): string {
+  if (t.logged_at) return t.logged_at;
+  return latest([t.started_at, t.probe?.taken_at, ...t.lines.flatMap((l) => [l.current?.started_at, l.hit?.at, l.added_at])]);
+}
+/** The trip has gone the stale hours with nothing logged, counted from I'm still out when that was tapped later. */
+export function staleTrip(t: TripState, now: number, stillOutAt: string | null): { since: string } | null {
+  if (t.ended_at) return null;
+  const since = lastLogged(t);
+  const from = stillOutAt && Date.parse(stillOutAt) > Date.parse(since) ? Date.parse(stillOutAt) : Date.parse(since);
+  return now - from >= TRIP_STALE_HOURS * 3_600_000 ? { since } : null;
+}
+const dayKey = (ms: number, timeZone?: string) => new Date(ms).toLocaleDateString("en-CA", { timeZone });
+const daysAgo = (iso: string, now: number, timeZone?: string) => (Date.parse(dayKey(now, timeZone)) - Date.parse(dayKey(Date.parse(iso), timeZone))) / 86_400_000;
+/** "Still out?" today, "Still out from yesterday?", or the weekday the trip started. */
+export function stillOutTitle(startedAt: string, now: number, timeZone?: string): string {
+  const d = daysAgo(startedAt, now, timeZone);
+  if (d <= 0) return "Still out?";
+  if (d === 1) return "Still out from yesterday?";
+  return `Still out from ${new Date(startedAt).toLocaleDateString("en-US", { weekday: "long", timeZone })}?`;
+}
+/** A time on the card: the clock alone today, with the short weekday before that. */
+export function endAtLabel(iso: string, now: number, timeZone?: string): string {
+  const time = new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone });
+  return daysAgo(iso, now, timeZone) <= 0 ? time : `${new Date(iso).toLocaleDateString("en-US", { weekday: "short", timeZone })} ${time}`;
 }

@@ -35,6 +35,8 @@ Each screen keeps its current behaviour, data and words unless this spec says ot
 
 ## 2. On the water (the active trip)
 
+> `docs/TRIP-LINES-FIRST.md` replaces items 2 to 5 of this section: the head, the strip, Lines in and In the water, and "Still out?".
+
 ![The active trip](log-screens/trip-390-night.png)
 
 This is `ActiveTrip` and `LineCard` in `src/components/log/trip-screens.tsx`. From top to bottom:
