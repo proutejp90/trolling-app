@@ -2011,3 +2011,13 @@ The owner asked for the species part of the result to be more visual and less in
 - **The flake.** "A full trip logged with no signal" failed about half the time in CI after #141: a trip row was in the database before the test went back in range. It was not the app. With the service worker in charge, Chromium's offline switch (`context.setOffline`) now and then fires `online`, reads `navigator.onLine` as true and lets requests through for a few milliseconds before going offline again. The log answers `online` by sending its queue, as it should, and that one request went out with neither the offline switch nor a `page.route` on the log API stopping it. Traced by logging the page's `online` and `offline` events and every send with what `navigator.onLine` said at the time: each failure was a send 1 to 3 ms after a stray `online`.
 - **The fix, in the test only.** While the test says there is no signal, the page is told so throughout: `navigator.onLine` reads false and a stray `online` is stopped before the app hears it, as a phone in airplane mode behaves. The test also counts sends made while the phone said there was no signal and expects none, so an app that synced offline would still fail it. The app is unchanged: on a real phone an `online` event means there is a network.
 - **Two smaller fixes in the same describe.** Each worker's angler has its own address, because with `--repeat-each` the copies' `beforeAll` deleted each other's angler. The answers loop in its setup stops once the setup is saved, and each step has a 1 second timeout, because a question folding away left a step waiting on the departed control until the 15 second budget ran out.
+
+## The trip screen: lines first (Dec 2026)
+
+| Decision | Why |
+|---|---|
+| The trip screen leads with the lines (`docs/TRIP-LINES-FIRST.md`, direction A of the rework board), replacing items 2 to 5 of `docs/LOG-SCREENS.md` section 2 | The owner picked it on 10 Dec 2026. Getting the lines in is the first job of every trip, and the live screen hid it behind a grey "Set a rod" button. |
+| Down logs a rod at once with today's setup (`todaysSetupFor`, then `line.last`); **All N down now** logs them all at the same time | It's one tap per rod, or one for the whole spread. A change goes through the same form as today. |
+| A trip with nothing logged for `trip_stale_hours` asks "Still out?", and End it uses the last logged time | A trip left open was counting past 139 hours. The owner set 4 hours. |
+| `/log` gets the standard top bar with Log marked | The "← Setups" link sent people away from the screen they were on. |
+| Lines in and In the water list riggers first, then divers, then the other rods, then flat lines | The owner's call: it's the order crews set lines. |
