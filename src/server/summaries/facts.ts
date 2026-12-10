@@ -1,7 +1,8 @@
 /**
  * The facts a summary is written from (docs/AI-SUMMARIES.md, 1.3 and 1.4). Built here, in code, from what
  * the app has already stored; the model sees nothing else. No forecast and no weather alert is ever part
- * of them: those are shown straight from stored data, never put in AI words.
+ * of them: those are shown straight from stored data, never put in AI words. Only the fact that an alert is in force
+ * is passed, as a flag, so the words don't call the water calm under a red advisory row.
  */
 import type { Tag, Threshold } from "@recommender/engine";
 import { scopedThresholds, type ThresholdScopeRow } from "@/lib/threshold-scope";
@@ -33,6 +34,8 @@ export interface BriefFacts {
   /** Cold water pushed toward shore, from the lake model or the wind rule. */
   upwelling: boolean | null;
   season: { cold: boolean; mode: string | null; targets: string[]; rules: string };
+  /** A weather alert is in force for the port today. Its words are never passed; the alert row shows it. */
+  alert_in_force?: boolean;
   /** The first setup's rules, each with the sentence it says and its evidence. Empty on Home. */
   fired_rules: { code: string; says: string; tag: Tag }[];
   /** For another day, the lake model run the temperatures come from. */
@@ -146,6 +149,7 @@ export function briefFacts(rec: Recommendation, opts: { place: "home" | "setup";
       change_24h_f: opts.surface?.change_24h_f ?? null, change_7d_f: opts.surface?.change_7d_f ?? null,
     },
     break: brk, wind_now, wind_run, waves_ft: waves === null ? null : Math.round(waves),
+    alert_in_force: Boolean(c.forecast_panel?.is_today && c.forecast_panel.alerts.length),
     sky: rec.inputs?.sky ?? c.sky ?? null, clarity: rec.inputs?.clarity ?? null,
     // The upwelling rules are Lake Michigan's east shore's: a walleye port has none to report.
     upwelling: target === "walleye" ? null : e.upwelling_likely ?? c.model?.upwelling ?? null,
