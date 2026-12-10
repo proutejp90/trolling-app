@@ -29,3 +29,4 @@
 .share-delete { color: var(--alert); }
 .share-delete:disabled { color: var(--ink-3); }
 .share-confirm { display: flex; flex-direction: column; gap: var(--space-3); }
+.share-head { padding: var(--space-3) var(--space-4) 0; }

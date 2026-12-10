@@ -859,6 +859,16 @@ test.describe("history, stats and My data", () => {
     });
     await page.getByRole("button", { name: "My data" }).click();
     await expect(page.getByRole("heading", { name: "My data" })).toBeFocused();
+    // What is shared opens as a drawer: the card under it doesn't move.
+    const switchTop = () => page.getByRole("switch", { name: /Share my catches/ }).evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    await expect(page.getByRole("switch", { name: /Share my catches/ })).toBeVisible();
+    const before = await switchTop();
+    await page.getByRole("button", { name: "What is shared" }).click();
+    const what = page.getByRole("dialog", { name: "What is shared" });
+    await expect(what.locator("thead th")).toHaveText(["Shared", "Never shared"]);
+    expect(await switchTop()).toBe(before);
+    await what.getByRole("button", { name: "Close" }).click();
+    await expect(what).toBeHidden();
     await expect(page.getByText("Yours alone. No other angler sees it.")).toBeVisible();
     // Progress toward personal results: a ring a port, with the threshold read from the table.
     const own = panel(page, "Your own results");
