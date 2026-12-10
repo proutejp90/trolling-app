@@ -7,13 +7,11 @@ import { ChevronRight, MapPin } from "lucide-react";
 import type { ReactNode } from "react";
 import { Sheet } from "@/components/ui/motion";
 
-export function TripCard({ port, lake = null, lakeChip = null, home, dateLine, stale, open, onOpen, onClose, sheet, fish }: {
-  port: string; /** The port's lake, named only when more than one lake has a port. */ lake?: string | null;
-  /** The lake chip (docs/LAKE-DRAWER.md, 1): above the port, in place of the lake line. */ lakeChip?: ReactNode; home: boolean; dateLine: string; stale: boolean; open: boolean; onOpen: () => void; onClose: () => void; sheet: ReactNode; fish: ReactNode;
+export function TripCard({ port, lake = null, home, dateLine, stale, open, onOpen, onClose, sheet, fish }: {
+  port: string; /** The port's lake, named only when more than one lake has a port: plain words on the date line (docs/LAKE-DRAWER.md, revised). */ lake?: string | null; home: boolean; dateLine: string; stale: boolean; open: boolean; onOpen: () => void; onClose: () => void; sheet: ReactNode; fish: ReactNode;
 }) {
   return (
     <section className="wl-panel wl-glass-panel h1c-trip" aria-label="Your trip" data-trip-card>
-      {lakeChip ? <div className="ld-chip-row">{lakeChip}</div> : null}
       <button type="button" className="h1c-trip-row" aria-haspopup="dialog" aria-expanded={open} onClick={onOpen} data-port-button>
         <span className={`h1c-tile ${home ? "h1c-tile-ember" : "h1c-tile-sonar"}`} aria-hidden="true" data-pin={home ? "home" : "other"}><MapPin size={20} strokeWidth={2.5} /></span>
         <span className="h1c-row-words">
@@ -21,8 +19,7 @@ export function TripCard({ port, lake = null, lakeChip = null, home, dateLine, s
             <span className="h1c-trip-port" data-port-name>{port}</span>
             {home ? <span className="h1c-home-tag" data-home-tag>Home port</span> : null}
           </span>
-          {lake && !lakeChip ? <span className="pp-lake-line" data-lake-line>{lake}</span> : null}
-          <span className="h1c-row-sub" data-fresh={stale ? "stale" : "fresh"} data-date-line>{dateLine}</span>
+          <span className="h1c-row-sub" data-fresh={stale ? "stale" : "fresh"} data-date-line>{lake ? <span data-lake-line>{lake}</span> : null}{lake ? " · " : ""}{dateLine}</span>
         </span>
         <ChevronRight aria-hidden="true" size={20} strokeWidth={2.5} className="h1c-chev" />
         <span className="sr-only">. Change port or day</span>

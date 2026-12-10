@@ -1,8 +1,8 @@
 /**
- * The lake drawer's arithmetic (docs/LAKE-DRAWER.md): one row a lake with where it goes, a lake's ports when it is
- * opened, and the lake's small shape. The port still decides the lake: a row only ever leads to a port.
+ * The lake rows' arithmetic (docs/LAKE-DRAWER.md, revised): one row a lake with where it goes, and the lake's small
+ * shape. The port still decides the lake: a row only ever leads to a port.
  */
-import { portsOnLake, speciesLine, type PickerPort } from "./port-picker";
+import { speciesLine, type PickerPort } from "./port-picker";
 
 export interface DrawerRow { id: string; name: string; fish: string; current: boolean; goTo: string | null }
 
@@ -20,16 +20,6 @@ export function drawerRows(tabs: readonly { id: string; name: string }[], ports:
     const goTo = current ? currentPort : remembered && ports.some((p) => p.lake === id && p.name === remembered) ? remembered : null;
     return { id, name, fish: lakeFish(ports, id), current, goTo };
   });
-}
-
-/** How many of a lake's ports the drawer lists before "All N ports". */
-export const DRAWER_PORTS = 4;
-/** A lake opened in the drawer: the remembered port first, then the rest north to south, without the port you're on. */
-export function drawerPorts<P extends PickerPort>(ports: readonly P[], lake: string, last: Readonly<Record<string, string>>, currentPort: string | null): { ports: P[]; total: number; more: boolean } {
-  const all = portsOnLake(ports, lake).flatMap((g) => g.ports).filter((p) => p.name !== currentPort);
-  const first = all.find((p) => p.name === last[lake]);
-  const ordered = first ? [first, ...all.filter((p) => p !== first)] : all;
-  return { ports: ordered.slice(0, DRAWER_PORTS), total: all.length, more: all.length > DRAWER_PORTS };
 }
 
 /** The lake's shore fitted into a w by h box with 2px to spare, as an SVG path. Islands are left out at this size. */
