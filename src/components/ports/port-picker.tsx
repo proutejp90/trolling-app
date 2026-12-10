@@ -8,20 +8,22 @@ import { Home, Search } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { lakeOf, lakeTabs, nearMe, portsOnLake, searchPorts, speciesLine, type PickerLake, type PickerPort } from "@/lib/port-picker";
 
-export function PortPicker<P extends PickerPort>({ ports, lakes, value, onPick, home, onHome, lastByLake = {}, label = "Port" }: {
+export function PortPicker<P extends PickerPort>({ ports, lakes, value, onPick, home, onHome, lastByLake = {}, label = "Port", startLake = null }: {
   ports: readonly P[]; lakes: readonly PickerLake[]; value: string | null; onPick: (port: P) => void;
   /** The home port's name, and the setter behind each row's home button. Without a setter the buttons are left out. */
   home?: string | null; onHome?: (port: P) => void;
   lastByLake?: Readonly<Record<string, string>>; label?: string;
+  /** Opens on this lake's tab instead of the current port's: from the lake drawer (docs/LAKE-DRAWER.md, 2). */
+  startLake?: string | null;
 }) {
   const id = useId();
   const tabs = useMemo(() => lakeTabs(lakes, ports), [lakes, ports]);
-  const [lake, setLake] = useState(() => lakeOf(ports, value));
+  const [lake, setLake] = useState(() => startLake ?? lakeOf(ports, value));
   const [tapped, setTapped] = useState(false);
   const [query, setQuery] = useState("");
   const [here, setHere] = useState<{ lat: number; lon: number } | null>(null);
   // Opens on the current port's lake, and follows it when the port changes from outside.
-  useEffect(() => { setLake(lakeOf(ports, value)); setTapped(false); }, [ports, value]);
+  useEffect(() => { setLake(startLake ?? lakeOf(ports, value)); setTapped(false); }, [ports, value, startLake]);
   // Near me is offered only when the phone already allows location: the picker never asks.
   useEffect(() => {
     let live = true;

@@ -21,3 +21,36 @@
 /* The lake under the port's name, wherever the current port is named. */
 .pp-lake-line { display: block; font-size: 13px; line-height: 18px; color: var(--ink-2); }
 .pp-toast { padding: var(--space-3) var(--space-4); border-radius: var(--radius-control, var(--radius-md)); color: var(--ink); }
+
+/* The lake chip and drawer (docs/LAKE-DRAWER.md). */
+.ld-chip-row { padding: var(--h1c-pad, 12px) var(--h1c-pad, 12px) 0; }
+.ld-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: var(--touch); padding: 0 10px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; position: relative; }
+.ld-chip::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; bottom: 8px; border-radius: var(--radius-control, 8px); border: var(--stroke-hairline) solid var(--glass-edge, var(--border-strong)); background: var(--glass-control, var(--surface-2)); z-index: -1; }
+.ld-chip { isolation: isolate; }
+.ld-chip svg:last-of-type { color: var(--ink-2); }
+.ld-chip:focus-visible { outline: 2px solid var(--lume-text); outline-offset: -4px; border-radius: var(--radius-control, 8px); }
+.ld-shape path { fill: color-mix(in srgb, var(--ink-3) 18%, transparent); stroke: var(--ink-3); stroke-width: 1.2; stroke-linejoin: round; }
+.ld-shape-on path { fill: var(--sonar-soft); stroke: var(--on-glass-sonar, var(--sonar)); }
+.ld-rows { display: flex; flex-direction: column; }
+.ld-lake + .ld-lake { border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
+.ld-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 12px; align-items: center; min-height: 72px; }
+.ld-go { grid-column: 1 / span 4; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 72px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ld-go .ld-shape { grid-column: 1; }
+.ld-words { grid-column: 2 / span 3; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ld-name { font-size: 17px; line-height: 22px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ld-fish { font-size: 13px; line-height: 18px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ld-to { grid-column: 5 / span 2; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-height: var(--touch); padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; min-width: 0; }
+.ld-to span { overflow: hidden; text-overflow: ellipsis; }
+.ld-to-here { color: var(--ink); }
+.ld-to-none { color: var(--ink-3); font-weight: 500; }
+.ld-check { color: var(--on-glass-lume-text, var(--lume-text)); flex: none; }
+.ld-go:focus-visible, .ld-to:focus-visible, .ld-port:focus-visible { outline: 2px solid var(--lume-text); outline-offset: -2px; border-radius: var(--radius-control, 8px); }
+.ld-ports { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 12px; margin: 0 0 8px; padding: 0; list-style: none; }
+.ld-ports li { grid-column: 2 / span 5; border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
+.ld-port { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: var(--touch); padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.ld-port-name { display: inline-flex; align-items: center; gap: 6px; }
+.ld-port-name svg { color: var(--ink-3); }
+.ld-basin { font-size: 12px; font-weight: 500; color: var(--ink-3); }
+.ld-all { justify-content: flex-start; gap: 4px; color: var(--ink-2); font-size: 14px; }
+.ld-none { display: flex; align-items: center; min-height: var(--touch); font-size: 14px; color: var(--ink-3); }
+.ld-foot { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-3); }
