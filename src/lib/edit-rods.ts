@@ -85,7 +85,10 @@ export function todaysSetupFor(name: string, rec: Pick<Recommendation, "recommen
   if (!mine) return null;
   const k = rec.engine.setups.findIndex((s) => s.rank === mine.setup_rank);
   const setup = setupsForTrip(rec)[k];
-  return setup ? { ...setup, lure_depth_ft: mine.depth_ft } : null;
+  if (!setup) return null;
+  // A walleye spread's line says how it gets down, with a lead only from the angler's own depths (docs/TRIP-LINES-FIRST.md, 9).
+  const d = mine.delivery;
+  return { ...setup, lure_depth_ft: mine.depth_ft, ...(d ? { ...d, lead_ft: mine.lead?.feet_out ?? d.lead_ft ?? null } : {}) };
 }
 
 /** "Port diver", "Port diver and Starboard lead core", "A, B and C". */

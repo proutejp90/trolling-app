@@ -1958,6 +1958,12 @@ The first paid run of the Ask evals for `ask-4` showed two things.
 - **What a visitor may now see:** readings up to 35 minutes behind a live build in the worst case (a job run just before the next refresh lands). The map already shows the readings' own time. A lake switched off in Admin leaves the list at once, because the list of lakes is still read live.
 - The lake's surface grid and the list of lakes are still read live: they are a few queries.
 
+## The trip screen: three follow-ups to #208 (Dec 2026)
+
+- **A rod that has run on this trip offers its last setup before today's** (`ran` on the line, `linesInSetup`). The spec lists today's setup first, which is right before a rod goes in. After that, the rod's last setup is what the angler chose, and Down should put it back, not swap in the recommendation's lure.
+- **Today's setup on a walleye rod carries the spread's delivery record** (`todaysSetupFor`), with a lead only from the angler's own depths. The row then says how the rod gets down, as section 9 asks, and Down logs it.
+- **The top bar's Log link and the footer's Privacy link are 48px wide.** At 360px they were 44px and 42px wide on every screen.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

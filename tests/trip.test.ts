@@ -21,6 +21,11 @@ describe("trip on the phone", () => {
     expect(s.outbox).toEqual([{ type: "trip", id: s.trip!.id, port: "Ludington", started_at: at("10:00"), ended_at: null, lines: ["Port rigger", "Starboard diver"], clarity: "clear", speed_source: "gps" }]);
   });
 
+  it("a line that has gone down on the trip is marked as having run; a rod that hasn't is not", () => {
+    const s = setLine(begin(), 0, spoon, at("10:05"), ids);
+    expect(s.trip!.lines.map((l) => l.ran ?? false)).toEqual([true, false]);
+  });
+
   it("a line that goes down queues nothing until it comes up; pulling it records a miss with its duration", () => {
     let s = setLine(begin(), 0, spoon, at("10:05"), ids, { lat: 43.95, lon: -86.55 });
     expect(types(s)).toEqual(["trip"]);

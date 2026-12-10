@@ -634,7 +634,7 @@ function ActiveTripIn({ trip, catalog, apply: applyRaw, sync, waiting }: ActiveT
   const pads = ordered.filter(({ line }) => line.current);
   // What Down puts in: today's setup, else the rod's last. A walleye rod needs a depth to go straight in.
   const setups = new Map(ordered.map(({ line, index }) => {
-    const x = linesInSetup(todaysSetupFor(line.name, rec, boatRows), line.last);
+    const x = linesInSetup(todaysSetupFor(line.name, rec, boatRows), line.last, line.ran);
     return [index, x && (target !== "walleye" || x.lure_depth_ft > 0) ? x : null] as const;
   }));
   const upRows = rows.filter(({ line, index }) => !line.current && !line.hit && index !== setting1);

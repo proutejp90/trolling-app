@@ -79,6 +79,8 @@ export interface LineState {
   off?: boolean;
   /** When Edit rods last turned it on: rods added mid-trip sit at the top of the list, newest first (docs/TRIP-EDIT-RODS.md, 4). */
   added_at?: string;
+  /** It has gone down on this trip, so its last setup is the angler's own choice, not a starting point. */
+  ran?: boolean;
 }
 export interface TripState {
   id: string; port: string; started_at: string; ended_at: string | null;
@@ -227,7 +229,7 @@ export function setLine(s: LogState, index: number, setup: Setup, at: string, ne
   const water = setup.water_depth_ft ?? t.water_depth_ft, brk = setup.break_depth_ft ?? t.break_depth_ft;
   const chosen = setupOf({ ...setup, water_depth_ft: water, break_depth_ft: brk });
   const current: ActivePass = { ...chosen, id: newId(), started_at: at, lat: where?.lat ?? null, lon: where?.lon ?? null, ...(t.probe ? { probe: t.probe } : {}), ...(by === "voice" ? { entered_by: by } : {}) };
-  return { ...s, outbox, trip: { ...withLine(count(t, line.current ? 1 : 0), index, { ...line, current, last: chosen }), water_depth_ft: water, break_depth_ft: brk } };
+  return { ...s, outbox, trip: { ...withLine(count(t, line.current ? 1 : 0), index, { ...line, current, last: chosen, ran: true }), water_depth_ft: water, break_depth_ft: brk } };
 }
 
 /**
