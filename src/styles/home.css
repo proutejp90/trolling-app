@@ -159,3 +159,13 @@
 .cam-entry { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; }
 .cam-entry + .cam-entry { border-top: var(--stroke-hairline) solid var(--border); }
 .cam-open { align-self: flex-start; margin-top: 8px; gap: 8px; }
+
+/* A lure opens in place under its row (docs/LURE-IN-PLACE.md). */
+.h1c-spread-row .h1c-count { grid-row: 1; margin-right: 26px; }
+.h1c-spread-chev { grid-column: 6; grid-row: 1; justify-self: end; color: var(--ink-2); transition: transform var(--motion-base) var(--motion-ease, ease); }
+.h1c-spread-chev.is-open { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .h1c-spread-chev { transition: none; } }
+.h1c-spread-row[aria-expanded="true"] { background: var(--glass-inner, var(--surface-2)); }
+.lp { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-1) var(--h1c-pad) var(--h1c-pad); background: var(--glass-inner, var(--surface-2)); }
+.lp-own { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink); font-weight: 600; }
+.lp-label { margin: var(--space-1) 0 0; }
