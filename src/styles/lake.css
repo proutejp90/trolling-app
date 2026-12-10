@@ -56,6 +56,8 @@
 
 /* The app bar's map and list links: 48px squares. On a narrow phone the words beside the icons give way to the icons alone, still named for screen readers. */
 .appbar-icon { display: inline-grid; place-items: center; width: var(--touch); height: var(--touch); border-radius: var(--radius-control, 8px); color: var(--ink-2); }
+/* The bar's last link (Log) is an icon alone on a narrow phone: still 48px wide. */
+.appbar-link { min-width: var(--touch); justify-content: center; }
 .appbar-icon:hover { color: var(--ink); background: var(--surface-3); }
 .appbar-icon:focus-visible { outline: 2px solid var(--lume-text); outline-offset: 2px; }
 /* 519px: with the status word, Log and the logo link, the words need about 500px (they spilled at 430). */

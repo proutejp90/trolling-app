@@ -77,6 +77,8 @@ export interface LineState {
   hit: { at: string; pass: ActivePass; entry: PassOp } | null;
   /** Turned off mid-trip with Edit rods (docs/TRIP-EDIT-RODS.md). It stays on the trip, so its passes and its name are kept, but no screen shows it. */
   off?: boolean;
+  /** It has gone down on this trip, so its last setup is what the angler ran, not a starting point (docs/TRIP-LINES-FIRST.md, 3). */
+  ran?: boolean;
   /** When Edit rods last turned it on: rods added mid-trip sit at the top of the list, newest first (docs/TRIP-EDIT-RODS.md, 4). */
   added_at?: string;
 }
@@ -91,6 +93,10 @@ export interface TripState {
   /** The latest probe reading on this trip. Each new pass copies it. */
   probe?: (ProbeReading & { taken_at: string }) | null;
   lines: LineState[];
+  /** When the angler last logged something: a pass, a hit, a note or a probe reading (docs/TRIP-LINES-FIRST.md, 5). A sync or GPS never sets it. */
+  last_logged_at?: string;
+  /** When "I'm still out" was last tapped on a trip left open. */
+  still_out_at?: string;
 }
 export interface LogState {
   trip: TripState | null;
@@ -119,6 +125,16 @@ export const emptyLog = (): LogState => ({ trip: null, outbox: [], refused: [] }
 const tripOp = (t: TripState): TripOp => ({ type: "trip", id: t.id, port: t.port, started_at: t.started_at, ended_at: t.ended_at, lines: t.lines.map((l) => l.name), clarity: t.clarity, speed_source: t.speed_source, ...(t.setup_id ? { setup_id: t.setup_id } : {}) });
 const withLine = (t: TripState, index: number, line: LineState): TripState => ({ ...t, lines: t.lines.map((l, i) => (i === index ? line : l)) });
 const count = (t: TripState, passes: number, hits = 0, landed = 0): TripState => ({ ...t, tally: { passes: t.tally.passes + passes, hits: t.tally.hits + hits, landed: t.tally.landed + landed } });
+/** Marks the trip as logged on at `at`; an earlier time than the latest leaves it. */
+const logged = (t: TripState, at: string): TripState => (t.last_logged_at && Date.parse(t.last_logged_at) >= Date.parse(at) ? t : { ...t, last_logged_at: at });
+/** When the angler last logged something on the trip, or its start. A trip saved before this is read from what it still holds. */
+export function lastLogged(t: TripState): string {
+  if (t.last_logged_at) return t.last_logged_at;
+  const times = [t.started_at, t.probe?.taken_at, ...t.lines.flatMap((l) => [l.current?.started_at, l.hit?.at])].filter((x): x is string => Boolean(x));
+  return times.reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a));
+}
+/** "I'm still out" on a trip left open: the card stays away until the stale time passes again. Nothing is logged. */
+export const stillOut = (s: LogState, at: string): LogState => (s.trip && !s.trip.ended_at ? { ...s, trip: { ...s.trip, still_out_at: at } } : s);
 const setupOf = (p: Setup): Setup => ({
   lure_type: p.lure_type, lure_id: p.lure_id, finish_id: p.finish_id, attractor_id: p.attractor_id, attractor_finish_id: p.attractor_finish_id, leader_in: p.leader_in,
   lure_depth_ft: p.lure_depth_ft, speed_mph: p.speed_mph, water_depth_ft: p.water_depth_ft ?? null, break_depth_ft: p.break_depth_ft ?? null, recommendation_id: p.recommendation_id ?? null,
@@ -197,7 +213,7 @@ export function removeLines(s: LogState, names: string[], at: string): LogState 
     const line = t.lines[i];
     if (!line || line.off || line.hit) continue;
     changed = true;
-    if (line.current) { outbox = [...outbox, entry(t, line, line.current, at, "no_hit")]; t = count(t, 1); }
+    if (line.current) { outbox = [...outbox, entry(t, line, line.current, at, "no_hit")]; t = logged(count(t, 1), at); }
     t = withLine(t, i, { ...line, current: null, off: true });
   }
   if (!changed) return s;
@@ -225,8 +241,12 @@ export function setLine(s: LogState, index: number, setup: Setup, at: string, ne
   const water = setup.water_depth_ft ?? t.water_depth_ft, brk = setup.break_depth_ft ?? t.break_depth_ft;
   const chosen = setupOf({ ...setup, water_depth_ft: water, break_depth_ft: brk });
   const current: ActivePass = { ...chosen, id: newId(), started_at: at, lat: where?.lat ?? null, lon: where?.lon ?? null, ...(t.probe ? { probe: t.probe } : {}), ...(by === "voice" ? { entered_by: by } : {}) };
-  return { ...s, outbox, trip: { ...withLine(count(t, line.current ? 1 : 0), index, { ...line, current, last: chosen }), water_depth_ft: water, break_depth_ft: brk } };
+  return { ...s, outbox, trip: { ...withLine(logged(count(t, line.current ? 1 : 0), at), index, { ...line, current, last: chosen, ran: true }), water_depth_ft: water, break_depth_ft: brk } };
 }
+
+/** "All N down now" (docs/TRIP-LINES-FIRST.md, 3): every rod named goes down at the same time, each with its own setup. */
+export const linesDown = (s: LogState, rods: readonly { index: number; setup: Setup }[], at: string, newId: () => string, where?: Position | null): LogState =>
+  rods.reduce((now, { index, setup }) => setLine(now, index, setup, at, newId, where), s);
 
 /**
  * The lure on a line that is down ticked bottom (docs/LAKES-WALLEYE-SPEC.md, 7): the pass is marked, and it keeps the
@@ -252,7 +272,7 @@ export function addProbe(s: LogState, reading: ProbeReading, at: string, newId: 
   if (reading.break_depth_ft === null && !hasProfile && reading.speed_at_ball_mph === null) return s;
   const clean: ProbeReading = { ...reading, profile: hasProfile ? [...reading.profile!].sort((a, b) => a.depth_ft - b.depth_ft).slice(0, 6) : null };
   const op: ProbeOp = { type: "probe", id: newId(), trip_id: t.id, taken_at: at, lat: where?.lat ?? null, lon: where?.lon ?? null, ...clean, ...(by === "voice" ? { entered_by: by } : {}) };
-  return { ...s, outbox: [...s.outbox, op], trip: { ...t, probe: { ...clean, taken_at: at }, break_depth_ft: clean.break_depth_ft ?? t.break_depth_ft } };
+  return { ...s, outbox: [...s.outbox, op], trip: { ...logged(t, at), probe: { ...clean, taken_at: at }, break_depth_ft: clean.break_depth_ft ?? t.break_depth_ft } };
 }
 
 /** Queues a note. It needs no trip, and it leaves the lines exactly as they are: writing one never interrupts logging. */
@@ -264,21 +284,22 @@ export function addNote(s: LogState, note: { about: { kind: "port"; port: string
     type: "note", id: newId(), subject_type: a.kind, port: a.kind === "port" ? a.port : null,
     subject_id: a.kind === "lure" ? a.lure_id : a.kind === "trip" ? a.trip_id : null, body, pinned: note.pinned, written_at: at,
   };
-  return { ...s, outbox: [...s.outbox, op] };
+  // Written during a trip, it is something the angler logged on it.
+  return { ...s, outbox: [...s.outbox, op], ...(s.trip && !s.trip.ended_at ? { trip: logged(s.trip, at) } : {}) };
 }
 
 /** Brings a line up with no hit. */
 export function pull(s: LogState, index: number, at: string, by: EnteredBy = "tap"): LogState {
   const t = s.trip, line = t?.lines[index];
   if (!t || !line?.current) return s;
-  return { ...s, outbox: [...s.outbox, { ...entry(t, line, line.current, at, "no_hit"), ...(by === "voice" ? { entered_by: by } : {}) }], trip: withLine(count(t, 1), index, { ...line, current: null }) };
+  return { ...s, outbox: [...s.outbox, { ...entry(t, line, line.current, at, "no_hit"), ...(by === "voice" ? { entered_by: by } : {}) }], trip: withLine(logged(count(t, 1), at), index, { ...line, current: null }) };
 }
 
 export function fishOn(s: LogState, index: number, at: string, where?: Position | null, by: EnteredBy = "tap"): LogState {
   const t = s.trip, line = t?.lines[index];
   if (!t || !line?.current) return s;
   const hit = { ...entry(t, line, line.current, at, "hit", where), ...(by === "voice" ? { entered_by: by } : {}) };
-  return { ...s, outbox: [...s.outbox, hit], trip: withLine(count(t, 1, 1), index, { ...line, current: null, hit: { at, pass: line.current, entry: hit } }) };
+  return { ...s, outbox: [...s.outbox, hit], trip: withLine(logged(count(t, 1, 1), at), index, { ...line, current: null, hit: { at, pass: line.current, entry: hit } }) };
 }
 
 /** Within 30 seconds of a Fish on: the hit is removed and the line is back down as it was. */
@@ -302,12 +323,17 @@ export function dismissHit(s: LogState, index: number): LogState {
   return t && line?.hit ? { ...s, trip: withLine(t, index, { ...line, hit: null }) } : s;
 }
 
-/** Any line still down closes as a miss. The trip stays on screen for its summary until finishTrip. */
+/**
+ * Any line still down closes as a miss. The trip stays on screen for its summary until finishTrip. `at` can be in the
+ * past, for a trip left open (docs/TRIP-LINES-FIRST.md, 5): no pass ends before it started, and the trip ends no
+ * earlier than its last pass does.
+ */
 export function endTrip(s: LogState, at: string): LogState {
   const t = s.trip;
   if (!t || t.ended_at) return s;
-  const closing = t.lines.filter((l) => l.current).map((l) => entry(t, l, l.current!, at, "no_hit"));
-  const ended: TripState = { ...count(t, closing.length), ended_at: at, lines: t.lines.map((l) => ({ ...l, current: null, hit: null })) };
+  const later = (a: string, b: string) => (Date.parse(b) > Date.parse(a) ? b : a);
+  const closing = t.lines.filter((l) => l.current).map((l) => entry(t, l, l.current!, later(at, l.current!.started_at), "no_hit"));
+  const ended: TripState = { ...count(t, closing.length), ended_at: closing.reduce((end, p) => later(end, p.ended_at), later(at, t.started_at)), lines: t.lines.map((l) => ({ ...l, current: null, hit: null })) };
   return { ...s, trip: ended, outbox: [...s.outbox, ...closing, tripOp(ended)] };
 }
 

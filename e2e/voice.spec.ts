@@ -43,6 +43,8 @@ async function fakeSpeech(page: Page, onDevice: "available" | "unavailable" | "d
 }
 
 test.describe.configure({ mode: "serial" });
+/** A rod's row on the trip screen (docs/TRIP-LINES-FIRST.md): a tap opens its card when it is down, or the set-line form when it is up. */
+const tapRod = (page: Page, line: string) => page.locator(`section[data-rod="${line}"] [data-row-open]`).click();
 
 test.describe("voice logging", () => {
   let db: pg.Client;
@@ -81,7 +83,7 @@ test.describe("voice logging", () => {
     await expect(page.getByRole("heading", { name: "Ludington" })).toBeVisible();
     for (const line of ["Port rigger", "Port diver"]) {
       const c = card(page, line);
-      await page.getByRole("region", { name: "Rods up" }).getByRole("button", { name: line, exact: true }).click();
+      await tapRod(page, line);
       await c.getByLabel("Lure", { exact: true }).selectOption({ label: "Magnum spoon" });
       await c.getByLabel("Finish").selectOption({ label: "Green glow" });
       await c.getByRole("button", { name: "Line down" }).click();
@@ -143,12 +145,12 @@ test.describe("voice logging", () => {
     await trip(page);
     await talk(page, "Raise the port rigger to 45");
     await expect(said(page)).toHaveText("Port rigger: 45 ft");
-    await expect(card(page, "Port rigger").locator('[data-tile="depth"]')).toContainText("45 ft");
+    await expect(card(page, "Port rigger").locator("[data-depth]")).toHaveText("45ft");
     await synced(page);
     expect(await passes()).toEqual([expect.objectContaining({ line_name: "Port rigger", outcome: "no_hit", entered_by: "tap" })]);
     await page.getByRole("button", { name: /^Undo \(\d+ s\)$/ }).click();
     await expect(said(page)).toHaveText("Undone");
-    await expect(card(page, "Port rigger").locator('[data-tile="depth"]')).not.toContainText("45 ft");
+    await expect(card(page, "Port rigger").locator("[data-depth]")).not.toHaveText("45ft");
     await synced(page);
     expect(await passes()).toEqual([]);
   });

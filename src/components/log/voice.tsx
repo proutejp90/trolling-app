@@ -236,8 +236,8 @@ export function VoicePanel({ trip, catalog, apply, position, dock, slot }: { tri
         onKeyDown={(e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); void startTalk(); } }} onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") stopTalk(); }}
         onContextMenu={(e) => e.preventDefault()}>
         {/* Listening: the button fills and a ring appears around it (Voice, Idle to listening). */}
-        <span className="lg-mic-disc">{listening ? <span className="voice-ring m-ring m-value" aria-hidden="true" /> : null}<Mic size={26} strokeWidth={2.5} aria-hidden="true" /></span>
-        <span key={listening ? "on" : working ? "reading" : "idle"} className="lg-mic-word m-value">{listening ? "Listening… let go to save" : working ? "Reading that…" : "Hold to talk"}</span>
+        <span className="lg-mic-disc">{listening ? <span className="voice-ring m-ring m-value" aria-hidden="true" /> : null}<Mic size={24} strokeWidth={2.5} aria-hidden="true" /></span>
+        <span key={listening ? "on" : working ? "reading" : "idle"} className="lg-mic-word m-value" data-idle={listening || working ? undefined : ""}>{listening ? "Listening… let go to save" : working ? "Reading that…" : "Hold to talk"}</span>
       </button>
         </div>
         <span className="lg-talk-right">{dock}</span>

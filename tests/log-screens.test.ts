@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   boatSpeed, breakOffset, downMinutes, gridColor, lastTrip, noteIcon, notesOrder, noteWhere, passesByTrip, podium, portGrid, portsByPasses, ringState,
-  seasonBar, speedLine, speedTrack, statsSeason, SWAP_MINUTES, swapAlert, swapDue, swapFraction, todaysSpeedRange, tripTotals, typeBar,
+  seasonBar, statsSeason, SWAP_MINUTES, swapAlert, swapDue, swapFraction, todaysSpeedRange, tripTotals, typeBar,
 } from "@/lib/log-screens";
 import type { DataNote, DataPass, DataProbe, DataTrip, LogData } from "@/lib/log-stats";
 
@@ -26,24 +26,6 @@ describe("the boat's one speed (section 2 and 10)", () => {
     expect(todaysSpeedRange({ engine: { spread_speed_mph: null, setups: [{ speed_mph: { min: 2.0, max: 2.4 } }, { speed_mph: { min: 1.9, max: 2.2 } }] } })).toEqual({ min: 1.9, max: 2.4 });
     expect(todaysSpeedRange({ engine: { spread_speed_mph: null, setups: [] } })).toBeNull();
     expect(todaysSpeedRange(null)).toBeNull();
-  });
-  it("says fast, on pace or slow against the range, and where the speed comes from without one", () => {
-    const range = { min: 1.8, max: 2.2 };
-    expect(speedLine(2.4, range, "gps")).toBe("Today's range 1.8–2.2 mph. You're a little fast.");
-    expect(speedLine(2.0, range, "gps")).toBe("Today's range 1.8–2.2 mph. You're on pace.");
-    expect(speedLine(2.2, range, "gps")).toBe("Today's range 1.8–2.2 mph. You're on pace.");
-    expect(speedLine(1.6, range, "probe")).toBe("Today's range 1.8–2.2 mph. You're a little slow.");
-    expect(speedLine(null, range, "gps")).toBe("Today's range 1.8–2.2 mph.");
-    expect(speedLine(2.0, null, "gps")).toBe("Speed from the phone's GPS.");
-    expect(speedLine(2.0, null, "probe")).toBe("Speed from the probe at the ball.");
-  });
-  it("places the range band and the boat's tick on one track", () => {
-    const t = speedTrack(2.0, { min: 1.8, max: 2.2 })!;
-    expect(t.from).toBeGreaterThan(0); expect(t.to).toBeLessThan(1);
-    expect(t.tick).toBeCloseTo((t.from + t.to) / 2, 5);
-    expect(speedTrack(9, { min: 1.8, max: 2.2 })!.tick).toBeLessThanOrEqual(1);
-    expect(speedTrack(null, { min: 1.8, max: 2.2 })!.tick).toBeNull();
-    expect(speedTrack(2.0, null)).toBeNull();
   });
   it("reads the boat's speed from the GPS, or the probe at the ball when the trip says so", () => {
     expect(boatSpeed("gps", 2.3, { speed_at_ball_mph: 2.0 })).toBe(2.3);

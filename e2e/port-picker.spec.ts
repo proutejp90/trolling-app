@@ -24,6 +24,8 @@ async function signIn(page: Page, user: { id: string; email: string }) {
 }
 
 test.describe.configure({ mode: "serial" });
+/** A rod's row on the trip screen (docs/TRIP-LINES-FIRST.md): a tap opens its card when it is down, or the set-line form when it is up. */
+const tapRod = (page: Page, line: string) => page.locator(`section[data-rod="${line}"] [data-row-open]`).click();
 
 test.describe("port picker with lake tabs", () => {
   let db: pg.Client;
@@ -618,7 +620,7 @@ test.describe("port picker with lake tabs", () => {
     await expect(page.locator(".lg-head")).toContainText("Muddy water");
 
     // The first rod: a walleye crankbait behind a 2 oz snap weight, 40 ft out, on the outside inline board.
-    await page.getByRole("button", { name: "Set a rod" }).click();
+    await tapRod(page, "Port rigger");
     const rod = page.locator("section").filter({ has: page.getByRole("heading", { name: "Port rigger", exact: true }) });
     await expect(rod.getByRole("group", { name: "Lure type" }).locator("label")).toHaveText(["Crankbait", "Crawler harness", "Spoon"]);
     const lure = rod.getByLabel("Lure", { exact: true });
@@ -645,6 +647,8 @@ test.describe("port picker with lake tabs", () => {
     await delivery.getByLabel("Water depth", { exact: true }).fill("30");
     await rod.getByRole("button", { name: "Line down" }).click();
     await expect(rod.locator("[data-line-delivery]")).toHaveText("2 oz snap weight, 40 ft out, inline board, outside");
+    await expect(rod.locator("[data-depth]")).toHaveText("22ft");
+    await tapRod(page, "Port rigger");
     await expect(rod.locator('[data-tile="depth"]')).toContainText("22 ft");
 
     // Ticked bottom: the water depth then is how deep the lure ran.

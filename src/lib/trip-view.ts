@@ -111,3 +111,7 @@ export function deliveryLine(setup: Setup): string | null {
   const board = setup.board && setup.board !== "none" ? `${setup.board === "inline" ? "inline board" : "mast board"}${setup.board_position ? `, ${setup.board_position}` : ""}` : null;
   return [how, setup.lead_ft ? `${n(setup.lead_ft)} ft out` : null, board].filter(Boolean).join(", ");
 }
+
+/** A rod's row on the trip screen (docs/TRIP-LINES-FIRST.md, 3 and 9): the lure and colour, how a walleye rod gets down, and the depth when one is known. */
+export const rowSetup = (setup: Setup, catalog: Catalog | null): string =>
+  [setupLine(setup, catalog), deliveryLine(setup), setup.lure_depth_ft > 0 ? `${setup.lure_depth_ft} ft` : null].filter(Boolean).join(" · ");

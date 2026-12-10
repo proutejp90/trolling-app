@@ -64,7 +64,7 @@ export function sheetChanges(rods: readonly SheetRod[], want: Readonly<Record<st
 
 /**
  * The setup today's recommendation gives a rod, by its trip name: the spread puts one setup on each of the boat's
- * rods, in the boat's order, and the rod's depth is the spread's. Null when the spread leaves the rod spare, or there
+ * rods, in the boat's order, and the rod's depth is the spread's; a walleye line carries its delivery record. Null when the spread leaves the rod spare, or there
  * is no spread for this boat.
  */
 export function todaysSetupFor(name: string, rec: Pick<Recommendation, "recommendation_id" | "engine" | "spread"> | null, rows: readonly RodRow[]): Setup | null {
@@ -85,7 +85,10 @@ export function todaysSetupFor(name: string, rec: Pick<Recommendation, "recommen
   if (!mine) return null;
   const k = rec.engine.setups.findIndex((s) => s.rank === mine.setup_rank);
   const setup = setupsForTrip(rec)[k];
-  return setup ? { ...setup, lure_depth_ft: mine.depth_ft } : null;
+  if (!setup) return null;
+  // A walleye spread's line says how it gets down, with a lead only from the angler's own depths (docs/TRIP-LINES-FIRST.md, 9).
+  const d = mine.delivery;
+  return { ...setup, lure_depth_ft: mine.depth_ft, ...(d ? { ...d, lead_ft: mine.lead?.feet_out ?? d.lead_ft ?? null } : {}) };
 }
 
 /** "Port diver", "Port diver and Starboard lead core", "A, B and C". */

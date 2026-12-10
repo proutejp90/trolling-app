@@ -274,7 +274,7 @@ describe("notes", async () => {
     ]);
     for (const n of notes) expect(validOp(n), JSON.stringify(n)).toBe(true);
     // Writing a note never interrupts logging: the line is still down, untouched.
-    expect(s.trip).toEqual(s0.trip);
+    expect(s.trip!.lines).toEqual(s0.trip!.lines);
   });
   it("needs no trip, and an empty note is not a note", () => {
     const s = addNote(emptyLog(), { about: { kind: "pattern" }, body: "Cold front, slow bite.", pinned: false }, at("09:00"), ids);

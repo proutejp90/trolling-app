@@ -1,6 +1,7 @@
 import { bandFloor } from "./chart-math";
 import { DEPTH_BAND_FT, SPEED_BAND_MPH, type DataNote, type DataPass, type DataTrip, type LogData } from "./log-stats";
 import { TYPE_NAME } from "./reasons";
+import { lastLogged, type TripState } from "./trip";
 
 /**
  * The arithmetic behind the log screens (docs/LOG-SCREENS.md): the trip's info bar and rod
@@ -41,22 +42,60 @@ export function boatSpeed(source: string | null, gps: number | null, probe: { sp
 }
 
 const fixed = (v: number) => (Math.round(v * 10) / 10).toFixed(1);
-/** The info bar's line under the speed. Compared at the tenth of a mph the screen shows. */
-export function speedLine(speed: number | null, range: Range | null, source: string | null): string {
-  if (!range) return source === "probe" ? "Speed from the probe at the ball." : "Speed from the phone's GPS.";
-  const head = `Today's range ${fixed(range.min)}–${fixed(range.max)} mph.`;
-  if (speed === null) return head;
+/** The strip's small line under the speed (docs/TRIP-LINES-FIRST.md, 2): today's range, or nothing without one. */
+export const rangeWord = (range: Range | null): string | null => (range ? `Range ${fixed(range.min)}–${fixed(range.max)}` : null);
+/** "A little fast" or "A little slow" when the boat is outside today's range, compared at the tenth of a mph the screen shows. */
+export function paceWord(speed: number | null, range: Range | null): string | null {
+  if (speed === null || !range) return null;
   const v = Number(fixed(speed));
-  const pace = v > Number(fixed(range.max)) ? "a little fast" : v < Number(fixed(range.min)) ? "a little slow" : "on pace";
-  return `${head} You're ${pace}.`;
+  return v > Number(fixed(range.max)) ? "A little fast" : v < Number(fixed(range.min)) ? "A little slow" : null;
 }
 
-/** The small track under the speed: today's range as a band and the boat as a tick, as fractions of the track. */
-export function speedTrack(speed: number | null, range: Range | null): { from: number; to: number; tick: number | null } | null {
-  if (!range) return null;
-  const pad = Math.max(0.4, (range.max - range.min) / 2);
-  const lo = range.min - pad, hi = range.max + pad, at = (v: number) => Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
-  return { from: at(range.min), to: at(range.max), tick: speed === null ? null : at(speed) };
+// ---- Lines first (docs/TRIP-LINES-FIRST.md) ----
+
+/** The order crews set lines in (section 3a): riggers, divers, everything else, then flat lines. One list, not a setting. */
+export const SET_ORDER = ["rigger", "diver", "other", "flat"] as const;
+/** A rod's place in SET_ORDER, from the words in its name. A secret weapon rig, a torpedo, a board and a name nobody knows are "other". */
+export function setGroup(name: string): number {
+  const n = name.toLowerCase();
+  const group: (typeof SET_ORDER)[number] = /flat line/.test(n) ? "flat" : /rigger/.test(n) ? "rigger" : /diver/.test(n) ? "diver" : "other";
+  return SET_ORDER.indexOf(group);
+}
+/** Rows in setting order. Inside a group they keep the order they came in, which is the trip's own (`rodOrder`). */
+export function setOrder<T extends { line: { name: string } }>(rows: readonly T[]): T[] {
+  return rows.map((row, i) => ({ row, i, g: setGroup(row.line.name) })).sort((a, b) => a.g - b.g || a.i - b.i).map((x) => x.row);
+}
+/** The number on "All N down now": the rods with a setup. Null with fewer than two, when the button is left out. */
+export function allDownCount(hasSetup: readonly boolean[]): number | null {
+  const n = hasSetup.filter(Boolean).length;
+  return n >= 2 ? n : null;
+}
+
+/** A trip with nothing logged for this long opens with the "Still out?" card (section 5; the owner set it on 10 Dec 2026). */
+export const TRIP_STALE_HOURS = 4;
+const latest = (times: (string | null | undefined)[]) => times.filter((t): t is string => Boolean(t)).reduce((x, y) => (Date.parse(y) > Date.parse(x) ? y : x));
+/** True once nothing has been logged, and "I'm still out" hasn't been tapped, for TRIP_STALE_HOURS. */
+export const tripStale = (t: TripState, now: number): boolean => now - Date.parse(latest([lastLogged(t), t.still_out_at])) >= TRIP_STALE_HOURS * 3_600_000;
+
+const DAY_MS = 86_400_000;
+const dayStart = (ms: number) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+/** A day by the phone's clock: today, yesterday, the weekday inside a week, else the date. */
+function dayWords(ms: number, now: number): { long: string; short: string } {
+  const back = Math.round((dayStart(now) - dayStart(ms)) / DAY_MS);
+  if (back <= 0) return { long: "today", short: "today" };
+  if (back === 1) return { long: "yesterday", short: "yesterday" };
+  const d = new Date(ms);
+  if (back < 7) return { long: d.toLocaleDateString("en-US", { weekday: "long" }), short: d.toLocaleDateString("en-US", { weekday: "short" }) };
+  const date = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return { long: date, short: date };
+}
+const hourWords = (ms: number) => new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+/** The "Still out?" card's words, and the time End it uses: the last thing logged, or the trip's start. */
+export function staleWords(t: TripState, now: number): { title: string; body: string; end: string; end_at: string } {
+  const end_at = lastLogged(t), start = Date.parse(t.started_at), last = Date.parse(end_at);
+  const day = dayWords(start, now), lastDay = dayWords(last, now);
+  const since = last <= start ? "Nothing logged since." : `Nothing logged since ${dayStart(last) === dayStart(start) ? "" : `${lastDay.short} `}${hourWords(last)}.`;
+  return { title: `Still out from ${day.long}?`, body: `This trip started ${day.short} ${hourWords(start)}. ${since}`, end: `End it at ${lastDay.short} ${hourWords(last)}`, end_at };
 }
 
 /** "5 ft under the break", "15 ft over the break", or nothing without a break to measure from. */
