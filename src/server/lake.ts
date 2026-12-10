@@ -115,6 +115,46 @@ export async function lakeOverview(deps: SummaryDeps & { db: Queryable | null },
   return { ports: ok, updated_at: updated };
 }
 
+/** A stored copy older than this is not used. The job runs every half hour; this leaves room for a late one. */
+export const LAKE_OVERVIEW_MAX_AGE_MIN = 40;
+
+/**
+ * The scheduled job: builds the map's ports for every lake visitors can see and stores a row a lake. Run after each
+ * refresh, so a visitor's map reads one row and does not build a plan for every port.
+ */
+export async function storeLakeOverviews(deps: SummaryDeps & { db: Queryable }): Promise<{ lakes: { lake: string; ports: number }[] }> {
+  const lakes = await activeLakes(deps.db);
+  const out: { lake: string; ports: number }[] = [];
+  // One lake at a time: the pool has two connections, and a lake's ports already share them.
+  for (const l of lakes) {
+    const o = await lakeOverview(deps, { lake: l.id });
+    await deps.db.query(
+      `insert into public.lake_overviews (lake_id, built_at, ports, updated_at) values ($1, $2, $3::jsonb, $4)
+       on conflict (lake_id) do update set built_at = excluded.built_at, ports = excluded.ports, updated_at = excluded.updated_at`,
+      [l.id, deps.now.toISOString(), JSON.stringify(o.ports), o.updated_at]);
+    out.push({ lake: l.id, ports: o.ports.length });
+  }
+  return { lakes: out };
+}
+
+/**
+ * The map's ports for a request: a visitor gets the stored copy when there is a fresh one, and a live build
+ * otherwise (no row yet, a row too old, a store that cannot be read). An admin always gets a live build, because
+ * theirs holds the ports of a lake in testing.
+ */
+export async function lakeOverviewFor(deps: SummaryDeps & { db: Queryable | null }, view: { lake?: string; admin?: boolean } = {}): Promise<{ ports: PortSnapshot[]; updated_at: string | null }> {
+  if (deps.db && !view.admin) {
+    try {
+      const oldest = new Date(deps.now.getTime() - LAKE_OVERVIEW_MAX_AGE_MIN * 60_000).toISOString();
+      const row = (await deps.db.query("select ports, updated_at from public.lake_overviews where lake_id = $1 and built_at >= $2 and built_at <= $3", [view.lake ?? "michigan", oldest, deps.now.toISOString()])).rows[0];
+      if (row) return { ports: row.ports as PortSnapshot[], updated_at: (row.updated_at as string | null) ?? null };
+    } catch (err) {
+      console.error("lake overview: stored copy could not be read", err);
+    }
+  }
+  return lakeOverview(deps, view);
+}
+
 /**
  * The lake map's answer is never kept by a cache. A CDN copy was tried (Dec 2026) and taken out the same day:
  * Netlify's Next.js runtime keys its copies on the path alone, so a request for Lake Erie was answered with Lake

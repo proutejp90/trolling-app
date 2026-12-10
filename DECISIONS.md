@@ -1949,6 +1949,15 @@ The first paid run of the Ask evals for `ask-4` showed two things.
 - **A CDN copy was tried and taken out the same day.** Netlify's CDN kept a visitor's answer for two minutes. On the live site a request for `?lake=erie` or `?lake=huron` was then answered with Lake Michigan's copy: the Next.js runtime's own `Netlify-Vary` keys a copy on the path and two of its own query names, and ours only added the sign-in header. The answer is `no-store` again. A copy keyed on `lake` and `port` may work, but it can only be proven on the live site, so it waits for a way to try it off production.
 - **Not done here:** the 13 queries each port still runs; the pool of two; Home's own waits (the plan is built twice, once for the plan and once for the explanation).
 
+## The lake map reads a stored copy (Dec 2026)
+
+- After the CDN copy was taken out, Lake Michigan's map data still took about 2.6 s: ten plans, 138 queries. The owner chose a ready-made copy in the database over a second try at the CDN.
+- **`lake_overviews` holds one row a lake:** the map's ports as the live build gives them, and when they were built. A new scheduled function (`lake-overviews`, minutes 5 and 35) calls `/api/jobs/overview`, which builds and stores every lake visitors can see. It is its own function, not part of the refresh, because the refresh already runs close to its 30 seconds.
+- **A visitor's map reads the row** (one query) when it is at most 40 minutes old. With no row, an older row, or a store that cannot be read, the map is built live as before, so nothing breaks before the first job run or if the job stops.
+- **An admin's map is always built live:** it holds the ports of a lake in testing, which are never stored.
+- **What a visitor may now see:** readings up to 35 minutes behind a live build in the worst case (a job run just before the next refresh lands). The map already shows the readings' own time. A lake switched off in Admin leaves the list at once, because the list of lakes is still read live.
+- The lake's surface grid and the list of lakes are still read live: they are a few queries.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
