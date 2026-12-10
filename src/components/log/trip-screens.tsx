@@ -659,26 +659,11 @@ function ActiveTripIn({ trip, catalog, apply: applyRaw, sync, waiting }: ActiveT
         </div>
         <button type="button" className={`lg-icon-btn lg-span-1 ${PRESS}`} aria-label="Probe" title="Probe" onClick={() => setProbing(true)}><Thermometer size={22} strokeWidth={2.5} aria-hidden="true" className="lg-sonar" /></button>
         <button type="button" className={`lg-icon-btn lg-span-1 ${PRESS}`} aria-label="Note" title="Note" onClick={() => { setNoting(true); setNoteSaved(false); }}><StickyNote size={22} strokeWidth={2.5} aria-hidden="true" /></button>
-        <div className="lg-span-1 lg-head-more" data-trip-more><MoreMenu items={[{ key: "rods", label: <span className="er-menu-item"><RodIcon kind="rigger" />Edit rods</span>, onSelect: () => { setRodsOpen(true); setEditing(false); setEnding(false); } }, { key: "edit", label: "Edit trip", onSelect: () => { setEditing(true); setEnding(false); } }, { key: "end", label: "End trip", onSelect: () => { setEnding(true); setEditing(false); } }]} /></div>
+        <div className="lg-span-1 lg-head-more" data-trip-more><MoreMenu title="Trip" items={[{ key: "rods", label: <span className="er-menu-item"><RodIcon kind="rigger" />Edit rods</span>, onSelect: () => { setRodsOpen(true); setEditing(false); setEnding(false); } }, { key: "edit", label: "Edit trip", onSelect: () => { setEditing(true); setEnding(false); } }, { key: "end", label: "End trip", tone: "alert", onSelect: () => { setEnding(true); setEditing(false); } }]} /></div>
       </div>
       {stale ? <StillOut trip={trip} since={stale.since} now={now} apply={apply} onStillOut={() => { const at = stamp(); remember(stillOutKey(trip.id), at); setStillOut(at); }} /> : null}
       {sync === "not_stored" ? <p role="alert" className="rounded-md bg-alert-soft p-3 text-alert">This phone would not store the log. Keep this page open until it shows Synced.</p> : null}
       <BorderReminder port={trip.port} tripId={trip.id} position={position} />
-      {editing ? (
-        <section className="lg-card m-row-add" aria-labelledby="this-trip"><div className="flex flex-col gap-4 p-3">
-          <h3 id="this-trip" className="text-ui">This trip</h3>
-          <Choice legend="Water clarity" options={clarityOptions(target)} value={trip.clarity} onChange={(clarity) => apply((s) => editTrip(s, { clarity }))} />
-          <Choice legend="Speed comes from" options={SPEED_SOURCES} value={trip.speed_source} onChange={(speed_source) => apply((s) => editTrip(s, { speed_source }))} />
-          <Button onClick={() => setEditing(false)}>Done</Button>
-        </div></section>
-      ) : null}
-      {ending ? (
-        <MutedPanel className="m-row-add flex flex-col gap-3">
-          <p>End the trip?{down ? ` ${down === 1 ? "The line still down closes" : `The ${down} lines still down close`} with no hit.` : ""}</p>
-          <Button variant="danger" onClick={() => apply((s) => endTrip(s, stamp()))}>End trip</Button>
-          <Button variant="quiet" onClick={() => setEnding(false)}>Keep fishing</Button>
-        </MutedPanel>
-      ) : null}
       <InfoBar trip={trip} speed={speed} range={range} />
       {cameUp ? <p role="status" className="er-quiet wl-glass-panel text-small" data-came-up><Check size={18} strokeWidth={2.5} aria-hidden="true" />{cameUp}</p> : null}
       {/* A rod past its swap time: one alert line, said once each time the rods due change. */}
@@ -728,6 +713,25 @@ function ActiveTripIn({ trip, catalog, apply: applyRaw, sync, waiting }: ActiveT
         {/* Talk's bar, its questions and what it understood land here from VoicePanel, below. */}
         <div ref={setSlot} />
       </div>, document.body)}
+      {/* Edit trip and End trip open as drawers, so the screen under them never moves. */}
+      <Sheet open={editing} onClose={() => setEditing(false)} className="lg-sheet" aria-label="Edit trip">
+        <section className="lg-sheet-in" aria-labelledby="this-trip">
+          <div className="lg-sheet-top" data-sheet-handle><span className="lg-grab" aria-hidden="true" /></div>
+          <h2 id="this-trip" className="text-title-3 m-0">This trip</h2>
+          <Choice legend="Water clarity" options={clarityOptions(target)} value={trip.clarity} onChange={(clarity) => apply((s) => editTrip(s, { clarity }))} />
+          <Choice legend="Speed comes from" options={SPEED_SOURCES} value={trip.speed_source} onChange={(speed_source) => apply((s) => editTrip(s, { speed_source }))} />
+          <Button onClick={() => setEditing(false)}>Done</Button>
+        </section>
+      </Sheet>
+      <Sheet open={ending} onClose={() => setEnding(false)} className="lg-sheet" aria-label="End trip">
+        <div className="lg-sheet-in">
+          <div className="lg-sheet-top" data-sheet-handle><span className="lg-grab" aria-hidden="true" /></div>
+          <h2 className="text-title-3 m-0">End the trip?</h2>
+          <p>{down ? `${down === 1 ? "The line still down closes" : `The ${down} lines still down close`} with no hit.` : "Nothing is down."}</p>
+          <Button variant="danger" onClick={() => { setEnding(false); apply((s) => endTrip(s, stamp())); }}>End trip</Button>
+          <Button variant="quiet" onClick={() => setEnding(false)}>Keep fishing</Button>
+        </div>
+      </Sheet>
       <EditRodsSheet open={rodsOpen} rods={rods} now={now} onCancel={closeRods} onDone={rodsDone} />
       <NoteSheet open={noting} options={noteOptions} apply={apply} onClose={(saved) => { setNoting(false); setNoteSaved(saved); }} />
     </ScreenTransition>

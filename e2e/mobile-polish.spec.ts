@@ -4,6 +4,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { HOME_HIDDEN } from "./hidden";
+import { screens } from "./screens";
 import { answerHome } from "./answer-home";
 
 const NOW = "2026-10-14T14:00:00Z";
@@ -115,17 +116,19 @@ test("8: Show as a table is a text link, still 48px tall", async ({ page }) => {
   expect(await toggle.evaluate((el) => { const s = getComputedStyle(el); return [s.backgroundColor, Math.round(el.getBoundingClientRect().height)]; })).toEqual(["rgba(0, 0, 0, 0)", 48]);
 });
 
-test("9: the settings menu closes on scroll and on a tap outside it", async ({ page }) => {
+test("9: on a phone the settings open as a drawer: the page under it stays put, and a tap above it closes it", async ({ page }) => {
   await home(page);
   const button = page.locator(".wl-topbar").getByRole("button", { name: /^Theme:/ });
+  const top = () => page.locator("[data-trip-card]").evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  const before = await top();
   await button.click();
-  await expect(page.getByRole("menu", { name: "Theme" })).toBeVisible();
-  await page.evaluate(() => window.scrollBy(0, 300));
-  await expect(page.getByRole("menu", { name: "Theme" })).toHaveCount(0);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await button.click();
-  await expect(page.getByRole("menu", { name: "Theme" })).toBeVisible();
-  await page.mouse.click(20, 400);
+  const drawer = page.getByRole("dialog", { name: "Settings" });
+  await expect(drawer.getByRole("menu", { name: "Theme" })).toBeVisible();
+  await expect(drawer.getByRole("menuitemradio")).toHaveText(["Night", "Day", "Red light"]);
+  for (const b of await drawer.locator(".st-seg-item, .st-switch, .st-link").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  expect(await top()).toBe(before);
+  await screens(page, "settings-drawer", [390]);
+  await page.mouse.click(20, 60);
   await expect(page.getByRole("menu", { name: "Theme" })).toHaveCount(0);
 });
 

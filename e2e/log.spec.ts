@@ -323,13 +323,18 @@ test.describe("a trip on the water", () => {
     await expect(page.locator("[data-rods-on]")).toHaveText("1 down · 1 up");
     await expect(page.getByRole("button", { name: "Down, Starboard rigger" })).toBeVisible();
 
-    // Clarity is corrected mid-trip, from the More menu.
+    // Clarity is corrected mid-trip, from the More drawer; the page under it doesn't move.
+    const docTop = () => page.locator("[data-info-bar]").evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    const stripTop = await docTop();
     await page.getByRole("button", { name: "More" }).click();
+    await expect(page.getByRole("dialog", { name: "Trip" })).toBeVisible();
+    await screens(page, "log-more-drawer", [390]);
     await page.getByRole("menuitem", { name: "Edit trip" }).click();
     const tripCard = card(page, "This trip");
     await tripCard.getByText("Stained").click();
     await tripCard.getByRole("button", { name: "Done" }).click();
     await expect(page.getByText(/^\d+:\d\d out · Stained water · /)).toBeVisible();
+    expect(await docTop()).toBe(stripTop);
 
     // The page is closed and reopened: the trip is still under way, the line still down.
     await page.reload();
@@ -338,7 +343,7 @@ test.describe("a trip on the water", () => {
     // End: the line still down closes as a miss.
     await page.getByRole("button", { name: "More" }).click();
     await page.getByRole("menuitem", { name: "End trip" }).click();
-    await expect(page.getByText("End the trip? The line still down closes with no hit.")).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "End trip" })).toContainText("End the trip?The line still down closes with no hit.");
     await page.getByRole("button", { name: "End trip" }).click();
     await expect(page.getByRole("heading", { name: "Trip ended" })).toBeVisible();
     // The trip's numbers are fields: a label over its figure.
@@ -854,6 +859,16 @@ test.describe("history, stats and My data", () => {
     });
     await page.getByRole("button", { name: "My data" }).click();
     await expect(page.getByRole("heading", { name: "My data" })).toBeFocused();
+    // What is shared opens as a drawer: the card under it doesn't move.
+    const switchTop = () => page.getByRole("switch", { name: /Share my catches/ }).evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    await expect(page.getByRole("switch", { name: /Share my catches/ })).toBeVisible();
+    const before = await switchTop();
+    await page.getByRole("button", { name: "What is shared" }).click();
+    const what = page.getByRole("dialog", { name: "What is shared" });
+    await expect(what.locator("thead th")).toHaveText(["Shared", "Never shared"]);
+    expect(await switchTop()).toBe(before);
+    await what.getByRole("button", { name: "Close" }).click();
+    await expect(what).toBeHidden();
     await expect(page.getByText("Yours alone. No other angler sees it.")).toBeVisible();
     // Progress toward personal results: a ring a port, with the threshold read from the table.
     const own = panel(page, "Your own results");
