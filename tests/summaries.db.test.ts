@@ -181,6 +181,17 @@ describe.skipIf(!url)("a walleye port's brief and map headline (docs/LAKES-WALLE
     expect(home.brief!.headline).toBe("Lake Erie has a short chop");
   });
 
+  it("the lake map reads the rules and the catalog once for the whole lake, not once a port", async () => {
+    const { lakeOverview } = await import("../src/server/lake");
+    const texts: string[] = [];
+    const counting = { query: ((text: string, params?: unknown[]) => { texts.push(String(text)); return db.query(text, params as unknown[]); }) as typeof db.query };
+    const map = await lakeOverview({ db: counting, now, call: null, model: null }, { lake: "michigan" });
+    expect(map.ports.length).toBeGreaterThan(1);
+    expect(texts.filter((t) => /from public\.rules\b/.test(t)).length).toBe(1);
+    expect(texts.filter((t) => /^select name, value, unit, is_owner_estimate, note from public\.thresholds/.test(t.trim())).length).toBe(1);
+    expect(texts.filter((t) => /from public\.model_sizes s join/.test(t)).length).toBe(2);
+  });
+
   it("Muskegon's brief is written from the instructions it always had, with no walleye part in its facts", async () => {
     const before = seen.length;
     await db.query("delete from public.ai_summaries where port_id in (select id from public.ports where name = 'Muskegon')");

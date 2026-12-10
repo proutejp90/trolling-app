@@ -1941,6 +1941,15 @@ The first paid run of the Ask evals for `ask-4` showed two things.
 - This covers `body_styles` (walleye). `plug_body_styles` on the salmon and trout side is unchanged.
 - **Left to the owner:** whether a catalog crankbait should be recorded as a stickbait (the Rapala Down Deep Husky Jerk is the likely one), or a true stickbait added. Body styles are catalog facts and were not changed here.
 
+## The lake map's data: fewer queries and a short CDN copy (Dec 2026)
+
+- The owner asked why the app is slow. Netlify's timings over two days put the lake map's data (`/api/lake`) at 3.4 s typical and 6.5 s for one load in ten, the slowest thing a visitor waits on.
+- **Cause.** The map builds a full plan for each of the lake's ports: 201 queries for Lake Michigan's ten ports, through a pool of two connections (the pooler's limit, see `POOL_OPTIONS`).
+- **The rules and the catalog are read once for the lake** and passed to each port's plan (`recommend`'s `ruleset`). 201 queries become 138. The answers are the same.
+- **Netlify's CDN keeps a visitor's answer for two minutes** and may show one up to 15 minutes old while it fetches a fresh one. The readings only change when the refresh job runs, every half hour, and the map shows the readings' own time. A lake switched on or off in Admin can take up to 15 minutes to show for visitors.
+- **An admin's answer is never kept,** and a request with a sign-in is kept apart from visitors' (`Netlify-Vary`), so an admin is never handed a visitor's copy without the lakes in testing.
+- **Not done here:** the 13 queries each port still runs; the pool of two; Home's own waits (the plan is built twice, once for the plan and once for the explanation). The CDN headers can only be checked on the live site.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
