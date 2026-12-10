@@ -35,6 +35,8 @@ Each screen keeps its current behaviour, data and words unless this spec says ot
 
 ## 2. On the water (the active trip)
 
+> Items 2 to 5 below were replaced on 10 Dec 2026 by `docs/TRIP-LINES-FIRST.md` (lines first). They are kept here as the record of what the screen was.
+
 ![The active trip](log-screens/trip-390-night.png)
 
 This is `ActiveTrip` and `LineCard` in `src/components/log/trip-screens.tsx`. From top to bottom:

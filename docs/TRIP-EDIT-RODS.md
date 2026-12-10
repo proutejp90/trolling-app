@@ -73,7 +73,7 @@ A boat with no rods set up (only the default line names) lists the trip's line n
 - A quiet line under the info bar, 48px, glass, with a check icon, said once and announced (`role="status"`): "Port diver came up, no hit. Its passes are saved." With two rods: "Port diver and Starboard lead core came up, no hit." It leaves when the angler next taps anything.
 - "4 of 6 rods" beside In the water counts rods on the trip out of rods on the boat.
 - **Rods down** in the info bar counts down out of on, as now (2/4 after Port diver comes up; 3/4 once Port copper is down).
-- A rod added mid-trip goes to the **top of the list** and stays there for the rest of the trip, newest first, with "Just down" in `lume-text` under its time for its first minute. Rods the trip started with keep their order under it.
+- *(Replaced on 10 Dec 2026 by `docs/TRIP-LINES-FIRST.md`, 3a: rows and pads run riggers, divers, the rest, then flat lines, and a rod added mid-trip is first inside its own group.)* A rod added mid-trip goes to the **top of the list** and stays there for the rest of the trip, newest first, with "Just down" in `lume-text` under its time for its first minute. Rods the trip started with keep their order under it.
 - A rod turned off disappears from the rod list, Rods up and the Fish on pads. Its passes stay in the log, the trip's summary and the recap.
 
 ## 5. The trip on the phone (`src/lib/trip.ts`)
