@@ -2030,3 +2030,11 @@ The owner asked for the species part of the result to be more visual and less in
 | A trip with nothing logged for `trip_stale_hours` asks "Still out?", and End it uses the last logged time | A trip left open was counting past 139 hours. The owner set 4 hours. |
 | `/log` gets the standard top bar with Log marked | The "← Setups" link sent people away from the screen they were on. |
 | Lines in and In the water list riggers first, then divers, then the other rods, then flat lines | The owner's call: it's the order crews set lines. |
+
+## The lake drawer (Dec 2026)
+
+| Decision | Why |
+|---|---|
+| Home's trip card gets a lake chip that opens a bottom drawer of lakes, each going to the port last used there (`docs/LAKE-DRAWER.md`, design D3) | The owner picked it on 10 Dec 2026 from five alternatives to the tabs-only picker. It takes two taps to get back to your port on another lake, and it matches the app's other sheets. |
+| The port picker with lake tabs stays for picking any port | The drawer is a shortcut to remembered ports. A lake with none, and "All N ports", open the picker on that lake. |
+| Home only for now | The map's chip views a lake without switching, and Weather keeps its picker. **Owner to confirm.** |
