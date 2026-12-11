@@ -1970,6 +1970,12 @@ The first paid run of the Ask evals for `ask-4` showed two things.
 - **Lake Michigan is unchanged.** Its ports are in the list the page arrives with, so the first effect opens the asked port at once and the second never ran in that case. No address port, or one that is not offered, opens the home port as before.
 - **Test.** `e2e/port-picker.spec.ts`: the owner, with a home port at Test Toledo, visits `/?port=Test%20Monroe` three times and gets Test Monroe each time, then `/` and gets Test Toledo.
 
+## Sheets pull down from anywhere (Dec 2026)
+- **The problem.** The owner: "the drawers dont pull down". A sheet moved only when the finger started on its grab bar, a strip 20px tall at the very top. A pull from the heading or the body did nothing, so on a phone the drawers from #213 seemed not to pull down at all.
+- **The fix.** A finger can pull a sheet down from anywhere on it (`Sheet` in `src/components/ui/motion/dialog.tsx`, rules in `src/lib/sheet-pull.ts`). After 8px of movement the sheet decides: a downward move on content at its top is a pull; a move up, a swipe across, or content scrolled down is left to the content. Text fields are left alone. Closing is unchanged: past 30% of the height, or a quick flick of at least 64px; a nudge settles back.
+- **Touch events, not pointer events, for the body.** Only a cancelled `touchmove` stops the browser from taking the move as a scroll; pointer events give up with `pointercancel`. The grab bar keeps its pointer drag, so a mouse can still drag it. From 1024px a sheet is a centred card with no pulling, as before.
+- **Tests.** `tests/sheet-pull.test.ts` for the rules; `e2e/motion.spec.ts` "pulling a sheet down with a finger" drags the Settings drawer with touch events from the heading (all three themes), the body and the grab bar, and checks that a nudge, a swipe across and scrolled content leave it open.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

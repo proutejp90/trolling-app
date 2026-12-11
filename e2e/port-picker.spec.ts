@@ -134,7 +134,8 @@ test.describe("port picker with lake tabs", () => {
     await picker.getByRole("tab", { name: "Erie" }).click();
     await expect(picker.locator("[data-last-used]")).toHaveText("Last used");
     await expect(picker.locator("[data-port-row='Test Monroe'] [data-last-used]")).toBeVisible();
-    expect(await db.query("select last_port_by_lake from public.profiles where user_id = $1", [owner.id]).then((r) => r.rows[0]?.last_port_by_lake)).toMatchObject({ erie: "Test Monroe", michigan: current });
+    // The account's copy is saved after the screen changes, so wait for it.
+    await expect.poll(() => db.query("select last_port_by_lake from public.profiles where user_id = $1", [owner.id]).then((r) => r.rows[0]?.last_port_by_lake)).toMatchObject({ erie: "Test Monroe", michigan: current });
   });
 
   test("lake rows in Port and day: Home names the lake in words, each row shows where it goes, and a row's port goes there in one tap", async ({ page }) => {

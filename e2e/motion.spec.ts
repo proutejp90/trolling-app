@@ -165,3 +165,69 @@ test.describe("motion", () => {
     expect(shift).toBeLessThan(0.1);
   });
 });
+
+test.describe("pulling a sheet down with a finger", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test("pulls down from the heading or the body, not only the grab bar; a nudge, a swipe across or scrolled content leaves it open", async ({ page, context }) => {
+    const cdp = await context.newCDPSession(page);
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", x = 0, y = 0) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    const pull = async (x: number, y: number, dx: number, dy: number) => {
+      await touch("touchStart", x, y);
+      for (let i = 1; i <= 12; i++) { await touch("touchMove", x + (dx * i) / 12, y + (dy * i) / 12); await page.waitForTimeout(16); }
+      await touch("touchEnd");
+    };
+    const drawer = page.getByRole("dialog", { name: "Settings" });
+    const isOpen = () => drawer.evaluate((d) => (d as HTMLDialogElement).open);
+    const openIt = async () => {
+      await page.locator(".wl-topbar").getByRole("button", { name: /^Theme:/ }).click();
+      await expect(drawer).toHaveAttribute("open", "");
+      await expect.poll(async () => Math.round((await drawer.boundingBox())!.y + (await drawer.boundingBox())!.height)).toBe(844);
+    };
+    await page.goto("/");
+
+    for (const theme of ["night", "day", "red"]) {
+      await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+      // From the Settings heading, below the grab bar: this did nothing before.
+      await openIt();
+      const head = (await drawer.getByRole("heading", { name: "Settings" }).boundingBox())!;
+      await pull(head.x + 40, head.y + head.height / 2, 0, 300);
+      await expect.poll(isOpen, theme).toBe(false);
+    }
+
+    // From the body, below the heading.
+    await openIt();
+    const body = (await drawer.locator(".wl-label").first().boundingBox())!;
+    await pull(body.x + 10, body.y + body.height / 2, 0, 300);
+    await expect.poll(isOpen).toBe(false);
+
+    // The grab bar still works.
+    await openIt();
+    const bar = (await drawer.locator("[data-sheet-handle]").boundingBox())!;
+    await pull(bar.x + bar.width / 2, bar.y + bar.height / 2, 0, 300);
+    await expect.poll(isOpen).toBe(false);
+
+    // A short nudge settles back; a swipe across is not a pull.
+    await openIt();
+    const head = (await drawer.getByRole("heading", { name: "Settings" }).boundingBox())!;
+    await pull(head.x + 40, head.y + head.height / 2, 0, 30);
+    await page.waitForTimeout(600);
+    expect(await isOpen()).toBe(true);
+    await pull(head.x + 40, head.y + head.height / 2, 200, 40);
+    await page.waitForTimeout(600);
+    expect(await isOpen()).toBe(true);
+
+    // Content scrolled down: pulling down scrolls it back up and the sheet stays.
+    await drawer.evaluate((d) => {
+      const spacer = document.createElement("div");
+      spacer.style.height = "2000px";
+      d.querySelector("[data-settings-drawer]")!.append(spacer);
+      d.scrollTop = 200;
+    });
+    await pull(head.x + 40, 400, 0, 120);
+    await page.waitForTimeout(600);
+    expect(await isOpen()).toBe(true);
+    expect(await drawer.evaluate((d) => d.scrollTop)).toBeLessThan(200);
+  });
+});
