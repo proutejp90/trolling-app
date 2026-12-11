@@ -310,3 +310,28 @@ for (const theme of ["night", "day", "red"]) {
     }
   });
 }
+
+test("the spacing rhythm (docs/SPACING.md): the plan's cards 16 apart, sections 40 apart, each section label outside its card and 8 above it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await home(page);
+  const box = async (sel: string) => (await page.locator(sel).first().boundingBox())!;
+  const gapBetween = async (a: string, b: string) => { const [x, y] = [await box(a), await box(b)]; return Math.round(y.y - (x.y + x.height)); };
+  expect(await gapBetween("[data-trip-card], .h1c > section.wl-panel", "[data-answer]")).toBe(16);
+  expect(await gapBetween("[data-answer]", ".h1c-start")).toBe(16);
+  for (const s of ["[data-water-now]", "[data-radar-card]", "[data-go-deeper]"]) {
+    const sec = page.locator(`.h1c ${s}`);
+    if (!(await sec.count())) continue;
+    // 40 from whatever comes before the section.
+    const top = (await sec.boundingBox())!.y;
+    const prevBottom = await sec.evaluate((el) => { const p = el.previousElementSibling!.getBoundingClientRect(); return p.bottom + scrollY; });
+    expect(Math.round(top + (await page.evaluate(() => scrollY)) - prevBottom), s).toBe(40);
+    // The label row, then 8, then the card.
+    const label = (await sec.locator(":scope > .h1c-label").boundingBox())!;
+    const card = (await sec.locator(":scope > .wl-panel").boundingBox())!;
+    expect(Math.round(label.height), s).toBe(32);
+    expect(Math.round(card.y - (label.y + label.height)), s).toBe(8);
+  }
+  // A link in a label row still has a 48px target.
+  const link = page.locator("[data-water-now] .h1c-label .home-link");
+  if (await link.count()) expect(Math.round((await link.boundingBox())!.height)).toBeGreaterThanOrEqual(48);
+});

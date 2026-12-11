@@ -61,10 +61,11 @@ test("the port page: the radar card right after the water card, with the line, i
   expect(d.screenBlur).toBeLessThan(1.5);
   // The radar sits at 70% so the lake and shore show through it (Drawing the radar, 2).
   expect(d.opacity).toBeCloseTo(0.7, 2);
-  // Screen readers hear the line first: the label is for the eye only.
+  // The label sits outside the card, for the eye only (docs/SPACING.md); the section's name says Radar, and the link starts with the line.
   const link = card.getByRole("link");
-  expect((await link.textContent())?.startsWith("Radar")).toBe(true);
-  await expect(card.locator(".radar-label")).toHaveAttribute("aria-hidden", "true");
+  await expect(link.locator(".radar-label")).toHaveCount(0);
+  await expect(card.locator(".h1c-label:has(.radar-label)")).toHaveAttribute("aria-hidden", "true");
+  expect((await link.textContent())?.trim().startsWith(await link.locator("[data-radar-line]").textContent() ?? "")).toBe(true);
   // The port is the dark map's own light ink, not ember (the map is dark in every theme: Drawing the radar, 3).
   const dot = await card.locator(".radar-port").evaluate((el) => getComputedStyle(el).fill);
   const colour = (v: string) => page.evaluate((x) => { const p = document.createElement("p"); p.style.color = `var(${x})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }, v);
