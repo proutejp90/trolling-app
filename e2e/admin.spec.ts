@@ -359,9 +359,13 @@ test.describe("admin", () => {
       await erie.getByRole("button", { name: "Turn on" }).click();
       await expect(tab.getByRole("status")).toHaveText("Lake Erie is on for everyone.");
       expect((await db.query("select active, admin_only from public.lakes where id = 'erie'")).rows[0]).toEqual({ active: true, admin_only: false });
+      // Home is kept ready in advance; the switch refreshes it, so a visitor sees the lake at once.
+      const home = async () => (await page.request.get("/", { headers: { authorization: "" } })).text();
+      await expect.poll(home).toContain("Lake Erie");
 
       await erie.getByRole("button", { name: "Lake Erie: Off" }).click();
       await expect(erie.locator("[data-lake-state]")).toHaveText("Off");
+      await expect.poll(home).not.toContain("Lake Erie");
       await michigan.getByRole("button", { name: "Lake Michigan: Off" }).click();
       await expect(tab.getByRole("alert")).toHaveText("Lake Michigan stays on.");
       await expect(michigan.locator("[data-lake-state]")).toHaveText("On for everyone");
