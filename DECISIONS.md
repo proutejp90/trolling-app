@@ -2054,3 +2054,12 @@ The owner asked for the species part of the result to be more visual and less in
 | The confidence line uses the agent's reason, then the template's, and shows the level alone when neither fits a line. It adds "readings 3:01 PM" today | The old fallback said "no live readings yet" whenever a reason ran long, over a card of live readings. |
 | Home's radar card doesn't repeat the advisory; the port screen's still does | Home's red row already says it, and the amber copy read as a second warning. |
 | Lure photos are fitted whole on a light tile (`--lure-photo-bg`, dim in Red) | A maker's photo with two views was cropped into halves. |
+
+## Lures open in place (Dec 2026)
+
+| Decision | Why |
+|---|---|
+| A lure row in Run this today opens its colors in place, one at a time (`docs/LURE-IN-PLACE.md`) | The owner: tapping a lure jumped down to Lure details. The panel under the row keeps the colors next to the lure, and the drawer still opens from a picture. |
+| The panel repeats speed and depth only when the lure type's differ from the card's | The owner: "it says it up top". |
+| Lure details becomes **Tips and notes**, holding notes, tips, reports and Good to know | What was left wasn't about one lure. "How to run it" was taken by the cold-season tip deck. |
+| The hidden speed-by-lure chart is dropped | A lure's own speed now shows in its panel when it differs, and the chart was already hidden. |

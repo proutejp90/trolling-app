@@ -500,10 +500,10 @@ test.describe("a trip on the water", () => {
       }
       const depth = page.getByLabel("Break depth, in feet");
       if (await depth.count() && !(await depth.inputValue())) await depth.fill("60");
-      // The angler's notes sit in Lure details, a closed panel on the phone Home.
-      const details = page.getByRole("button", { name: /^Lure details/ });
+      // The angler's notes sit in Tips and notes, a closed panel on the phone Home.
+      const details = page.getByRole("button", { name: /^Tips and notes/ });
       if ((await details.getAttribute("aria-expanded", { timeout: 1000 })) === "false") await details.click();
-      await expect(page.getByRole("heading", { name: "Your notes" })).toBeVisible({ timeout: 1000 });
+      await expect(page.getByRole("heading", { name: "Your notes", exact: true })).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 15_000 });
     const notes = card(page, "Your notes");
     await expect(notes.getByText(words, { exact: true })).toBeVisible();
@@ -1000,10 +1000,11 @@ test.describe("personal results on the result screen", () => {
     await page.getByRole("group", { name: "What you know", exact: true }).getByText("I know the break", { exact: true }).click();
     await page.getByLabel("Break depth, in feet").fill("60");
     await expect(page.locator("[data-answer-speed]")).toBeVisible();
-    // The water column, the reasons and the setup cards sit in closed panels on the phone Home.
-    for (const title of ["Water column", ...(HOME_HIDDEN.why ? [] : ["Why the app thinks so"]), "Lure details"]) await page.getByRole("button", { name: new RegExp(`^${title}`) }).click();
+    // The water column and the reasons sit in closed panels on the phone Home; the top lure opens in place (docs/LURE-IN-PLACE.md).
+    for (const title of ["Water column", ...(HOME_HIDDEN.why ? [] : ["Why the app thinks so"])]) await page.getByRole("button", { name: new RegExp(`^${title}`) }).click();
+    await page.locator("[data-spread-row]").first().click();
   };
-  const topRow = (page: Page) => page.locator("section[id^='setup-']").first().getByRole("listitem").first();
+  const topRow = (page: Page) => page.locator("[data-lure-panel]").first().getByRole("listitem").first();
 
   test("the angler's own log moves their best option to rank 1, with a Your log reason that states the counts", async ({ page }) => {
     await signIn(page, ranker);
@@ -1011,7 +1012,7 @@ test.describe("personal results on the result screen", () => {
     await expect(topRow(page)).toContainText(second.finish_name);
     await expect(topRow(page)).toContainText("Top pick");
     if (!HOME_HIDDEN.why) await expect(page.locator("[data-your-log]")).toContainText(`Your own results moved ${second.finish_name} to the top.`);
-    const card = page.locator("section[id^='setup-']").first();
+    const card = page.locator("[data-lure-panel]").first();
     // In Why the app thinks so the reason sits in its own group, under the Your log tag (docs/HOME-DETAILS.md, 2).
     const group = page.locator("[data-panel=why] [data-group=your_log]");
     const sentence = `Your log: 6 hits in 14 passes on ${second.finish_name} at this depth, here, around this time of year. The rules' first choice, ${first.finish_name}, has 1 hit in 6 passes.`;

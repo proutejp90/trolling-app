@@ -88,20 +88,29 @@ test("the pin and the Home port tag are ember only for the home port", async ({ 
   await expect(page.locator("[data-pin]")).toHaveAttribute("data-pin", "home");
 });
 
-test("confidence is a line with its icon and word; speed and depth have no bars; rows open Lure details", async ({ page }) => {
+test("confidence is a line with its icon and word; speed and depth have no bars; a lure row opens its panel in place", async ({ page }) => {
   await home(page);
   const line = page.locator("[data-confidence]");
   await expect(line).toHaveText(/^(High|Medium|Low) confidence · \S/);
   await expect(line.locator("svg")).toHaveCount(1);
-  await expect(page.locator("[data-answer] .wl-chip:not(.ai-badge)")).toHaveCount(0);
+  // No chips on the card itself; a lure's colours carry theirs inside its panel, closed for now.
+  await expect(page.locator("[data-answer] .wl-chip:not(.ai-badge)").filter({ visible: true })).toHaveCount(0);
   await expect(page.locator("[data-answer-speed] .wl-label")).toHaveText("Speed at the lure");
   await expect(page.locator("[data-answer-depth] .wl-label")).toHaveText("Depth");
   await expect(page.locator("[data-answer] [data-scale]")).toHaveCount(0);
   const row = page.locator("[data-spread-row]").first();
   const type = await row.getAttribute("data-spread-row");
   await row.click();
-  await expect(page.getByRole("button", { name: /^Lure details/ })).toHaveAttribute("aria-expanded", "true");
-  await expect(page.locator(`#setup-${type}`)).toBeInViewport();
+  await expect(row).toHaveAttribute("aria-expanded", "true");
+  const panel = page.locator(`[data-answer] [data-lure-panel="${type}"]`);
+  await expect(panel).toBeVisible();
+  await expect(panel.locator(".wl-label").first()).toHaveText(/^Colou?rs?/);
+  // Speed and depth aren't repeated when they match the card's own figures.
+  const own = panel.locator("[data-lure-own]");
+  if (await own.count()) await expect(own).toHaveText(/^This lure: /);
+  await row.click();
+  await expect(row).toHaveAttribute("aria-expanded", "false");
+  await expect(panel).toBeHidden();
 });
 
 test("the brief cuts at three lines, with More and Less", async ({ page }) => {
@@ -184,7 +193,7 @@ test("the water card holds the tiles, the readings note and the Forecast row; Go
   await expect(water.locator("[data-home-forecast] [data-chevron]")).toHaveAttribute("data-chevron", "down");
   const deeper = page.locator("[data-go-deeper]");
   const titles = await deeper.locator(".h1c-row-title").allTextContents();
-  expect(titles).toEqual(["Water column", ...(HOME_HIDDEN.why ? [] : ["Why the app thinks so"]), "Lure details", "Fishing reports", "Season notes", "My boat"]);
+  expect(titles).toEqual(["Water column", ...(HOME_HIDDEN.why ? [] : ["Why the app thinks so"]), "Tips and notes", "Fishing reports", "Season notes", "My boat"]);
   await expect(deeper.locator("[data-row='boat'] a")).toHaveAttribute("href", "/boat");
   await expect(deeper.locator("[data-row='boat'] [data-chevron]")).toHaveAttribute("data-chevron", "right");
   await expect(deeper.locator("[data-row='reports'] [data-chevron]")).toHaveAttribute("data-chevron", "right");
@@ -268,7 +277,7 @@ test("HOME_HIDDEN sections stay hidden", async ({ page }) => {
   const text = await page.locator("main").innerText();
   if (HOME_HIDDEN.why) expect(text).not.toContain("Why the app thinks so");
   if (HOME_HIDDEN.askToday) await expect(page.locator("[data-ask-home]")).toHaveCount(0);
-  await page.getByRole("button", { name: /^Lure details/ }).click();
+  await page.getByRole("button", { name: /^Tips and notes/ }).click();
   if (HOME_HIDDEN.speed) await expect(page.locator("[data-speed-line]")).toHaveCount(0);
   if (HOME_HIDDEN.goodToKnow) expect(await page.locator("main").innerText()).not.toContain("Good to know");
 });

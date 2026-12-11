@@ -172,7 +172,9 @@ test("with reduced motion nothing moves", async ({ page }) => {
 async function details(page: Page, theme: string, width: number) {
   await home(page, theme, width);
   if (!HOME_HIDDEN.why) await page.getByRole("button", { name: /Why the app thinks so/ }).click();
-  await page.getByRole("button", { name: /Lure details/ }).click();
+  await page.getByRole("button", { name: /Tips and notes/ }).click();
+  // Why this setup sits in each lure's own panel, opened in place (docs/LURE-IN-PLACE.md).
+  await page.locator("[data-spread-row]").first().click();
   await expect(page.locator(HOME_HIDDEN.goodToKnow ? "[data-tips]" : "[data-good-to-know]")).toBeVisible();
   await page.waitForTimeout(400);
 }

@@ -26,7 +26,7 @@ async function home(page: Page, width = 375, theme: (typeof THEMES)[number] = "n
   await page.waitForTimeout(200);
 }
 const openAll = async (page: Page) => {
-  for (const t of ["Water column", ...(HOME_HIDDEN.why ? [] : ["Why the app thinks so"]), "Lure details"]) {
+  for (const t of ["Water column", ...(HOME_HIDDEN.why ? [] : ["Why the app thinks so"]), "Tips and notes"]) {
     const head = page.getByRole("button", { name: new RegExp(`^${t}`) }).first();
     if ((await head.getAttribute("aria-expanded")) !== "true") await head.click();
   }
@@ -45,19 +45,18 @@ test("1, 2: freshness says when the app checked and when the readings are from; 
   await expect(page.getByRole("button", { name: /^Season notes/ })).toBeVisible();
 });
 
-test("3, 10: Lure details says the spread's speed in one line when every lure type runs the same, and spells Colors", async ({ page }) => {
+test("3, 10: a lure's panel opens in place, says its own speed only when it differs from the card's, and spells Colours", async ({ page }) => {
   await home(page);
-  await openAll(page);
-  const details = page.locator("[data-panel='details']");
-  await expect(page.getByRole("button", { name: /^Lure details/ })).toContainText("Colors, lures and how to run them");
-  // Muskegon's fixture spread runs every lure type at one range, so the line shows and no chart is drawn.
-  const line = details.locator("[data-speed-line]");
-  const chart = details.getByText("Speed by lure type");
-  expect((await line.count()) + (await chart.count())).toBeLessThanOrEqual(1);
-  if (await line.count()) await expect(line).toHaveText(/^Whole spread \d\.\d–\d\.\d mph$/);
-  // Whatever is drawn stays inside the card.
-  for (const svg of await details.locator("svg").all()) {
-    const [box, card] = await Promise.all([svg.boundingBox(), details.boundingBox()]);
+  const row = page.locator("[data-spread-row]").first();
+  await row.click();
+  const panel = page.locator("[data-answer] [data-lure-panel]").first();
+  await expect(panel).toBeVisible();
+  await expect(panel.locator(".lp-label")).toHaveText(/^Colou?rs?(, best first)?$/);
+  // Muskegon's fixture spread runs every lure type at one range, so nothing repeats the card's speed.
+  const own = panel.locator("[data-lure-own]");
+  expect((await own.count()) ? await own.textContent() : "").not.toContain("mph");
+  for (const svg of await panel.locator("svg").all()) {
+    const [box, card] = await Promise.all([svg.boundingBox(), panel.boundingBox()]);
     expect(box!.x + box!.width).toBeLessThanOrEqual(card!.x + card!.width + 1);
   }
 });
