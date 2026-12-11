@@ -1964,6 +1964,12 @@ The first paid run of the Ask evals for `ask-4` showed two things.
 - **Today's setup on a walleye rod carries the spread's delivery record** (`todaysSetupFor`), with a lead only from the angler's own depths. The row then says how the rod gets down, as section 9 asks, and Down logs it.
 - **The top bar's Log link and the footer's Privacy link are 48px wide.** At 360px they were 44px and 42px wide on every screen.
 
+## The port in the address beats the home port (Dec 2026)
+- **The bug.** `/?port=<name>` sometimes opened the signed-in angler's home port. It took three things at once: an admin whose asked port, home port and last port were all on a lake in testing, so none was in the list the page arrives with. Home then opened no port and waited. When the admin's full list arrived, two effects in `quiz.tsx` ran in the same pass: the first opened the port in the address, and the second ("an account's home port, once read, opens Home on it") still saw no port open and opened the home port over it. The first effect had already recorded the asked port as opened, so it never tried again.
+- **The fix.** The home-port effect stands back when the address names a port that is in the list. The order is unchanged: the port in the address, then the return from Weather, then the home port, then the last port used.
+- **Lake Michigan is unchanged.** Its ports are in the list the page arrives with, so the first effect opens the asked port at once and the second never ran in that case. No address port, or one that is not offered, opens the home port as before.
+- **Test.** `e2e/port-picker.spec.ts`: the owner, with a home port at Test Toledo, visits `/?port=Test%20Monroe` three times and gets Test Monroe each time, then `/` and gets Test Toledo.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

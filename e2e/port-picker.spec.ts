@@ -537,6 +537,28 @@ test.describe("port picker with lake tabs", () => {
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/walleye-home.png`, fullPage: true });
   });
 
+  test("the port in the address opens every time, though the owner's home port is on another port of the lake in testing", async ({ page }) => {
+    // The home port set earlier in this file is on the account: a new visit reads it back onto the phone.
+    await signIn(page, owner);
+    await page.goto("/?port=Test%20Monroe");
+    await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("fathom.home-port"))).toBe("Test Toledo");
+    await page.locator("[data-marks-depth] input").fill("24");
+    await answerHome(page);
+
+    // The same address again. Neither the port asked for nor the home port is in the list the page arrives with:
+    // both appear when the owner's lakes in testing do, and the address comes first.
+    for (let visit = 0; visit < 2; visit++) {
+      await page.goto("/?port=Test%20Monroe");
+      await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
+      await page.waitForLoadState("networkidle");
+      await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
+    }
+    // Without a port in the address, Home opens on the home port as before.
+    await page.goto("/");
+    await expect(page.locator("[data-port-name]")).toHaveText("Test Toledo");
+  });
+
   test("a walleye spread shows how each rod gets the lure down, and a board view of each side from the outside in; a lead comes only from the angler's own depths", async ({ page }) => {
     await signIn(page, owner);
     // The owner's walleye rods: a typical walleye boat, unless an earlier test already saved one.
