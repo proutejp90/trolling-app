@@ -67,6 +67,7 @@ Waypoint is the product name (it was Tern, and before that Fathom); the logo and
 - Ember means "yours" and is used only as small marks (docs/WATERLINE-2.md, B3).
 - `src/styles/waterline-additions.css` holds Waterline additions the owner approved in a spec but that aren't in the design system artifact yet (sky colours, glass, the three scenes, the darker text colours for Day glass). It is the only file outside `tokens.css` allowed hex values. Remove each entry once the artifact has it.
 - Glass is used in all three themes, from the tokens in `src/styles/waterline-additions.css`.
+- Vertical spacing uses three names from `src/styles/waterline-additions.css` (`docs/SPACING.md`): `--gap-in` (8) inside a block, `--gap-group` (16) between cards in a group, `--gap-section` (40) between sections. Section labels sit outside their card, 8 above it. Home is on it; move other screens over one at a time rather than typing new pixel gaps.
 - Status is never shown by colour alone: every status has a word and an icon or shape.
 - Every tappable thing is at least 48px.
 - One lume (primary) button per screen.

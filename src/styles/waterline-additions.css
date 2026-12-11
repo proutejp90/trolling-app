@@ -587,3 +587,13 @@ body.wl :is(.wl-label, .wl-unit, .wl-rank, .text-ink-3) { color: var(--on-scene-
    weekday labels come up from 11px. Remove once the design system artifact has it. */
 .wl-chip { text-transform: none; letter-spacing: .01em; }
 .wl-day .wl-label { font-size: 12px; line-height: 14px; }
+
+/* The spacing rhythm (docs/SPACING.md): 8 inside a block (a label to its value or its card), 16 between the cards of one
+   group, 40 between sections. 40 is the one step the generated scale (4, 8, 12, 16, 24, 32) lacks. Screens move to these
+   names one at a time; Home is first. */
+:root {
+  --space-10: 40px;
+  --gap-in: var(--space-2);
+  --gap-group: var(--space-4);
+  --gap-section: var(--space-10);
+}

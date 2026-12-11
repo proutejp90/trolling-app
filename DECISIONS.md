@@ -2063,3 +2063,12 @@ The owner asked for the species part of the result to be more visual and less in
 | The panel repeats speed and depth only when the lure type's differ from the card's | The owner: "it says it up top". |
 | Lure details becomes **Tips and notes**, holding notes, tips, reports and Good to know | What was left wasn't about one lure. "How to run it" was taken by the cold-season tip deck. |
 | The hidden speed-by-lure chart is dropped | A lure's own speed now shows in its panel when it differs, and the chart was already hidden. |
+
+## Spacing rhythm (Dec 2026)
+
+| Decision | Why |
+|---|---|
+| Three named steps: 8 inside a block, 16 between cards in a group, 40 between sections (`docs/SPACING.md`) | The owner: Home needed better vertical spacing. Every gap was 12, so nothing grouped. |
+| Shared names first, Home first, other screens one PR each | The owner picked "the latter": apply it everywhere, Home first. |
+| Section labels outside the card, 8 above it; Radar's label moves out too | Labels sat at 0, 10 or inside the card. |
+| `--space-10: 40px` added | 48 spread the phone page too far; 32 didn't separate the sections enough. |

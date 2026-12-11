@@ -82,8 +82,9 @@ export function RadarCard({ facts, port, lat, lon, timeZone, alert }: { facts: R
 
   return (
     <section ref={ref} aria-label="Radar" className="h1c-section" data-radar-card={facts.kind}>
+      {/* The label sits outside the card, like every section label (docs/SPACING.md); the section's own name reads it. */}
+      <div className="h1c-label" aria-hidden="true"><span className="wl-label radar-label"><Radar size={14} strokeWidth={2.5} />Radar</span></div>
       <Link href={weatherHref({ port, side: "radar" })} className="wl-panel wl-glass-panel radar-card">
-        <span className="wl-label radar-label" aria-hidden="true"><Radar size={14} strokeWidth={2.5} />Radar</span>
         {alert ? (
           <span className="radar-alert" data-radar-alert>
             <TriangleAlert size={18} strokeWidth={2.5} aria-hidden="true" className="shrink-0" />
