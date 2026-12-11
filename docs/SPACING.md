@@ -22,6 +22,7 @@ Every section label sits outside its card, in a 32px row, 8 above the card. A li
 - **Sections**: On the water now, Radar and Go deeper, 40 apart.
 - Radar's label moves out of its card to match. This shows on Port too, which uses the same radar card.
 - In the answer card: 24 from the brief's line to Run this today, 4 to the confidence line, 16 above and below speed and depth.
+- The AI summary at the top of the answer card: 16 above its label, 8 from the label to the line, 24px lines, 8 under More (owner, 11 Dec: "a little bit more space").
 - Unchanged: the 16 under the top bar, and the footer.
 
 ## Next
