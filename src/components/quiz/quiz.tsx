@@ -245,7 +245,12 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
     if (ready && !portName && mine.synced && !mine.signedIn && !mine.device?.offered && !hasBoat(mine.boat)) setFlow((f) => f ?? 1);
   }, [ready, portName, mine.synced, mine.signedIn, mine.device?.offered, mine.boat]);
   useEffect(() => {
-    if (ready && !portName && homePort && listed.some((p) => p.name === homePort)) openPort(homePort);
+    if (!ready || portName || !homePort || !listed.some((p) => p.name === homePort)) return;
+    // A port named in the address comes first. When it and the home port join the list together (an admin's lakes
+    // in testing), the effect above opens it in this same pass, and this one must not open the home port over it.
+    const asked = new URLSearchParams(window.location.search).get("port");
+    if (asked && listed.some((p) => p.name === asked)) return;
+    openPort(homePort);
   }, [ready, portName, homePort, listed, openPort]);
   /** Rods changed on Home: into the chosen setup, or a first setup, "My rods", which becomes the default. */
   const saveRods = (rows: RodRow[]) => {
