@@ -61,7 +61,7 @@ dialog.ask-sheet { max-height: 92vh; overflow-y: auto; }
 .ask-today { color: var(--ink-2); }
 .ask-lures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .ask-lures li { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.ask-lures img, .ask-lure-tile { width: 40px; height: 40px; flex: none; border-radius: var(--radius-control); border: 1px solid var(--border-strong, var(--border)); object-fit: cover; }
+.ask-lures img, .ask-lure-tile { width: 40px; height: 40px; flex: none; border-radius: var(--radius-control); border: 1px solid var(--border-strong, var(--border)); object-fit: contain; background: var(--lure-photo-bg, var(--surface-3)); }
 .ask-lure-tile { display: inline-grid; place-items: center; background: var(--surface-3); color: var(--ink-2); font-weight: 700; }
 .ask-lure-name { display: block; font-weight: 600; }
 .ask-reasons { display: flex; flex-direction: column; gap: 8px; padding-left: 18px; list-style: disc; color: var(--ink); }

@@ -4,24 +4,33 @@
  * a port; with one lake the app keeps the picker it has always had. Tapping a tab swaps the list only; tapping a port
  * picks it. Near me, when location is already allowed, and search cover every lake.
  */
-import { Home, Search } from "lucide-react";
+import { Check, Clock, Home, Search } from "lucide-react";
+import { LakeShape } from "./lake-drawer";
+import { drawerRows } from "@/lib/lake-drawer";
 import { useEffect, useId, useMemo, useState } from "react";
 import { lakeOf, lakeTabs, nearMe, portsOnLake, searchPorts, speciesLine, type PickerLake, type PickerPort } from "@/lib/port-picker";
 
-export function PortPicker<P extends PickerPort>({ ports, lakes, value, onPick, home, onHome, lastByLake = {}, label = "Port" }: {
+export function PortPicker<P extends PickerPort>({ ports, lakes, value, onPick, home, onHome, lastByLake = {}, label = "Port", startLake = null, lakeRows = false }: {
   ports: readonly P[]; lakes: readonly PickerLake[]; value: string | null; onPick: (port: P) => void;
   /** The home port's name, and the setter behind each row's home button. Without a setter the buttons are left out. */
   home?: string | null; onHome?: (port: P) => void;
   lastByLake?: Readonly<Record<string, string>>; label?: string;
+  /** Opens on this lake's tab instead of the current port's: from the lake drawer (docs/LAKE-DRAWER.md, 2). */
+  startLake?: string | null;
+  /**
+   * The lakes as rows instead of tabs (docs/LAKE-DRAWER.md, revised): each with its shape and, on another lake, a button
+   * to the port last used there, one tap. A row's name swaps the list, as a tab does.
+   */
+  lakeRows?: boolean;
 }) {
   const id = useId();
   const tabs = useMemo(() => lakeTabs(lakes, ports), [lakes, ports]);
-  const [lake, setLake] = useState(() => lakeOf(ports, value));
+  const [lake, setLake] = useState(() => startLake ?? lakeOf(ports, value));
   const [tapped, setTapped] = useState(false);
   const [query, setQuery] = useState("");
   const [here, setHere] = useState<{ lat: number; lon: number } | null>(null);
   // Opens on the current port's lake, and follows it when the port changes from outside.
-  useEffect(() => { setLake(lakeOf(ports, value)); setTapped(false); }, [ports, value]);
+  useEffect(() => { setLake(startLake ?? lakeOf(ports, value)); setTapped(false); }, [ports, value, startLake]);
   // Near me is offered only when the phone already allows location: the picker never asks.
   useEffect(() => {
     let live = true;
@@ -71,6 +80,28 @@ export function PortPicker<P extends PickerPort>({ ports, lakes, value, onPick, 
               <ul className="pp-list">{near.map((n) => row(n.port, `${n.lake} · ${Math.round(n.miles)} mi`))}</ul>
             </section>
           ) : null}
+          {lakeRows ? (
+            <div role="tablist" aria-label="Lake" aria-orientation="vertical" className="pp-lakes" data-lake-rows>
+              {drawerRows(tabs, ports, value, lastByLake).map((r) => {
+                const go = !r.current && r.goTo ? ports.find((p) => p.name === r.goTo) : null;
+                return (
+                  <div key={r.id} className="pp-lake" data-lake-row={r.id}>
+                    <button type="button" role="tab" id={`${id}-tab-${r.id}`} aria-selected={r.id === lake} aria-controls={`${id}-ports`} className="pp-lake-tab" onClick={() => { setLake(r.id); setTapped(true); }}>
+                      <LakeShape lake={r.id} size={[30, 26]} current={r.current} />
+                      <span className="pp-lake-name">{r.name}</span>
+                    </button>
+                    {r.current ? (
+                      <span className="pp-lake-to pp-lake-here" data-lake-to><Check size={15} strokeWidth={3} aria-hidden="true" className="ld-check" />{r.goTo}</span>
+                    ) : go ? (
+                      <button type="button" className="pp-lake-to" aria-label={`Go to ${go.name}, ${r.name}`} onClick={() => onPick(go)} data-lake-to data-lake-go><Clock size={13} strokeWidth={2.5} aria-hidden="true" />{go.name}</button>
+                    ) : (
+                      <span className="pp-lake-to pp-lake-none" data-lake-to>Pick a port</span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
           <div role="tablist" aria-label="Lake" className="pp-tabs" data-lake-tabs>
             {tabs.map((t) => (
               <button key={t.id} type="button" role="tab" id={`${id}-tab-${t.id}`} aria-selected={t.id === lake} aria-controls={`${id}-ports`} className="wl-chip pp-tab wl-glass-control" onClick={() => { setLake(t.id); setTapped(true); }}>
@@ -78,6 +109,8 @@ export function PortPicker<P extends PickerPort>({ ports, lakes, value, onPick, 
               </button>
             ))}
           </div>
+          )}
+          {lakeRows ? <h3 className="wl-label pp-heading">Ports on {tabs.find((t) => t.id === lake)?.name ?? "this lake"}</h3> : null}
           <div role="tabpanel" id={`${id}-ports`} aria-labelledby={`${id}-tab-${lake}`} data-lake-ports={lake}>
             {groups.map((g) => (
               <section key={g.basin ?? "all"} aria-label={g.heading ?? label}>

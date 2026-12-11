@@ -91,6 +91,17 @@ describe("checks on the brief", () => {
     expect(check(edit((o) => { o.brief = "Surface is 47 °F and the modeled break sits near 40 ft."; })).join()).toMatch(/states 47/);
   });
 
+  it("with a weather alert in force, the brief may not call the water calm, light, steady or easy (the alert row says the rest)", () => {
+    const alerting = facts({ alert_in_force: true });
+    expect(check(edit((o) => { o.headline = "Calm and steady near shore today"; }), alerting).join()).toMatch(/alert in force: "calm"/);
+    expect(check(edit((o) => { o.brief = o.brief.replace(/^/, "Winds are light and easy. "); }), alerting).join()).toMatch(/alert in force: "light"/);
+    // Without an alert the same words are fine, and the alert itself is never named either way.
+    expect(check(edit((o) => { o.headline = "Calm and steady near shore today"; })).join()).not.toMatch(/alert in force/);
+    expect(check(edit((o) => { o.headline = "Small craft advisory until Friday"; }), alerting).join()).toMatch(/names the alert/);
+    // A temperature that held steady, and first light, are not the water's mood.
+    expect(check(edit((o) => { o.brief = o.brief.replace(/^/, "The surface held steady and flat overnight; fish first light. "); }), alerting).join()).not.toMatch(/alert in force/);
+  });
+
   it("a rule code that did not fire is rejected", () => {
     expect(check(edit((o) => { o.fishing_meaning!.rule_codes = ["R05"]; })).join()).toMatch(/R05/);
   });
@@ -202,3 +213,81 @@ function recLike() {
     temp_source_level: "1m",
   } as unknown as Parameters<typeof briefFacts>[0];
 }
+
+describe("a walleye port's brief (docs/LAKES-WALLEYE-SPEC.md, 12)", () => {
+  const PLACE = { lake: "Lake Erie", basin: "erie_west", wave: { height_ft: 2.46, period_s: 3 }, steep_min_ft: 1.5 };
+  function walleyeRec() {
+    const rec = recLike();
+    rec.engine.target = "walleye";
+    rec.engine.upwelling_likely = true;
+    (rec.conditions as unknown as { port: { name: string } }).port = { name: "Monroe" };
+    // The engine's own default, which nobody answered: it must never be said.
+    (rec as unknown as { inputs: { clarity?: string } }).inputs = { ...(rec as unknown as { inputs?: object }).inputs, clarity: "clear" };
+    return rec as never;
+  }
+  const wf = (over: Partial<NonNullable<BriefFacts["walleye"]>> = {}, more: Partial<BriefFacts> = {}) =>
+    facts({ port: "Monroe", upwelling: null, break: null, fired_rules: [], place: "home", season: { cold: false, mode: null, targets: ["Walleye"], rules: "Walleye rules" }, surface: { temp_f: 58, source: "measured", change_24h_f: 1, change_7d_f: 4 }, wind_now: { from: "southwest", speed_mph: 10 }, wind_run: { from: "southwest", hours: 50, of_hours: 72 }, clarity: "murky",
+      walleye: { lake: "Lake Erie", basin: "Western Basin", clarity: "Muddy", chop: { height_ft: 2.5, period_s: 3 }, ...over }, ...more });
+  const ok: BriefOutput = {
+    headline: "Lake Erie is warming and muddy",
+    brief: "Three days of southwest wind have stirred the Western Basin, and the water is muddy. Surface is 58 °F, up 4 degrees in a week. Waves are 2.5 ft at 3 seconds: short, steep chop.",
+    what_changed: "Surface is 4 degrees warmer than last week.", fishing_meaning: null, facts_used: ["walleye", "surface", "wind_run"],
+  };
+  const change = (f: (o: BriefOutput) => void): BriefOutput => { const o = structuredClone(ok); f(o); return o; };
+
+  it("the facts name the lake and basin, say Muddy for murky water, name walleye alone and carry no upwelling", () => {
+    const f = briefFacts(walleyeRec(), { place: "setup", surface: null, now: NOW, walleye: PLACE, clarity_answer: "murky" });
+    expect(f.walleye).toEqual({ lake: "Lake Erie", basin: "Western Basin", clarity: "Muddy", chop: { height_ft: 2.5, period_s: 3 } });
+    expect(f.season).toMatchObject({ targets: ["Walleye"], rules: "Walleye rules" });
+    expect(f.upwelling).toBeNull();
+    // Home's brief is shared by everyone at the port, so it says no clarity, whatever one angler answered; nor does "Not sure".
+    expect(briefFacts(walleyeRec(), { place: "home", surface: null, now: NOW, walleye: PLACE, clarity_answer: "murky" }).walleye!.clarity).toBeNull();
+    expect(briefFacts(walleyeRec(), { place: "setup", surface: null, now: NOW, walleye: PLACE }).walleye!.clarity).toBeNull();
+    expect(briefFacts(walleyeRec(), { place: "setup", surface: null, now: NOW, walleye: PLACE, clarity_answer: "unknown" }).walleye!.clarity).toBeNull();
+  });
+
+  it("a measured wave is chop only when it is steep and at least the port's height; never for another day", () => {
+    const chop = (wave: { height_ft: number; period_s: number | null } | null, min: number | null = 1.5) => briefFacts(walleyeRec(), { place: "home", surface: null, now: NOW, walleye: { ...PLACE, wave, steep_min_ft: min } }).walleye!.chop;
+    expect(chop({ height_ft: 1.2, period_s: 2 })).toBeNull();       // steep but under 1.5 ft
+    expect(chop({ height_ft: 2.5, period_s: 6 })).toBeNull();       // tall but not steep
+    expect(chop({ height_ft: 2.5, period_s: null })).toBeNull();
+    expect(chop({ height_ft: 2.5, period_s: 3 }, null)).toBeNull(); // no height set for this port
+    expect(chop(null)).toBeNull();
+    expect(chop({ height_ft: 1.6, period_s: 2.5 })).toEqual({ height_ft: 1.6, period_s: 2.5 });
+    const other = walleyeRec() as unknown as { conditions: { day_kind: string } };
+    other.conditions.day_kind = "forecast";
+    expect(briefFacts(other as never, { place: "home", surface: null, now: NOW, walleye: PLACE }).walleye!.chop).toBeNull();
+  });
+
+  it("a salmon and trout port's facts are as they were: no walleye part, whatever is passed", () => {
+    const f = briefFacts(recLike() as never, { place: "home", surface: null, now: NOW, walleye: PLACE });
+    expect("walleye" in f).toBe(false);
+    expect(f.season.targets).toEqual(["Chinook"]);
+    expect(f.upwelling).toBe(true);
+  });
+
+  it("a brief that names the lake and basin, says muddy and names the chop passes", () => {
+    expect(checkBrief(ok, wf())).toEqual([]);
+  });
+
+  it("is rejected when it leaves out the lake or the basin, or names another lake", () => {
+    expect(checkBrief(change((o) => { o.headline = "The water is warming and muddy"; }), wf()).join()).toMatch(/does not name Lake Erie/);
+    expect(checkBrief(change((o) => { o.brief = o.brief.replace("the Western Basin", "the lake"); }), wf()).join()).toMatch(/does not name the Western Basin/);
+    expect(checkBrief(change((o) => { o.brief = `${o.brief.split(". ")[0]}. Lake Michigan is colder.`; }), wf()).join()).toMatch(/names Lake Michigan/);
+  });
+
+  it("is rejected for murky, for a clarity the facts do not hold, for salmon or trout, and for chop the facts do not hold", () => {
+    expect(checkBrief(change((o) => { o.brief = o.brief.replace("muddy", "murky"); o.headline = "Lake Erie is warming"; }), wf()).join()).toMatch(/says "murky"/);
+    expect(checkBrief(ok, wf({ clarity: "Stained" })).join()).toMatch(/says the water is muddy/);
+    expect(checkBrief(ok, wf({ clarity: null })).join()).toMatch(/says the water is muddy/);
+    expect(checkBrief(change((o) => { o.what_changed = "Surface is 4 degrees warmer than last week, which salmon like."; }), wf()).join()).toMatch(/salmon or trout/);
+    expect(checkBrief(ok, wf({ chop: null })).join()).toMatch(/steep or chop/);
+    // Its numbers are the facts' numbers: a period the facts do not hold is refused.
+    expect(checkBrief(change((o) => { o.brief = o.brief.replace("3 seconds", "5 seconds"); }), wf()).join()).toMatch(/states 5/);
+  });
+
+  it("the template line starts with the lake and basin and says the water in the port's word", () => {
+    expect(templateBrief(wf()).headline).toBe("Lake Erie, Western Basin. Surface 58 °F. Wind SW at 10 mph. Water muddy.");
+    expect(templateBrief(wf({ basin: null, clarity: null }, { surface: null, wind_now: null })).headline).toBe("Lake Erie. No readings for this port right now.");
+  });
+});

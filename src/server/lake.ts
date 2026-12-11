@@ -10,6 +10,7 @@ import { localDate } from "./forecast-panel";
 import { MICHIGAN_LAKE, type MapLake } from "@/lib/lake-geo";
 import { activeLakes, portListed, portWorked } from "./lakes";
 import { recommend } from "./recommend";
+import { loadRuleset } from "./ruleset";
 import { briefForRec, type SummaryDeps } from "./summaries/make";
 
 export interface PortSnapshot {
@@ -85,13 +86,13 @@ export async function lakePorts(q: Queryable, lake: string, who: { admin?: boole
 
 export async function lakeOverview(deps: SummaryDeps & { db: Queryable | null }, view: { lake?: string; admin?: boolean } = {}): Promise<{ ports: PortSnapshot[]; updated_at: string | null }> {
   const ports = deps.db ? await lakePorts(deps.db, view.lake ?? "michigan", view) : [];
+  // One read of the rules and the catalog for the whole lake: read per port, they were a third of the map's queries.
+  const ruleset = deps.db && ports.length ? await loadRuleset(deps.db) : undefined;
   const snaps = await Promise.all(ports.map(async (p): Promise<PortSnapshot | null> => {
     try {
       const date = localDate(deps.now, p.tz);
-      const rec = await recommend({ port: p.name, date }, { db: deps.db, now: deps.now, store: false, user: null });
+      const rec = await recommend({ port: p.name, date }, { db: deps.db, now: deps.now, store: false, user: null, ruleset });
       const { brief, facts } = await briefForRec(rec, { date, place: "home" }, deps);
-      // The brief is written for salmon and trout. A walleye port shows its readings and no headline until its own brief exists.
-      const walleyeOnly = p.target_species.every((s) => s === "walleye");
       const c = rec.conditions;
       const station = c.readings.find((r) => r.used_for.includes("wind") && r.wind_speed_mph !== null) ?? null;
       const fc = c.forecast;
@@ -102,7 +103,7 @@ export async function lakeOverview(deps: SummaryDeps & { db: Queryable | null },
         surface_f: c.water_temp_surface_f === null ? null : Math.round(c.water_temp_surface_f), surface_source: c.surface_source,
         wind_mph: windMph === null ? null : Math.round(windMph), wind_from: windDir === null ? null : compassPoint(windDir), wind_source: station ? "Measured" : windMph !== null ? "Forecast" : null,
         break_ft: facts.break ? { min: facts.break.min_ft, max: facts.break.max_ft } : null, break_modeled: Boolean(facts.break?.modeled),
-        headline: walleyeOnly ? "" : brief.headline, brief_source: walleyeOnly ? "template" : brief.source, label_time: brief.label_time,
+        headline: brief.headline, brief_source: brief.source, label_time: brief.label_time,
       };
     } catch (err) {
       console.error(`lake snapshot failed for ${p.name}`, err);
@@ -112,4 +113,53 @@ export async function lakeOverview(deps: SummaryDeps & { db: Queryable | null },
   const ok = snaps.filter((s): s is PortSnapshot => s !== null);
   const updated = ok.map((s) => s.label_time).filter((t): t is string => Boolean(t)).sort().at(-1) ?? null;
   return { ports: ok, updated_at: updated };
+}
+
+/** A stored copy older than this is not used. The job runs every half hour; this leaves room for a late one. */
+export const LAKE_OVERVIEW_MAX_AGE_MIN = 40;
+
+/**
+ * The scheduled job: builds the map's ports for every lake visitors can see and stores a row a lake. Run after each
+ * refresh, so a visitor's map reads one row and does not build a plan for every port.
+ */
+export async function storeLakeOverviews(deps: SummaryDeps & { db: Queryable }): Promise<{ lakes: { lake: string; ports: number }[] }> {
+  const lakes = await activeLakes(deps.db);
+  const out: { lake: string; ports: number }[] = [];
+  // One lake at a time: the pool has two connections, and a lake's ports already share them.
+  for (const l of lakes) {
+    const o = await lakeOverview(deps, { lake: l.id });
+    await deps.db.query(
+      `insert into public.lake_overviews (lake_id, built_at, ports, updated_at) values ($1, $2, $3::jsonb, $4)
+       on conflict (lake_id) do update set built_at = excluded.built_at, ports = excluded.ports, updated_at = excluded.updated_at`,
+      [l.id, deps.now.toISOString(), JSON.stringify(o.ports), o.updated_at]);
+    out.push({ lake: l.id, ports: o.ports.length });
+  }
+  return { lakes: out };
+}
+
+/**
+ * The map's ports for a request: a visitor gets the stored copy when there is a fresh one, and a live build
+ * otherwise (no row yet, a row too old, a store that cannot be read). An admin always gets a live build, because
+ * theirs holds the ports of a lake in testing.
+ */
+export async function lakeOverviewFor(deps: SummaryDeps & { db: Queryable | null }, view: { lake?: string; admin?: boolean } = {}): Promise<{ ports: PortSnapshot[]; updated_at: string | null }> {
+  if (deps.db && !view.admin) {
+    try {
+      const oldest = new Date(deps.now.getTime() - LAKE_OVERVIEW_MAX_AGE_MIN * 60_000).toISOString();
+      const row = (await deps.db.query("select ports, updated_at from public.lake_overviews where lake_id = $1 and built_at >= $2 and built_at <= $3", [view.lake ?? "michigan", oldest, deps.now.toISOString()])).rows[0];
+      if (row) return { ports: row.ports as PortSnapshot[], updated_at: (row.updated_at as string | null) ?? null };
+    } catch (err) {
+      console.error("lake overview: stored copy could not be read", err);
+    }
+  }
+  return lakeOverview(deps, view);
+}
+
+/**
+ * The lake map's answer is never kept by a cache. A CDN copy was tried (Dec 2026) and taken out the same day:
+ * Netlify's Next.js runtime keys its copies on the path alone, so a request for Lake Erie was answered with Lake
+ * Michigan's. An admin's answer (lakes in testing) is marked private as it always was.
+ */
+export function lakeCacheHeaders(admin: boolean): Record<string, string> {
+  return admin ? { "Cache-Control": "private, no-store" } : { "Cache-Control": "no-store" };
 }

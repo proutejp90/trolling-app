@@ -1,0 +1,41 @@
+# Ask Waypoint's evals against the real model (docs/ASK-TERN.md, 8). They cost money, so they run only when started
+# by hand: Actions, Ask evals, Run workflow. The results file is kept with the run for 30 days.
+name: Ask evals
+on:
+  workflow_dispatch:
+
+jobs:
+  ask-evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: conditions
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/conditions
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run db:migrate
+      - run: npm run db:seed
+      - run: npm run evals:ask
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ask-eval-results
+          path: evals/results/
+          retention-days: 30
+          if-no-files-found: ignore

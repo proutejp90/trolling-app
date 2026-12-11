@@ -8,6 +8,7 @@ import { z } from "zod";
 import { distanceMi } from "../../../seed/geo";
 import type { Queryable } from "../db";
 import { steepestDropM } from "../model";
+import { ONTARIO_LINE } from "../../lib/border-lines";
 
 const point = z.object({
   port_id: z.string().uuid(), label: z.enum(["near", "mid", "off"]),
@@ -56,6 +57,8 @@ export async function modelSetup(q: Queryable, thresholds: Threshold[]) {
     temp_band_top_f: band !== null && typeof band === "object" ? band.max : 55,
     lakes: lakes.map((l) => ({ id: l.id as string, model_source: l.model_source as string, lat: [Number(l.lat_min), Number(l.lat_max)] as [number, number], lon: [Number(l.lon_min), Number(l.lon_max)] as [number, number] })),
     ports: rows.map((r) => ({ id: r.id as string, name: r.name as string, lat: Number(r.lat), lon: Number(r.lon), shore: r.shore as "east" | "west" | null, lake: r.lake as string })),
+    // The Ontario line as [lon, lat]: a port with one sample point keeps it on its own side (the Weather Service forecasts no waves across it).
+    ontario_line: ONTARIO_LINE.points,
   };
 }
 
@@ -107,6 +110,10 @@ const KEEP_PAST_HOURS = 48; // yesterday's profile is needed to see an upwelling
 
 export async function storeModel(q: Queryable, upload: ModelUpload, now: Date): Promise<{ points: number; profiles: number }> {
   if (upload.points.length) {
+    // A point that moved to another node is another place: the forecast cell and the wave hours kept for the old one go.
+    const moved = `jsonb_to_recordset($1::jsonb) as x(port_id uuid, label text, node_index int) where mp.port_id = x.port_id and mp.label = x.label and mp.node_index is distinct from x.node_index`;
+    await q.query(`delete from public.wave_forecasts w using public.model_points mp, ${moved} and w.model_point_id = mp.id`, [JSON.stringify(upload.points)]);
+    await q.query(`update public.model_points mp set nws = null from ${moved}`, [JSON.stringify(upload.points)]);
     await q.query(
       `insert into public.model_points (port_id, label, lat, lon, node_index, bottom_depth_m)
        select x.port_id, x.label, x.lat, x.lon, x.node_index, x.bottom_depth_m

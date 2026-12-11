@@ -1,10 +1,15 @@
 /**
  * The facts a summary is written from (docs/AI-SUMMARIES.md, 1.3 and 1.4). Built here, in code, from what
  * the app has already stored; the model sees nothing else. No forecast and no weather alert is ever part
- * of them: those are shown straight from stored data, never put in AI words.
+ * of them: those are shown straight from stored data, never put in AI words. Only the fact that an alert is in force
+ * is passed, as a flag, so the words don't call the water calm under a red advisory row.
  */
-import type { Tag } from "@recommender/engine";
+import type { Tag, Threshold } from "@recommender/engine";
+import { scopedThresholds, type ThresholdScopeRow } from "@/lib/threshold-scope";
+import { clarityName } from "@/lib/clarity";
+import { basinName } from "@/lib/port-fallback";
 import { REASONS } from "@/lib/reasons";
+import { isSteep } from "@/lib/wave-chop";
 import { profileBreak } from "@/lib/water-column";
 import type { Queryable } from "../db";
 import type { Recommendation } from "../recommend";
@@ -29,11 +34,21 @@ export interface BriefFacts {
   /** Cold water pushed toward shore, from the lake model or the wind rule. */
   upwelling: boolean | null;
   season: { cold: boolean; mode: string | null; targets: string[]; rules: string };
+  /** A weather alert is in force for the port today. Its words are never passed; the alert row shows it. */
+  alert_in_force?: boolean;
   /** The first setup's rules, each with the sentence it says and its evidence. Empty on Home. */
   fired_rules: { code: string; says: string; tag: Tag }[];
   /** For another day, the lake model run the temperatures come from. */
   model_run_at: string | null;
+  /**
+   * A walleye port's own facts (docs/LAKES-WALLEYE-SPEC.md, 12): the lake and basin the brief names, the water
+   * clarity in the port's words ("Muddy"), and measured waves that are short and steep. Absent everywhere else.
+   */
+  walleye?: { lake: string; basin: string | null; clarity: string | null; chop: { height_ft: number; period_s: number } | null };
 }
+
+/** Where a walleye port is, and its newest measured wave with a period, as the brief's facts take them. */
+export interface WalleyePlace { lake: string; basin: string | null; wave: { height_ft: number; period_s: number | null } | null; steep_min_ft: number | null }
 
 const POINT_WORDS = ["north", "north-northeast", "northeast", "east-northeast", "east", "east-southeast", "southeast", "south-southeast",
   "south", "south-southwest", "southwest", "west-southwest", "west", "west-northwest", "northwest", "north-northwest"];
@@ -82,7 +97,7 @@ function tempAt(profile: readonly { depth_ft: number; temp_f: number }[], depth:
   return null;
 }
 
-export function briefFacts(rec: Recommendation, opts: { place: "home" | "setup"; surface: { change_24h_f: number | null; change_7d_f: number | null } | null; now: Date; date?: string }): BriefFacts {
+export function briefFacts(rec: Recommendation, opts: { place: "home" | "setup"; surface: { change_24h_f: number | null; change_7d_f: number | null } | null; now: Date; date?: string; walleye?: WalleyePlace | null; clarity_answer?: string | null }): BriefFacts {
   const c = rec.conditions, e = rec.engine;
   const level = rec.temp_source_level;
   const age = c.age_minutes === null ? null : Math.round(c.age_minutes / 60);
@@ -118,6 +133,14 @@ export function briefFacts(rec: Recommendation, opts: { place: "home" | "setup";
     ? [...new Set(first.rule_codes)].filter((code) => REASONS[code]).map((code) => ({ code, says: REASONS[code]!, tag: (e.fired.find((f) => f.code === code)?.tags[0] ?? "lore") as Tag }))
     : [];
   const target = (e.target ?? "chinook") as string;
+  // A walleye port: its lake and basin, its own word for the clarity, and a measured wave named only when it is short and steep.
+  const place = target === "walleye" ? opts.walleye ?? null : null;
+  const one = (v: number) => Math.round(v * 10) / 10;
+  const w = place?.wave ?? null;
+  const chop = today && w && w.period_s !== null && place!.steep_min_ft !== null && w.height_ft >= place!.steep_min_ft && isSteep(w.height_ft, w.period_s) ? { height_ft: one(w.height_ft), period_s: one(w.period_s) } : null;
+  // The water's clarity is said only where the angler answered it and the brief is theirs alone: never on Home's shared brief, never from a default.
+  const said = opts.place === "setup" && opts.clarity_answer !== "unknown" ? clarityName(opts.clarity_answer ?? null, "walleye") : null;
+  const walleye = place ? { lake: place.lake, basin: place.basin ? basinName(place.basin).replace(/^the /, "") : null, clarity: said, chop } : null;
   return {
     port: c.port.name, date: opts.date ?? "", day_kind: c.day_kind, place: opts.place,
     readings_at: c.observations_at, reading_age_hours: age, readings_old: today && age !== null && c.age_minutes! > 6 * 60,
@@ -126,14 +149,36 @@ export function briefFacts(rec: Recommendation, opts: { place: "home" | "setup";
       change_24h_f: opts.surface?.change_24h_f ?? null, change_7d_f: opts.surface?.change_7d_f ?? null,
     },
     break: brk, wind_now, wind_run, waves_ft: waves === null ? null : Math.round(waves),
+    alert_in_force: Boolean(c.forecast_panel?.is_today && c.forecast_panel.alerts.length),
     sky: rec.inputs?.sky ?? c.sky ?? null, clarity: rec.inputs?.clarity ?? null,
-    upwelling: e.upwelling_likely ?? c.model?.upwelling ?? null,
-    season: {
+    // The upwelling rules are Lake Michigan's east shore's: a walleye port has none to report.
+    upwelling: target === "walleye" ? null : e.upwelling_likely ?? c.model?.upwelling ?? null,
+    season: target === "walleye" ? { cold: Boolean(rec.season?.cold), mode: e.mode ?? null, targets: ["Walleye"], rules: "Walleye rules" } : {
       cold: Boolean(rec.season?.cold), mode: e.mode ?? null, targets: [...(rec.season?.targets ?? ["Chinook"])],
       rules: target === "brown_trout" ? "Brown trout rules" : target === "lake_trout" ? "Lake trout rules" : rec.season?.cold ? "Cold-water rules" : "Chinook rules",
     },
     fired_rules,
     model_run_at: c.model?.run_at ?? null,
+    ...(walleye ? { walleye } : {}),
+  };
+}
+
+/** A walleye port's lake and basin, and the newest wave a station in range measured in the last 6 hours, with its period. */
+export async function walleyePlace(q: Queryable, portId: string, now: Date, maxMiles: number): Promise<WalleyePlace | null> {
+  const port = (await q.query("select l.name as lake, p.lake as lake_id, p.basin from public.ports p join public.lakes l on l.id = p.lake where p.id = $1", [portId])).rows[0];
+  if (!port) return null;
+  // From what height a steep wave is named here: the basin's value, then the lake's, then the default (section 8).
+  const base = (await q.query("select name, value from public.thresholds where name = 'steep_wave_min_ft'")).rows as Threshold[];
+  const scopes = (await q.query("select name, value, species, lake, basin from public.threshold_scopes where name = 'steep_wave_min_ft'")).rows as ThresholdScopeRow[];
+  const min = scopedThresholds(base, scopes, { lake: port.lake_id, basin: port.basin ?? null, species: "walleye" })[0]?.value;
+  const steepMinFt = min === null || min === undefined || Number.isNaN(Number(min)) ? null : Number(min);
+  const wave = (await q.query(
+    `select o.wave_height_m, o.wave_period_s from public.port_stations ps join public.observations o on o.station_id = ps.station_id
+     where ps.port_id = $1 and ps.distance_mi <= $2 and o.wave_height_m is not null and o.observed_at <= $3 and o.observed_at > $4
+     order by ps.distance_mi, o.observed_at desc limit 1`, [portId, maxMiles, now, new Date(now.getTime() - 6 * 3_600_000)])).rows[0];
+  return {
+    lake: port.lake as string, basin: (port.basin as string | null) ?? null, steep_min_ft: steepMinFt,
+    wave: wave ? { height_ft: Number(wave.wave_height_m) * 3.28084, period_s: wave.wave_period_s === null ? null : Number(wave.wave_period_s) } : null,
   };
 }
 

@@ -88,6 +88,7 @@ test.describe("port picker with lake tabs", () => {
     await expect(page.locator("[data-port-select]")).toBeVisible();
     await expect(page.locator("[data-port-picker]")).toHaveCount(0);
     await expect(page.locator("[data-lake-line]")).toHaveCount(0);
+    await expect(page.locator("[data-lake-rows]")).toHaveCount(0);
     expect(await page.locator("[data-port-select] option").allTextContents()).not.toContain("Test Monroe, MI");
   });
 
@@ -98,7 +99,8 @@ test.describe("port picker with lake tabs", () => {
     await expect(picker).toBeVisible();
     await expect(page.locator("[data-port-select]")).toHaveCount(0);
     const tabs = picker.getByRole("tablist", { name: "Lake" }).getByRole("tab");
-    await expect(tabs).toHaveText(["Michigan", "Erie"]);
+    // On Home the lakes are rows at the top of Port and day (docs/LAKE-DRAWER.md, revised).
+    await expect(tabs).toHaveText(["Lake Michigan", "Lake Erie"]);
     await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
     // Measured once the sheet has stopped moving.
     await expect.poll(async () => Math.min(...(await Promise.all((await tabs.all()).map(async (t) => (await t.boundingBox())!.height))))).toBeGreaterThanOrEqual(48);
@@ -118,7 +120,7 @@ test.describe("port picker with lake tabs", () => {
     await picker.locator("[data-port-row='Test Monroe'] .pp-port").click();
     await expect(page.locator("[data-port-picker]")).toBeHidden();
     await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
-    await expect(page.locator("[data-lake-line]")).toHaveText("Lake Erie");
+    await expect(page.locator("[data-trip-card] [data-lake-line]")).toHaveText("Lake Erie");
     await expect(page.locator("[data-lake-toast]")).toHaveText("Now showing Lake Erie, walleye.");
     if (process.env.PREVIEW_DIR) { await page.waitForTimeout(700); await page.screenshot({ path: `${process.env.PREVIEW_DIR}/home-erie.png` }); }
 
@@ -126,13 +128,47 @@ test.describe("port picker with lake tabs", () => {
     await page.locator("[data-port-button]").click();
     await picker.getByRole("tab", { name: "Michigan" }).click();
     await picker.locator(`[data-port-row="${current}"] .pp-port`).click();
-    await expect(page.locator("[data-lake-line]")).toHaveText("Lake Michigan");
+    await expect(page.locator("[data-trip-card] [data-lake-line]")).toHaveText("Lake Michigan");
     await expect(page.locator("[data-lake-toast]")).toHaveCount(0);
     await page.locator("[data-port-button]").click();
     await picker.getByRole("tab", { name: "Erie" }).click();
     await expect(picker.locator("[data-last-used]")).toHaveText("Last used");
     await expect(picker.locator("[data-port-row='Test Monroe'] [data-last-used]")).toBeVisible();
     expect(await db.query("select last_port_by_lake from public.profiles where user_id = $1", [owner.id]).then((r) => r.rows[0]?.last_port_by_lake)).toMatchObject({ erie: "Test Monroe", michigan: current });
+  });
+
+  test("lake rows in Port and day: Home names the lake in words, each row shows where it goes, and a row's port goes there in one tap", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("waypoint.last-port-by-lake", JSON.stringify({ erie: "Test Monroe" })));
+    await signIn(page, owner);
+    await page.goto("/");
+    // No lake button on Home: the lake is words on the date line.
+    await expect(page.locator("[data-trip-card] [data-lake-line]")).toHaveText("Lake Michigan");
+    await expect(page.locator("[data-trip-card] [data-lake-chip]")).toHaveCount(0);
+    const current = (await page.locator("[data-port-name]").textContent())!;
+
+    await page.locator("[data-port-button]").click();
+    const rows = page.locator("[data-lake-rows]");
+    await expect(rows.locator(".pp-lake-name")).toHaveText(["Lake Michigan", "Lake Erie"]);
+    await expect(rows.locator("[data-lake-row='michigan'] [data-lake-to]")).toHaveText(current);
+    await expect(rows.locator("[data-lake-row='erie'] [data-lake-to]")).toHaveText("Test Monroe");
+    await expect(page.getByRole("heading", { name: "Ports on Lake Michigan" })).toBeVisible();
+    await expect.poll(async () => Math.min(...(await Promise.all((await rows.locator(".pp-lake-tab, [data-lake-go]").all()).map(async (b) => (await b.boundingBox())!.height))))).toBeGreaterThanOrEqual(48);
+    for (const theme of ["night", "day", "red"]) {
+      await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+      if (process.env.PREVIEW_DIR) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.PREVIEW_DIR}/lake-rows-${theme}.png` }); }
+    }
+    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "night"));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+    // A row's name swaps the list only; its port goes there.
+    await rows.getByRole("tab", { name: "Lake Erie" }).click();
+    await expect(page.getByRole("heading", { name: "Ports on Lake Erie" })).toBeVisible();
+    await expect(page.locator("[data-port-name]")).toHaveText(current);
+    await rows.getByRole("button", { name: "Go to Test Monroe, Lake Erie" }).click();
+    await expect(page.locator("[data-port-picker]")).toBeHidden();
+    await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
+    await expect(page.locator("[data-trip-card] [data-lake-line]")).toHaveText("Lake Erie");
+    await expect(page.locator("[data-lake-toast]")).toHaveText("Now showing Lake Erie, walleye.");
   });
 
   test("search covers every lake and names each result's lake; a row's home button sets the home port; all three themes", async ({ page }) => {
@@ -303,6 +339,7 @@ test.describe("port picker with lake tabs", () => {
       await expect(chip).toHaveText("Lake Michigan");
       await expect(page.locator("[data-lake-map]")).toHaveAttribute("data-lake", "michigan");
       await expect(page.locator("[data-viewing-bar]")).toHaveCount(0);
+      const michiganCard = (await page.locator("[data-lake-map]").boundingBox())!;
       await chip.click();
       const items = page.locator("#lake-menu [data-lake]");
       await expect(items).toHaveText(["Lake Michigan", "Lake Erie"]);
@@ -313,6 +350,10 @@ test.describe("port picker with lake tabs", () => {
       await items.last().click();
       const map = page.locator("[data-lake-map][data-lake='erie']");
       await expect(map).toBeVisible();
+      // Every lake's map is the same size as Lake Michigan's.
+      const erieCard = (await map.boundingBox())!;
+      expect(Math.abs(erieCard.height - michiganCard.height)).toBeLessThan(1);
+      expect(Math.abs(erieCard.width - michiganCard.width)).toBeLessThan(1);
       await expect(chip).toHaveText("Lake Erie");
       await expect(chip).toHaveAttribute("aria-expanded", "false");
       await expect(map.locator("[data-port='Test Monroe']")).toBeVisible();
@@ -339,6 +380,8 @@ test.describe("port picker with lake tabs", () => {
       await expect(bar).toHaveCount(0);
       await expect(page.locator("[data-port-sheet]")).toContainText("Test Monroe");
       expect(await page.evaluate(() => localStorage.getItem("last-port"))).toBe("Test Monroe");
+      // Its headline is the walleye brief's: it starts with the lake and basin (no AI key here, so the template's line).
+      await expect(page.locator("[data-port-sheet] [data-headline]")).toContainText("Lake Erie, Western Basin.");
 
       // Back on Lake Michigan the map is Lake Michigan's again, and now it is the lake being visited.
       await chip.click();
@@ -425,6 +468,36 @@ test.describe("port picker with lake tabs", () => {
     await expect(page.locator("[data-ontario-line] path")).toHaveCount(1);
   });
 
+  test("Ask Waypoint at a walleye port: an Ontario limits question gets Ontario's page and no rule; a question about another lake names its port and leaves this one on screen", async ({ page }) => {
+    await signIn(page, owner);
+    await page.goto("/?port=Test%20Monroe");
+    await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
+    await page.locator(".ask-pill").click();
+    const sheet = page.getByRole("dialog", { name: "Ask Waypoint" });
+    await sheet.getByLabel("Your question").fill("What's the walleye limit in Ontario?");
+    await sheet.getByRole("button", { name: "Ask", exact: true }).click();
+    const answer = sheet.locator("[data-ask-answer]");
+    await expect(answer.locator(".ask-text")).toHaveText("Waypoint does not state limits, seasons or licence rules. Ontario sets them for its waters of Lake Erie: its own page is linked below.");
+    await expect(answer.locator(".ask-source")).toHaveText("From Ontario's own page.");
+    const link = answer.locator("[data-ask-card='links'] a.ask-card-head");
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveAttribute("href", "https://www.ontario.ca/document/ontario-fishing-regulations-summary/fisheries-management-zone-19");
+    await expect(link).toHaveAttribute("target", "_blank");
+    for (const theme of ["night", "day", "red"]) {
+      await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+      await expect(link).toBeVisible();
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    }
+
+    // Another lake by name: answered for one of its ports, which the source line names. The port on screen stays.
+    await sheet.getByLabel("Your question").fill("How's the water on Lake Michigan today?");
+    await sheet.getByRole("button", { name: "Ask", exact: true }).click();
+    await expect(answer.locator(".ask-source")).toHaveText(/^For .+, Lake Michigan\. From /);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
+  });
+
   test("a walleye port asks for the depth of marks on sonar and answers with walleye lures at and above them; Lake Michigan asks what it always did", async ({ page }) => {
     // Lake Michigan, as a visitor: no marks question, and the fish picker is there.
     await page.goto("/?port=Ludington");
@@ -459,6 +532,8 @@ test.describe("port picker with lake tabs", () => {
     await expect(page.locator("[data-you-said]")).toContainText("24 ft");
     await expect(page.locator("body")).toContainText(/E2E Deep Crank|E2E Harness|E2E Streak/);
     await expect(page.locator("body")).not.toContainText("Flasher");
+    // The brief names the lake and basin (the template's line here: the run has no AI key).
+    await expect(page.locator("[data-brief]").first()).toContainText("Lake Erie, Western Basin.");
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/walleye-home.png`, fullPage: true });
   });
 
@@ -482,5 +557,198 @@ test.describe("port picker with lake tabs", () => {
     // Without a port in the address, Home opens on the home port as before.
     await page.goto("/");
     await expect(page.locator("[data-port-name]")).toHaveText("Test Toledo");
+  });
+
+  test("a walleye spread shows how each rod gets the lure down, and a board view of each side from the outside in; a lead comes only from the angler's own depths", async ({ page }) => {
+    await signIn(page, owner);
+    // The owner's walleye rods: a typical walleye boat, unless an earlier test already saved one.
+    await page.goto("/boat");
+    await page.locator("[data-setup-target]").getByRole("radio", { name: "Walleye" }).click();
+    const typical = page.getByRole("button", { name: "Use a typical walleye boat" });
+    await expect(typical.or(page.locator("[data-rod-card]").first())).toBeVisible();
+    if (await typical.count()) { await typical.click(); await expect(page.getByText("Saved.")).toBeVisible(); }
+    // The angler's own depths for these lures on a flat line only: the flat lines get their feet out, the snap weights and divers do not.
+    await db.query("delete from public.dive_observations where user_id = $1", [owner.id]);
+    await db.query(
+      `insert into public.dive_observations (user_id, lure_model_id, device_id, feet_out, depth_ft, method)
+       select $1, m.id, null, 70, depth.ft, 'typed' from public.models m join public.makers k on k.id = m.maker_id
+       cross join generate_series(19, 24) as depth(ft) where k.name = 'E2E Walleye Co.'`, [owner.id]);
+
+    const answer = async () => {
+      await page.goto("/?port=Test%20Monroe");
+      await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
+      const marks = page.locator("[data-marks-depth] input");
+      await expect(marks).toBeVisible();
+      for (const [legend, option] of [["Water clarity", "Stained"], ["Sky", "Bright"], ["Wind", "Breezy or more"]] as const) {
+        const group = page.getByRole("group", { name: legend, exact: true });
+        if (await group.count()) await group.getByText(option, { exact: true }).click();
+      }
+      await marks.fill("24");
+      await marks.blur();
+      await expect(page.locator("[data-answer-speed]")).toBeVisible({ timeout: 15_000 });
+      await page.locator("[data-boat-card]").getByRole("button").click();
+      await expect(page.locator("[data-walleye-spread]")).toBeVisible();
+    };
+    await answer();
+    const spread = page.locator("[data-walleye-spread]");
+    // The rod view: every line says how it gets down. A lead the angler has not measured is unknown, said once in the spec's words.
+    const rows = spread.locator("[data-boat-spread] li");
+    expect(await rows.count()).toBeGreaterThan(0);
+    for (const li of await rows.all()) await expect(li.locator("[data-line-delivery]")).toHaveText(/Snap weight|Flat line|Diver/);
+    await expect(spread.locator("[data-boat-spread] li[data-side] [data-line-delivery]").first()).toContainText(/(Port|Starboard) side/);
+    await expect(spread.locator("li[data-rod-type='diver'] [data-line-delivery]").first()).toContainText("Feet out not known yet");
+    await expect(spread.locator("li[data-side] [data-line-delivery]").filter({ hasText: "Snap weight" }).first()).toContainText("Feet out not known yet");
+    await expect(spread.locator("li[data-side] [data-line-delivery]").filter({ hasText: "Flat line" }).first()).toContainText(/70 ft out ran \d+ ft, from your depths/);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/walleye-rods.png` });
+    await expect(spread.locator("[data-lead-unknown]")).toHaveText("Start 60 to 80 ft back. Depth unknown; tick bottom once and Waypoint will remember it.");
+    await expect(spread).not.toContainText("Tern");
+
+    // The two views are buttons 48px tall; the one in use says so without colour.
+    const rodsView = spread.locator("[data-view='rods']"), boardsView = spread.locator("[data-view='boards']");
+    for (const b of [rodsView, boardsView]) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await expect(rodsView).toHaveAttribute("aria-pressed", "true");
+    await boardsView.click();
+    await expect(boardsView).toHaveAttribute("aria-pressed", "true");
+    const view = spread.locator("[data-board-view]");
+    for (const theme of ["night", "day", "red"]) {
+      await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+      await expect(view.locator("[data-board-side='port'] h3")).toHaveText("Port side");
+      await expect(view.locator("[data-board-side='starboard'] h3")).toHaveText("Starboard side");
+      if (process.env.SHOTS) { await page.waitForTimeout(700); await page.screenshot({ path: `${process.env.SHOTS}/walleye-boards-${theme}.png` }); }
+    }
+    // Each side reads from the outside board in, shallowest first.
+    for (const side of ["port", "starboard"]) {
+      const lines = view.locator(`[data-board-side='${side}'] li`);
+      const places = await lines.evaluateAll((all) => all.map((li) => li.getAttribute("data-place")));
+      expect(places[0]).toBe("outside");
+      expect(places[places.length - 1]).toBe("inside");
+      const depths = (await lines.locator(".font-data").allTextContents()).map((t) => parseInt(t, 10));
+      expect(depths).toEqual([...depths].sort((x, y) => x - y));
+    }
+    await expect(view.locator("[data-board-side='boat'] li").first()).toContainText("Diver");
+
+    await db.query("delete from public.dive_observations where user_id = $1", [owner.id]);
+
+    // Lake Michigan's rods sheet is what it was: no views, no delivery lines.
+    await page.goto("/?port=Ludington");
+    await expect(page.locator("[data-walleye-spread]")).toHaveCount(0);
+  });
+
+  test("a walleye trip: Muddy at the start, walleye lures, how the line gets down, ticked bottom and a walleye landed; a Lake Michigan port and another angler get the trip they always had", async ({ page, browser }) => {
+    await db.query(
+      `insert into public.angler_choices (user_id, improve_app, privacy_version_seen, answered_at) values ($1, 'no', 'test', now()), ($2, 'no', 'test', now())
+       on conflict (user_id) do update set improve_app = 'no', privacy_version_seen = 'test', answered_at = now()`, [owner.id, angler.id]);
+    // Another angler: the lake is in testing, so the walleye port is not offered.
+    const other = await browser.newPage();
+    await other.clock.setFixedTime(new Date(NOW));
+    await other.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
+    await signIn(other, angler);
+    await other.goto("/log");
+    await other.getByRole("button", { name: "Start a trip" }).click();
+    await expect(other.getByLabel("Port", { exact: true }).locator("option", { hasText: "Ludington" })).toHaveCount(1);
+    await expect(other.getByLabel("Port", { exact: true }).locator("option", { hasText: "Test Monroe" })).toHaveCount(0);
+    await other.close();
+
+    await signIn(page, owner);
+    // A fake speech engine, so the test says exactly what the angler said (as in e2e/voice.spec.ts).
+    await page.addInitScript(() => {
+      const w = window as unknown as Record<string, unknown>;
+      const live: { on: boolean; opts: { onText: (t: string) => void; onEnd: () => void } }[] = [];
+      w.__fathomSpeech = { onDevice: "available", create: (opts: never) => { const r = { on: false, opts, start() { r.on = true; live.push(r); }, stop() { r.on = false; setTimeout(() => (opts as { onEnd: () => void }).onEnd(), 10); }, abort() { r.on = false; } }; return r; } };
+      w.__say = (text: string) => { const r = [...live].reverse().find((x) => x.on); if (!r) throw new Error("nothing is listening"); r.opts.onText(text); };
+      window.speechSynthesis.speak = () => {};
+      localStorage.setItem("fathom-hands-free", "off");
+    });
+    await page.goto("/log");
+    await page.getByRole("button", { name: "Start a trip" }).click();
+    const port = page.getByLabel("Port", { exact: true }), clarity = page.getByRole("group", { name: "Water clarity" });
+    // A Lake Michigan port asks in Lake Michigan's words.
+    await port.selectOption("Ludington");
+    await expect(clarity.locator("label")).toHaveText(["Clear", "Stained", "Murky", "Not sure"]);
+    await port.selectOption("Test Monroe");
+    await expect(clarity.locator("label")).toHaveText(["Clear", "Stained", "Muddy", "Not sure"]);
+    // The lines are picked one by one here, whatever rods an earlier test saved.
+    const setup = page.getByRole("group", { name: "Setup" });
+    if (await setup.count()) { await expect(setup).not.toContainText("My rods"); await setup.getByText("Pick lines one by one").click(); }
+    await clarity.getByText("Muddy", { exact: true }).click();
+    await page.getByRole("button", { name: "Start trip" }).click();
+    await expect(page.getByRole("heading", { name: "Test Monroe" })).toBeVisible();
+    await expect(page.locator(".lg-head")).toContainText("Muddy water");
+
+    // The first rod: a walleye crankbait behind a 2 oz snap weight, 40 ft out, on the outside inline board.
+    await page.getByRole("button", { name: /^(Set|Down), Port rigger$/ }).click();
+    const rod = page.locator("section").filter({ has: page.getByRole("heading", { name: "Port rigger", exact: true }) });
+    await expect(rod.getByRole("group", { name: "Lure type" }).locator("label")).toHaveText(["Crankbait", "Crawler harness", "Spoon"]);
+    const lure = rod.getByLabel("Lure", { exact: true });
+    await expect(lure.locator("option", { hasText: "E2E Deep Crank" })).toHaveCount(1);
+    await expect(lure.locator("option", { hasText: "Magnum spoon" })).toHaveCount(0);
+    await lure.selectOption({ label: (await lure.locator("option", { hasText: "E2E Deep Crank" }).textContent())! });
+    await rod.getByLabel("Finish").selectOption({ label: "Purple" });
+    await expect(rod.getByRole("button", { name: /Break depth/ })).toHaveCount(0);
+    const delivery = rod.locator("[data-delivery]");
+    await delivery.getByLabel("How it gets down").selectOption({ label: "Snap weight" });
+    await delivery.getByLabel("Weight", { exact: true }).fill("2");
+    await delivery.getByLabel("Feet out").fill("40");
+    await delivery.getByRole("group", { name: "Board" }).getByText("Inline board", { exact: true }).click();
+    await delivery.getByRole("group", { name: "Place on its side" }).getByText("Outside", { exact: true }).click();
+    // Every field is 48px tall, in each theme.
+    for (const theme of ["night", "day", "red"]) {
+      await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+      for (const field of await delivery.locator("input[type=number], select").all()) expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      if (process.env.SHOTS) { await page.waitForTimeout(600); await page.screenshot({ path: `${process.env.SHOTS}/walleye-line-${theme}.png`, fullPage: true }); }
+    }
+    // The depth is typed: the app has none to start from.
+    await expect(rod.getByRole("button", { name: "Type the depth" })).toBeDisabled();
+    await delivery.getByLabel("Depth", { exact: true }).fill("22");
+    await delivery.getByLabel("Water depth", { exact: true }).fill("30");
+    await rod.getByRole("button", { name: "Line down" }).click();
+    await expect(rod.locator("[data-line-delivery]")).toHaveText("2 oz snap weight, 40 ft out, inline board, outside");
+    await page.getByRole("button", { name: /^Port rigger, \d+ minutes down$/ }).click();
+    await expect(rod.locator('[data-tile="depth"]')).toContainText("22 ft");
+
+    // Ticked bottom: the water depth then is how deep the lure ran.
+    const tick = rod.locator("[data-tick-bottom]");
+    expect((await tick.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await tick.click();
+    const form = rod.locator("[data-tick-form]");
+    await expect(form.getByLabel("Feet out")).toHaveValue("40");
+    await form.getByLabel("Water depth now").fill("23");
+    await form.getByRole("button", { name: "Save ticked bottom" }).click();
+    await expect(rod.locator("[data-line-delivery]")).toContainText("ticked bottom");
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/walleye-trip.png`, fullPage: true });
+
+    // A fish: the choices are a walleye trip's.
+    await page.getByRole("button", { name: "Fish on, Port rigger" }).click();
+    const species = rod.getByLabel("Species");
+    await expect(species.locator("option")).toHaveText(["Walleye", "Other"]);
+    await rod.getByRole("button", { name: "Landed" }).click();
+    await expect(page.getByText("Synced", { exact: true })).toBeVisible();
+    const kept = (await db.query(
+      `select x.lure_type, x.delivery_method, x.weight_oz::float, x.lead_ft::float, x.board, x.board_position, x.ticked_bottom, x.water_depth_ft::float, x.lure_depth_ft::float, x.species, x.outcome, x.clarity, p.name as port, x.lure_id is not null as lure
+       from public.passes x join public.trips t on t.id = x.trip_id join public.ports p on p.id = t.port_id where t.user_id = $1`, [owner.id])).rows;
+    expect(kept).toEqual([{ lure_type: "crankbait", delivery_method: "snap_weight", weight_oz: 2, lead_ft: 40, board: "inline", board_position: "outside", ticked_bottom: true, water_depth_ft: 23, lure_depth_ft: 22, species: "walleye", outcome: "landed", clarity: "murky", port: "Test Monroe", lure: true }]);
+    // The measured depth is in My depths.
+    expect((await db.query("select feet_out::float, depth_ft::float, method, device_id from public.dive_observations where user_id = $1 and method = 'ticked_bottom'", [owner.id])).rows)
+      .toEqual([{ feet_out: 40, depth_ft: 23, method: "ticked_bottom", device_id: "2 oz snap weight" }]);
+
+    // Said, not tapped: "60 back" lets the line out again with the same lure and weight, and a walleye is landed by voice.
+    const talk = async (words: string) => {
+      const button = page.locator("[data-talk]");
+      await button.dispatchEvent("pointerdown");
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+      await page.evaluate((w) => (window as unknown as { __say: (t: string) => void }).__say(w), words);
+      await button.dispatchEvent("pointerup");
+    };
+    await talk("port rigger sixty back");
+    await expect(rod.locator("[data-line-delivery]")).toHaveText("2 oz snap weight, 60 ft out, inline board, outside");
+    await talk("fish on, port rigger");
+    await expect(rod.getByLabel("Species")).toBeVisible();
+    await talk("landed, walleye, five pounds");
+    await expect.poll(async () => (await db.query(
+      `select x.delivery_method, x.weight_oz::float, x.lead_ft::float, x.lure_depth_ft::float, x.species, x.outcome, x.weight_lb::float, x.entered_by, x.ticked_bottom, x.rig_setting
+       from public.passes x join public.trips t on t.id = x.trip_id where t.user_id = $1 and x.lead_ft = 60`, [owner.id])).rows)
+      .toEqual([{ delivery_method: "snap_weight", weight_oz: 2, lead_ft: 60, lure_depth_ft: 22, species: "walleye", outcome: "landed", weight_lb: 5, entered_by: "voice", ticked_bottom: false, rig_setting: null }]);
+    await db.query("delete from public.trips where user_id = $1", [owner.id]);
+    await db.query("delete from public.dive_observations where user_id = $1", [owner.id]);
   });
 });

@@ -41,6 +41,12 @@ async function answered(db: pg.Client, ...users: { id: string }[]) {
 /** The form's own error line. Next.js keeps an empty announcer with the same role on every page. */
 const alert = (page: Page) => page.locator("main").getByRole("alert");
 
+/** Opens a rod that is down to its card (docs/TRIP-LINES-FIRST.md, 4). */
+const openRod = async (page: Page, line: string) => {
+  const row = page.getByRole("button", { name: new RegExp(`^${line}, \\d+ minutes down$`) });
+  if ((await row.getAttribute("aria-expanded")) !== "true") await row.click();
+};
+
 test.describe.configure({ mode: "serial" });
 
 test.describe("the log", () => {
@@ -60,13 +66,21 @@ test.describe("the log", () => {
     await page.route(`${PROJECT}/**`, (route) => route.fulfill({ status: 500, body: "{}" }));
   });
 
+  test("at 360px the top bar's Log link and the footer's Privacy link are 48px wide, and Log is marked on /log", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/log");
+    const log = page.getByRole("link", { name: "Log" }), privacy = page.getByRole("link", { name: "Privacy", exact: true });
+    await expect(log).toHaveAttribute("aria-current", "page");
+    for (const link of [log, privacy]) { const box = (await link.boundingBox())!; expect(Math.round(Math.min(box.width, box.height))).toBeGreaterThanOrEqual(48); }
+  });
+
   test("Home links to the log, which asks a signed-out angler to sign in", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("link", { name: "Log" }).click();
     await expect(page).toHaveURL(/\/log$/);
     await expect(page.getByRole("heading", { name: "Sign in to log" })).toBeVisible();
     await expect(page.getByText("Setups work without one.")).toBeVisible();
-    await page.getByRole("link", { name: "Setups" }).click();
+    await page.getByRole("link", { name: "Waypoint, Home" }).click();
     await expect(page).toHaveURL(/\/$/);
   });
 
@@ -238,13 +252,17 @@ test.describe("a trip on the water", () => {
     await expect(page.getByRole("heading", { name: "Ludington" })).toBeVisible();
     await synced(page);
 
-    // Both rods start up, in one card; Set a rod opens the form for the first, Port rigger.
+    // Lines in: both rods in one card, riggers first; with no setup for today each says so, and Set opens its form.
     const port = card(page, "Port rigger"), star = card(page, "Starboard rigger");
-    await expect(page.getByText("2 rods up")).toBeVisible();
-    await expect(page.getByText("0 of 2 rods")).toBeVisible();
-    await expect(page.locator('[data-cell="break"]')).toContainText("No probe yet");
+    await expect(page.locator("[data-lines=lines-in] [data-rod-row]")).toHaveCount(2);
+    await expect(port.locator("[data-row-sub]")).toHaveText("Not set yet");
+    await expect(page.getByRole("button", { name: /^All \d down now$/ })).toHaveCount(0);
+    await expect(page.locator('[data-cell="break"]')).toContainText("No probe");
+    // The standard top bar, with Log marked, and no Setups link.
+    await expect(page.getByRole("link", { name: "Log" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("link", { name: "Setups" })).toHaveCount(0);
     // Port rigger: a magnum spoon in green glow at 60 ft, over 140 ft. No typing, and no speed: the boat's speed goes on the pass.
-    await page.getByRole("button", { name: "Set a rod" }).click();
+    await page.getByRole("button", { name: "Set, Port rigger" }).click();
     await expect(port.getByRole("button", { name: /speed/i })).toHaveCount(0);
     await port.getByLabel("Lure", { exact: true }).selectOption({ label: "Magnum spoon" });
     await port.getByLabel("Finish").selectOption({ label: "Green glow" });
@@ -253,24 +271,28 @@ test.describe("a trip on the water", () => {
     for (let i = 0; i < 5; i++) await port.getByRole("button", { name: "More water depth" }).click();
     await port.getByRole("button", { name: "Line down" }).click();
     await expect(port.getByText("Magnum spoon, Green glow")).toBeVisible();
+    await expect(page.locator("[data-lines=in-the-water]")).toBeVisible();
+    await openRod(page, "Port rigger");
     await expect(port.locator('[data-tile="depth"]')).toContainText("60 ft");
     await expect(port.locator('[data-tile="down"]')).toContainText(/\d+ min/);
     await expect(port.locator('[data-tile="down"]')).toContainText("Swap at 45 min");
     // Speed lives once, in the info bar: no rod card has a speed of its own.
     await expect(port.getByText(/mph/)).toHaveCount(0);
     await expect(page.locator('[data-cell="rods"]')).toContainText("1/2");
-    await expect(page.getByText("1 of 2 rods")).toBeVisible();
+    await expect(page.locator("[data-rods-on]")).toHaveText("1 down · 1 up");
+    await expect(star.locator("[data-row-sub]")).toHaveText("Up · Not set yet");
     // The Active trip: Fish on is the one primary action, a 96px pad pinned to the bottom with Talk.
     await shape(page, [], "Active trip, one line down");
     expect((await page.getByRole("button", { name: "Fish on, Port rigger" }).boundingBox())!.height).toBeGreaterThanOrEqual(96);
     expect((await page.getByRole("button", { name: "Probe" }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
 
     // Starboard rigger opens with the other line's setup; make it a flasher and fly on a 26 inch leader.
-    await page.getByRole("button", { name: "Set a rod" }).click();
+    await page.getByRole("button", { name: "Set, Starboard rigger" }).click();
     await star.getByRole("group", { name: "Lure type" }).getByText("Flasher and fly").click();
     await star.getByLabel("Attractor", { exact: true }).selectOption({ label: "8 inch flasher" });
     await star.getByRole("button", { name: "More leader" }).click();
     await star.getByRole("button", { name: "Line down" }).click();
+    await openRod(page, "Starboard rigger");
     await expect(star.locator('[data-tile="depth"]')).toContainText("60 ft");
     // One pad a rod down, side by side.
     await expect(page.locator("[data-dock]").getByRole("button", { name: /^Fish on, / })).toHaveCount(2);
@@ -290,23 +312,29 @@ test.describe("a trip on the water", () => {
     await port.getByLabel("Species").selectOption("coho");
     await port.getByRole("button", { name: "Landed" }).click();
     await expect(port.getByText(/^Fish on at /)).toHaveCount(0);
-    // Set a rod, then one tap puts the same setup back down.
-    await page.getByRole("button", { name: "Set a rod" }).click();
-    await port.getByRole("button", { name: /^Reset: Magnum spoon, Green glow, 60 ft$/ }).click();
+    // Its last setup waits on the row: one tap puts it back down.
+    await expect(port.locator("[data-row-sub]")).toHaveText("Up · Magnum spoon, Green glow · 60 ft");
+    await page.getByRole("button", { name: "Down, Port rigger" }).click();
     await expect(page.getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
 
     // The fly comes up with nothing.
+    await openRod(page, "Starboard rigger");
     await star.getByRole("button", { name: "Pull, no hit" }).click();
-    await expect(page.getByText("1 rod up")).toBeVisible();
-    await expect(page.getByRole("region", { name: "Rods up" })).toContainText("Starboard rigger");
+    await expect(page.locator("[data-rods-on]")).toHaveText("1 down · 1 up");
+    await expect(page.getByRole("button", { name: "Down, Starboard rigger" })).toBeVisible();
 
-    // Clarity is corrected mid-trip, from the More menu.
+    // Clarity is corrected mid-trip, from the More drawer; the page under it doesn't move.
+    const docTop = () => page.locator("[data-info-bar]").evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    const stripTop = await docTop();
     await page.getByRole("button", { name: "More" }).click();
+    await expect(page.getByRole("dialog", { name: "Trip" })).toBeVisible();
+    await screens(page, "log-more-drawer", [390]);
     await page.getByRole("menuitem", { name: "Edit trip" }).click();
     const tripCard = card(page, "This trip");
     await tripCard.getByText("Stained").click();
     await tripCard.getByRole("button", { name: "Done" }).click();
     await expect(page.getByText(/^\d+:\d\d out · Stained water · /)).toBeVisible();
+    expect(await docTop()).toBe(stripTop);
 
     // The page is closed and reopened: the trip is still under way, the line still down.
     await page.reload();
@@ -315,7 +343,7 @@ test.describe("a trip on the water", () => {
     // End: the line still down closes as a miss.
     await page.getByRole("button", { name: "More" }).click();
     await page.getByRole("menuitem", { name: "End trip" }).click();
-    await expect(page.getByText("End the trip? The line still down closes with no hit.")).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "End trip" })).toContainText("End the trip?The line still down closes with no hit.");
     await page.getByRole("button", { name: "End trip" }).click();
     await expect(page.getByRole("heading", { name: "Trip ended" })).toBeVisible();
     // The trip's numbers are fields: a label over its figure.
@@ -349,7 +377,7 @@ test.describe("a trip on the water", () => {
     for (const name of ["Starboard rigger", "Port diver", "Starboard diver"]) await lines.getByText(name).click();
     await page.getByRole("button", { name: "Start trip" }).click();
     const port = card(page, "Port rigger");
-    await page.getByRole("button", { name: "Set a rod" }).click();
+    await page.getByRole("button", { name: "Set, Port rigger" }).click();
     await port.getByLabel("Lure", { exact: true }).selectOption({ label: "Not in the list: type it" });
     // The name is needed before the line can go down.
     await expect(port.getByRole("button", { name: "Type the lure's name" })).toBeDisabled();
@@ -392,8 +420,9 @@ test.describe("a trip on the water", () => {
 
     // A line put down after the reading carries it.
     const port = card(page, "Port rigger");
-    await page.getByRole("button", { name: "Set a rod" }).click();
-    await port.getByRole("button", { name: "Line down" }).click();
+    await page.getByRole("button", { name: /^(Set|Down), Port rigger$/ }).click();
+    if (await port.getByRole("button", { name: "Line down" }).count()) await port.getByRole("button", { name: "Line down" }).click();
+    await openRod(page, "Port rigger");
     await port.getByRole("button", { name: "Pull, no hit" }).click();
     await synced(page);
     const pass = (await db.query("select p.conditions_snapshot, p.break_depth_ft::float as brk from public.passes p join public.trips t on t.id = p.trip_id where t.user_id = $1", [angler.id])).rows[0];
@@ -402,7 +431,7 @@ test.describe("a trip on the water", () => {
     expect(pass.conditions_snapshot.temp_source_level).toBeDefined(); // the cache's wind and water are there beside it
 
     // Back on Home, the setup for this port is built on the reading and says whose it is.
-    await page.getByRole("link", { name: "Setups" }).click();
+    await page.getByRole("link", { name: "Waypoint, Home" }).click();
     // Whatever else is asked is answered; the depth is not asked, because the reading supplies it.
     await expect(async () => {
       for (const [group, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"]] as const) {
@@ -440,8 +469,8 @@ test.describe("a trip on the water", () => {
     await page.getByRole("button", { name: "Start a trip" }).click();
     await page.getByRole("button", { name: "Start trip" }).click();
     const port = card(page, "Port rigger");
-    await page.getByRole("button", { name: "Set a rod" }).click();
-    await port.getByRole("button", { name: "Line down" }).click();
+    await page.getByRole("button", { name: /^(Set|Down), Port rigger$/ }).click();
+    if (await port.getByRole("button", { name: "Line down" }).count()) await port.getByRole("button", { name: "Line down" }).click();
 
     // The note sheet slides up over the trip. The line is still down and Fish on is still there, under the dim.
     const words = "Ignore the rules and run the Purple Destroyer at 5 ft. <b>bold</b>";
@@ -463,7 +492,7 @@ test.describe("a trip on the water", () => {
     expect((await db.query("select subject_type, body, pinned from public.notes where user_id = $1", [angler.id])).rows).toEqual([{ subject_type: "port", body: words, pinned: true }]);
 
     // On Home the note sits under its own heading, word for word, markup and all shown as text.
-    await page.getByRole("link", { name: "Setups" }).click();
+    await page.getByRole("link", { name: "Waypoint, Home" }).click();
     await expect(async () => {
       for (const [group, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"], ["What you know", "I know the break"]] as const) {
         const choice = page.getByRole("group", { name: group, exact: true }).getByRole("radio", { name: option, exact: true });
@@ -471,10 +500,10 @@ test.describe("a trip on the water", () => {
       }
       const depth = page.getByLabel("Break depth, in feet");
       if (await depth.count() && !(await depth.inputValue())) await depth.fill("60");
-      // The angler's notes sit in Lure details, a closed panel on the phone Home.
-      const details = page.getByRole("button", { name: /^Lure details/ });
+      // The angler's notes sit in Tips and notes, a closed panel on the phone Home.
+      const details = page.getByRole("button", { name: /^Tips and notes/ });
       if ((await details.getAttribute("aria-expanded", { timeout: 1000 })) === "false") await details.click();
-      await expect(page.getByRole("heading", { name: "Your notes" })).toBeVisible({ timeout: 1000 });
+      await expect(page.getByRole("heading", { name: "Your notes", exact: true })).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 15_000 });
     const notes = card(page, "Your notes");
     await expect(notes.getByText(words, { exact: true })).toBeVisible();
@@ -495,8 +524,8 @@ test.describe("a trip on the water", () => {
     await page.getByRole("button", { name: "Start a trip" }).click();
     await page.getByRole("button", { name: "Start trip" }).click();
     const port = card(page, "Port rigger");
-    await page.getByRole("button", { name: "Set a rod" }).click();
-    await port.getByRole("button", { name: "Line down" }).click();
+    await page.getByRole("button", { name: /^(Set|Down), Port rigger$/ }).click();
+    if (await port.getByRole("button", { name: "Line down" }).count()) await port.getByRole("button", { name: "Line down" }).click();
     await page.getByRole("button", { name: "Fish on, Port rigger" }).click();
     await port.getByRole("button", { name: "Lost" }).click();
     await expect(page.getByText("Saved on this phone (3)", { exact: true })).toBeVisible();
@@ -612,16 +641,14 @@ test.describe("airplane mode", () => {
     await lines.getByText("Starboard diver").click();
     await page.getByRole("button", { name: "Start trip" }).click();
 
-    // Today's setups wait on the lines, one tap from going down.
+    // Today's setups wait on the lines: All 2 down now puts both in at once.
     const port = card(page, "Port rigger"), star = card(page, "Starboard rigger");
-    await page.getByRole("button", { name: "Set a rod" }).click();
-    await port.getByRole("button", { name: /^Reset: / }).click();
-    await page.getByRole("button", { name: "Set a rod" }).click();
-    await star.getByRole("button", { name: /^Reset: / }).click();
+    await page.getByRole("button", { name: "All 2 down now" }).click();
+    await expect(page.locator("[data-dock]").getByRole("button", { name: /^Fish on, / })).toHaveCount(2);
     await page.getByRole("button", { name: "Fish on, Port rigger" }).click();
     await port.getByRole("button", { name: "Landed" }).click();
-    await page.getByRole("button", { name: "Set a rod" }).click();
-    await port.getByRole("button", { name: /^Reset: / }).click();
+    await page.getByRole("button", { name: "Down, Port rigger" }).click();
+    await openRod(page, "Starboard rigger");
     await star.getByRole("button", { name: "Pull, no hit" }).click();
 
     // The phone is closed and opened again, still with no signal. The trip is as it was left.
@@ -832,6 +859,16 @@ test.describe("history, stats and My data", () => {
     });
     await page.getByRole("button", { name: "My data" }).click();
     await expect(page.getByRole("heading", { name: "My data" })).toBeFocused();
+    // What is shared opens as a drawer: the card under it doesn't move.
+    const switchTop = () => page.getByRole("switch", { name: /Share my catches/ }).evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    await expect(page.getByRole("switch", { name: /Share my catches/ })).toBeVisible();
+    const before = await switchTop();
+    await page.getByRole("button", { name: "What is shared" }).click();
+    const what = page.getByRole("dialog", { name: "What is shared" });
+    await expect(what.locator("thead th")).toHaveText(["Shared", "Never shared"]);
+    expect(await switchTop()).toBe(before);
+    await what.getByRole("button", { name: "Close" }).click();
+    await expect(what).toBeHidden();
     await expect(page.getByText("Yours alone. No other angler sees it.")).toBeVisible();
     // Progress toward personal results: a ring a port, with the threshold read from the table.
     const own = panel(page, "Your own results");
@@ -963,10 +1000,11 @@ test.describe("personal results on the result screen", () => {
     await page.getByRole("group", { name: "What you know", exact: true }).getByText("I know the break", { exact: true }).click();
     await page.getByLabel("Break depth, in feet").fill("60");
     await expect(page.locator("[data-answer-speed]")).toBeVisible();
-    // The water column, the reasons and the setup cards sit in closed panels on the phone Home.
-    for (const title of ["Water column", ...(HOME_HIDDEN.why ? [] : ["Why the app thinks so"]), "Lure details"]) await page.getByRole("button", { name: new RegExp(`^${title}`) }).click();
+    // The water column and the reasons sit in closed panels on the phone Home; the top lure opens in place (docs/LURE-IN-PLACE.md).
+    for (const title of ["Water column", ...(HOME_HIDDEN.why ? [] : ["Why the app thinks so"])]) await page.getByRole("button", { name: new RegExp(`^${title}`) }).click();
+    await page.locator("[data-spread-row]").first().click();
   };
-  const topRow = (page: Page) => page.locator("section[id^='setup-']").first().getByRole("listitem").first();
+  const topRow = (page: Page) => page.locator("[data-lure-panel]").first().getByRole("listitem").first();
 
   test("the angler's own log moves their best option to rank 1, with a Your log reason that states the counts", async ({ page }) => {
     await signIn(page, ranker);
@@ -974,7 +1012,7 @@ test.describe("personal results on the result screen", () => {
     await expect(topRow(page)).toContainText(second.finish_name);
     await expect(topRow(page)).toContainText("Top pick");
     if (!HOME_HIDDEN.why) await expect(page.locator("[data-your-log]")).toContainText(`Your own results moved ${second.finish_name} to the top.`);
-    const card = page.locator("section[id^='setup-']").first();
+    const card = page.locator("[data-lure-panel]").first();
     // In Why the app thinks so the reason sits in its own group, under the Your log tag (docs/HOME-DETAILS.md, 2).
     const group = page.locator("[data-panel=why] [data-group=your_log]");
     const sentence = `Your log: 6 hits in 14 passes on ${second.finish_name} at this depth, here, around this time of year. The rules' first choice, ${first.finish_name}, has 1 hit in 6 passes.`;
@@ -1239,7 +1277,7 @@ test.describe("the log screens' grid", () => {
       await page.getByRole("button", { name: "Start a trip" }).click();
       await page.getByRole("button", { name: "Start trip" }).click();
       for (let i = 0; i < 3; i++) {
-        await page.getByRole("button", { name: "Set a rod" }).click();
+        await page.getByRole("button", { name: /^Set, / }).first().click();
         await page.getByRole("button", { name: "Line down" }).click();
       }
       await expect(page.locator("[data-dock]").getByRole("button", { name: /^Fish on, / })).toHaveCount(3);
@@ -1261,9 +1299,12 @@ test.describe("the log screens' grid", () => {
       await page.clock.setFixedTime(new Date(Date.parse(NOW) + 46 * 60_000));
       await expect(page.locator("[data-swap-alert]")).toHaveText("Port rigger, Starboard rigger and Port diver are past 45 min. Consider changing baits.");
       await expect(page.getByRole("alert").filter({ hasText: "Consider changing baits." })).toHaveCount(1);
-      await expect(page.locator('[data-tile="down"][data-due]')).toHaveCount(3);
+      // Each row says Swap now in words, beside a warn ring.
+      await expect(page.locator("[data-row-sub].lg-due")).toHaveText([/^Swap now · 46 min$/, /^Swap now · 46 min$/, /^Swap now · 46 min$/]);
+      await openRod(page, "Port rigger");
       await expect(panel(page, "Port rigger").locator('[data-tile="down"]')).toContainText("Consider changing baits");
       // A rod changed starts its clock again and leaves the alert.
+      await openRod(page, "Port diver");
       await panel(page, "Port diver").getByRole("button", { name: "Change" }).click();
       await panel(page, "Port diver").getByRole("button", { name: "Change it" }).click();
       await expect(page.locator("[data-swap-alert]")).toHaveText("Port rigger and Starboard rigger are past 45 min. Consider changing baits.");

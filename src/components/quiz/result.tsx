@@ -14,13 +14,10 @@ import type { Explanation } from "@/server/agent/schema";
 import { Chip, ChipRow, CONFIDENCE } from "@/components/ui/chip";
 import { Button } from "@/components/ui/button";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
-import { DataField, FieldGrid } from "@/components/ui/data-field";
 import { Gauge } from "@/components/ui/gauge";
 import { List, ListRow } from "@/components/ui/list-row";
-import { ChartFrame } from "@/components/charts/frame";
-import { RangeBars } from "@/components/charts/range-bars";
 import { WaterColumnChart } from "@/components/charts/water-column";
-import { profileBreak, speedView, waterColumn, type ProfileSource } from "@/lib/water-column";
+import { profileBreak, waterColumn, type ProfileSource } from "@/lib/water-column";
 import { LureZoom } from "@/components/ui/lure-zoom";
 import { zoomSpread } from "@/lib/lure-zoom";
 import { basisRows, capBadges, conditionChips, dataAge } from "@/lib/chips";
@@ -43,55 +40,52 @@ const CONFIDENCE_ICON = { high: CircleCheck, medium: CircleAlert, low: CircleX }
 type Range = { min: number; max: number };
 const span = (r: Range, digits = 0) => (r.min === r.max ? r.min.toFixed(digits) : `${r.min.toFixed(digits)} to ${r.max.toFixed(digits)}`);
 
-function SetupCard({ type, setups, spread, traits, open, onToggle }: { type: SetupLureType; setups: Setup[]; spread: Parameters<typeof SetupWhy>[0]["spread"]; traits: Recommendation["traits"]; open: boolean; onToggle: (open: boolean) => void }) {
+/**
+ * A lure type's panel, opened in place under its row in Run this today (docs/LURE-IN-PLACE.md): its colours best
+ * first, each with its picture (which opens the lure drawer), then Why this setup. Depth and speed are said only when
+ * this lure type's differ from the card's own figures above it.
+ */
+function LurePanel({ type, setups, spread, traits, whyOpen, onWhy, spreadSpeed, spreadDepth: allDepth }: {
+  type: SetupLureType; setups: Setup[]; spread: Parameters<typeof SetupWhy>[0]["spread"]; traits: Recommendation["traits"];
+  whyOpen: boolean; onWhy: (open: boolean) => void; spreadSpeed: Range | null; spreadDepth: Range | null;
+}) {
   const first = setups[0]!;
+  const same = (a: Range | null, b: Range) => Boolean(a && a.min === b.min && a.max === b.max);
+  const own = [same(allDepth, first.depth_ft) ? null : `${span(first.depth_ft)} ft down`, same(spreadSpeed, first.speed_mph) ? null : `${span(first.speed_mph, 1)} mph at the lure`].filter(Boolean);
   return (
-    <Panel id={`setup-${type}`}>
-      <PanelHeader
-        title={typeName(type, first.body_style)}
-        right={
-          <ChipRow>
-            {first.position === "deepest" ? <Chip>Deepest lines</Chip> : null}
-            <Chip>{setups.length} {setups.length === 1 ? "line" : "lines"}</Chip>
-          </ChipRow>
-        }
-      />
-      <FieldGrid>
-        <DataField label="Depth" size="lg" value={span(first.depth_ft)} unit="ft down" />
-        <DataField label="Speed at the lure" size="lg" value={span(first.speed_mph, 1)} unit="mph" />
-      </FieldGrid>
-      <div className="border-t border-border">
-        <List>
-          {setups.map((s, i, all) => {
-            const t = traits[s.finish_id];
-            const badges = capBadges([
-              ...(i === 0 ? [<Chip key="top" tone="lume">Top pick</Chip>] : []),
-              ...(t?.glow ? [<Chip key="glow" kind="source">Glow</Chip>] : []),
-              ...(t?.uv ? [<Chip key="uv" kind="source">UV</Chip>] : []),
-              ...(t?.house_brand ? [<Chip key="house" kind="source" tone="lume">House brand</Chip>] : []),
-            ]);
-            return (
-              <ListRow
-                key={s.rank} rank={s.rank}
-                lead={t ? <LureZoom spread={zoomSpread(all, traits)} at={all.filter((x) => traits[x.finish_id]).indexOf(s)} picture={t} size={44} name={s.finish_name} kicker={`${typeName(s.lure_type, s.body_style)}${i === 0 ? " · top pick" : ""}`} lure={`${s.lure_name} · ${typeName(s.lure_type, s.body_style)}`} marks={[t.glow ? "Glow" : null, t.uv ? "UV" : null, t.house_brand ? "House brand" : null].filter((m): m is string => Boolean(m))} /> : undefined}
-                title={<span>{s.finish_name}</span>}
-                chips={<>{badges.shown}{badges.more ? <Chip>+{badges.more}</Chip> : null}</>}
-                sub={
-                  <>
-                    {s.lure_name}
-                    {s.attractor_name ? `, behind a ${s.attractor_finish_name?.toLowerCase()} ${s.attractor_name}` : ""}
-                    {s.leader_in ? `, ${s.leader_in} inch leader` : ""}
-                    {s.breaks_rule ? <span className="block text-warn">Closest match. Breaks rule {s.breaks_rule}.</span> : null}
-                  </>
-                }
-              />
-            );
-          })}
-        </List>
-      </div>
+    <div className="lp" id={`setup-${type}`} data-lure-panel={type}>
+      {own.length ? <p className="lp-own" data-lure-own>This lure: {own.join(" · ")}</p> : null}
+      <p className="wl-label lp-label">{setups.length === 1 ? "Color" : "Colors, best first"}</p>
+      <List>
+        {setups.map((s, i, all) => {
+          const t = traits[s.finish_id];
+          const badges = capBadges([
+            ...(i === 0 ? [<Chip key="top" tone="lume">Top pick</Chip>] : []),
+            ...(t?.glow ? [<Chip key="glow" kind="source">Glow</Chip>] : []),
+            ...(t?.uv ? [<Chip key="uv" kind="source">UV</Chip>] : []),
+            ...(t?.house_brand ? [<Chip key="house" kind="source" tone="lume">House brand</Chip>] : []),
+          ]);
+          return (
+            <ListRow
+              key={s.rank} rank={s.rank}
+              lead={t ? <LureZoom spread={zoomSpread(all, traits)} at={all.filter((x) => traits[x.finish_id]).indexOf(s)} picture={t} size={44} name={s.finish_name} kicker={`${typeName(s.lure_type, s.body_style)}${i === 0 ? " · top pick" : ""}`} lure={`${s.lure_name} · ${typeName(s.lure_type, s.body_style)}`} marks={[t.glow ? "Glow" : null, t.uv ? "UV" : null, t.house_brand ? "House brand" : null].filter((m): m is string => Boolean(m))} /> : undefined}
+              title={<span>{s.finish_name}</span>}
+              chips={<>{badges.shown}{badges.more ? <Chip>+{badges.more}</Chip> : null}</>}
+              sub={
+                <>
+                  {s.lure_name}
+                  {s.attractor_name ? `, behind a ${s.attractor_finish_name?.toLowerCase()} ${s.attractor_name}` : ""}
+                  {s.leader_in ? `, ${s.leader_in} inch leader` : ""}
+                  {s.breaks_rule ? <span className="block text-warn">Closest match. Breaks rule {s.breaks_rule}.</span> : null}
+                </>
+              }
+            />
+          );
+        })}
+      </List>
       {/* Why this setup, against the spread (docs/HOME-DETAILS.md, 3): what this lure type has of its own, and what it shares. */}
-      {HOME_HIDDEN.setupWhy ? null : <SetupWhy type={type} spread={spread} open={open} onToggle={onToggle} />}
-    </Panel>
+      {HOME_HIDDEN.setupWhy ? null : <SetupWhy type={type} spread={spread} open={whyOpen} onToggle={onWhy} />}
+    </div>
   );
 }
 
@@ -241,9 +235,9 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
   }
   const lines = result.setups.length;
   const { column: col } = columnFor(rec);
-  const speedLook = speedView(result.setups, result.spread_speed_mph ?? null);
-  const isOpen = (type: string, i: number) => openType[type] ?? i === 0;
-  const toLure = (type: string) => { const opened = show("details"); scrollTo(`setup-${type}`, opened); };
+  // A lure opens in place, under its row in Run this today: from the row itself, or from a bar in the water column.
+  const [lureOpen, setLureOpen] = useState<string | null>(null);
+  const toLure = (type: string) => { setLureOpen(type); scrollTo(`lure-${type}`, lureOpen !== type); };
   const toWhy = () => { const opened = show("why"); scrollTo("home-why", opened); };
   // A rule chip on the brief opens its reason in Why the app thinks so.
   useEffect(() => { if (HOME_HIDDEN.why) return; const open = () => toWhy(); window.addEventListener("fathom:open-why", open); return () => window.removeEventListener("fathom:open-why", open); });
@@ -268,8 +262,13 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
       {/* A reading of the angler's own that was set aside: said ahead of the answer it changed. */}
       {rec.probe && !rec.probe.used ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{c.messages.find((m) => m.startsWith("Your probe reading")) ?? "Your probe reading was not used."}</p> : null}
 
-      <AnswerShell rec={rec} date={date} isToday={isToday} brief={brief} reason={explanation.confidence_reason} foot={from}>
-        <AnswerBody rec={rec} onLure={toLure} />
+      <AnswerShell rec={rec} date={date} isToday={isToday} brief={brief} reason={explanation.confidence_reason} fallbackReason={rec.explanation.confidence_reason} readingsAt={isToday ? readingsFrom : null} foot={from}>
+        <AnswerBody rec={rec} open={lureOpen} onToggle={(type) => setLureOpen((o) => (o === type ? null : type))}
+          panel={(type) => {
+            const g = groups.find((x) => x.type === type);
+            return g ? <LurePanel type={g.type} setups={g.setups} traits={rec.traits} spread={spread} spreadSpeed={result.spread_speed_mph ?? null} spreadDepth={depth ?? null}
+              whyOpen={openType[g.type] ?? false} onWhy={(o) => setOpenType((now) => ({ ...now, [g.type]: o }))} /> : null;
+          }} />
       </AnswerShell>
       {startTrip}
 
@@ -277,7 +276,8 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
       {HOME_HIDDEN.askToday ? null : <AskHomeCard port={c.port.name} why={whyQuestion(groups[0] ? typeName(groups[0].type, groups[0].setups[0]!.body_style) : null)} />}
       <WaterCard rec={rec} date={date} checked={checked} readingsFrom={readingsFrom} onConditions={onConditions} forecast={<ForecastRow c={c} />} />
       {/* The radar card, its own card right after the water card (docs/WEATHER-RADAR.md, 3). */}
-      <RadarForRec c={c} />
+      {/* Home's advisory row says any warning; the radar card doesn't repeat it. */}
+      <RadarForRec c={c} showAlert={false} />
 
       {/* Go deeper (docs/HOME-H1C.md, 6): one card, one list. Rows that open in place keep their home-*-open keys. */}
       <section aria-label="Go deeper" className="h1c-section" data-go-deeper>
@@ -313,28 +313,9 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
               </div>
             </OpenRow>
           )}
-          <OpenRow icon={<Fish size={20} strokeWidth={2.5} />} title="Lure details" summary="Colors, lures and how to run them" open={details.open.open} onToggle={() => details.toggle("open")} data="details">
+          <OpenRow icon={<Fish size={20} strokeWidth={2.5} />} title="Tips and notes" summary="Tips, DNR reports and notes" open={details.open.open} onToggle={() => details.toggle("open")} data="details">
         <div className="flex flex-col gap-6 p-3" data-panel="details">
-          {/* One line when every lure type runs the same speed; the chart only when they differ (docs/MOBILE-POLISH.md, 3). */}
-          {!HOME_HIDDEN.speed && speedLook?.kind === "line" ? <p className="home-speed-line" data-speed-line>{speedLook.text}</p> : null}
-          {!HOME_HIDDEN.speed && speedLook?.kind === "chart" ? (
-            <Panel>
-              <PanelBody>
-                <ChartFrame
-                  title="Speed by lure type" source="At the lure, from the rules for this spread."
-                  table={{ caption: "Speed at the lure by lure type", head: ["Lure type", "From", "To"], rows: [...speedLook.rows.map((r) => [r.label, `${r.min.toFixed(1)} mph`, `${r.max.toFixed(1)} mph`]), ...(result.spread_speed_mph ? [["Whole spread", `${result.spread_speed_mph.min.toFixed(1)} mph`, `${result.spread_speed_mph.max.toFixed(1)} mph`]] : [])] }}
-                >
-                  <RangeBars
-                    label="Speed at the lure by lure type" unit="mph" band={result.spread_speed_mph} bandLabel={result.spread_speed_mph ? `Whole spread ${span(result.spread_speed_mph, 1).replace(" to ", "–")} mph` : undefined}
-                    rows={speedLook.rows.map((r) => ({ ...r, tap: `${r.label}: ${r.min.toFixed(1)} to ${r.max.toFixed(1)} mph at the lure` }))}
-                  />
-                </ChartFrame>
-              </PanelBody>
-            </Panel>
-          ) : null}
-          {groups.map((g, i) => (
-            <SetupCard key={g.type} type={g.type} setups={g.setups} traits={rec.traits} open={isOpen(g.type, i)} onToggle={(o) => setOpenType((now) => ({ ...now, [g.type]: o }))} spread={spread} />
-          ))}
+          {/* The lure types themselves open in place in Run this today (docs/LURE-IN-PLACE.md); what is left here is how to run it. */}
           {rec.notes?.length ? (
             <Panel>
               <PanelHeader title="Your notes" right={<Chip tone="neutral">Your own words</Chip>} />

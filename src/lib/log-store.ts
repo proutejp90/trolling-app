@@ -48,7 +48,9 @@ export async function saveLog(userId: string, state: LogState): Promise<boolean>
   try { localStorage.setItem(fallbackKey(userId), JSON.stringify(state)); return true; } catch { return false; }
 }
 
-export interface Catalog { ports: string[]; lures: { id: string; lure_type: string; name: string; finishes: { id: string; name: string; look?: Look }[] }[] }
+type CatalogLures = { id: string; lure_type: string; name: string; finishes: { id: string; name: string; look?: Look }[] }[];
+/** The log's lists. `walleye` is there only when this angler is offered a walleye port: those ports, and the walleye lures. */
+export interface Catalog { ports: string[]; lures: CatalogLures; walleye?: { ports: string[]; lures: CatalogLures } }
 const CATALOG_KEY = "catalog";
 
 /** The last catalog this phone fetched, for a day with no signal. */
@@ -57,7 +59,10 @@ export function cachedCatalog(): Catalog | null {
 }
 export async function fetchCatalog(): Promise<Catalog | null> {
   try {
-    const res = await fetch("/api/catalog");
+    // Signed in, the request says who is asking: an admin is also offered the ports of a lake in testing.
+    let token: string | null = null;
+    try { token = await (await import("@/lib/supabase")).accessToken(); } catch { /* signed out, or no sign-in on this build */ }
+    const res = await fetch("/api/catalog", token ? { headers: { authorization: `Bearer ${token}` } } : undefined);
     if (!res.ok) return cachedCatalog();
     const catalog = (await res.json()) as Catalog;
     try { localStorage.setItem(CATALOG_KEY, JSON.stringify(catalog)); } catch { /* not remembered */ }

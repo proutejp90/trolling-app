@@ -4,7 +4,7 @@
  * Sharing settings card with the "Share my catches" switch and "Delete what I shared before". The card is also in
  * My data (src/components/log/history.tsx).
  */
-import { Disclosure } from "@/components/ui/motion";
+import { Sheet } from "@/components/ui/motion";
 import { Check, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -96,7 +96,7 @@ export function ShareExplainer({ signedIn, onNotNow, onShare, busy, failed }: { 
 /** The Sharing settings card: the switch, off by default, and deleting past shares after a confirmation. */
 export function SharingCard({ sharing, setOn, deleteShared, explain = false }: {
   sharing: SharingState; setOn: (on: boolean) => Promise<boolean>; deleteShared: () => Promise<boolean>;
-  /** In My data, where the explainer isn't on the screen: a "What is shared" toggle above the switch. */ explain?: boolean;
+  /** In My data, where the explainer isn't on the screen: a "What is shared" button above the switch that opens it in a drawer, so the page doesn't move. */ explain?: boolean;
 }) {
   const [confirm, setConfirm] = useState(false);
   const [status, setStatus] = useState<"idle" | "busy" | "deleted" | "failed">("idle");
@@ -105,12 +105,19 @@ export function SharingCard({ sharing, setOn, deleteShared, explain = false }: {
   const remove = async () => { setStatus("busy"); const ok = await deleteShared(); setConfirm(false); setStatus(ok ? "deleted" : "failed"); };
   return (
     <section className="wl-panel wl-glass-panel" aria-labelledby="sharing-title" data-sharing-card>
-      <div className="dash-head"><h2 id="sharing-title" className="wl-panel-title">Sharing</h2></div>
+      <div className="dash-head share-head"><h2 id="sharing-title" className="wl-panel-title">Sharing</h2></div>
       <div className="share-body">
         {explain ? (
           <>
-            <button type="button" className="wl-btn wl-glass-control share-what" aria-expanded={open} onClick={() => setOpen(!open)}>What is shared</button>
-            <Disclosure open={open}><WhatIsShared /></Disclosure>
+            <button type="button" className="wl-btn wl-glass-control share-what" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>What is shared</button>
+            <Sheet open={open} onClose={() => setOpen(false)} className="lg-sheet" aria-label="What is shared">
+              <div className="lg-sheet-in" data-what-shared>
+                <div className="lg-sheet-top" data-sheet-handle><span className="lg-grab" aria-hidden="true" /></div>
+                <h2 className="text-title-3 m-0">What is shared</h2>
+                <WhatIsShared />
+                <button type="button" className="wl-btn wl-glass-control" onClick={() => setOpen(false)}>Close</button>
+              </div>
+            </Sheet>
           </>
         ) : null}
         <label className="ai-switch-row share-switch-row">

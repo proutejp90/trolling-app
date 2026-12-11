@@ -12,7 +12,7 @@ import { createPortal } from "react-dom";
 import type { Catalog } from "@/lib/log-store";
 import { accessToken } from "@/lib/supabase";
 import { UNDO_SECONDS, type LogState, type PendingVoice, type Position, type TripState } from "@/lib/trip";
-import { setupLine } from "@/lib/trip-view";
+import { setupLine, tripTarget } from "@/lib/trip-view";
 import { applyHeld, applyVoice, doubts, holdForLater, undoVoice, type Applied, type VoiceEntry } from "@/lib/voice/apply";
 import { parseDevice, stripWake } from "@/lib/voice/parse";
 import { chime, installOnDevice, onDeviceSpeech, recognizer, sayAloud, speechSupported, type OnDevice, type Recognizer } from "@/lib/voice/speech";
@@ -101,18 +101,18 @@ export function VoicePanel({ trip, catalog, apply, position, dock, slot }: { tri
   /** After the line question and the range question, the actions are saved. */
   const proceed = useCallback((parsed: Parsed, entry: VoiceEntry) => {
     if (parsed.unsure.length) { setChoose({ parsed, entry }); sayAloud(`Which line? ${parsed.unsure[0]!.options.join(" or ")}?`); chime("attention"); return; }
-    const d = doubts({ trip, outbox: [], refused: [] } as LogState, parsed);
+    const d = doubts({ trip, outbox: [], refused: [] } as LogState, parsed, tripTarget(catalog, trip.port));
     const fatal = d.find((x) => x.fatal);
     if (fatal) { setResult({ said: "", problems: [fatal.message], at: Date.now(), undoable: false }); sayAloud(fatal.message); chime("attention"); return; }
     if (d.length) { setDoubt({ parsed, entry, message: d[0]!.message }); sayAloud(d[0]!.message); chime("attention"); return; }
     commit(parsed, entry);
-  }, [trip, commit]);
+  }, [trip, catalog, commit]);
 
   const handle = useCallback(async (text: string) => {
     if (!text.trim()) return;
     setChoose(null); setDoubt(null);
     const entry: VoiceEntry = { id: newId(), text: text.trim().slice(0, 1000), spoken_at: stamp(), parser: "device" };
-    const local = parseDevice(entry.text, { lines: ctx.linesNames, down: ctx.down });
+    const local = parseDevice(entry.text, { lines: ctx.linesNames, down: ctx.down, target: tripTarget(catalog, trip.port) });
     if (!local.rest) { proceed(local, entry); return; }
     // The phone could not place it: the model reads it now if there is a signal, or later if not.
     if (navigator.onLine) {

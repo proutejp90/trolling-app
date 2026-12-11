@@ -87,3 +87,44 @@ export const lineWords = (r: Pick<DiveObservation, "line_type" | "line_test_lb">
 };
 /** How a row got into My depths. */
 export const methodWords = (m: DepthMethod): string => (m === "ticked_bottom" ? "Ticked bottom" : m === "typed" ? "Typed in" : "Maker's figure");
+
+/** What took the lure down, in a few words, from a delivery record: "2 oz snap weight", "3 colors lead core". Null for a flat line. */
+export function deviceWords(p: { delivery_method?: string | null; weight_oz?: number | null; leadcore_colors?: number | null; diver_model?: string | null; diver_setting?: number | null }): string | null {
+  const n = (v: number) => String(Math.round(v * 10) / 10);
+  switch (p.delivery_method) {
+    case "snap_weight": return p.weight_oz ? `${n(p.weight_oz)} oz snap weight` : "Snap weight";
+    case "inline_weight": return p.weight_oz ? `${n(p.weight_oz)} oz inline weight` : "Inline weight";
+    case "bottom_bouncer": return p.weight_oz ? `${n(p.weight_oz)} oz bottom bouncer` : "Bottom bouncer";
+    case "lead_core": return p.leadcore_colors ? `${n(p.leadcore_colors)} colors lead core` : "Lead core";
+    case "mini_diver": return p.diver_model ? `${p.diver_model}${p.diver_setting ? `, setting ${n(p.diver_setting)}` : ""}` : "Diver";
+    case "downrigger": return "Downrigger";
+    default: return null;
+  }
+}
+
+/** Feet of line out that put a lure at a depth, with where the figure came from. */
+export interface LineLead { feet_out: number; depth_ft: number; label: string }
+/**
+ * The lead for one line of a spread, from the angler's own depths: a depth for the same lure behind the same weight
+ * or diver (or the same nothing, on a flat line) that ran inside the setup's depth. Of those, the one nearest the
+ * line's depth, the newest on a tie. Null when the angler has none: the app does not work one out.
+ */
+export function leadFor(line: { lure_model_id: string | null; device: string | null; depth_ft: number; range: { min: number; max: number } }, mine: readonly DiveObservation[]): LineLead | null {
+  const same = (a: string | null | undefined, b: string | null | undefined) => (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
+  if (!line.lure_model_id) return null;
+  const best = mine
+    .filter((r) => r.method !== "maker" && r.lure_model_id === line.lure_model_id && same(r.device_id, line.device) && r.depth_ft >= line.range.min && r.depth_ft <= line.range.max)
+    .sort((a, b) => Math.abs(a.depth_ft - line.depth_ft) - Math.abs(b.depth_ft - line.depth_ft) || Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+  return best ? { feet_out: best.feet_out, depth_ft: best.depth_ft, label: depthLabel("mine") } : null;
+}
+
+const METHOD_WORDS: Record<string, string> = { flat_line: "Flat line", snap_weight: "Snap weight", inline_weight: "Inline weight", bottom_bouncer: "Bottom bouncer", lead_core: "Lead core", mini_diver: "Diver", downrigger: "Downrigger" };
+/** How a line of the spread gets down, in words: "2 oz snap weight", "Flat line". */
+export const deliveryWords = (d: { delivery_method: string; weight_oz?: number | null; leadcore_colors?: number | null; diver_model?: string | null; diver_setting?: number | null }): string =>
+  deviceWords(d) ?? METHOD_WORDS[d.delivery_method] ?? "Flat line";
+/** Where a board line goes: "Port side, outside". Null for a line off the boat itself. */
+export const placeWords = (l: { side?: string | null; board_position?: string | null }): string | null =>
+  (l.side ? `${l.side === "port" ? "Port" : "Starboard"} side${l.board_position ? `, ${l.board_position}` : ""}` : null);
+/** A line's lead in words: "120 ft out ran 22 ft, from your depths". With none known, that it is not known; nothing for a downrigger. */
+export const leadWords = (l: { lead?: LineLead | null; delivery?: { delivery_method: string } | null }): string | null =>
+  (!l.delivery || l.delivery.delivery_method === "downrigger" ? null : l.lead ? `${num(l.lead.feet_out)} ft out ran ${num(l.lead.depth_ft)} ft, ${l.lead.label}` : "Feet out not known yet");

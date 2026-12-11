@@ -1,6 +1,6 @@
 "use client";
 
-import { PopoverPanel, Sheet, usePopover } from "@/components/ui/motion";
+import { Sheet } from "@/components/ui/motion";
 import { Check, CloudOff, CloudUpload, Mic, MoreHorizontal, Pin, TriangleAlert } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { addNote, type LogState } from "@/lib/trip";
@@ -23,24 +23,31 @@ export function SyncWord({ sync, waiting, className = "" }: { sync: SyncState; w
   return <span className={`lg-sync ${tone} ${className}`}><Icon size={16} strokeWidth={2.5} aria-hidden="true" /><span>{syncWord(sync, waiting)}</span></span>;
 }
 
-/** The More button and its menu: 48px items, Escape and a tap elsewhere close it. */
-/** `note` items are a line of words in the menu, not a choice (Signed in as …). */
-export function MoreMenu({ items, label = "More" }: { items: { label: ReactNode; onSelect?: () => void; tone?: "alert"; key: string; note?: boolean }[]; label?: string }) {
-  const pop = usePopover();
+/**
+ * The More button and its drawer (a bottom sheet, so nothing on the page moves): 56px rows, a tap on the scrim, the
+ * handle or Escape closes it. `note` items are a line of words, not a choice (Signed in as …).
+ */
+export function MoreMenu({ items, label = "More", title = "More" }: { items: { label: ReactNode; onSelect?: () => void; tone?: "alert"; key: string; note?: boolean }[]; label?: string; title?: string }) {
+  const [open, setOpen] = useState(false);
   const menu = useId();
   return (
-    <div ref={pop.root} className="relative">
-      <button ref={pop.trigger} type="button" className="lg-more wl-glass-control" aria-label={label} aria-haspopup="menu" aria-expanded={pop.open} aria-controls={pop.mounted ? menu : undefined} onClick={() => pop.setOpen(!pop.open)}>
+    <>
+      <button type="button" className="lg-more wl-glass-control" aria-label={label} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
         <MoreHorizontal size={22} strokeWidth={2.5} aria-hidden="true" />
       </button>
-      {pop.mounted ? (
-        <PopoverPanel shown={pop.shown} id={menu} role="menu" aria-label={label} className="lg-menu wl-glass-panel">
-          {items.map((it) => (it.note
-            ? <p key={it.key} role="none" className="lg-menu-note">{it.label}</p>
-            : <button key={it.key} type="button" role="menuitem" className={`lg-menu-item${it.tone === "alert" ? " text-alert" : ""}`} onClick={() => { pop.setOpen(false); it.onSelect?.(); }}>{it.label}</button>))}
-        </PopoverPanel>
-      ) : null}
-    </div>
+      <Sheet open={open} onClose={() => setOpen(false)} className="lg-sheet" aria-label={title}>
+        <div className="lg-sheet-in" data-more-sheet>
+          <div className="lg-sheet-top" data-sheet-handle><span className="lg-grab" aria-hidden="true" /></div>
+          <h2 id={`${menu}-t`} className="text-title-3 m-0">{title}</h2>
+          <div role="menu" aria-labelledby={`${menu}-t`} className="lg-drawer-list">
+            {items.map((it) => (it.note
+              ? <p key={it.key} role="none" className="lg-menu-note">{it.label}</p>
+              : <button key={it.key} type="button" role="menuitem" className={`lg-drawer-item${it.tone === "alert" ? " text-alert" : ""}`} onClick={() => { setOpen(false); it.onSelect?.(); }}>{it.label}</button>))}
+          </div>
+          <button type="button" className="wl-btn wl-glass-control" onClick={() => setOpen(false)}>Close</button>
+        </div>
+      </Sheet>
+    </>
   );
 }
 

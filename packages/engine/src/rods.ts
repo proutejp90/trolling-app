@@ -1,4 +1,6 @@
 import type { Setup } from "./types";
+import type { Delivery } from "./delivery";
+import type { DELIVERY_METHODS } from "./schema";
 import { readThreshold, type ThresholdMap } from "./conditions";
 
 /**
@@ -173,6 +175,40 @@ export interface SpreadLine {
   note: string | null;
   /** A board line's place across the spread: the shallowest runs outside, the deepest inside. Only on board lines. */
   board_position?: "outside" | "middle" | "inside" | null;
+  /** The side of the boat a board line goes out on. Only on a walleye spread's board lines. */
+  side?: "port" | "starboard" | null;
+  /** How this rod gets the lure down (docs/LAKES-WALLEYE-SPEC.md, section 7). Only on a walleye spread. The rod has no lead of its own: that comes from the angler's depths. */
+  delivery?: Delivery | null;
+  /** Feet of line out that put this lure at this depth before, from the angler's own depths. Null when none is known. */
+  lead?: { feet_out: number; depth_ft: number; label: string } | null;
+}
+
+type Method = (typeof DELIVERY_METHODS)[number];
+const BEHIND: Record<BehindBoard, Method> = { flat: "flat_line", snap_weight: "snap_weight", diving_weight: "inline_weight", jet_diver: "mini_diver", leadcore_segment: "lead_core" };
+const BY_ROD: Partial<Record<RodType, Method>> = { downrigger: "downrigger", diver: "mini_diver", flat_line: "flat_line", bottom_bouncer: "bottom_bouncer", lead_core: "lead_core" };
+const isBoard = (r: Pick<RodRow, "rod_type">) => r.rod_type === "inline_board" || r.rod_type === "mast_board";
+/** The method a rod delivers its lure by; null for a salmon rod with no walleye method (a copper, a slide diver). */
+export function deliveryMethodOf(rod: Pick<RodRow, "rod_type" | "behind_board">): Method | null {
+  return isBoard(rod) ? BEHIND[rod.behind_board ?? "flat"] : BY_ROD[rod.rod_type] ?? null;
+}
+/** The board a rod's line runs off. */
+export const deliveryBoardOf = (rod: Pick<RodRow, "rod_type">): "none" | "inline" | "mast" => (rod.rod_type === "inline_board" ? "inline" : rod.rod_type === "mast_board" ? "mast" : "none");
+
+/**
+ * A rod's delivery record: its method, the weight, lead core or diver the rod's own row names, and its board. Null
+ * for a rod with no walleye method. The feet of line out are not the rod's to say, so the lead is left empty.
+ */
+export function rodDelivery(row: RodRow, position: SpreadLine["board_position"] = null): Delivery | null {
+  const delivery_method = deliveryMethodOf(row);
+  if (!delivery_method) return null;
+  const weighted = delivery_method === "snap_weight" || delivery_method === "bottom_bouncer";
+  return {
+    delivery_method, lead_ft: null,
+    weight_oz: weighted ? row.weight_oz ?? null : null,
+    leadcore_colors: delivery_method === "lead_core" ? row.leadcore_colors ?? null : null,
+    diver_model: isBoard(row) && row.behind_board === "jet_diver" ? "Jet Diver" : null,
+    diver_setting: null, board: deliveryBoardOf(row), board_position: position ?? null,
+  };
 }
 
 /** How deep a rod's lure runs when its length sets it, and how deep the adjustable ones reach. */
@@ -198,8 +234,12 @@ function reach(r: RodRow, t: ThresholdMap): { fixed: number } | { min: number; m
  * Puts each setup on one rod. Fixed rods go first, each to the setup whose depth is nearest where it runs; then the
  * adjustable rods, the one that reaches deepest first, take the remaining setups deepest first and are set to the
  * middle of the setup's depth, within their reach. There is one line a setup: spare rods stay off.
+ *
+ * A walleye spread also says how each rod gets the lure down, and puts each board line on a side of the boat: a rod
+ * keeps the side it was given, and the rest go out on the side with fewer lines, port first. On each side the
+ * shallowest line runs outside and the deepest inside. A salmon spread is what it was.
  */
-export function buildSpread(setups: readonly Setup[], rows: readonly RodRow[], t: ThresholdMap): SpreadLine[] {
+export function buildSpread(setups: readonly Setup[], rows: readonly RodRow[], t: ThresholdMap, target: SetupTarget = "salmon_trout"): SpreadLine[] {
   const mid = (s: Setup) => (s.depth_ft.min + s.depth_ft.max) / 2;
   const rods = rows.flatMap((r) => { const at = reach(r, t); return at ? Array.from({ length: Math.max(0, r.count) }, () => ({ row: r, reach: at })) : []; });
   const open = [...setups];
@@ -231,5 +271,18 @@ export function buildSpread(setups: readonly Setup[], rows: readonly RodRow[], t
     const depth = n === 1 ? s.depth_ft.max : Math.round(s.depth_ft.min + ((s.depth_ft.max - s.depth_ft.min) * j) / (n - 1));
     return { rod: rodLabel(row), rod_type: row.rod_type, setup_rank: s.rank, depth_ft: depth, fixed: false, note: null, board_position: n === 1 ? null : j === 0 ? "outside" : j === n - 1 ? "inside" : "middle" };
   });
-  return [...[...lines.entries()].sort((a, b) => a[0] - b[0]).map(([, l]) => l), ...boardLines];
+  const placed = [...lines.entries()].sort((a, b) => a[0] - b[0]).map(([i, l]) => ({ line: l, row: rods[i]!.row }));
+  if (target !== "walleye") return [...placed.map((p) => p.line), ...boardLines];
+  // A walleye spread: each board line goes out on a side, and its place is its place on that side.
+  const sides = { port: [] as number[], starboard: [] as number[] };
+  boards.forEach((row, j) => { if (row.side === "port" || row.side === "starboard") sides[row.side].push(j); });
+  boards.forEach((row, j) => { if (row.side !== "port" && row.side !== "starboard") sides[sides.starboard.length < sides.port.length ? "starboard" : "port"].push(j); });
+  for (const side of ["port", "starboard"] as const) {
+    const on = sides[side].sort((a, b) => a - b);
+    on.forEach((j, k) => {
+      const position = on.length === 1 ? null : k === 0 ? "outside" : k === on.length - 1 ? "inside" : "middle";
+      boardLines[j] = { ...boardLines[j]!, side, board_position: position, delivery: rodDelivery(boards[j]!, position) };
+    });
+  }
+  return [...placed.map((p) => ({ ...p.line, delivery: rodDelivery(p.row) })), ...boardLines];
 }

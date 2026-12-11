@@ -20,13 +20,32 @@ describe("the lake map's frame", () => {
     expect(glBounds(MICHIGAN_LAKE)).toEqual({ fit: [[-88.15, 41.6], [-84.7, 46.15]], max: [[-91, 40.5], [-82, 47.5]] });
   });
 
+  it("every lake's card is as tall as Lake Michigan's, with the lake in its middle", () => {
+    for (const lake of [ERIE, HURON, ST_CLAIR]) {
+      const f = frameFor(lake), b = lake.bounds;
+      expect([f.width, f.height]).toEqual([MAP.width, MAP.height]);
+      const nw = f.project(b.north, b.west), se = f.project(b.south, b.east);
+      // The whole box is inside the card, and sits in its middle both ways.
+      expect(nw.x).toBeGreaterThan(0); expect(nw.y).toBeGreaterThan(0);
+      expect(se.x).toBeLessThan(f.width); expect(se.y).toBeLessThan(f.height);
+      expect(Math.abs(nw.x - (f.width - se.x))).toBeLessThan(1);
+      expect(Math.abs(nw.y - (f.height - se.y))).toBeLessThan(1);
+    }
+    // A lake taller than the card's shape is fitted to the card's height instead of its width.
+    const tall: MapLake = { id: "tall", name: "Tall Lake", bounds: { south: 41, north: 47, west: -83, east: -82 } };
+    const t = frameFor(tall);
+    expect(t.height).toBe(MAP.height);
+    expect(t.project(47, -83).y).toBeGreaterThan(0); expect(t.project(41, -82).y).toBeLessThan(MAP.height);
+    expect(Math.abs(t.project(44, -83).x - (MAP.width - t.project(44, -82).x))).toBeLessThan(1);
+  });
+
   it("another lake is fitted to the card's width from its bounds and keeps its shape", () => {
     const f = frameFor(ERIE);
     expect(f.width).toBe(366);
-    // Lake Erie is wide and short: it sits in the middle of the least card, with room for labels and chips.
-    expect(f.height).toBe(300);
+    // Lake Erie is wide and short: it sits in the middle of a card as tall as Lake Michigan's.
+    expect(f.height).toBe(MAP.height);
     expect(f.project(43.1, -81).y).toBeGreaterThan(40);
-    expect(Math.abs(f.project(43.1, -81).y - (300 - f.project(41.2, -81).y))).toBeLessThan(1);
+    expect(Math.abs(f.project(43.1, -81).y - (MAP.height - f.project(41.2, -81).y))).toBeLessThan(1);
     // The box's corners sit a small margin inside the card.
     const nw = f.project(43.0, -83.6), se = f.project(41.3, -78.8);
     expect(nw.x).toBeGreaterThan(0); expect(nw.y).toBeGreaterThan(0);
@@ -38,9 +57,6 @@ describe("the lake map's frame", () => {
     // And back.
     const back = f.unproject(a.x, a.y);
     expect(back.lat).toBeCloseTo(mid, 2); expect(back.lon).toBeCloseTo(-81, 2);
-    // Lake Huron is nearly square.
-    const h = frameFor(HURON);
-    expect(h.height).toBeGreaterThan(300); expect(h.height).toBeLessThan(380);
   });
 
   it("each lake has a shoreline that sits on its own box", () => {
@@ -71,6 +87,13 @@ describe("the lake map's frame", () => {
     expect(g.max[0][0]).toBeLessThan(-83.6); expect(g.max[1][0]).toBeGreaterThan(-78.8);
     expect(g.max[0][1]).toBeLessThan(41.3); expect(g.max[1][1]).toBeGreaterThan(43.0);
     expect(g.max[0][0]).toBeGreaterThan(-86);
+    // The card is taller than Lake Erie. The pan limit holds everything the card shows with the lake fitted, with
+    // room for the map's own padding: cut closer, MapLibre zooms in to stay inside it and the lake runs off the card.
+    for (const lake of [ERIE, HURON, ST_CLAIR]) {
+      const f = frameFor(lake), m = glBounds(lake).max;
+      expect(m[1][1] - m[0][1]).toBeGreaterThan((f.height / f.pxPerLat) * 1.3);
+      expect(m[0][1]).toBeLessThan(f.unproject(0, f.height).lat - 0.2); expect(m[1][1]).toBeGreaterThan(f.unproject(0, 0).lat + 0.2);
+    }
   });
 
   it("the viewing bar shows only while the map is on a lake the current port is not on", () => {

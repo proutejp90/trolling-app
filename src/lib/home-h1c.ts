@@ -28,11 +28,14 @@ export function firstClause(sentence: string | null | undefined): string | null 
 }
 
 const LEVEL_WORD = { high: "High confidence", medium: "Medium confidence", low: "Low confidence" } as const;
-/** When the reason can't be cut to a clause, one short reason per level. */
-const LEVEL_REASON = { high: "live readings back it", medium: "some readings are missing", low: "no live readings yet" } as const;
-/** Under Run this today: "Low confidence · no live readings yet". */
-export function confidenceLine(level: keyof typeof LEVEL_WORD, reason: string | null | undefined): string {
-  return `${LEVEL_WORD[level]} · ${firstClause(reason) ?? LEVEL_REASON[level]}`;
+/**
+ * Under Run this today: "Low confidence · depth comes from the brown trout rules · readings 3:01 PM". The reason is the
+ * first one that fits a line: the agent's, then the template's. With none, the level stands alone: the line never puts
+ * words in that it wasn't given (it once said "no live readings yet" over a card of live readings).
+ */
+export function confidenceLine(level: keyof typeof LEVEL_WORD, reason: string | null | undefined, fallback: string | null = null, readingsAt: string | null = null): string {
+  const clause = firstClause(reason) ?? firstClause(fallback);
+  return [LEVEL_WORD[level], clause, readingsAt ? `readings ${readingsAt}` : null].filter(Boolean).join(" · ");
 }
 
 /** Under Start a trip: the setup's lines and the rods sheet's button. */

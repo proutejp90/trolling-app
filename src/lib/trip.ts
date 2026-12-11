@@ -79,6 +79,8 @@ export interface LineState {
   off?: boolean;
   /** When Edit rods last turned it on: rods added mid-trip sit at the top of the list, newest first (docs/TRIP-EDIT-RODS.md, 4). */
   added_at?: string;
+  /** It has gone down on this trip, so its last setup is the angler's own choice, not a starting point. */
+  ran?: boolean;
 }
 export interface TripState {
   id: string; port: string; started_at: string; ended_at: string | null;
@@ -91,6 +93,8 @@ export interface TripState {
   /** The latest probe reading on this trip. Each new pass copies it. */
   probe?: (ProbeReading & { taken_at: string }) | null;
   lines: LineState[];
+  /** When the angler last logged anything on this trip (docs/TRIP-LINES-FIRST.md, 5). Set by `touched`. */
+  logged_at?: string;
 }
 export interface LogState {
   trip: TripState | null;
@@ -225,7 +229,18 @@ export function setLine(s: LogState, index: number, setup: Setup, at: string, ne
   const water = setup.water_depth_ft ?? t.water_depth_ft, brk = setup.break_depth_ft ?? t.break_depth_ft;
   const chosen = setupOf({ ...setup, water_depth_ft: water, break_depth_ft: brk });
   const current: ActivePass = { ...chosen, id: newId(), started_at: at, lat: where?.lat ?? null, lon: where?.lon ?? null, ...(t.probe ? { probe: t.probe } : {}), ...(by === "voice" ? { entered_by: by } : {}) };
-  return { ...s, outbox, trip: { ...withLine(count(t, line.current ? 1 : 0), index, { ...line, current, last: chosen }), water_depth_ft: water, break_depth_ft: brk } };
+  return { ...s, outbox, trip: { ...withLine(count(t, line.current ? 1 : 0), index, { ...line, current, last: chosen, ran: true }), water_depth_ft: water, break_depth_ft: brk } };
+}
+
+/**
+ * The lure on a line that is down ticked bottom (docs/LAKES-WALLEYE-SPEC.md, 7): the pass is marked, and it keeps the
+ * water depth at that moment and the feet of line out. With all three the server keeps a measured dive depth.
+ */
+export function tickBottom(s: LogState, index: number, at: { water_depth_ft: number; lead_ft: number }): LogState {
+  const t = s.trip, line = t?.lines[index];
+  if (!t || !line?.current || t.ended_at) return s;
+  const current: ActivePass = { ...line.current, ticked_bottom: true, water_depth_ft: at.water_depth_ft, lead_ft: at.lead_ft, delivery_method: line.current.delivery_method ?? "flat_line" };
+  return { ...s, trip: { ...withLine(t, index, { ...line, current }), water_depth_ft: at.water_depth_ft } };
 }
 
 /**
@@ -298,6 +313,19 @@ export function endTrip(s: LogState, at: string): LogState {
   const closing = t.lines.filter((l) => l.current).map((l) => entry(t, l, l.current!, at, "no_hit"));
   const ended: TripState = { ...count(t, closing.length), ended_at: at, lines: t.lines.map((l) => ({ ...l, current: null, hit: null })) };
   return { ...s, trip: ended, outbox: [...s.outbox, ...closing, tripOp(ended)] };
+}
+
+/**
+ * After a step on the trip screen: if it changed the open trip or queued something, the angler logged something, and the trip
+ * remembers when (docs/TRIP-LINES-FIRST.md, 5). A sync, the app opening, or GPS speed never come through here.
+ */
+export function touched(before: LogState, after: LogState, at: string): LogState {
+  const t = after.trip;
+  if (!t || t.ended_at || (after.trip === before.trip && after.outbox.length <= before.outbox.length)) return after;
+  const trip = { ...t, logged_at: at };
+  // A voice step keeps the trip it made, for its Undo: that is now this one.
+  const voiceLast = after.voiceLast && after.voiceLast.after === t ? { ...after.voiceLast, after: trip } : after.voiceLast;
+  return { ...after, trip, ...(voiceLast !== after.voiceLast ? { voiceLast } : {}) };
 }
 
 /** Puts an edit or a removal made from history or My data on the queue, behind whatever is already waiting. */

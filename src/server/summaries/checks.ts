@@ -13,6 +13,7 @@ import type { BriefOutput, DigestOutput } from "./schema";
 /** Forecasts and alerts are shown from stored data, never in AI words. */
 const ALERT = /\b(alerts?|warnings?|advisor(?:y|ies)|gales?|storms?|watches)\b/i;
 const FORECAST = /\bforecasts?\b/i;
+const OTHER_LAKES = ["Lake Michigan", "Lake Huron", "Lake Erie", "Lake St. Clair", "Lake Ontario", "Lake Superior"];
 const sentences = (text: string) => (text.trim().match(/[.!?](\s|$)/g) ?? []).length || 1;
 
 /** Numbers a summary may state: every number in its facts, rounded, and a depth to the nearest 5 or 10 ft. */
@@ -40,6 +41,12 @@ function common(label: string, text: string, okNumbers: Set<number>, fish: Set<s
 }
 const plural = (ws: Iterable<string>) => new Set([...ws].flatMap((w) => [w, `${w}s`, w.replace(/s$/, ""), w === "fly" ? "flies" : w]));
 
+/** Words that reassure about the water, refused while a weather alert is in force. */
+const CALM_WORDS = /\b(calm|light|easy|gentle|quiet|settled|mild)\b/i;
+/** The headline also may not say steady; in the brief "steady" and "flat" can be about the temperature, which is fine. */
+const CALM_HEADLINE = /\b(calm|light|steady|easy|gentle|quiet|settled|mild|flat)\b/i;
+/** A weather alert named in AI words. */
+const ALERT_WORDS = /\b(small craft|gale|advisory|warning)\b/i;
 export function checkBrief(out: BriefOutput, f: BriefFacts): string[] {
   const problems: string[] = [];
   const ok = new Allowed();
@@ -47,11 +54,21 @@ export function checkBrief(out: BriefOutput, f: BriefFacts): string[] {
     f.wind_run?.hours, f.wind_run?.of_hours, f.waves_ft, 24, 7, 6);
   ok.depth(f.break?.min_ft, f.break?.max_ft);
   ok.date(f.date);
+  ok.add(f.walleye?.chop?.height_ft, f.walleye?.chop?.period_s);
   const fish = fishWords(f.season.targets);
   const fired = new Map(f.fired_rules.map((r) => [r.code, r]));
 
   const conditionsText = [out.headline, out.brief, out.what_changed ?? ""].join(" ");
   if (out.headline.trim().split(/\s+/).length > 8) problems.push("headline: more than 8 words");
+  // Under a red advisory row the words may not reassure, and the alert stays out of AI words (docs/AI-SUMMARIES.md, 2.3).
+  if (f.alert_in_force) {
+    for (const [field, text, words] of [["headline", out.headline, CALM_HEADLINE], ["brief", out.brief, CALM_WORDS]] as const) {
+      // "First light" and "low light" are times and skies, not the water.
+      const calm = text.replace(/\b(first|low) light\b/gi, "").match(words);
+      if (calm) problems.push(`${field}: alert in force: "${calm[1]!.toLowerCase()}"`);
+    }
+  }
+  if (ALERT_WORDS.test(conditionsText)) problems.push("names the alert, which shows from stored data");
   if (sentences(out.brief) > 3) problems.push("brief: more than three sentences");
   if (out.what_changed && sentences(out.what_changed) > 1) problems.push("what changed: more than one sentence");
   common("headline", out.headline, ok.set, fish, new Set(), problems);
@@ -68,6 +85,19 @@ export function checkBrief(out: BriefOutput, f: BriefFacts): string[] {
       const ruleFish = fishWords([...f.season.targets, ...m.rule_codes.map((c) => fired.get(c)?.says ?? "")]);
       common("For the spread", m.text, ok.set, ruleFish, tackle, problems);
     }
+  }
+
+  // A walleye port's brief names its lake and basin, in the port's own words for the water, and no other lake's fish.
+  if (f.walleye) {
+    const w = f.walleye, all = [conditionsText, out.fishing_meaning?.text ?? ""].join(" ");
+    const has = (name: string) => conditionsText.toLowerCase().includes(name.toLowerCase());
+    if (!has(w.lake)) problems.push(`brief: does not name ${w.lake}`);
+    if (w.basin && !has(w.basin)) problems.push(`brief: does not name the ${w.basin}`);
+    for (const lake of OTHER_LAKES) if (lake.toLowerCase() !== w.lake.toLowerCase() && new RegExp(`\\b${lake}\\b`, "i").test(all)) problems.push(`brief: names ${lake}, which is not this port's lake`);
+    if (/\bmurk/i.test(all)) problems.push('brief: says "murky"; a walleye port says "muddy"');
+    if (/\b(salmon|trout)\b/i.test(all)) problems.push("brief: names salmon or trout at a walleye port");
+    if (!w.chop && /\b(chop|choppy|steep)\b/i.test(all)) problems.push("brief: calls the waves steep or chop, which the facts do not say");
+    for (const word of ["clear", "stained", "muddy"]) if (new RegExp(`\\b${word}\\b`, "i").test(conditionsText) && w.clarity?.toLowerCase() !== word && !(word === "clear" && /\bclear (sky|skies)\b/i.test(conditionsText))) problems.push(`brief: says the water is ${word}, which the facts do not say`);
   }
 
   // Where the temperature came from, said in the one place an angler reads it.

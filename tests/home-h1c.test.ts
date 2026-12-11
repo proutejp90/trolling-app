@@ -39,10 +39,17 @@ describe("confidenceLine", () => {
   it("joins the confidence word and the short reason", () => {
     expect(confidenceLine("low", "No live readings yet, so depth is from month defaults.")).toBe("Low confidence · no live readings yet");
   });
-  it("falls back to a short reason for the level", () => {
-    expect(confidenceLine("high", "")).toBe("High confidence · live readings back it");
-    expect(confidenceLine("medium", null)).toBe("Medium confidence · some readings are missing");
-    expect(confidenceLine("low", undefined)).toBe("Low confidence · no live readings yet");
+  it("with no reason, or one too long for a line, says the level and claims nothing", () => {
+    expect(confidenceLine("high", "")).toBe("High confidence");
+    expect(confidenceLine("medium", null)).toBe("Medium confidence");
+    expect(confidenceLine("low", undefined)).toBe("Low confidence");
+    expect(confidenceLine("low", "Water temperatures are inside the usual band for brown trout in December, but there are no catches logged here")).toBe("Low confidence");
+  });
+  it("takes a second reason when the first is too long: the agent's words, then the template's", () => {
+    expect(confidenceLine("low", "Water temperatures are inside the usual band for brown trout in December, but there are no catches logged here", "Depth comes from the brown trout rules.")).toBe("Low confidence · depth comes from the brown trout rules");
+  });
+  it("adds when the readings are from, when given", () => {
+    expect(confidenceLine("low", "Depth comes from the brown trout rules.", null, "3:01 PM")).toBe("Low confidence · depth comes from the brown trout rules · readings 3:01 PM");
   });
 });
 

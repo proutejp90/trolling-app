@@ -24,9 +24,10 @@ async function home(page: Page) {
   await expect(page.locator("[data-answer-speed]")).toBeVisible();
 }
 async function openLureDetails(page: Page) {
-  const details = page.getByRole("button", { name: /^Lure details/ }).first();
-  if ((await details.getAttribute("aria-expanded")) !== "true") await details.click();
-  await expect(page.locator("section[id^='setup-'] [data-lure-zoom]").first()).toBeVisible();
+  // A lure opens in place in Run this today (docs/LURE-IN-PLACE.md); its colors carry the zoom.
+  const row = page.locator("[data-spread-row]").first();
+  if ((await row.getAttribute("aria-expanded")) !== "true") await row.click();
+  await expect(page.locator("[data-lure-panel] [data-lure-zoom]").first()).toBeVisible();
 }
 /** The lure sheet that is open, or still closing (its contents stay until the exit ends). There is one per picture. */
 const sheet = (page: Page) => page.locator("dialog.m-sheet:has([data-lure-zoom-handle])");
@@ -42,7 +43,7 @@ test.describe("motion", () => {
   test("a tap during the sheet's entrance registers: Close, tapped within 100ms, closes it", async ({ page }) => {
     await home(page);
     await openLureDetails(page);
-    await page.locator("section[id^='setup-'] [data-lure-zoom]").first().click();
+    await page.locator("[data-lure-panel] [data-lure-zoom]").first().click();
     // Hold the sheet part-way through its rise (its own entrance transition, paused at a point it reaches in under
     // 100ms), so the tap is surely mid-transition however busy the machine is.
     const close = sheet(page).getByRole("button", { name: "Close" });
@@ -72,7 +73,7 @@ test.describe("motion", () => {
   test("the sheet leaves with its exit, closed by Escape, the scrim or the back button, and the page stays put", async ({ page }) => {
     await home(page);
     await openLureDetails(page);
-    const open = page.locator("section[id^='setup-'] [data-lure-zoom]").first();
+    const open = page.locator("[data-lure-panel] [data-lure-zoom]").first();
     const url = page.url();
     for (const how of ["escape", "scrim", "back"] as const) {
       await open.click();
@@ -96,7 +97,7 @@ test.describe("motion", () => {
     await home(page);
     await openLureDetails(page);
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--shift-3").trim())).toBe("0px");
-    await page.locator("section[id^='setup-'] [data-lure-zoom]").first().click();
+    await page.locator("[data-lure-panel] [data-lure-zoom]").first().click();
     await expect(sheet(page)).toHaveAttribute("open", "");
     // Sampled while it opens: no transform moves anywhere on the page.
     for (let i = 0; i < 4; i++) { expect(await movingTransforms(page)).toEqual([]); await page.waitForTimeout(40); }

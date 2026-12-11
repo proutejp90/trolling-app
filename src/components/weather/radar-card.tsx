@@ -123,9 +123,12 @@ export function RadarCard({ facts, port, lat, lon, timeZone, alert }: { facts: R
   );
 }
 
-/** The card for a recommendation's port, on its day: today only, since the line looks 18 hours ahead from now. */
-export function RadarForRec({ c }: { c: { port: { name: string; lat: number; lon: number }; radar?: RadarFacts | null; forecast_panel: { is_today: boolean; time_zone: string; alerts: { event: string; ends_at: string | null }[] } } }) {
+/**
+ * The card for a recommendation's port, on its day: today only, since the line looks 18 hours ahead from now.
+ * `showAlert` is off on Home, whose red advisory row already says it: the warning is said once on a screen.
+ */
+export function RadarForRec({ c, showAlert = true }: { showAlert?: boolean; c: { port: { name: string; lat: number; lon: number }; radar?: RadarFacts | null; forecast_panel: { is_today: boolean; time_zone: string; alerts: { event: string; ends_at: string | null }[] } } }) {
   if (!c.radar || !c.forecast_panel.is_today) return null;
   const a = c.forecast_panel.alerts[0];
-  return <RadarCard facts={c.radar} port={c.port.name} lat={c.port.lat} lon={c.port.lon} timeZone={c.forecast_panel.time_zone} alert={a ? { event: a.event, ends_at: a.ends_at } : null} />;
+  return <RadarCard facts={c.radar} port={c.port.name} lat={c.port.lat} lon={c.port.lon} timeZone={c.forecast_panel.time_zone} alert={a && showAlert ? { event: a.event, ends_at: a.ends_at } : null} />;
 }

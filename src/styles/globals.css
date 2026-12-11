@@ -142,3 +142,9 @@ html {
 .signin-return-words { display: flex; flex-direction: column; gap: var(--space-1); }
 .signin-return-actions { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 .signin-return-actions .wl-btn { justify-content: center; text-decoration: none; }
+/* A maker's lure photo sits whole on a light tile, fitted, never cropped (Home fixes, Dec 2026). Most are shot on white.
+   The tile is the lightest colour each theme has; Red light keeps it dim so a white picture doesn't flash at night. */
+:root, [data-theme="night"] { --lure-photo-bg: var(--ink); }
+[data-theme="day"] { --lure-photo-bg: var(--surface-1); }
+[data-theme="red"] { --lure-photo-bg: var(--surface-3); }
+.lure-photo { object-fit: contain; padding: 2px; background: var(--lure-photo-bg, var(--surface-3)); }

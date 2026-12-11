@@ -1,7 +1,9 @@
 /** The trip on the phone: what each tap does to the lines and which entries it queues for the server. */
 import { describe, expect, it } from "vitest";
-import { ackOps, addLines, editTrip, emptyLog, endTrip, finishTrip, fishOn, pull, removeLines, resolveHit, setLine, startTrip, summary, undoHit, UNDO_SECONDS, type LogState, type Setup } from "../src/lib/trip";
+import { ackOps, addLines, editTrip, emptyLog, endTrip, finishTrip, fishOn, pull, removeLines, resolveHit, setLine, startTrip, summary, tickBottom, undoHit, UNDO_SECONDS, type LogState, type Setup } from "../src/lib/trip";
 import { syncInput, validOp } from "../src/server/log/sync";
+import { catalogFor, defaultSetup, deliveryAsks, deliveryLine, lureTypesFor, luresFor, setupLine, speciesFor, tripTarget, withDelivery } from "../src/lib/trip-view";
+import type { Catalog } from "../src/lib/log-store";
 
 let n = 0;
 const ids = () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`;
@@ -17,6 +19,11 @@ describe("trip on the phone", () => {
     expect(s.trip).toMatchObject({ port: "Ludington", started_at: at("10:00"), ended_at: null, clarity: "clear" });
     expect(s.trip!.lines.map((l) => [l.name, l.current])).toEqual([["Port rigger", null], ["Starboard diver", null]]);
     expect(s.outbox).toEqual([{ type: "trip", id: s.trip!.id, port: "Ludington", started_at: at("10:00"), ended_at: null, lines: ["Port rigger", "Starboard diver"], clarity: "clear", speed_source: "gps" }]);
+  });
+
+  it("a line that has gone down on the trip is marked as having run; a rod that hasn't is not", () => {
+    const s = setLine(begin(), 0, spoon, at("10:05"), ids);
+    expect(s.trip!.lines.map((l) => l.ran ?? false)).toEqual([true, false]);
   });
 
   it("a line that goes down queues nothing until it comes up; pulling it records a miss with its duration", () => {
@@ -363,5 +370,74 @@ describe("editing rods mid-trip (docs/TRIP-EDIT-RODS.md)", () => {
     s = addLines(removeLines(s, ["Port rigger"], at("10:30")), [{ name: "Port copper", start: null }], at("10:31"));
     expect(s.trip!.lines[2]!.last).toBeNull();
     for (const op of s.outbox) expect(validOp(op)).toBe(true);
+  });
+});
+
+describe("a walleye trip on the phone (docs/LAKES-WALLEYE-SPEC.md, 7 and 12)", () => {
+  const catalog: Catalog = {
+    ports: ["Ludington", "Monroe"],
+    lures: [{ id: "s1", lure_type: "spoon", name: "Salmon spoon", finishes: [] }, { id: "a1", lure_type: "attractor", name: "Flasher", finishes: [] }],
+    walleye: { ports: ["Monroe"], lures: [{ id: "w1", lure_type: "crankbait", name: "Deep crank", finishes: [] }, { id: "w2", lure_type: "spoon", name: "Small spoon", finishes: [] }] },
+  };
+  const crank: Setup = { lure_type: "crankbait", lure_id: "w1", finish_id: null, attractor_id: null, attractor_finish_id: null, leader_in: null, lure_depth_ft: 22, speed_mph: 2, delivery_method: "snap_weight", weight_oz: 2, lead_ft: 40, board: "inline", board_position: "outside" };
+
+  it("the port decides what the trip is for, and with it the lures, lure types and fish", () => {
+    expect(tripTarget(catalog, "Monroe")).toBe("walleye");
+    expect(tripTarget(catalog, "Ludington")).toBe("salmon_trout");
+    expect(tripTarget({ ports: ["Ludington"], lures: [] }, "Monroe")).toBe("salmon_trout");
+    expect(tripTarget(null, "Monroe")).toBe("salmon_trout");
+    expect(catalogFor(catalog, "salmon_trout")).toBe(catalog);
+    const walleye = catalogFor(catalog, "walleye")!;
+    expect(luresFor(walleye, "spoon").map((l) => l.id)).toEqual(["w2"]);
+    expect(luresFor(walleye, "crankbait").map((l) => l.id)).toEqual(["w1"]);
+    expect(luresFor(catalog, "spoon").map((l) => l.id)).toEqual(["s1"]);
+    expect(lureTypesFor("walleye").map((t) => t.value)).toEqual(["crankbait", "crawler_harness", "spoon"]);
+    expect(lureTypesFor("salmon_trout").map((t) => t.value)).toEqual(["spoon", "plug", "flasher_fly", "meat_rig"]);
+    expect(speciesFor("walleye").map((x) => x.value)).toEqual(["walleye", "other"]);
+    expect(speciesFor("salmon_trout").map((x) => x.value)).toEqual(["chinook", "coho", "steelhead", "lake_trout", "brown_trout", "other"]);
+  });
+
+  it("a first walleye line opens on a crankbait with no depth; a salmon line opens as it always did", () => {
+    expect(defaultSetup(null, [], "walleye")).toMatchObject({ lure_type: "crankbait", lure_depth_ft: 0, speed_mph: 2 });
+    expect(defaultSetup(null, [])).toMatchObject({ lure_type: "spoon", lure_depth_ft: 50, speed_mph: 2.4 });
+    expect(defaultSetup({ ...crank, ticked_bottom: true }, [], "walleye")).toMatchObject({ lure_type: "crankbait", lure_depth_ft: 22, ticked_bottom: false });
+  });
+
+  it("names a crankbait and says how a line gets down in a few words", () => {
+    expect(setupLine(crank, catalogFor(catalog, "walleye"))).toBe("Deep crank");
+    expect(setupLine({ ...crank, lure_id: null }, null)).toBe("Crankbait");
+    expect(deliveryLine(crank)).toBe("2 oz snap weight, 40 ft out, inline board, outside");
+    expect(deliveryLine({ ...crank, delivery_method: "lead_core", weight_oz: null, leadcore_colors: 3, board: "none", board_position: null })).toBe("3 colors lead core, 40 ft out");
+    expect(deliveryLine({ ...crank, delivery_method: "flat_line", weight_oz: null, lead_ft: null, board: "none" })).toBe("Flat line");
+    expect(deliveryLine({ ...crank, delivery_method: null })).toBeNull();
+  });
+
+  it("choosing another method clears what went with the last one, and no board has no place", () => {
+    expect(deliveryAsks("snap_weight")).toEqual({ weight: true, colors: false, diver: false });
+    expect(deliveryAsks("lead_core")).toEqual({ weight: false, colors: true, diver: false });
+    expect(deliveryAsks("mini_diver")).toEqual({ weight: false, colors: false, diver: true });
+    expect(withDelivery(crank, { delivery_method: "lead_core" })).toMatchObject({ delivery_method: "lead_core", weight_oz: null, lead_ft: 40, board: "inline", board_position: "outside" });
+    expect(withDelivery(crank, { board: "none" })).toMatchObject({ board: "none", board_position: null, weight_oz: 2 });
+  });
+
+  it("a walleye pass carries its delivery to the server, and ticked bottom marks the pass that is down with the water depth then", () => {
+    let s = startTrip(emptyLog(), { port: "Monroe", lines: ["Port board"], clarity: "murky", speed_source: "gps" }, at("10:00"), ids);
+    s = setLine(s, 0, { ...crank, lure_id: null }, at("10:05"), ids);
+    expect(tickBottom(s, 1, { water_depth_ft: 23, lead_ft: 45 })).toBe(s);
+    s = tickBottom(s, 0, { water_depth_ft: 23, lead_ft: 45 });
+    expect(s.trip!.lines[0]!.current).toMatchObject({ ticked_bottom: true, water_depth_ft: 23, lead_ft: 45, delivery_method: "snap_weight" });
+    expect(s.trip!.lines[0]!.last!.ticked_bottom).toBeUndefined();
+    s = resolveHit(fishOn(s, 0, at("10:40")), 0, "landed", "walleye");
+    const sent = passes(s).at(-1)!;
+    expect(sent).toMatchObject({ lure_type: "crankbait", delivery_method: "snap_weight", weight_oz: 2, lead_ft: 45, board: "inline", board_position: "outside", ticked_bottom: true, water_depth_ft: 23, outcome: "landed", species: "walleye", clarity: "murky" });
+    expect(validOp(sent)).toBe(true);
+    // A line with nothing down cannot tick bottom.
+    expect(tickBottom(s, 0, { water_depth_ft: 23, lead_ft: 45 })).toBe(s);
+  });
+
+  it("a salmon pass carries no delivery", () => {
+    const s = pull(setLine(begin(), 0, spoon, at("10:05"), ids), 0, at("10:30"));
+    expect(Object.keys(passes(s)[0]!)).not.toContain("delivery_method");
+    expect(Object.keys(passes(s)[0]!)).not.toContain("ticked_bottom");
   });
 });

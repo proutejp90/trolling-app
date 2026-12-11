@@ -9,6 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 import { KEY_DIR } from "./global-setup";
 import { contrastOver } from "./look";
+import { screens } from "./screens";
 
 const PROJECT = "https://e2e.supabase.test";
 const NOW = "2026-10-14T14:00:00Z";
@@ -71,6 +72,10 @@ test.describe("edit rods mid-trip", () => {
   const openRods = async (page: Page) => { await more(page); await page.getByRole("menuitem", { name: "Edit rods" }).click(); await expect(sheet(page)).toBeVisible(); await expect(sheet(page).locator("[data-sheet-handle]")).toBeInViewport(); };
   const closed = async (page: Page) => { await expect(page.locator("dialog[open]")).toHaveCount(0); };
   const card = (page: Page, line: string) => page.locator("section").filter({ has: page.getByRole("heading", { name: line, exact: true }) });
+  const openRod = async (page: Page, line: string) => {
+    const r = page.getByRole("button", { name: new RegExp(`^${line}, \\d+ minutes down$`) });
+    if ((await r.getAttribute("aria-expanded")) !== "true") await r.click();
+  };
 
   async function startTrip(page: Page) {
     await page.clock.setFixedTime(new Date(NOW));
@@ -85,10 +90,11 @@ test.describe("edit rods mid-trip", () => {
     await lines.getByText("Starboard copper 300").click();
     await page.getByRole("button", { name: "Start trip" }).click();
     await expect(page.getByRole("heading", { name: "Ludington" })).toBeVisible();
-    // Port rigger and Port diver go down.
+    await expect(page.getByRole("button", { name: /^All \d down now$/ })).toBeVisible();
+    await screens(page, "trip-lines-in", [390]);
+    // Port rigger and Port diver go down, each with one tap on today's setup.
     for (const name of ["Port rigger", "Port diver"]) {
-      await page.getByRole("region", { name: "Rods up" }).getByRole("button", { name, exact: true }).click();
-      await card(page, name).getByRole("button", { name: "Line down" }).click();
+      await page.getByRole("button", { name: `Down, ${name}` }).click();
       await expect(page.getByRole("button", { name: `Fish on, ${name}` })).toBeVisible();
     }
   }
@@ -133,6 +139,27 @@ test.describe("edit rods mid-trip", () => {
     await expect(page.locator("[data-new-rod]")).toHaveCount(0);
   });
 
+  test("a trip with nothing logged for 4 hours asks Still out?, and End it ends the trip at the last thing logged", async ({ page }) => {
+    await startTrip(page);
+    await expect(page.locator("[data-still-out]")).toHaveCount(0);
+    await page.clock.setFixedTime(new Date(Date.parse(NOW) + 3 * 3_600_000 + 59 * 60_000));
+    await expect(page.locator("[data-still-out]")).toHaveCount(0);
+    await page.clock.setFixedTime(new Date(Date.parse(NOW) + 4 * 3_600_000 + 60_000));
+    const card = page.locator("[data-still-out]");
+    await expect(card.getByRole("heading")).toHaveText("Still out?");
+    await expect(card).toContainText(/Nothing logged since \d+:\d\d [AP]M\./);
+    await screens(page, "trip-still-out", [390]);
+    // I'm still out hides it until another 4 hours pass.
+    await card.getByRole("button", { name: "I'm still out" }).click();
+    await expect(card).toHaveCount(0);
+    await page.clock.setFixedTime(new Date(Date.parse(NOW) + 8 * 3_600_000 + 2 * 60_000));
+    await expect(card).toBeVisible();
+    await card.getByRole("button", { name: /^End it at / }).click();
+    await expect(page.getByRole("heading", { name: "Trip ended" })).toBeVisible();
+    await expect.poll(async () => (await db.query("select ended_at from public.trips where user_id = $1 order by started_at desc limit 1", [angler.id])).rows[0]?.ended_at?.toISOString() ?? null, { timeout: 15_000 })
+      .toBe(new Date(NOW).toISOString());
+  });
+
   test("Done pulls a rod with no hit and opens Set a rod for each rod turned on, in turn; the trip keeps every rod", async ({ page }) => {
     await startTrip(page);
     await openRods(page);
@@ -158,18 +185,20 @@ test.describe("edit rods mid-trip", () => {
     await expect(first.getByText("60 ft")).toBeVisible();
     await first.getByRole("button", { name: "Line down" }).click();
 
-    // Then Starboard copper 300's. Not now leaves it in Rods up.
+    // Then Starboard copper 300's. Not now leaves it up, with Down on its row.
     const second = page.locator('[data-new-rod="Starboard copper 300"]');
     await expect(second).toBeVisible();
     await second.getByRole("button", { name: "Not now" }).click();
     await expect(page.locator("[data-new-rod]")).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Rods up" }).getByRole("button", { name: "Starboard copper 300", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Down|Set), Starboard copper 300$/ })).toBeVisible();
 
-    // The new rod has its own card, first in the list, "Just down", and its own Fish on pad, first too.
-    await expect(page.locator("section.lg-rod").first().getByRole("heading")).toHaveText("Port copper 300");
+    // The new rod takes its place in set order (docs/TRIP-LINES-FIRST.md, 3a): after the riggers and divers, with its pad.
+    await expect(page.locator("section.lg-row[data-down]").getByRole("heading", { level: 3 })).toHaveText(["Port rigger", "Port copper 300"]);
+    await openRod(page, "Port copper 300");
     await expect(card(page, "Port copper 300").locator("[data-just-down]")).toHaveText("Just down");
-    await expect(page.locator(".lg-pad").first()).toHaveAccessibleName("Fish on, Port copper 300");
-    await expect(page.locator("[data-rods-on]")).toHaveText("5 of 6 rods");
+    expect(await page.locator(".lg-pad").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")))).toEqual(["Fish on, Port rigger", "Fish on, Port copper 300"]);
+    await expect(page.locator("[data-rods-on]")).toHaveText("2 down · 3 up");
+    await screens(page, "trip-in-the-water", [390]);
     // Any tap clears the quiet line.
     await page.locator("[data-info-bar]").click();
     await expect(page.locator("[data-came-up]")).toHaveCount(0);
@@ -185,8 +214,6 @@ test.describe("edit rods mid-trip", () => {
     await openRods(page);
     await expect(sheet(page).getByRole("switch", { name: "Port rigger" })).toBeDisabled();
     await expect(row(page, "Port rigger").locator("[data-status]")).toHaveText("Finish the hit first");
-    // Port copper 300 is still first after those taps: a rod added mid-trip stays at the top for the rest of the trip.
-    await expect(page.locator("section.lg-rod").first().getByRole("heading")).toHaveText("Port copper 300");
     // Port diver can come back: turned on, it starts from today's setup (the fly at 45 ft), labelled so.
     await sheet(page).getByRole("switch", { name: "Port diver" }).click();
     await sheet(page).getByRole("button", { name: "Done" }).click();
@@ -196,9 +223,9 @@ test.describe("edit rods mid-trip", () => {
     await expect(back.getByRole("group", { name: "Lure type" }).getByRole("radio", { name: "Flasher and fly" })).toBeChecked();
     await expect(back.getByText("45 ft")).toBeVisible();
     await back.getByRole("button", { name: "Line down" }).click();
-    // Newest first: Port diver above Port copper 300, then the trip's own rods; the pads in the same order.
-    await expect(page.locator("section.lg-rod").getByRole("heading", { level: 3 })).toHaveText(["Port diver", "Port copper 300", "Port rigger"]);
-    await expect(page.locator(".lg-pad").first()).toHaveAccessibleName("Fish on, Port diver");
+    // Set order: Port rigger (its hit waiting), Port diver, then Port copper 300; the pads follow it.
+    await expect(page.locator("section.lg-row").filter({ has: page.locator("[data-row-sub]") }).first().getByRole("heading")).toHaveText("Port rigger");
+    expect(await page.locator(".lg-pad").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")))).toEqual(["Fish on, Port diver", "Fish on, Port copper 300"]);
 
     // The My boat link opens /boat, and the trip is as it was on the way back.
     await openRods(page);

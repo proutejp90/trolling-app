@@ -3,8 +3,8 @@
  * The phone Home's top (docs/HOME-TOP.md): the advisory row, the "Run this today" card and the On the water now tiles.
  * Every number is one the result or the conditions already give; the words describe and never rate the day.
  */
-import { Refresh } from "@/components/ui/motion";
-import { ChevronRight, CircleAlert, CircleCheck, CircleX, Clock, TriangleAlert } from "lucide-react";
+import { Disclosure, Refresh } from "@/components/ui/motion";
+import { ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleX, Clock, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Recommendation } from "@/server/recommend";
 import type { StoredAlert } from "@/server/forecast-panel";
@@ -35,7 +35,12 @@ export function AdvisoryRow({ alert, now, timeZone }: { alert: StoredAlert; now:
  * The answer card (docs/HOME-H1C.md, 3): the brief, then the page's one h1, then confidence as one quiet line with its
  * icon and word. It stands while questions are open, holding the place of the answer.
  */
-export function AnswerShell({ rec, date, isToday, brief, reason, children, foot }: { rec: Recommendation | null; date: string; isToday: boolean; brief?: ReactNode; reason?: string | null; children: ReactNode; foot?: ReactNode }) {
+export function AnswerShell({ rec, date, isToday, brief, reason, fallbackReason = null, readingsAt = null, children, foot }: {
+  rec: Recommendation | null; date: string; isToday: boolean; brief?: ReactNode; reason?: string | null;
+  /** The template's reason, used when the agent's is too long for the line. */ fallbackReason?: string | null;
+  /** When today's readings are from ("3:01 PM"). */ readingsAt?: string | null;
+  children: ReactNode; foot?: ReactNode;
+}) {
   const level = rec && rec.status === "ok" ? rec.confidence : null;
   const Icon = level ? CONFIDENCE_ICON[level] : null;
   return (
@@ -45,7 +50,7 @@ export function AnswerShell({ rec, date, isToday, brief, reason, children, foot 
         <h1 className="h1c-title" tabIndex={-1} data-screen-heading>{isToday ? "Run this today" : `Run this on ${shortDate(date)}`}</h1>
         {level && Icon ? (
           <Refresh value={level} className="rounded-md">
-            <p className="h1c-confidence" data-confidence={level}><Icon aria-hidden="true" size={16} strokeWidth={2.5} className="shrink-0" /><span>{confidenceLine(level, reason)}</span></p>
+            <p className="h1c-confidence" data-confidence={level}><Icon aria-hidden="true" size={16} strokeWidth={2.5} className="shrink-0" /><span>{confidenceLine(level, reason, fallbackReason, readingsAt)}</span></p>
           </Refresh>
         ) : null}
       </header>
@@ -56,7 +61,11 @@ export function AnswerShell({ rec, date, isToday, brief, reason, children, foot 
 }
 
 /** The answer: speed at the lure and depth as two numbers, then one 56px row a lure type, each opening its setup in Lure details. */
-export function AnswerBody({ rec, onLure }: { rec: Recommendation; onLure: (type: string) => void }) {
+export function AnswerBody({ rec, open, onToggle, panel }: {
+  rec: Recommendation;
+  /** The lure type whose panel is open under its row (docs/LURE-IN-PLACE.md), one at a time. */ open: string | null;
+  onToggle: (type: string) => void; panel: (type: string) => ReactNode;
+}) {
   const result = rec.engine;
   if (!result.setups.length) {
     return <p className="h1c-pad text-ink-2" data-no-setup>Nothing in the catalog passes the rules for these conditions.</p>;
@@ -78,15 +87,17 @@ export function AnswerBody({ rec, onLure }: { rec: Recommendation; onLure: (type
         {rows.map((r) => {
           const pic = rec.traits[r.first.finish_id];
           return (
-            <li key={r.type}>
-              <button type="button" className="h1c-spread-row" data-spread-row={r.type} onClick={() => onLure(r.type)}>
+            <li key={r.type} id={`lure-${r.type}`}>
+              <button type="button" className="h1c-spread-row" data-spread-row={r.type} aria-expanded={open === r.type} aria-controls={`lure-panel-${r.type}`} onClick={() => onToggle(r.type)}>
                 <span className="h1c-swatch">{pic ? <LurePicture picture={pic} size={36} /> : null}</span>
                 <span className="h1c-row-words">
                   <span className="h1c-spread-name"><span className="h1c-row-title">{r.name}</span>{r.top ? <span className="h1c-top-pick"><span aria-hidden="true">▲ </span>Top pick</span> : null}</span>
                   <span className="h1c-row-sub">{r.first.finish_name} · {r.first.lure_name}</span>
                 </span>
                 <span className="h1c-count"><span className="wl-num">{r.count}</span><span>{r.count === 1 ? "line" : "lines"}</span></span>
+                <ChevronDown aria-hidden="true" size={18} strokeWidth={2.5} className={`h1c-spread-chev${open === r.type ? " is-open" : ""}`} />
               </button>
+              <Disclosure open={open === r.type} id={`lure-panel-${r.type}`} keep>{panel(r.type)}</Disclosure>
             </li>
           );
         })}

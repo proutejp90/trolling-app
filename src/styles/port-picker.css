@@ -21,3 +21,18 @@
 /* The lake under the port's name, wherever the current port is named. */
 .pp-lake-line { display: block; font-size: 13px; line-height: 18px; color: var(--ink-2); }
 .pp-toast { padding: var(--space-3) var(--space-4); border-radius: var(--radius-control, var(--radius-md)); color: var(--ink); }
+
+/* The lake rows at the top of Port and day (docs/LAKE-DRAWER.md, revised): shape and name swap the list; the port on the right goes there. */
+.ld-shape path { fill: color-mix(in srgb, var(--ink-3) 18%, transparent); stroke: var(--ink-3); stroke-width: 1.2; stroke-linejoin: round; }
+.ld-shape-on path { fill: var(--sonar-soft); stroke: var(--on-glass-sonar, var(--sonar)); }
+.ld-check { color: var(--on-glass-lume-text, var(--lume-text)); flex: none; }
+.pp-lakes { display: flex; flex-direction: column; border-radius: var(--radius-tile, 12px); border: var(--stroke-hairline) solid var(--glass-hair, var(--border)); overflow: hidden; }
+.pp-lake { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 12px; align-items: center; min-height: 52px; padding-right: 12px; }
+.pp-lake + .pp-lake { border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
+.pp-lake-tab { grid-column: 1 / span 4; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 12px; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.pp-lake-tab[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--ink); }
+.pp-lake-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-lake-to { grid-column: 5 / span 2; justify-self: end; display: inline-flex; align-items: center; gap: 4px; min-height: var(--touch); padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.pp-lake-here { color: var(--ink); cursor: default; }
+.pp-lake-none { color: var(--ink-3); font-weight: 500; cursor: default; }
+.pp-lake-tab:focus-visible, .pp-lake-to:focus-visible { outline: 2px solid var(--lume-text); outline-offset: -2px; border-radius: var(--radius-control, 8px); }

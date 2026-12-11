@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { Sheet } from "@/components/ui/motion";
 
 export function TripCard({ port, lake = null, home, dateLine, stale, open, onOpen, onClose, sheet, fish }: {
-  port: string; /** The port's lake, named only when more than one lake has a port. */ lake?: string | null; home: boolean; dateLine: string; stale: boolean; open: boolean; onOpen: () => void; onClose: () => void; sheet: ReactNode; fish: ReactNode;
+  port: string; /** The port's lake, named only when more than one lake has a port: plain words on the date line (docs/LAKE-DRAWER.md, revised). */ lake?: string | null; home: boolean; dateLine: string; stale: boolean; open: boolean; onOpen: () => void; onClose: () => void; sheet: ReactNode; fish: ReactNode;
 }) {
   return (
     <section className="wl-panel wl-glass-panel h1c-trip" aria-label="Your trip" data-trip-card>
@@ -19,8 +19,7 @@ export function TripCard({ port, lake = null, home, dateLine, stale, open, onOpe
             <span className="h1c-trip-port" data-port-name>{port}</span>
             {home ? <span className="h1c-home-tag" data-home-tag>Home port</span> : null}
           </span>
-          {lake ? <span className="pp-lake-line" data-lake-line>{lake}</span> : null}
-          <span className="h1c-row-sub" data-fresh={stale ? "stale" : "fresh"} data-date-line>{dateLine}</span>
+          <span className="h1c-row-sub" data-fresh={stale ? "stale" : "fresh"} data-date-line>{lake ? <span data-lake-line>{lake}</span> : null}{lake ? " · " : ""}{dateLine}</span>
         </span>
         <ChevronRight aria-hidden="true" size={20} strokeWidth={2.5} className="h1c-chev" />
         <span className="sr-only">. Change port or day</span>

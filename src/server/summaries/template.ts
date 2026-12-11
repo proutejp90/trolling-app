@@ -9,9 +9,13 @@ const near = (min: number, max: number) => (min === max ? min : Math.round((min 
 
 export function templateBrief(f: BriefFacts): { headline: string } {
   const parts: string[] = [];
+  // A walleye port's line starts with where it is (docs/LAKES-WALLEYE-SPEC.md, 12).
+  const where = f.walleye ? `${[f.walleye.lake, f.walleye.basin].filter(Boolean).join(", ")}.` : null;
   if (f.surface) parts.push(`Surface ${f.surface.temp_f} °F.`);
   if (f.break) parts.push(`Break near ${near(f.break.min_ft, f.break.max_ft)} ft.`);
   if (f.wind_now) parts.push(`Wind ${POINT(f.wind_now.from)} at ${f.wind_now.speed_mph} mph.`);
+  if (f.walleye?.clarity) parts.push(`Water ${f.walleye.clarity.toLowerCase()}.`);
+  if (where) return { headline: [where, ...(parts.length ? parts : [f.day_kind === "today" ? "No readings for this port right now." : "No readings for this date."])].join(" ") };
   return { headline: parts.length ? parts.join(" ") : f.day_kind === "today" ? "No readings for this port right now." : "No readings for this date." };
 }
 

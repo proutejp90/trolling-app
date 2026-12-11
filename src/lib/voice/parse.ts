@@ -6,7 +6,7 @@
  *
  * Spoken words are the angler's own and are only ever matched against fixed patterns here.
  */
-import { speciesIn, type Parsed, type VoiceAction } from "./types";
+import { speciesIn, type Parsed, type VoiceAction, type VoiceTarget } from "./types";
 
 const ONES: Record<string, number> = { zero: 0, oh: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
 const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
@@ -54,7 +54,7 @@ export function stripWake(text: string): string | null {
   return rest ? rest : null;
 }
 
-interface Ctx { lines: string[]; down: string[] }
+interface Ctx { lines: string[]; down: string[]; target?: VoiceTarget }
 type LineMatch = { line: string } | { options: string[] } | null;
 
 const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
@@ -93,10 +93,13 @@ function clause(raw: string, ctx: Ctx): { action: VoiceAction; options?: string[
   if ((m = /^(landed|in the (?:box|boat|net)|netted|got (?:it|him|her))\b(.*)$/.exec(lc))) {
     const rest = m[2]!;
     const weight = new RegExp(`${NUM}\\s*(?:pounds?|lbs?|lb)\\b`).exec(rest);
-    const species = speciesIn(rest);
+    const species = speciesIn(rest, ctx.target);
     // Anything else in the clause is something the phone does not know: let the model read it.
     const left = rest.replace(new RegExp(`(?:about|around|maybe)?\\s*${NUM}\\s*(?:pounds?|lbs?|lb)\\b`), " ").replace(/\b(a|an|the|nice|big|small|little|fish|salmon|trout)\b/g, " ");
-    if (words(left).some((w) => !speciesIn(w) && !/^(king|kings|chinook|coho|silver|steelhead|steelie|laker|lake|brown|browns|atlantic|pink)s?$/.test(w))) return null;
+    if (ctx.target === "walleye") {
+      // "salmon" and "trout" are not fish this trip names: those words go to the model too.
+      if (/\b(salmon|trout)\b/.test(rest) || words(left).some((w) => !/^walleyes?$/.test(w))) return null;
+    } else if (words(left).some((w) => !speciesIn(w) && !/^(king|kings|chinook|coho|silver|steelhead|steelie|laker|lake|brown|browns|atlantic|pink)s?$/.test(w))) return null;
     return { action: { intent: "outcome", landed: true, ...(species ? { species } : {}), ...(weight ? { weight_lb: Number(weight[1]) } : {}) } };
   }
   if ((m = /^(lost(?: it| him| her| one)?|missed(?: it)?|came off|shook (?:it|off))\s*$/.exec(lc))) {
@@ -112,6 +115,15 @@ function clause(raw: string, ctx: Ctx): { action: VoiceAction; options?: string[
     if (!line) return null;
     const depth = Number(m[2]);
     return "line" in line ? { action: { intent: "change_line", line: line.line, depth_ft: depth } } : { action: { intent: "change_line", line: null, depth_ft: depth }, options: line.options };
+  }
+  // A walleye line is let out a number of feet: "port board 40 back", "let the port board out to 60 back".
+  if (ctx.target === "walleye" && (m = new RegExp(`^(?:(?:put|set|let|run|move)\\s+)?(?:the\\s+)?(.+?)\\s+(?:out\\s+)?(?:to\\s+|at\\s+)?${NUM}(?:\\s*(?:feet|foot|ft))?\\s+back$`).exec(lc))) {
+    const line = matchLine(m[1]!, ctx, false);
+    // Any word that is not part of the line's name is something else being said: the model reads it.
+    const vocab = new Set(ctx.lines.flatMap((l) => words(l)));
+    if (!line || words(m[1]!.replace(/\bstar\s*board\b/g, "starboard").replace(/\bstbd\b/g, "starboard")).some((w) => !vocab.has(w) && w !== "one" && w !== "line" && w !== "rod")) return null;
+    const setting = { back_ft: Number(m[2]), diver_setting: null, copper_ft: null, leadcore_colors: null };
+    return "line" in line ? { action: { intent: "change_line", line: line.line, setting } } : { action: { intent: "change_line", line: null, setting }, options: line.options };
   }
   if ((m = new RegExp(`^speed(?:\\s+(?:at|on)\\s+the\\s+(?:ball|lure|weight|cannonball|probe))?\\s+(?:is\\s+|at\\s+|of\\s+|=\\s*)?${NUM}(?:\\s*(?:mph|miles an hour))?$`).exec(lc))) {
     return { action: { intent: "probe_speed", speed_mph: Number(m[1]) } };

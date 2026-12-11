@@ -1769,6 +1769,207 @@ Lakes and walleye, build step 13, first part (`docs/LAKES-WALLEYE-SPEC.md`, 12 a
 - **Reports.** A walleye port's recommendation reads walleye report lines only.
 - **Not in this part.** A line's delivery method, lead and weight; the board layout view; the trip form and log for walleye; the walleye brief; Ask Waypoint. The explaining model has not been taught walleye, so until its part is built a walleye explanation that fails the checks falls back to the template, as any other does.
 
+## A walleye spread says how each line gets down, with a board view (Dec 2026)
+
+Lakes and walleye, build step 13, second part (`docs/LAKES-WALLEYE-SPEC.md`, 7 and 12).
+
+- **The delivery record comes from the rod.** No walleye rule names a delivery method, so a line's record is its rod's: the method (`deliveryMethodOf`), the weight, lead core or Jet Diver the rod's own row names, the board, and the board's place. `rodDelivery` in the engine builds it; `buildSpread` adds it only when told the spread is a walleye one.
+- **Sides.** A board rod keeps the side it was given. A rod set to "either" goes out on the side with fewer lines, port first. The place (outside, middle, inside) is now the line's place on its own side: shallowest outside, deepest inside. One line on a side has no place. The depths are staggered across all the board lines as before, so the lines and their depths did not change.
+- **The lead comes only from the angler's own depths.** A line's feet out is filled from My depths when the angler has a depth for the same lure behind the same weight or diver (a flat line matches a depth with no device) that ran inside the setup's depth range. Of those, the one nearest the line's depth, the newest on a tie. It is shown with the depth it ran and "from your depths". The app works no lead out, and reads no dive chart. The setup's own depth range is the only tolerance, so no new number was made up.
+- **Not looked up yet.** The shared figure and a maker's figure answer "how deep at this many feet out", not "how many feet out for this depth", and there are none in the data. They are left for when there are.
+- **Nothing known.** A line with no lead says "Feet out not known yet", and the spec's sentence ("Start 60 to 80 ft back. Depth unknown; tick bottom once and Waypoint will remember it.") shows once under the list. A downrigger's depth is set at the ball, so it gets neither.
+- **A visitor** has no depths, so every lead is unknown.
+- **The views.** In the rods sheet on Home, a walleye spread has two buttons, Rods and Boards, each 48px tall; the one in use is filled, underlined and `aria-pressed`. Rods is the list as before with a line for delivery, side and lead. Boards lists the port side and the starboard side from the outside board in, then the lines off the boat itself. The buttons show only when the spread has a board line.
+- **Lake Michigan.** A salmon spread's lines carry no delivery, side or lead, and its rods sheet is the list it was. A test holds the line's fields to the six it had.
+- **Not in this part.** Rule-named delivery (no rule names one), the bottom bouncer's line (the rules do not place the bottom yet), and writing a recommended line's record onto a logged pass, which comes with the log's part.
+## A walleye trip in the log (Dec 2026)
+
+Lakes and walleye, build step 13, third part (`docs/LAKES-WALLEYE-SPEC.md`, 7 and 12). Voice terms are their own part, after this one.
+
+- **The port decides what a trip is for.** The log's catalog (`src/server/log-catalog.ts`, `/api/catalog`) now lists the ports this person is offered: an admin also gets the ports of a lake in testing. When any of them is a walleye port, the catalog carries a `walleye` part with those ports' names and the walleye lures. A trip at one of those ports is a walleye trip (`tripTarget`), and its pickers read the walleye lures in place of the salmon and trout ones (`catalogFor`). Nothing is stored on the trip: its port says it.
+- **Who is asking.** The phone sends its sign-in with the catalog request. An admin's answer is `private, no-store`; everyone else's is cached as before, and the answer varies by `Authorization`.
+- **Trip start.** A walleye port asks clarity as Clear, Stained, Muddy (kept as `murky`), and offers the walleye rod setups, not the salmon ones. Rods set up from this form at a walleye port are saved as a walleye setup named "Walleye rods".
+- **Setting a line.** Lure types are Crankbait, Crawler harness and Spoon, drawn from the walleye lures. The form asks how the line gets down (the spec's seven methods), the weight, lead core colors or diver that go with the method, feet out, the board and its place. No attractor, leader or break depth is asked. Changing the method clears the fields that went with the last one.
+- **Depth is typed.** A walleye line's depth and feet out are number fields, not steppers, and the depth must be typed before the line goes down. The app has no depth to start a walleye line from, and none was made up. Until the phone gives the boat's speed, a walleye pass starts at 2.0 mph, the middle of the spec's 1.0 to 3.0 mph (section "What is different about walleye"). **Owner to confirm.**
+- **Ticked bottom.** A line that is down on a walleye trip has a Ticked bottom button. It asks the water depth right now and the feet out, and marks the pass. On the server that pass, with a lure or a device, is a measured dive depth in My depths (built in step 7). It is asked on the line that is down, not in the set-line form, because it happens after the line is set.
+- **Fish.** A catch on a walleye trip is Walleye or Other. No other Lake Erie fish is named until the owner lists them. History's pass editor offers the same two for a walleye pass.
+- **Server.** A pass may now be a crankbait or a crawler harness (the table already allowed both).
+- **Combined figures stay Lake Michigan's.** The nightly rebuild and the lure review queue leave out any pass at a walleye port and any pass on a walleye lure type. Without this a walleye spoon pass would have counted in the salmon figures, and a crankbait figure would have failed the table's check. Walleye shared figures are step 11's port, basin and lake levels.
+- **The border reminder** from step 12 can now be reached: it shows on a trip at a port near the line.
+- **Not in this part.** Voice terms ("40 back", "two ounce snap weight", "three colors", "harness", the new makers) and the voice model's walleye fish and lures. Filling a line's delivery from its rod, or from the recommended line. Line names for a walleye trip started without a rod setup are still the salmon names ("Port rigger"). A trip started from today's setups rounds a walleye depth to the nearest 5 ft, as it does for salmon. History's lake filter.
+
+## Voice on a walleye trip (Dec 2026)
+
+`docs/LAKES-WALLEYE-SPEC.md`, section 12: "Voice parser learns '40 back', 'two ounce snap weight', 'three colors', 'harness' and the new maker names." Step 13, part 3 (voice half).
+
+- **Which trip.** A trip at a walleye port is a walleye trip, as in the log. The phone works it out from the catalog (`tripTarget`); the server from the trip's own port, never from what the phone sends. A salmon and trout trip keeps its parser, prompt, wire shape and checks exactly as they were; tests hold that.
+- **On the phone, with no signal.** Only two things are new: "<line> 40 back" (also "let the <line> out to 60 back") changes that line's lead, and "landed, walleye" names the fish. Anything longer goes whole to the model, as before.
+- **The model on a walleye trip** gets its own rules (`SYSTEM_WALLEYE`), the walleye lures that share a word with the sentence, and the walleye makers' names so a misheard one can be placed. Its setting also carries `weight_oz` and `method` (`voiceWireWalleye`). Checks: a lure id must be a walleye lure, the only species is walleye, a method outside the list fails the whole reading and the words are kept as a note.
+- **Where it lands.** What was said about the rig goes on the pass's delivery fields (`withSaid`): "40 back" is `lead_ft`, "two ounce snap weight" the method and `weight_oz`, "three colors" lead core. The salmon `rig_setting` is never written on a walleye pass. A weight said with no method is kept only if the line's method takes a weight. A line set for the first time by voice takes no rig details from another line.
+- **Words.** "Harness" and "crawler" are a crawler harness; "crankbait", "crank", "stickbait", "body bait" and "plug" are a crankbait.
+- **Depth still has to be said** the first time a line is set, as it has to be typed when tapping. With none, nothing is set and the words are kept as a note. Open: whether a walleye line may go down with no depth.
+- **Limits.** A weight over 64 oz, a lead over 1,000 ft or more than 10 colors is asked for again, because a pass cannot hold it.
+- **Left out.** Other fish on a walleye trip (the owner has not listed them), a board or its place by voice, a diver's model by voice, and walleye voice evals (they come with the walleye evals).
+
+## A walleye port's conditions brief (Dec 2026)
+
+`docs/LAKES-WALLEYE-SPEC.md`, section 12: "Home: the brief names the lake and basin and uses clarity and wave wording for walleye ports" and "Conditions brief: a walleye variant of `brief_facts`." Step 13, part 4.
+
+- **Facts.** A walleye port's brief facts gain a `walleye` part: the lake's name, the basin's name, the clarity word and measured chop. Its fish is walleye alone, and it carries no upwelling (those rules are Lake Michigan's east shore's). A salmon and trout port's facts are unchanged, so its stored briefs and their cache are too.
+- **Instructions.** A walleye port is written from `BRIEF_SYSTEM_WALLEYE`; every other port from the instructions it had. `SUMMARY_PROMPT_VERSION` is bumped because a prompt was added.
+- **Checks.** The words must name the lake, and the basin when the port has one; may name no other Great Lake; may not say "murky", salmon or trout; may say clear, stained or muddy only when the facts hold that word; may say "chop" or "steep" only when the facts hold chop. The template line starts "Lake Erie, Western Basin."
+- **Clarity is the angler's own.** It is said only in a brief that is theirs alone (the setup screen, with their answer), as Clear, Stained or Muddy. Home's brief is shared by everyone at the port for the hour, so it never states a clarity, and the rules' default is never said as if someone saw it.
+- **Wave wording.** A measured wave is called "short, steep chop" under the same test as the forecast line (height in feet over half the period in seconds, from the port's `steep_wave_min_ft`), from the nearest station in range that measured a wave in the last 6 hours. Today only. It names the wave and rates nothing.
+- **Map headline.** A walleye port on the lake map now shows its brief's headline, the same stored brief Home shows. Before this it showed none.
+- **Season calendar: not built.** The spec shows it "per port once `calendar_raw` has rows". There is no such table, no rows and no calendar screen on any lake yet, and the figures come from Ohio's and Michigan's yearly reports, which have not been extracted. Nothing is shown until that data exists.
+- **Left out.** Walleye wording in the reports digest (its sentence template says "Fish in reports" where it has no name), and evals for the walleye brief (they come with the walleye evals).
+
+## Ask Waypoint on the other lakes (Dec 2026)
+- **Lake and basin names** (docs/LAKES-WALLEYE-SPEC.md, 12). A question that names a lake or a basin and no port is answered for one port on that water: the port on screen if it is there, else the port the angler last used on that lake, else the lake's busiest, else its first. The source line says which ("For Luna Pier, Lake Erie. From ..."). Nothing tells the screen to change port.
+- **"Busiest" was left open by the spec.** It is the port with the most trips logged, by all anglers, over all time. Only the order is used; no count is shown.
+- **A lake answers to its short name except Lake Michigan**, because "Michigan" alone is far more often the state. "Saginaw Bay" alone means either half of it.
+- **Who may ask about a lake.** The same people who are offered it in the port picker: a lake in testing is an admin's only, a lake that is off is nobody's. Anyone else naming one of its ports is asked which port, as for any unknown place.
+- **The port decides the fish.** At a walleye port the reports read are the walleye lines, catalog searches read the walleye lures (also for the words crankbait, harness and walleye anywhere), and the setup is the walleye rules'. A salmon or trout question asked there is answered for walleye and says so first; that answer is the server's own words, not the model's.
+- **A depth with its label.** At a walleye port an answer that states a depth must also say where it came from, in the lookup's own words ("your sonar marks", "DNR reports", "your log"); the check turns away one that does not. Lake Michigan's answers are checked as before.
+- **No temperature break at a walleye port.** Its conditions answer, card, missing notes and follow-up questions do not speak of one.
+- **Limits and notices are a ninth lookup, `get_port_links`**, and two kinds of question, read only for a port off Lake Michigan (Lake Michigan has no link rows, and its questions are read as they always were). A limits, season or licence question gets one sentence saying the app does not state them, and the agency's own page as a card: the jurisdiction the question names (Ontario, Ohio and so on), else the port's own. A state with no confirmed page yet is said to have none. An algae or low oxygen question gets the spec's status line and the forecast's link while the notice is in season, and "No ... notice is showing" outside it. The season's dates are never handed to the answer. Both are worded by the server alone: no model plans or writes them.
+- **Chosen over** teaching the model to write regulation answers: a fixed sentence and a link cannot state a rule by mistake.
+- **Prompts** changed (`ask-3`): the route knows walleye, the two walleye lure types and the links lookup; the answer rule adds the depth label. The 20 walleye eval questions are the next part.
+- **Left out:** a what's-working answer summed across a whole basin (the answer is one port's, with the basin fallback label the port already carries); more than one lake in one question.
+
+## Walleye evals (Dec 2026)
+- **What the spec asks** (docs/LAKES-WALLEYE-SPEC.md, 12): 20 walleye questions for Ask Waypoint, at least 20 rule cases, and a replay fixture for one Lake Erie date. All three are tests; none calls a live API.
+- **The 20 questions** are `evals/ask-questions-walleye.ts`, across the spec's eight subjects. `tests/ask-evals-walleye.db.test.ts` runs them through the keyword router (the floor with no model) with Lake Erie and Lake Huron on for the length of the test; `npm run evals:ask` runs them through the real model after the Lake Michigan 42, and puts the lakes back as it found them. Each question can also say what the answer must say, must never say, which card shows, and which arguments a lookup must carry. A limits answer may hold no digit at all.
+- **The rule cases** are `evals/walleye-cases.ts`: 23 days on Saginaw Bay in spring and the Western Basin in spring, summer and fall, each a full engine run on the seeded rules, checked by `packages/engine/test/walleye-cases.test.ts` (who leads, speed, depth, which rules fired and which stayed quiet, never a salmon lure, nothing below the marks). The rules are still starting values for the captains: when one changes, the case that names it changes with it.
+- **The Erie date** is `fixtures/erie`, recorded live on 2026-12-08 at 19:06 UTC with only Lake Erie on. It is a December day: the buoys are out, the lights, the crib and the airports report, and the forecast is there. NDBC files are cut to their newest 800 rows and the airport observations to 120 to keep the set small (2.4 MB); the Seagull lists are the empty ones the older sets carry. The walleye questions run on it, so their clock is the recording's.
+- **Line out for a named crankbait needed something to answer from.** Precision Trolling data is off limits and no dive chart may be copied in, so the answer is the angler's own depths (My depths) through a tenth lookup, `get_my_depths`, private like the log: signed out it asks for a sign-in and runs nothing. With none of their own for that lure the answer is the app's one starting line ("Start 60 to 80 ft back. Depth unknown..."). The server words it; the model is not asked. Read only at a walleye port; the same words on Lake Michigan are read as they always were.
+- **Sonar marks said in a question** ("marks at 24 feet") now go to the setup and to its reasons as `marks_depth_ft`. Before this a walleye setup asked through Ask Waypoint had no way to be given the marks and came back empty. Prompts are `ask-4`.
+- **A lure is matched by its maker's name only** ("Bandit", "Reef Runner"). A depth saved against a device in the angler's own words, with no catalog lure, is not searched.
+- **Found while recording, not fixed here:** with Lake Erie on, station discovery took 346 Seagull datasets named "GLAMR sample" on Lake Erie for stations. They were removed from the local database and are not in the fixture. This needs its own fix before Lake Erie is turned on.
+- **Left out:** evals for the explaining agent and the brief on walleye days through the real model (`npm run evals` still runs Lake Michigan contexts only; the agent's prompt speaks of Lake Michigan trout and salmon). The paid evals were not run for `ask-4`.
+
+## The lake switch in admin (Dec 2026)
+- **What** (docs/LAKES-WALLEYE-SPEC.md, 1 and build step 14: "Each lake turns on with its own flag in admin; a lake in testing shows to admin accounts only"). The admin screens have a Lakes tab: each lake with its port count and three settings. Off: nobody sees it and the jobs fetch nothing for it. Testing: admin accounts only. On: everyone. Until now the flags were set by SQL.
+- **On for everyone asks once more** ("Every angler will see Lake Erie."), because it is the one setting every angler notices. Off and Testing do not ask.
+- **Lake Michigan stays on.** The server refuses to turn it off or put it in testing, so a slip cannot take the app away from everyone.
+- **A lake with no ports cannot be shown.** That is the only readiness check. Whether a lake's report source works and its rules are reviewed is the owner's call, as the spec puts it; the switch does not guess.
+- **Off also clears the testing flag**, so the two columns never sit in a half-set state.
+- **When it takes effect.** The port picker and Ask Waypoint read the flags on each request. The data jobs read them at their next run, so a lake just turned on has no conditions until the refresh has run once (within half an hour).
+- **Left out:** a record of who flipped a switch and when (there is one owner); turning single ports on and off; launching W1 itself, which is the owner pressing the switch.
+- **Before Lake Erie is turned on:** station discovery there took Seagull's "GLAMR sample" datasets for stations (see "Walleye evals"). Fixed in "Sample sites are not stations".
+
+## Sample sites are not stations (Dec 2026)
+- **What was wrong.** Seagull's dataset list holds one dataset for every water sample a research programme once took ("GLAMR sample ... collected 2019-08-27 ..."). Its platform type is `sampling_location`. The samples share a platform that has a water temperature parameter, so discovery's test ("measures something the app reads") let them through. Recorded live on 2026-12-08: 231 of them on Lake Erie, 24 on Lake Michigan, none on Lake Huron.
+- **On Lake Michigan today:** production holds 25 of them as stations, one linked to Holland and South Haven. None has ever held a reading, so no screen or number has used one. They cost a little work each cycle and nothing else.
+- **The fix.** Discovery skips a dataset whose platform type is `sampling_location`, and removes any such station an earlier discovery stored, with its port links. That is one delete of rows that never held a reading; it runs at the next daily discovery after deploy.
+- **Chosen over** matching the name "GLAMR": the type is Seagull's own field and covers a programme with another name. Chosen over a migration to remove the old rows: the job cleans up after itself on every database, local ones too.
+- **Unchanged:** every buoy, tower, fixed station and pier. The existing discovery fixture already held the 25 Lake Michigan sample sites, so no new recording was needed.
+- **Not checked:** the lists were not recorded with Lake Huron or Lake Erie on in production. After a lake is put in testing, the station count for it is worth a look.
+
+## A port on land takes the nearest marine zone (2026-12-09)
+
+Found the day Lake Huron and Lake Erie were turned on: the National Weather Service answers a point lookup with a marine zone only when the pin is on the water. A pin on a ramp or a river mouth gets the county's land zone (MIZ083 for Monroe County), so 11 of the 12 new ports had no nearshore marine forecast and watched the county's alerts, not the lake's. Lake Michigan's ports never showed it because their pins sit on the water.
+
+- When the point lookup gives a zone that is not a Great Lakes marine zone (`isMarineZone`), the refresh job reads the lake's marine zones and their outlines from the Weather Service (`/zones?type=marine&area=LE` and one outline each) and takes the zone whose outline comes nearest the pin, within 10 miles (`nearestMarineZone`, `MARINE_ZONE_MAX_MILES`). Nearshore zones hug the shore, so they win over the open-lake zones. Nothing is typed from memory: the zone ids come from the Weather Service's own list.
+- A port already stored with a land zone is looked up again at the next run, its zone is corrected, and its old forecast text is removed. A port stored with a marine zone is left alone, so the outlines are read only when a port needs them and at most once per lake per run.
+- The marine zone's forecast office can differ from the land grid's (Au Gres: Gaylord on land, Detroit on the water). The office is kept as `nws.marine_office` and the nearshore text is read from that office.
+- A port with no marine zone within 10 miles gets no marine text or lake alerts, and the run's summary says so. It is not given a guess.
+- Port Austin sits where two zones meet (LHZ421 outer Saginaw Bay, LHZ441 Port Austin to Harbor Beach). Either is right; the nearer by the Weather Service's outline is taken.
+- Tests: `tests/marine-zone.test.ts` (recorded zone lists and outlines for LE and LH in `fixtures/erie`, outlines thinned to every fourth point) and two more cases in `tests/erie-replay.db.test.ts`.
+
+## The refresh job asks its sources a few at a time, not one by one (2026-12-09)
+
+With three lakes on, the conditions refresh no longer fit in the host's 30 second limit: two of three attempts each half hour were cut off and the third got through only because the first two had warmed the fetcher's short cache. Every request waited for the one before it.
+
+- `fetchAhead` (`src/server/fetch-ahead.ts`) asks for a list of things at once, at most 6 out at a time (`FETCH_AT_ONCE`), and asks for a repeated key once. The job uses it for the NDBC files, the forecast grids, the nearshore products, the zone alerts, the airport observations, and the wave grids and new sample points.
+- Nothing else changes: what is stored, the order of the summary, and the error text for a station that fails are the same. A failure still costs that one station: its error is kept and raised where its answer is used.
+- Six at a time was chosen as a polite number toward the Weather Service and NDBC, not from a published limit. Owner or a later phase can lower it if either source pushes back (HTTP 429 is already retried by the fetcher).
+- Seagull was already two requests for everything and is unchanged. The first-time lookup of a new port stays one at a time: it happens once per port.
+- Not measured before merge: production timing can only be seen in production. The after-merge check is that the scheduled refresh stops returning 504.
+## A port's one sample point stays on its own side of the Ontario line (2026-12-09)
+
+Lake Erie Metropark had no wave forecast. A port with no shore gets one lake-model sample point, the deepest node within 5 miles, and at the mouth of the Detroit River the deepest water is the shipping channel on the Ontario side. The National Weather Service answers "Data Unavailable For Requested Point" there, so no forecast cell and no waves.
+
+- The app now sends the job the Ontario line it already holds (`ONTARIO_LINE`, Natural Earth, as `ontario_line` in the job's setup), and `near_point` counts only nodes on the port's own side of it (`side_of` in `jobs/lake_model/lake_model.py`). The rule is otherwise the same: the deepest node within 5 miles.
+- When every node within reach is across the line the port gets no point, never one from the other side.
+- Ports that walk offshore to 60, 120 and 200 ft (Lake Michigan) are unchanged: none is near the line.
+- When a point moves to another node the app drops the forecast cell and wave hours kept for the old place (`storeModel`), so the new one is looked up at the next refresh.
+- The line is Natural Earth's and coarse. It is good enough to keep a point out of the far channel; it is not a survey. Not checked before merge: that the Weather Service covers the node the job now picks for the Metropark. The after-merge check is a wave forecast there.
+
+## Walleye evals for the explaining agent, and a button for the Ask evals (2026-12-09)
+
+Walleye explanations went live with the lakes and nothing held the model to them.
+
+- `evals/contexts-walleye.ts` holds 18 contexts: 12 days taken from the walleye rule cases (Saginaw Bay in spring; the Western Basin in spring, summer, fall and at night), two reports that agree, two that conflict, two that try to give orders. `npm run evals` runs them after the salmon and trout set, on the walleye rules and the small tackle box in `evals/walleye-catalog.ts` (moved there from the rule-case test, which now shares it).
+- One more bar, at 100%: a walleye explanation names no other fish and never Lake Michigan (`NOT_WALLEYE`). The other bars count both sets together.
+- `tests/agent-evals-walleye.test.ts` checks the set without the model: every context is a real walleye spread on its port's own lake, the facts name Walleye alone, and the fallback wording clears the same bars.
+- Found while building it, not changed here: the agent's system prompt opens "a Lake Michigan trout and salmon trolling recommendation" and has no line about walleye. The facts it is given say Walleye, and the server's checks hold its words to them; the eval run says whether that is enough. A prompt change is its own piece of work (bump `PROMPT_VERSION`, rerun the evals).
+- Also found: for a cold-season or single-fish spread the fallback wording shows a report's lure words as the report gave them. A report's lure words come from the report reader, 60 characters at most. They are shown as data in a sentence about the report and nothing acts on them, but an order written into a report would be visible there. Left as it is, and reported to the owner.
+- The Ask Waypoint evals need a database and a model key, and no machine but GitHub's holds the key. `.github/workflows/ask-evals.yml` runs `npm run evals:ask` when started by hand and keeps the results file with the run. It never runs on its own: it costs money.
+
+## Walleye rules get their sentences, and the model may answer for them (2026-12-09)
+
+The first paid run of the walleye evals: 0 of 18 walleye explanations came from the model. Every one was rejected twice and the fixed wording served, with no reason under any walleye lure group. Three causes, all fixed here.
+
+- The walleye rules W01 to W21 had no sentence in `src/lib/reasons.ts`. Each now has one. A sentence says what its rule does and no more, carries no number, and names no lure or color its rule does not (`tests/walleye-reasons.test.ts`). They are as unreviewed as the rules: when a captain changes a rule, its sentence changes with it.
+- The model's answer could only name spoon, flasher and fly, meat rig or plug. Crankbait and crawler harness are added (`agentOutput`, `agentWire`).
+- The model's instructions said Lake Michigan trout and salmon and nothing of walleye. They now open with both, and one line says what a walleye port is: walleye only, its three lure types, depth from the angler's own sonar marks and never below them. `PROMPT_VERSION` is 2026-12-09.1.
+- The server's checks now hold a walleye explanation to walleye: "salmon", any trout and "Lake Michigan" are rejected there, and "walleye" is rejected in a salmon or trout explanation.
+- Not changed: "harness" is not yet a guarded tackle word the way "crankbait" is, so the model could name a harness under another lure's reason. The fixed wording still shows a report's lure words as the report gave them.
+
+## Ask Waypoint's route fits the provider's limit again (2026-12-09)
+
+The first paid run of the Ask evals for `ask-4` showed two things.
+
+- **Every route call was refused.** The route's arguments were 17 fields that may each be a value or null, and the model provider refuses a schema with more than 16 such fields. The seventeenth, `marks_depth_ft`, came in with `ask-4`. The keyword router answered alone, which is why the lookup bars still read 100% and nothing looked broken. `text` is now an empty string and `colors` an empty list when unused, leaving 15; `argsFor` reads both as none. `tests/ask-route-args.test.ts` counts the fields so an eighteenth cannot do it again. `ASK_PROMPT_VERSION` is `ask-5`.
+- **Six walleye answers were graded as the model failing twice when no model was asked.** Limits, notice and depths questions, and a salmon question at a walleye port, are worded by the server alone. `modelWrites` (`evals/ask-grade.ts`) now leaves those out of the check bar.
+- The eval log now prints why the check turned an answer down, because the results file cannot be fetched from every machine.
+- With the route working, the model plans the lookups. On the `ask-5` run it chose conditions where a "why that color" question needed the setup's reasons (wy3). One of 20, inside the bar, and left as it is.
+
+## Every lake's map is as tall as Lake Michigan's (Dec 2026)
+
+- The owner asked for the maps to all be the same height as Lake Michigan's. Lake Erie's card was 300 tall and Lake Huron's about 346, against Lake Michigan's 470 (in the 366-wide frame).
+- **Every lake's card is now 366 by 470.** The lake is drawn as large as fits both ways and sits in the middle. Lake Erie and Lake Huron are still limited by the card's width, so they are the same size on screen as before with open card above and below. A lake taller than the card's shape would be fitted to its height.
+- The lake is not stretched or zoomed past the card's width to fill the height: that would cut off ports at the east and west ends.
+- **The pan limit follows the card, not the lake.** MapLibre zooms in to keep the view inside its pan limit. With the limit cut from Lake Erie's own box, the taller card showed only the western basin. The limit is now the box the card shows with the lake fitted, plus 35% each way.
+- The per-lake card shape (`cardShape`) and the least height (`MIN_CARD_HEIGHT`) are gone. `.lake-gl`'s one shape in `lake.css` serves every lake.
+
+## A rule's body style the catalog lacks does not empty the plan (Dec 2026)
+
+- The owner reported that walleye lures were not showing. Below 48 F rule W07 allows only crankbaits and asks for stickbaits. Production's five crankbaits are recorded as `deep_diver` and `banana`, none as `stickbait`, so every Lake Erie and Lake Huron plan in cold water came back with no lures and "The catalog has no active crankbaits to run."
+- **When a rule asks a lure type for a body style and the catalog has that type but not that style, the type's other lures run**, and a note says so: "The catalog has no stickbait crankbaits, so its other crankbaits are shown." The rule's slow speed still applies. With a stickbait in the catalog nothing changes: only stickbaits run.
+- This covers `body_styles` (walleye). `plug_body_styles` on the salmon and trout side is unchanged.
+- **Left to the owner:** whether a catalog crankbait should be recorded as a stickbait (the Rapala Down Deep Husky Jerk is the likely one), or a true stickbait added. Body styles are catalog facts and were not changed here.
+
+## The lake map's data: fewer queries and a short CDN copy (Dec 2026)
+
+- The owner asked why the app is slow. Netlify's timings over two days put the lake map's data (`/api/lake`) at 3.4 s typical and 6.5 s for one load in ten, the slowest thing a visitor waits on.
+- **Cause.** The map builds a full plan for each of the lake's ports: 201 queries for Lake Michigan's ten ports, through a pool of two connections (the pooler's limit, see `POOL_OPTIONS`).
+- **The rules and the catalog are read once for the lake** and passed to each port's plan (`recommend`'s `ruleset`). 201 queries become 138. The answers are the same.
+- **A CDN copy was tried and taken out the same day.** Netlify's CDN kept a visitor's answer for two minutes. On the live site a request for `?lake=erie` or `?lake=huron` was then answered with Lake Michigan's copy: the Next.js runtime's own `Netlify-Vary` keys a copy on the path and two of its own query names, and ours only added the sign-in header. The answer is `no-store` again. A copy keyed on `lake` and `port` may work, but it can only be proven on the live site, so it waits for a way to try it off production.
+- **Not done here:** the 13 queries each port still runs; the pool of two; Home's own waits (the plan is built twice, once for the plan and once for the explanation).
+
+## The lake map reads a stored copy (Dec 2026)
+
+- After the CDN copy was taken out, Lake Michigan's map data still took about 2.6 s: ten plans, 138 queries. The owner chose a ready-made copy in the database over a second try at the CDN.
+- **`lake_overviews` holds one row a lake:** the map's ports as the live build gives them, and when they were built. A new scheduled function (`lake-overviews`, minutes 5 and 35) calls `/api/jobs/overview`, which builds and stores every lake visitors can see. It is its own function, not part of the refresh, because the refresh already runs close to its 30 seconds.
+- **A visitor's map reads the row** (one query) when it is at most 40 minutes old. With no row, an older row, or a store that cannot be read, the map is built live as before, so nothing breaks before the first job run or if the job stops.
+- **An admin's map is always built live:** it holds the ports of a lake in testing, which are never stored.
+- **What a visitor may now see:** readings up to 35 minutes behind a live build in the worst case (a job run just before the next refresh lands). The map already shows the readings' own time. A lake switched off in Admin leaves the list at once, because the list of lakes is still read live.
+- The lake's surface grid and the list of lakes are still read live: they are a few queries.
+
+## The trip screen: three follow-ups to #208 (Dec 2026)
+
+- **A rod that has run on this trip offers its last setup before today's** (`ran` on the line, `linesInSetup`). The spec lists today's setup first, which is right before a rod goes in. After that, the rod's last setup is what the angler chose, and Down should put it back, not swap in the recommendation's lure.
+- **Today's setup on a walleye rod carries the spread's delivery record** (`todaysSetupFor`), with a lead only from the angler's own depths. The row then says how the rod gets down, as section 9 asks, and Down logs it.
+- **The top bar's Log link and the footer's Privacy link are 48px wide.** At 360px they were 44px and 42px wide on every screen.
+
+## The port in the address beats the home port (Dec 2026)
+- **The bug.** `/?port=<name>` sometimes opened the signed-in angler's home port. It took three things at once: an admin whose asked port, home port and last port were all on a lake in testing, so none was in the list the page arrives with. Home then opened no port and waited. When the admin's full list arrived, two effects in `quiz.tsx` ran in the same pass: the first opened the port in the address, and the second ("an account's home port, once read, opens Home on it") still saw no port open and opened the home port over it. The first effect had already recorded the asked port as opened, so it never tried again.
+- **The fix.** The home-port effect stands back when the address names a port that is in the list. The order is unchanged: the port in the address, then the return from Weather, then the home port, then the last port used.
+- **Lake Michigan is unchanged.** Its ports are in the list the page arrives with, so the first effect opens the asked port at once and the second never ran in that case. No address port, or one that is not offered, opens the home port as before.
+- **Test.** `e2e/port-picker.spec.ts`: the owner, with a home port at Test Toledo, visits `/?port=Test%20Monroe` three times and gets Test Monroe each time, then `/` and gets Test Toledo.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).
@@ -1832,8 +2033,39 @@ The owner asked for the species part of the result to be more visual and less in
 - **The fix, in the test only.** While the test says there is no signal, the page is told so throughout: `navigator.onLine` reads false and a stray `online` is stopped before the app hears it, as a phone in airplane mode behaves. The test also counts sends made while the phone said there was no signal and expects none, so an app that synced offline would still fail it. The app is unchanged: on a real phone an `online` event means there is a network.
 - **Two smaller fixes in the same describe.** Each worker's angler has its own address, because with `--repeat-each` the copies' `beforeAll` deleted each other's angler. The answers loop in its setup stops once the setup is saved, and each step has a 1 second timeout, because a question folding away left a step waiting on the departed control until the 15 second budget ran out.
 
-## The port in the address beats the home port (Dec 2026)
-- **The bug.** `/?port=<name>` sometimes opened the signed-in angler's home port. It took three things at once: an admin whose asked port, home port and last port were all on a lake in testing, so none was in the list the page arrives with. Home then opened no port and waited. When the admin's full list arrived, two effects in `quiz.tsx` ran in the same pass: the first opened the port in the address, and the second ("an account's home port, once read, opens Home on it") still saw no port open and opened the home port over it. The first effect had already recorded the asked port as opened, so it never tried again.
-- **The fix.** The home-port effect stands back when the address names a port that is in the list. The order is unchanged: the port in the address, then the return from Weather, then the home port, then the last port used.
-- **Lake Michigan is unchanged.** Its ports are in the list the page arrives with, so the first effect opens the asked port at once and the second never ran in that case. No address port, or one that is not offered, opens the home port as before.
-- **Test.** `e2e/port-picker.spec.ts`: the owner, with a home port at Test Toledo, visits `/?port=Test%20Monroe` three times and gets Test Monroe each time, then `/` and gets Test Toledo.
+## The trip screen: lines first (Dec 2026)
+
+| Decision | Why |
+|---|---|
+| The trip screen leads with the lines (`docs/TRIP-LINES-FIRST.md`, direction A of the rework board), replacing items 2 to 5 of `docs/LOG-SCREENS.md` section 2 | The owner picked it on 10 Dec 2026. Getting the lines in is the first job of every trip, and the live screen hid it behind a grey "Set a rod" button. |
+| Down logs a rod at once with today's setup (`todaysSetupFor`, then `line.last`); **All N down now** logs them all at the same time | It's one tap per rod, or one for the whole spread. A change goes through the same form as today. |
+| A trip with nothing logged for `trip_stale_hours` asks "Still out?", and End it uses the last logged time | A trip left open was counting past 139 hours. The owner set 4 hours. |
+| `/log` gets the standard top bar with Log marked | The "← Setups" link sent people away from the screen they were on. |
+| Lines in and In the water list riggers first, then divers, then the other rods, then flat lines | The owner's call: it's the order crews set lines. |
+
+## The lake drawer (Dec 2026)
+
+| Decision | Why |
+|---|---|
+| Home's trip card gets a lake chip that opens a bottom drawer of lakes, each going to the port last used there (`docs/LAKE-DRAWER.md`, design D3) | The owner picked it on 10 Dec 2026 from five alternatives to the tabs-only picker. It takes two taps to get back to your port on another lake, and it matches the app's other sheets. |
+| The port picker with lake tabs stays for picking any port | The drawer is a shortcut to remembered ports. A lake with none, and "All N ports", open the picker on that lake. |
+| Home only for now | The map's chip views a lake without switching, and Weather keeps its picker. **Owner to confirm.** |
+| The lake drawer is replaced by lake rows at the top of Port and day, and Home names the lake in words on the date line (`docs/LAKE-DRAWER.md`, revised) | The owner, 10 Dec 2026: the chip looked like a lot and read wrong above the port. Lake, port and day now change in the one sheet people already use, and it's two taps to the port last used on another lake. |
+
+## Home fixes (Dec 2026)
+
+| Decision | Why |
+|---|---|
+| Under an alert, the brief may not reassure: the facts carry `alert_in_force` and the check refuses calm words. It still never names the alert | The owner's mock led the brief with the advisory. The AI-summaries spec keeps alerts out of AI words, so the alert row stays the place it's said, and the words stop contradicting it. |
+| The confidence line uses the agent's reason, then the template's, and shows the level alone when neither fits a line. It adds "readings 3:01 PM" today | The old fallback said "no live readings yet" whenever a reason ran long, over a card of live readings. |
+| Home's radar card doesn't repeat the advisory; the port screen's still does | Home's red row already says it, and the amber copy read as a second warning. |
+| Lure photos are fitted whole on a light tile (`--lure-photo-bg`, dim in Red) | A maker's photo with two views was cropped into halves. |
+
+## Lures open in place (Dec 2026)
+
+| Decision | Why |
+|---|---|
+| A lure row in Run this today opens its colors in place, one at a time (`docs/LURE-IN-PLACE.md`) | The owner: tapping a lure jumped down to Lure details. The panel under the row keeps the colors next to the lure, and the drawer still opens from a picture. |
+| The panel repeats speed and depth only when the lure type's differ from the card's | The owner: "it says it up top". |
+| Lure details becomes **Tips and notes**, holding notes, tips, reports and Good to know | What was left wasn't about one lure. "How to run it" was taken by the cold-season tip deck. |
+| The hidden speed-by-lure chart is dropped | A lure's own speed now shows in its panel when it differs, and the chart was already hidden. |

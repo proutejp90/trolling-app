@@ -4,6 +4,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { HOME_HIDDEN } from "./hidden";
+import { screens } from "./screens";
 import { answerHome } from "./answer-home";
 
 const NOW = "2026-10-14T14:00:00Z";
@@ -25,7 +26,7 @@ async function home(page: Page, width = 375, theme: (typeof THEMES)[number] = "n
   await page.waitForTimeout(200);
 }
 const openAll = async (page: Page) => {
-  for (const t of ["Water column", ...(HOME_HIDDEN.why ? [] : ["Why the app thinks so"]), "Lure details"]) {
+  for (const t of ["Water column", ...(HOME_HIDDEN.why ? [] : ["Why the app thinks so"]), "Tips and notes"]) {
     const head = page.getByRole("button", { name: new RegExp(`^${t}`) }).first();
     if ((await head.getAttribute("aria-expanded")) !== "true") await head.click();
   }
@@ -44,19 +45,18 @@ test("1, 2: freshness says when the app checked and when the readings are from; 
   await expect(page.getByRole("button", { name: /^Season notes/ })).toBeVisible();
 });
 
-test("3, 10: Lure details says the spread's speed in one line when every lure type runs the same, and spells Colors", async ({ page }) => {
+test("3, 10: a lure's panel opens in place, says its own speed only when it differs from the card's, and spells Colours", async ({ page }) => {
   await home(page);
-  await openAll(page);
-  const details = page.locator("[data-panel='details']");
-  await expect(page.getByRole("button", { name: /^Lure details/ })).toContainText("Colors, lures and how to run them");
-  // Muskegon's fixture spread runs every lure type at one range, so the line shows and no chart is drawn.
-  const line = details.locator("[data-speed-line]");
-  const chart = details.getByText("Speed by lure type");
-  expect((await line.count()) + (await chart.count())).toBeLessThanOrEqual(1);
-  if (await line.count()) await expect(line).toHaveText(/^Whole spread \d\.\d–\d\.\d mph$/);
-  // Whatever is drawn stays inside the card.
-  for (const svg of await details.locator("svg").all()) {
-    const [box, card] = await Promise.all([svg.boundingBox(), details.boundingBox()]);
+  const row = page.locator("[data-spread-row]").first();
+  await row.click();
+  const panel = page.locator("[data-answer] [data-lure-panel]").first();
+  await expect(panel).toBeVisible();
+  await expect(panel.locator(".lp-label")).toHaveText(/^Colou?rs?(, best first)?$/);
+  // Muskegon's fixture spread runs every lure type at one range, so nothing repeats the card's speed.
+  const own = panel.locator("[data-lure-own]");
+  expect((await own.count()) ? await own.textContent() : "").not.toContain("mph");
+  for (const svg of await panel.locator("svg").all()) {
+    const [box, card] = await Promise.all([svg.boundingBox(), panel.boundingBox()]);
     expect(box!.x + box!.width).toBeLessThanOrEqual(card!.x + card!.width + 1);
   }
 });
@@ -115,17 +115,19 @@ test("8: Show as a table is a text link, still 48px tall", async ({ page }) => {
   expect(await toggle.evaluate((el) => { const s = getComputedStyle(el); return [s.backgroundColor, Math.round(el.getBoundingClientRect().height)]; })).toEqual(["rgba(0, 0, 0, 0)", 48]);
 });
 
-test("9: the settings menu closes on scroll and on a tap outside it", async ({ page }) => {
+test("9: on a phone the settings open as a drawer: the page under it stays put, and a tap above it closes it", async ({ page }) => {
   await home(page);
   const button = page.locator(".wl-topbar").getByRole("button", { name: /^Theme:/ });
+  const top = () => page.locator("[data-trip-card]").evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  const before = await top();
   await button.click();
-  await expect(page.getByRole("menu", { name: "Theme" })).toBeVisible();
-  await page.evaluate(() => window.scrollBy(0, 300));
-  await expect(page.getByRole("menu", { name: "Theme" })).toHaveCount(0);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await button.click();
-  await expect(page.getByRole("menu", { name: "Theme" })).toBeVisible();
-  await page.mouse.click(20, 400);
+  const drawer = page.getByRole("dialog", { name: "Settings" });
+  await expect(drawer.getByRole("menu", { name: "Theme" })).toBeVisible();
+  await expect(drawer.getByRole("menuitemradio")).toHaveText(["Night", "Day", "Red light"]);
+  for (const b of await drawer.locator(".st-seg-item, .st-switch, .st-link").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  expect(await top()).toBe(before);
+  await screens(page, "settings-drawer", [390]);
+  await page.mouse.click(20, 60);
   await expect(page.getByRole("menu", { name: "Theme" })).toHaveCount(0);
 });
 

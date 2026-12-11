@@ -3,7 +3,7 @@ import { isAdmin } from "@/server/admin";
 import { userFrom } from "@/server/auth";
 import { db, hasDb } from "@/server/db";
 import { currentTime } from "@/server/fetcher";
-import { lakeChoice, lakeOverview, lakeSurface } from "@/server/lake";
+import { lakeCacheHeaders, lakeChoice, lakeOverviewFor, lakeSurface } from "@/server/lake";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -27,8 +27,8 @@ export async function GET(request: Request) {
     }
     const { lake, lakes, port_lake } = await lakeChoice(q, asked, { admin, port });
     // The water's surface temperature over the whole lake, when the lake model has sent a grid in the last day.
-    const [overview, surface] = await Promise.all([lakeOverview({ db: q, now }, { lake: lake.id, admin }), lakeSurface(q, now, lake.id).catch(() => null)]);
-    return NextResponse.json({ ...overview, surface, lake, lakes, port_lake }, { headers: admin ? { "Cache-Control": "private, no-store" } : undefined });
+    const [overview, surface] = await Promise.all([lakeOverviewFor({ db: q, now }, { lake: lake.id, admin }), lakeSurface(q, now, lake.id).catch(() => null)]);
+    return NextResponse.json({ ...overview, surface, lake, lakes, port_lake }, { headers: lakeCacheHeaders(admin) });
   } catch (err) {
     console.error("lake overview failed", err);
     return NextResponse.json({ ports: [], updated_at: null }, { status: 500 });

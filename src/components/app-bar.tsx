@@ -11,7 +11,7 @@ import { WaypointLogo } from "@/components/waypoint-logo";
  */
 /** The Waypoint logo starts the bar on every screen, as a link to Home named "Waypoint, Home" (docs/HOME-H1C.md, 8; DECISIONS, Dec 2026). */
 /** `current` puts the soft ring on the icon of the screen you are on (docs/WEATHER-RADAR.md, 1). */
-export function AppBar({ link, current }: { link: { href: string; label: string; icon: LucideIcon }; current?: "map" | "weather" }) {
+export function AppBar({ link, current }: { link: { href: string; label: string; icon: LucideIcon }; current?: "map" | "weather" | "log" }) {
   const Icon = link.icon;
   return (
     <>
@@ -25,7 +25,7 @@ export function AppBar({ link, current }: { link: { href: string; label: string;
           <AskButton />
           <Link href="/map" aria-label="Lake map" title="Lake map" className="appbar-icon" aria-current={current === "map" ? "page" : undefined}><MapIcon size={20} strokeWidth={2.5} aria-hidden /></Link>
           <Link href="/weather" aria-label="Weather" title="Weather" className="appbar-icon appbar-weather" aria-current={current === "weather" ? "page" : undefined}><CloudSun size={20} strokeWidth={2.5} aria-hidden /></Link>
-          <Link href={link.href} className="inline-flex h-touch items-center gap-2 rounded-md px-3 text-body font-medium text-ink-2 transition-colors duration-fast ease-standard hover:bg-surface-3 hover:text-ink">
+          <Link href={link.href} aria-current={current === "log" && link.href === "/log" ? "page" : undefined} className="appbar-link inline-flex h-touch min-w-touch items-center justify-center gap-2 rounded-md px-3 text-body font-medium text-ink-2 transition-colors duration-fast ease-standard hover:bg-surface-3 hover:text-ink">
             <Icon size={20} strokeWidth={2.5} aria-hidden /> <span className="appbar-word">{link.label}</span>
           </Link>
           <ThemeToggle />
