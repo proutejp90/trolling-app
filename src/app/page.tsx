@@ -3,7 +3,10 @@ import { AppBar } from "@/components/app-bar";
 import { Quiz } from "@/components/quiz/quiz";
 import { portsAndLakes } from "@/server/ports";
 
-export const dynamic = "force-dynamic";
+// Built ahead and kept for five minutes, so a visitor gets Home from the cache instead of waiting for the server to
+// wake and read the port list. The lake switch refreshes it at once (`/api/admin/lakes`); an admin's lakes in testing
+// come through `/api/ports` on the phone, and the port in the address is read on the phone too.
+export const revalidate = 300;
 
 // Home, Quick questions, Recommendation and Conditions. The questions shown are
 // only the ones the cached buoy and forecast data could not answer.

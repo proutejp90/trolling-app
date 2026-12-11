@@ -1976,6 +1976,12 @@ The first paid run of the Ask evals for `ask-4` showed two things.
 - **Touch events, not pointer events, for the body.** Only a cancelled `touchmove` stops the browser from taking the move as a scroll; pointer events give up with `pointercancel`. The grab bar keeps its pointer drag, so a mouse can still drag it. From 1024px a sheet is a centred card with no pulling, as before.
 - **Tests.** `tests/sheet-pull.test.ts` for the rules; `e2e/motion.spec.ts` "pulling a sheet down with a finger" drags the Settings drawer with touch events from the heading (all three themes), the body and the grab bar, and checks that a nudge, a swipe across and scrolled content leave it open.
 
+## Home and Weather ready in advance (Dec 2026)
+- **The problem.** The owner asked to make the app faster. Netlify's timings over 7 days: Home's page took 0.66 s typical and 3.5 s for one visit in ten, Weather 1.0 s for one in ten. Both were rebuilt by the server on every visit (`force-dynamic`) only to read the port list, and the slow ones were the server waking up. The map, log and privacy pages were already built ahead and served from the cache.
+- **The fix.** Home and Weather are built ahead and kept for five minutes (`revalidate = 300`), so a visitor gets them from the cache. Nothing on either page differs between visitors: the port in the address was already read on the phone by Home, and Weather now reads its port, side, date and window there too (`readAsked` in `src/components/weather/weather-view.tsx`), picking nothing until it has. An admin's lakes in testing still come through `/api/ports` on the phone.
+- **A lake switch shows at once.** Turning a lake on, to testing or off in the admin Lakes tab refreshes both pages (`revalidatePath` in `/api/admin/lakes`). A port added or changed in the database directly shows within five minutes.
+- **Tests.** `e2e/page-cache.spec.ts`: Home and Weather answer with a cache header, whatever port the address names, and Weather still opens the port and side the address names. The admin Lakes test checks a visitor's Home lists Lake Erie right after it is turned on, and not after it is turned off.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

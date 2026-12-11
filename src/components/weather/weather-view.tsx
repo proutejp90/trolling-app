@@ -29,8 +29,21 @@ const read = (k: string) => { try { return localStorage.getItem(k); } catch { re
 const write = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* not remembered */ } };
 const clock = (iso: string, timeZone: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone });
 
-export function WeatherView({ ports: listed, lakes: listedLakes, asked }: { ports: PortInfo[]; lakes: PickerLake[]; asked: { port: string | null; side: string | null; date: string | null; window: string | null } }) {
+type Asked = { port: string | null; side: string | null; date: string | null; window: string | null };
+const NOTHING_ASKED: Asked = { port: null, side: null, date: null, window: null };
+
+/** What the address asks for. Read on the phone, because the page is built ahead and kept (src/app/weather/page.tsx). */
+function readAsked(): Asked {
+  const q = new URLSearchParams(window.location.search);
+  return { port: q.get("port"), side: q.get("side"), date: q.get("date"), window: q.get("window") };
+}
+
+export function WeatherView({ ports: listed, lakes: listedLakes }: { ports: PortInfo[]; lakes: PickerLake[] }) {
   const router = useRouter();
+  // Null until the page is on the phone; nothing is picked before the address has been read.
+  const [askedNow, setAskedNow] = useState<Asked | null>(null);
+  useEffect(() => { setAskedNow(readAsked()); }, []);
+  const asked = askedNow ?? NOTHING_ASKED;
   // An admin is offered the lakes in testing too. With more than one lake the sheet holds the picker with lake tabs.
   const { ports, lakes } = useOfferedPorts(listed, listedLakes);
   const tabs = useMemo(() => lakeTabs(lakes, ports), [lakes, ports]);
@@ -49,11 +62,12 @@ export function WeatherView({ ports: listed, lakes: listedLakes, asked }: { port
 
   // The port and side need the phone's memory, so they are picked once the page is on the phone.
   useEffect(() => {
+    if (!askedNow) return;
     const p = pickWeatherPort(ports, { asked: asked.port, last: read(LAST_PORT_KEY), home: readHomePort() });
     setPort(p);
     setSide(pickWeatherSide({ asked: asked.side, stored: read(SIDE_KEY), radarReady: RADAR_READY }));
     if (p) write(LAST_PORT_KEY, p.name);
-  }, [ports, asked.port, asked.side]);
+  }, [ports, askedNow, asked.port, asked.side]);
 
   const date = useMemo(() => (port ? (asked.date && /^\d{4}-\d{2}-\d{2}$/.test(asked.date) ? asked.date : todayAt(port.time_zone)) : null), [port, asked.date]);
   useEffect(() => {

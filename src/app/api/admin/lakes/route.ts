@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { adminFrom, NO_STORE } from "@/server/admin-auth";
 import { db } from "@/server/db";
@@ -25,6 +26,8 @@ export async function POST(request: Request) {
   try { body = (await request.json()) as { id?: unknown; state?: unknown }; } catch { return NextResponse.json({ problems: ["That wasn't a lake and a setting."] }, { status: 400 }); }
   try {
     const out = await setLakeState(db(), body?.id, body?.state);
+    // Home and Weather are built ahead and kept for five minutes: a switch refreshes them, so visitors see it at once.
+    if (!("problems" in out)) { revalidatePath("/"); revalidatePath("/weather"); }
     return NextResponse.json(out, { status: "problems" in out ? 400 : 200, headers: NO_STORE });
   } catch (err) {
     console.error("admin lake switch failed", err);
