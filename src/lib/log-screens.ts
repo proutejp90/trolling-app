@@ -293,6 +293,9 @@ const latest = (times: readonly (string | null | undefined)[]) => times.filter((
  * The last thing the angler logged on the trip (section 5). A trip saved before `logged_at` existed falls back to what
  * the phone still holds: rods that went down, a hit, the probe, a rod turned on, else the start.
  */
+/** Every rod up this long after some fishing, and the trip screen asks whether the day is done (docs/FISH-ON-SHEET.md, 4). */
+export const END_NUDGE_MINUTES = 20;
+
 export function lastLogged(t: TripState): string {
   if (t.logged_at) return t.logged_at;
   return latest([t.started_at, t.probe?.taken_at, ...t.lines.flatMap((l) => [l.current?.started_at, l.hit?.at, l.added_at])]);

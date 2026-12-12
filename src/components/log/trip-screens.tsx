@@ -24,7 +24,7 @@ import { RecapCard } from "./recap";
 export type { NoteAbout } from "./trip-parts";
 import { VoicePanel } from "./voice";
 import { MiniColumn, MoreMenu, NoteSheet, Ring, SyncWord, syncWord, type NoteAbout } from "./trip-parts";
-import { allDownCount, boatSpeed, breakOffset, downMinutes, endAtLabel, linesInSetup, setOrder, speedCellLine, staleTrip, stillOutTitle, SWAP_MINUTES, swapAlert, swapDue, swapFraction, todaysSpeedRange, type Range } from "@/lib/log-screens";
+import { allDownCount, boatSpeed, breakOffset, downMinutes, END_NUDGE_MINUTES, endAtLabel, lastLogged, linesInSetup, setOrder, speedCellLine, staleTrip, stillOutTitle, SWAP_MINUTES, swapAlert, swapDue, swapFraction, todaysSpeedRange, type Range } from "@/lib/log-screens";
 import { attractors, BOARD_OPTIONS, catalogFor, defaultSetup, deliveryAsks, deliveryLine, DELIVERY_OPTIONS, LINE_NAMES, lureTypesFor, luresFor, PLACE_OPTIONS, setupLine, speciesFor, takesAttractor, tripTarget, trollingSpeed, withDelivery, withType } from "@/lib/trip-view";
 import { useNow, usePosition, useWakeLock } from "@/lib/use-boat";
 import { useMyBoat } from "@/lib/my-boat";
@@ -308,23 +308,78 @@ function NewRodCard({ trip, index, fromToday, catalog, boatMph, onSave, onLater 
   );
 }
 
-function HitPrompt({ line, index, now, apply }: { line: LineState; index: number; now: number; apply: Apply }) {
+/**
+ * A hit, in its rod's row: when it happened and one button back to the Fish on sheet (docs/FISH-ON-SHEET.md). The question
+ * itself lives in the sheet, at the bottom of the screen where the FISH ON pad was tapped.
+ */
+function HitLine({ line, onFinish }: { line: LineState; onFinish: () => void }) {
+  return (
+    <div className="fo-row" data-hit-line>
+      <p role="status" className="text-ui">Fish on at {clock(line.hit!.at)}.</p>
+      <Button onClick={onFinish}>Finish</Button>
+    </div>
+  );
+}
+
+const mmss = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+
+/** The Fish on sheet's first step: which fish, then Landed or Lost. Undo for its first 30 seconds (docs/FISH-ON-SHEET.md, 2). */
+function FishOnBody({ line, index, now, apply, catalog, onResolved, onUndone }: {
+  line: LineState; index: number; now: number; apply: Apply; catalog: Catalog | null;
+  onResolved: (outcome: "landed" | "lost", species: string | null) => void; onUndone: () => void;
+}) {
   const fish = speciesFor(useContext(TripTarget));
   const [species, setSpecies] = useState(fish[0]!.value);
   const hit = line.hit!;
   const left = UNDO_SECONDS - Math.floor((now - Date.parse(hit.at)) / 1000);
   return (
-    <div className="flex flex-col gap-3 p-3">
-      <p role="status" className="text-ui">Fish on at {clock(hit.at)}.</p>
-      <Select label="Species" value={species} onChange={(v) => setSpecies(v ?? species)} options={fish.map((x) => ({ id: x.value, name: x.label }))} />
-      <div className="grid grid-cols-2 gap-3">
-        <Button onClick={() => { haptic("catch"); apply((s) => resolveHit(s, index, "landed", species)); }}>Landed</Button>
-        <Button onClick={() => apply((s) => resolveHit(s, index, "lost", null))}>Lost</Button>
+    <section className="lg-sheet-in fo" aria-labelledby={`fo-${index}`} data-fish-on={line.name}>
+      <div className="lg-sheet-top" data-sheet-handle><span className="lg-grab" aria-hidden="true" /></div>
+      <div className="fo-head">
+        <div className="min-w-0">
+          <h2 id={`fo-${index}`} className="fo-word m-0">Fish on</h2>
+          <p className="text-small text-ink-2">{line.name} · {setupLine(hit.pass, catalog)}{hit.pass.lure_depth_ft > 0 ? ` · ${hit.pass.lure_depth_ft} ft` : ""}</p>
+        </div>
+        {left > 0 && !line.current
+          ? <Button key="undo" variant="quiet" onClick={() => { apply((s) => undoHit(s, index, stamp())); onUndone(); }}>Undo · {left} s</Button>
+          // After the undo window: keep the hit without saying how it ended, as before.
+          : <Button key="skip" variant="quiet" onClick={() => { apply((s) => dismissHit(s, index)); onUndone(); }}>Skip</Button>}
       </div>
-      {left > 0 && !line.current
-        ? <Button key="undo" variant="quiet" onClick={() => apply((s) => undoHit(s, index, stamp()))}>Undo Fish on ({left} s)</Button>
-        : <Button key="skip" variant="quiet" className="m-value" onClick={() => apply((s) => dismissHit(s, index))}>Skip</Button>}
-    </div>
+      <p className="text-small text-ink-2" data-fighting>Fighting <b className="font-data text-ink">{mmss(now - Date.parse(hit.at))}</b> · time and spot saved</p>
+      <div className="fo-species"><Choice legend="What is it?" options={fish} value={species} onChange={setSpecies} /></div>
+      <div className="fo-pair">
+        <Button className="fo-big" onClick={() => { apply((s) => resolveHit(s, index, "lost", null)); onResolved("lost", null); }}>Lost</Button>
+        <Button variant="primary" className="fo-big" onClick={() => { haptic("catch"); apply((s) => resolveHit(s, index, "landed", species)); onResolved("landed", species); }}>Landed</Button>
+      </div>
+    </section>
+  );
+}
+
+/** The sheet's second step: what was saved, then the rod's next job, one tap (docs/FISH-ON-SHEET.md, 3). */
+function AfterFish({ line, outcome, species, landedToday, onDown, onChange, onLeave }: {
+  line: LineState; outcome: "landed" | "lost"; species: string | null; landedToday: number;
+  onDown: (() => void) | null; onChange: () => void; onLeave: () => void;
+}) {
+  const fish = speciesFor(useContext(TripTarget));
+  const name = fish.find((f) => f.value === species)?.label ?? "Fish";
+  const nth = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"}`;
+  return (
+    <section className="lg-sheet-in fo" aria-labelledby="fo-after" data-after-fish={outcome}>
+      <div className="lg-sheet-top" data-sheet-handle><span className="lg-grab" aria-hidden="true" /></div>
+      <div className="fo-done">
+        <span className="fo-done-mark" aria-hidden="true"><Check size={24} strokeWidth={3} /></span>
+        <div>
+          <h2 id="fo-after" className="text-title-3 m-0">{outcome === "landed" ? `${name} landed` : "Lost one"}</h2>
+          <p className="text-small text-ink-2">{line.name}{outcome === "landed" ? ` · ${nth(landedToday)} fish today` : " · saved as a hit"}</p>
+        </div>
+      </div>
+      <span className="wl-label">{line.name} is up</span>
+      {onDown ? <Button variant="primary" className="fo-big" onClick={onDown}><ArrowDown size={20} strokeWidth={2.5} aria-hidden="true" />Back down, same lure</Button> : null}
+      <div className="fo-pair">
+        <Button onClick={onChange}>Change lure</Button>
+        <Button onClick={onLeave}>Leave it up</Button>
+      </div>
+    </section>
   );
 }
 
@@ -389,12 +444,14 @@ const rowSetup = (setup: Setup, catalog: Catalog | null, depth: boolean) => {
  * One rod's row (docs/TRIP-LINES-FIRST.md, 3 and 4). A rod up shows its setup and Down, or Set with none; a tap on the
  * row opens the set-line form, filled. A rod down shows its lure, depth and minutes, and opens to its card.
  */
-function TripRow({ trip, line, index, now, catalog, apply, boatMph, where, setup, fishing, open, onOpen, fresh }: {
+function TripRow({ trip, line, index, now, catalog, apply, boatMph, where, setup, fishing, open, onOpen, fresh, onHit }: {
   trip: TripState; line: LineState; index: number; now: number; catalog: Catalog | null; apply: Apply; boatMph: number | null; where: () => Position | null;
   /** What Down puts in: today's setup, else the rod's last. Null shows Set. */
   setup: Setup | null;
   /** In the water (a rod is down) rather than Lines in. */
   fishing: boolean; open: boolean; onOpen: (open: boolean) => void; fresh: boolean;
+  /** Opens the Fish on sheet for this rod's hit (docs/FISH-ON-SHEET.md). */
+  onHit: (index: number) => void;
 }) {
   const target = useContext(TripTarget);
   const headId = `rod-${index}`;
@@ -420,7 +477,7 @@ function TripRow({ trip, line, index, now, catalog, apply, boatMph, where, setup
           <span className="lg-row-ring">{down ? <Ring fraction={swapFraction(down.started_at, now)} size={44} tone={due ? "warn" : "lume"} label={`${mins} minutes down`}><b className="font-data">{mins}</b></Ring> : null}</span>
           {down ? <button type="button" className="lg-row-hit" aria-expanded={open} aria-label={`${line.name}, ${mins} minutes down`} onClick={() => onOpen(!open)} /> : null}
         </div>
-        {line.hit ? <HitPrompt line={line} index={index} now={now} apply={apply} /> : null}
+        {line.hit ? <HitLine line={line} onFinish={() => onHit(index)} /> : null}
         {open && down ? <RodDetail trip={trip} line={line} index={index} now={now} catalog={catalog} apply={apply} boatMph={boatMph} where={where} fresh={fresh} onClose={() => onOpen(false)} /> : null}
       </section>
     );
@@ -535,6 +592,11 @@ function ActiveTripIn({ trip, catalog, apply: applyRaw, sync, waiting }: ActiveT
   const position = usePosition(true);
   useWakeLock(true);
   const [ending, setEnding] = useState(false);
+  // End trip's end time: now, or the last thing logged when that was a while ago (docs/FISH-ON-SHEET.md, 5).
+  const [endAt, setEndAt] = useState<"now" | "last">("now");
+  // The Fish on sheet (docs/FISH-ON-SHEET.md): the rod whose hit it asks about, then what was saved and the rod's next job.
+  const [hitFor, setHitFor] = useState<number | null>(null);
+  const [afterFish, setAfterFish] = useState<{ index: number; outcome: "landed" | "lost"; species: string | null } | null>(null);
   const [editing, setEditing] = useState(false);
   const [probing, setProbing] = useState(false);
   const [noting, setNoting] = useState(false);
@@ -631,7 +693,8 @@ function ActiveTripIn({ trip, catalog, apply: applyRaw, sync, waiting }: ActiveT
   const ordered = setOrder(rodOrder(linesOn(trip)));
   const fishing = ordered.some(({ line }) => line.current || line.hit);
   const rows = fishing ? [...ordered.filter(({ line }) => line.current || line.hit), ...ordered.filter(({ line }) => !line.current && !line.hit)] : ordered;
-  const pads = ordered.filter(({ line }) => line.current);
+  // A pad a rod down, and a rod with a hit still to finish keeps its pad, solid, with the fight's clock.
+  const pads = ordered.filter(({ line }) => line.current || line.hit);
   // What Down puts in: today's setup, else the rod's last. A walleye rod needs a depth to go straight in.
   const setups = new Map(ordered.map(({ line, index }) => {
     const x = linesInSetup(todaysSetupFor(line.name, rec, boatRows), line.last, line.ran);
@@ -650,6 +713,16 @@ function ActiveTripIn({ trip, catalog, apply: applyRaw, sync, waiting }: ActiveT
   const downN = ordered.filter(({ line }) => line.current).length, upN = ordered.length - downN;
   const clarity = trip.clarity ? `${clarityName(trip.clarity, target)} water` : "Clarity not set";
   const stale = staleTrip(trip, now, stillOut);
+  // Every rod up for 20 minutes after some fishing: the nudge to end (docs/FISH-ON-SHEET.md, 4).
+  const lastAt = lastLogged(trip);
+  const upFor = Math.floor((now - Date.parse(lastAt)) / 60_000);
+  const nudge = !stale && trip.tally.passes > 0 && downN === 0 && !ordered.some(({ line }) => line.hit) && upFor >= END_NUDGE_MINUTES;
+  // End at the last thing logged, when that was more than 10 minutes ago.
+  const lastIsEarlier = now - Date.parse(lastAt) > 10 * 60_000;
+  const openEnd = () => { setEndAt(nudge && lastIsEarlier ? "last" : "now"); setEnding(true); setEditing(false); setRodsOpen(false); };
+  const hitLine = hitFor !== null ? trip.lines[hitFor] ?? null : null;
+  const afterLine = afterFish ? trip.lines[afterFish.index] ?? null : null;
+  const closeFish = () => { setHitFor(null); setAfterFish(null); };
   return (
     <ScreenTransition id="trip" dir="back" className="lg-page lg-trip">
       <div className="lg-head lg-grid">
@@ -684,7 +757,8 @@ function ActiveTripIn({ trip, catalog, apply: applyRaw, sync, waiting }: ActiveT
       <div className="lg-card lg-lines" data-lines={fishing ? "in-the-water" : "lines-in"}>
         {rows.filter(({ index }) => index !== setting1).map(({ line, index }) => (
           <TripRow key={line.name} trip={trip} line={line} index={index} now={now} catalog={catalog} apply={apply} boatMph={speed} where={where}
-            setup={setups.get(index) ?? null} fishing={fishing} fresh={justDown(line, now)} open={openRod === index} onOpen={(o) => setOpenRod(o ? index : null)} />
+            setup={setups.get(index) ?? null} fishing={fishing} fresh={justDown(line, now)} open={openRod === index} onOpen={(o) => setOpenRod(o ? index : null)}
+            onHit={(i) => { setAfterFish(null); setHitFor(i); }} />
         ))}
         {!fishing && !stale && allN ? (
           <div className="lg-lines-foot">
@@ -693,6 +767,16 @@ function ActiveTripIn({ trip, catalog, apply: applyRaw, sync, waiting }: ActiveT
           </div>
         ) : null}
       </div>
+      {/* Every rod up a while: ask once whether the day is done (docs/FISH-ON-SHEET.md, 4). */}
+      {nudge ? (
+        <section className="lg-card fo-nudge" aria-labelledby="fo-nudge" data-end-nudge>
+          <h3 id="fo-nudge" className="text-ui m-0">All lines are up · {upFor} min</h3>
+          <p className="text-small text-ink-2">Done for today? Ending saves the trip and stops the clock.</p>
+          <Button className="fo-end" onClick={openEnd}>End trip</Button>
+        </section>
+      ) : null}
+      {/* End trip is on the screen, outlined in red so it is never taken for FISH ON (docs/FISH-ON-SHEET.md, 4). */}
+      {nudge ? null : <Button className="fo-end" onClick={openEnd} data-end-trip>End trip</Button>}
       {/* Voice: hold Talk, or "Hey Waypoint" when hands-free is on. Tapping still does everything above. */}
       <VoicePanel trip={trip} catalog={catalog} apply={apply} position={position} dock={<SyncWord sync={sync} waiting={waiting} />} slot={slot} />
       {/* Room for the pinned bottom, so nothing hides under it. */}
@@ -702,9 +786,14 @@ function ActiveTripIn({ trip, catalog, apply: applyRaw, sync, waiting }: ActiveT
         {pads.length ? (
           <div className="lg-pads">
             {/* Fish on is the screen's one primary action once a rod is down: a 96px pad a rod down. */}
-            {pads.map(({ line, index }) => (
+            {pads.map(({ line, index }) => line.hit && !line.current ? (
+              <button key={line.name} type="button" className={`lg-pad lg-pad-fight ${PRESS}${pads.length === 1 ? " lg-span-6" : " lg-span-3"}`} aria-label={`Finish the fish, ${line.name}`} data-fighting-pad
+                onClick={() => { setAfterFish(null); setHitFor(index); }}>
+                <span className="lg-pad-word">FIGHTING {mmss(now - Date.parse(line.hit.at))}</span><span className="lg-pad-rod">{line.name} · tap to finish</span>
+              </button>
+            ) : (
               <button key={line.name} type="button" className={`lg-pad ${PRESS}${pads.length === 1 ? " lg-span-6" : " lg-span-3"}`} aria-label={`Fish on, ${line.name}`}
-                onClick={() => { apply((s) => fishOn(s, index, stamp(), where())); setOpenRod((o) => (o === index ? null : o)); }}>
+                onClick={() => { apply((s) => fishOn(s, index, stamp(), where())); setOpenRod((o) => (o === index ? null : o)); setAfterFish(null); setHitFor(index); }}>
                 <span className="lg-pad-word">FISH ON</span><span className="lg-pad-rod">{line.name}</span>
               </button>
             ))}
@@ -723,14 +812,35 @@ function ActiveTripIn({ trip, catalog, apply: applyRaw, sync, waiting }: ActiveT
           <Button onClick={() => setEditing(false)}>Done</Button>
         </section>
       </Sheet>
+      <Sheet open={Boolean(hitLine?.hit) || Boolean(afterLine)} onClose={closeFish} className="lg-sheet" aria-label="Fish on">
+        {hitLine?.hit && hitFor !== null ? (
+          <FishOnBody key={`${hitFor}-${hitLine.hit.at}`} line={hitLine} index={hitFor} now={now} apply={apply} catalog={catalog}
+            onUndone={closeFish} onResolved={(outcome, species) => { setAfterFish({ index: hitFor, outcome, species }); setHitFor(null); }} />
+        ) : afterFish && afterLine ? (
+          <AfterFish line={afterLine} outcome={afterFish.outcome} species={afterFish.species} landedToday={trip.tally.landed}
+            onDown={afterLine.last && !afterLine.current ? () => { const x = afterLine.last!; apply((s) => setLine(s, afterFish.index, speed !== null ? { ...x, speed_mph: speed } : x, stamp(), newId, where())); closeFish(); } : null}
+            onChange={() => { setOpenRod(afterFish.index); closeFish(); }} onLeave={closeFish} />
+        ) : null}
+      </Sheet>
       <Sheet open={ending} onClose={() => setEnding(false)} className="lg-sheet" aria-label="End trip">
-        <div className="lg-sheet-in">
+        <section className="lg-sheet-in" aria-labelledby="fo-end">
           <div className="lg-sheet-top" data-sheet-handle><span className="lg-grab" aria-hidden="true" /></div>
-          <h2 className="text-title-3 m-0">End the trip?</h2>
-          <p>{down ? `${down === 1 ? "The line still down closes" : `The ${down} lines still down close`} with no hit.` : "Nothing is down."}</p>
-          <Button variant="danger" onClick={() => { setEnding(false); apply((s) => endTrip(s, stamp())); }}>End trip</Button>
+          <h2 id="fo-end" className="text-title-3 m-0">End the trip?</h2>
+          <div className="fo-tally" data-end-tally>
+            <div><b className="font-data">{outFor(trip.started_at, now).replace(/ out$/, "")}</b><span>out</span></div>
+            <div><b className="font-data">{trip.tally.landed}</b><span>landed</span></div>
+            <div><b className="font-data">{Math.max(0, trip.tally.hits - trip.tally.landed)}</b><span>lost</span></div>
+          </div>
+          {lastIsEarlier ? (
+            <div role="radiogroup" aria-label="Ends at" className="fo-pair" data-ends-at>
+              <button type="button" role="radio" aria-checked={endAt === "now"} className={`wl-btn wl-glass-control fo-seg ${PRESS}`} onClick={() => setEndAt("now")}>Now · {clock(new Date(now).toISOString())}</button>
+              <button type="button" role="radio" aria-checked={endAt === "last"} className={`wl-btn wl-glass-control fo-seg ${PRESS}`} onClick={() => setEndAt("last")}>Last log · {clock(lastAt)}</button>
+            </div>
+          ) : null}
+          <p className="text-small text-ink-2">{down ? `${down === 1 ? "The line still down closes" : `The ${down} lines still down close`} with no hit.` : "Nothing is down."} The trip saves to your log.</p>
+          <Button variant="danger" className="fo-big" onClick={() => { setEnding(false); const at = endAt === "last" && lastIsEarlier ? lastAt : stamp(); apply((s) => endTrip(s, at)); }}>End trip</Button>
           <Button variant="quiet" onClick={() => setEnding(false)}>Keep fishing</Button>
-        </div>
+        </section>
       </Sheet>
       <EditRodsSheet open={rodsOpen} rods={rods} now={now} onCancel={closeRods} onDone={rodsDone} />
       <NoteSheet open={noting} options={noteOptions} apply={apply} onClose={(saved) => { setNoting(false); setNoteSaved(saved); }} />
