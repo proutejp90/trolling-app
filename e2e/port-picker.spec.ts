@@ -156,7 +156,8 @@ test.describe("port picker with lake tabs", () => {
     await expect(sheet.locator("[data-sheet-done]")).toBeFocused();
     await expect(sheet.locator("[data-port-search]")).not.toBeFocused();
     // The day strip comes before the port.
-    expect((await sheet.locator("[data-strip]").boundingBox())!.y).toBeLessThan((await sheet.locator("[data-port-picker]").boundingBox())!.y);
+    // Both measured at once: the sheet is still sliding up, so two separate reads see it at two heights.
+    expect(await sheet.evaluate((el) => el.querySelector("[data-strip]")!.getBoundingClientRect().top < el.querySelector("[data-port-picker]")!.getBoundingClientRect().top)).toBe(true);
     const seg = page.locator("[data-lake-rows]");
     await expect(seg.locator("[data-lake-row='michigan'] [data-lake-last]")).toHaveCount(0);
     await expect(seg.locator("[data-lake-row='erie'] [data-lake-last]")).toHaveText("last: Test Monroe");
