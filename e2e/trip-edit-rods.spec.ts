@@ -210,7 +210,11 @@ test.describe("edit rods mid-trip", () => {
       .toBe("no_hit");
 
     // A rod with a waiting hit can't be turned off.
+    // Fish on opens its sheet (docs/FISH-ON-SHEET.md); closed mid-fight, the hit stays open on the fighting pad.
     await page.getByRole("button", { name: "Fish on, Port rigger" }).click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: "Fish on" })).toBeHidden();
+    await expect(page.locator("[data-fighting-pad]")).toBeVisible();
     await openRods(page);
     await expect(sheet(page).getByRole("switch", { name: "Port rigger" })).toBeDisabled();
     await expect(row(page, "Port rigger").locator("[data-status]")).toHaveText("Finish the hit first");
@@ -223,9 +227,9 @@ test.describe("edit rods mid-trip", () => {
     await expect(back.getByRole("group", { name: "Lure type" }).getByRole("radio", { name: "Flasher and fly" })).toBeChecked();
     await expect(back.getByText("45 ft")).toBeVisible();
     await back.getByRole("button", { name: "Line down" }).click();
-    // Set order: Port rigger (its hit waiting), Port diver, then Port copper 300; the pads follow it.
+    // Set order: Port rigger (its hit waiting), Port diver, then Port copper 300; the pads follow it, Port rigger's as the fighting pad (docs/FISH-ON-SHEET.md).
     await expect(page.locator("section.lg-row").filter({ has: page.locator("[data-row-sub]") }).first().getByRole("heading")).toHaveText("Port rigger");
-    expect(await page.locator(".lg-pad").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")))).toEqual(["Fish on, Port diver", "Fish on, Port copper 300"]);
+    expect(await page.locator(".lg-pad").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")))).toEqual(["Finish the fish, Port rigger", "Fish on, Port diver", "Fish on, Port copper 300"]);
 
     // The My boat link opens /boat, and the trip is as it was on the way back.
     await openRods(page);
