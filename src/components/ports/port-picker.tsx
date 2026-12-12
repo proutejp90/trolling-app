@@ -4,11 +4,9 @@
  * a port; with one lake the app keeps the picker it has always had. Tapping a tab swaps the list only; tapping a port
  * picks it. Near me, when location is already allowed, and search cover every lake.
  */
-import { Check, Clock, Home, Search } from "lucide-react";
-import { LakeShape } from "./lake-drawer";
-import { drawerRows } from "@/lib/lake-drawer";
+import { Check, Home, Search } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
-import { lakeOf, lakeTabs, nearMe, portsOnLake, searchPorts, speciesLine, type PickerLake, type PickerPort } from "@/lib/port-picker";
+import { distanceMi, lakeOf, lakeTabs, nearMe, portsOnLake, searchPorts, speciesLine, type PickerLake, type PickerPort } from "@/lib/port-picker";
 
 export function PortPicker<P extends PickerPort>({ ports, lakes, value, onPick, home, onHome, lastByLake = {}, label = "Port", startLake = null, lakeRows = false }: {
   ports: readonly P[]; lakes: readonly PickerLake[]; value: string | null; onPick: (port: P) => void;
@@ -61,6 +59,77 @@ export function PortPicker<P extends PickerPort>({ ports, lakes, value, onPick, 
     </li>
   );
 
+  // Port and day on Home (docs/PORT-PICKER-CALM.md): lakes as three segments, one plain list nearest first, a small house
+  // on the home port and one line to change it, and the species only where a lake's ports differ.
+  if (lakeRows) {
+    const here0 = here;
+    const onLake = ports.filter((p) => p.lake === lake);
+    const mixed = new Set(onLake.map((p) => speciesLine(p.target_species))).size > 1;
+    const curLake = lakeOf(ports, value);
+    const miles = (p: P) => (here0 ? distanceMi(here0.lat, here0.lon, p.lat, p.lon) : null);
+    const calm = (p: P, sub: string | null, tag?: string) => {
+      const mi = miles(p);
+      return (
+        <li key={p.name} className="pp-row" data-port-row={p.name}>
+          <button type="button" className="pp-port pp-calm" aria-current={p.name === value ? "true" : undefined} onClick={() => onPick(p)}>
+            <span className="pp-calm-words">
+              <span className="pp-name">{p.name}{p.name === home ? <Home size={14} strokeWidth={2.5} aria-label="Home port" className="pp-calm-home" data-home-mark /> : null}{tag ? <span className="pp-tag" data-last-used>{tag}</span> : null}</span>
+              {sub ? <span className="pp-sub">{sub}</span> : null}
+            </span>
+            <span className="pp-calm-end">
+              {mi !== null ? <span className="pp-calm-mi" data-miles>{Math.round(mi)} mi</span> : null}
+              <span className="pp-calm-check">{p.name === value ? <Check size={18} strokeWidth={3} aria-hidden="true" /> : null}</span>
+            </span>
+          </button>
+        </li>
+      );
+    };
+    const picked = ports.find((p) => p.name === value) ?? null;
+    return (
+      <div className="pp pp-calm-picker" data-port-picker>
+        <span className="wl-label">Port{here0 ? " · nearest first" : ""}</span>
+        <div role="tablist" aria-label="Lake" className="pp-seg" data-lake-rows>
+          {tabs.map((t) => {
+            const last = t.id !== curLake ? lastByLake[t.id] : undefined;
+            return (
+              <button key={t.id} type="button" role="tab" id={`${id}-tab-${t.id}`} aria-selected={t.id === lake} aria-controls={`${id}-ports`} aria-label={t.name}
+                className="pp-seg-tab" data-lake-row={t.id} onClick={() => { setLake(t.id); setTapped(true); }}>
+                <span className="pp-seg-name">{t.label}</span>
+                {last ? <span className="pp-seg-last" data-lake-last>last: {last}</span> : null}
+              </button>
+            );
+          })}
+        </div>
+        <label className="pp-search wl-glass-control" htmlFor={`${id}-q`}>
+          <Search size={20} strokeWidth={2.5} aria-hidden="true" />
+          <span className="sr-only">Search ports on every lake</span>
+          <input id={`${id}-q`} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search ports" autoComplete="off" data-port-search />
+        </label>
+        {query.trim() ? (
+          found.length
+            ? <ul className="pp-list pp-calm-list" aria-label="Search results" data-port-results>{found.map((r) => calm(r.port, `${r.lake} · ${speciesLine(r.port.target_species)}`))}</ul>
+            : <p className="pp-none" role="status">No port by that name.</p>
+        ) : (
+          <div role="tabpanel" id={`${id}-ports`} aria-labelledby={`${id}-tab-${lake}`} data-lake-ports={lake} className="pp-calm-panel">
+            {here0 ? (
+              <ul className="pp-list pp-calm-list" aria-label={label}>
+                {[...onLake].sort((a, b) => (miles(a) ?? 0) - (miles(b) ?? 0)).map((p) => calm(p, mixed ? speciesLine(p.target_species) : null, tapped && lastByLake[lake] === p.name && p.name !== value ? "Last used" : undefined))}
+              </ul>
+            ) : groups.map((g) => (
+              <section key={g.basin ?? "all"} aria-label={g.heading ?? label}>
+                {g.heading ? <h3 className="wl-label pp-heading">{g.heading}</h3> : null}
+                <ul className="pp-list pp-calm-list">{g.ports.map((p) => calm(p, mixed ? speciesLine(p.target_species) : null, tapped && lastByLake[lake] === p.name && p.name !== value ? "Last used" : undefined))}</ul>
+              </section>
+            ))}
+          </div>
+        )}
+        {onHome && picked && picked.name !== home ? (
+          <button type="button" className="home-link pp-make-home" onClick={() => onHome(picked)} data-make-home><Home size={16} strokeWidth={2.5} aria-hidden="true" />Make {picked.name} my home port</button>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div className="pp" data-port-picker>
       <label className="pp-search wl-glass-control" htmlFor={`${id}-q`}>
@@ -80,28 +149,6 @@ export function PortPicker<P extends PickerPort>({ ports, lakes, value, onPick, 
               <ul className="pp-list">{near.map((n) => row(n.port, `${n.lake} · ${Math.round(n.miles)} mi`))}</ul>
             </section>
           ) : null}
-          {lakeRows ? (
-            <div role="tablist" aria-label="Lake" aria-orientation="vertical" className="pp-lakes" data-lake-rows>
-              {drawerRows(tabs, ports, value, lastByLake).map((r) => {
-                const go = !r.current && r.goTo ? ports.find((p) => p.name === r.goTo) : null;
-                return (
-                  <div key={r.id} className="pp-lake" data-lake-row={r.id}>
-                    <button type="button" role="tab" id={`${id}-tab-${r.id}`} aria-selected={r.id === lake} aria-controls={`${id}-ports`} className="pp-lake-tab" onClick={() => { setLake(r.id); setTapped(true); }}>
-                      <LakeShape lake={r.id} size={[30, 26]} current={r.current} />
-                      <span className="pp-lake-name">{r.name}</span>
-                    </button>
-                    {r.current ? (
-                      <span className="pp-lake-to pp-lake-here" data-lake-to><Check size={15} strokeWidth={3} aria-hidden="true" className="ld-check" />{r.goTo}</span>
-                    ) : go ? (
-                      <button type="button" className="pp-lake-to" aria-label={`Go to ${go.name}, ${r.name}`} onClick={() => onPick(go)} data-lake-to data-lake-go><Clock size={13} strokeWidth={2.5} aria-hidden="true" />{go.name}</button>
-                    ) : (
-                      <span className="pp-lake-to pp-lake-none" data-lake-to>Pick a port</span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
           <div role="tablist" aria-label="Lake" className="pp-tabs" data-lake-tabs>
             {tabs.map((t) => (
               <button key={t.id} type="button" role="tab" id={`${id}-tab-${t.id}`} aria-selected={t.id === lake} aria-controls={`${id}-ports`} className="wl-chip pp-tab wl-glass-control" onClick={() => { setLake(t.id); setTapped(true); }}>
@@ -109,8 +156,6 @@ export function PortPicker<P extends PickerPort>({ ports, lakes, value, onPick, 
               </button>
             ))}
           </div>
-          )}
-          {lakeRows ? <h3 className="wl-label pp-heading">Ports on {tabs.find((t) => t.id === lake)?.name ?? "this lake"}</h3> : null}
           <div role="tabpanel" id={`${id}-ports`} aria-labelledby={`${id}-tab-${lake}`} data-lake-ports={lake}>
             {groups.map((g) => (
               <section key={g.basin ?? "all"} aria-label={g.heading ?? label}>

@@ -99,20 +99,23 @@ test.describe("port picker with lake tabs", () => {
     await expect(picker).toBeVisible();
     await expect(page.locator("[data-port-select]")).toHaveCount(0);
     const tabs = picker.getByRole("tablist", { name: "Lake" }).getByRole("tab");
-    // On Home the lakes are rows at the top of Port and day (docs/LAKE-DRAWER.md, revised).
-    await expect(tabs).toHaveText(["Lake Michigan", "Lake Erie"]);
+    // On Home the lakes are segments above one plain list (docs/PORT-PICKER-CALM.md).
+    await expect(tabs).toHaveCount(2);
+    await expect(tabs.nth(0)).toHaveAccessibleName("Lake Michigan");
+    await expect(tabs.nth(1)).toHaveAccessibleName("Lake Erie");
     await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
     // Measured once the sheet has stopped moving.
     await expect.poll(async () => Math.min(...(await Promise.all((await tabs.all()).map(async (t) => (await t.boundingBox())!.height))))).toBeGreaterThanOrEqual(48);
     const current = (await page.locator("[data-port-name]").textContent())!;
     await expect(picker.locator("[data-port-row] [aria-current='true'] .pp-name")).toHaveText(current);
-    await expect(picker.locator(`[data-port-row="${current}"] .pp-sub`)).toHaveText("Salmon and trout");
+    // Every Lake Michigan port has the same fish, so no row repeats it; and there are no home buttons on the rows.
+    await expect(picker.locator(`[data-port-row="${current}"] .pp-sub`)).toHaveCount(0);
+    await expect(picker.locator(".pp-home")).toHaveCount(0);
 
     // Erie: basin headings, north to south, each with its fish. The port on the page has not changed.
     await tabs.nth(1).click();
     await expect(picker.locator("[data-lake-ports='erie'] h3")).toHaveText(["Western Basin", "Central Basin"]);
     await expect(picker.locator("[data-lake-ports='erie'] .pp-name")).toHaveText(["Lake Erie Metropark", "Sterling State Park", "Bolles Harbor", "Luna Pier", "Test Monroe", "Test Toledo", "Test Lorain"]);
-    await expect(picker.locator("[data-port-row='Test Monroe'] .pp-sub")).toHaveText("Walleye");
     await expect(page.locator("[data-port-name]")).toHaveText(current);
     await expect.poll(async () => Math.min(...(await Promise.all((await picker.locator(".pp-port, .pp-home").all()).map(async (b) => (await b.boundingBox())!.height))))).toBeGreaterThanOrEqual(48);
 
@@ -138,7 +141,7 @@ test.describe("port picker with lake tabs", () => {
     await expect.poll(() => db.query("select last_port_by_lake from public.profiles where user_id = $1", [owner.id]).then((r) => r.rows[0]?.last_port_by_lake)).toMatchObject({ erie: "Test Monroe", michigan: current });
   });
 
-  test("lake rows in Port and day: Home names the lake in words, each row shows where it goes, and a row's port goes there in one tap", async ({ page }) => {
+  test("Port and day: the day first, Done at the top and focused (no keyboard), lake segments with the last port, one list", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("waypoint.last-port-by-lake", JSON.stringify({ erie: "Test Monroe" })));
     await signIn(page, owner);
     await page.goto("/");
@@ -148,31 +151,38 @@ test.describe("port picker with lake tabs", () => {
     const current = (await page.locator("[data-port-name]").textContent())!;
 
     await page.locator("[data-port-button]").click();
-    const rows = page.locator("[data-lake-rows]");
-    await expect(rows.locator(".pp-lake-name")).toHaveText(["Lake Michigan", "Lake Erie"]);
-    await expect(rows.locator("[data-lake-row='michigan'] [data-lake-to]")).toHaveText(current);
-    await expect(rows.locator("[data-lake-row='erie'] [data-lake-to]")).toHaveText("Test Monroe");
-    await expect(page.getByRole("heading", { name: "Ports on Lake Michigan" })).toBeVisible();
-    await expect.poll(async () => Math.min(...(await Promise.all((await rows.locator(".pp-lake-tab, [data-lake-go]").all()).map(async (b) => (await b.boundingBox())!.height))))).toBeGreaterThanOrEqual(48);
+    const sheet = page.getByRole("dialog", { name: "Port and day" });
+    // Done is at the top and takes the focus, so the search box does not open the keyboard.
+    await expect(sheet.locator("[data-sheet-done]")).toBeFocused();
+    await expect(sheet.locator("[data-port-search]")).not.toBeFocused();
+    // The day strip comes before the port.
+    expect((await sheet.locator("[data-strip]").boundingBox())!.y).toBeLessThan((await sheet.locator("[data-port-picker]").boundingBox())!.y);
+    const seg = page.locator("[data-lake-rows]");
+    await expect(seg.locator("[data-lake-row='michigan'] [data-lake-last]")).toHaveCount(0);
+    await expect(seg.locator("[data-lake-row='erie'] [data-lake-last]")).toHaveText("last: Test Monroe");
+    await expect(page.getByRole("heading", { name: /^Ports on/ })).toHaveCount(0);
+    await expect.poll(async () => Math.min(...(await Promise.all((await seg.getByRole("tab").all()).map(async (b) => (await b.boundingBox())!.height))))).toBeGreaterThanOrEqual(48);
+    // The current port is checked.
+    await expect(page.locator(`[data-port-row="${current}"] .pp-port`)).toHaveAttribute("aria-current", "true");
     for (const theme of ["night", "day", "red"]) {
       await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
-      if (process.env.PREVIEW_DIR) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.PREVIEW_DIR}/lake-rows-${theme}.png` }); }
+      if (process.env.PREVIEW_DIR) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.PREVIEW_DIR}/port-and-day-${theme}.png` }); }
     }
     await page.evaluate(() => document.documentElement.setAttribute("data-theme", "night"));
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
-    // A row's name swaps the list only; its port goes there.
-    await rows.getByRole("tab", { name: "Lake Erie" }).click();
-    await expect(page.getByRole("heading", { name: "Ports on Lake Erie" })).toBeVisible();
+    // A segment swaps the list only; a port goes there.
+    await seg.getByRole("tab", { name: "Lake Erie" }).click();
+    await expect(page.locator("[data-lake-ports='erie']")).toBeVisible();
     await expect(page.locator("[data-port-name]")).toHaveText(current);
-    await rows.getByRole("button", { name: "Go to Test Monroe, Lake Erie" }).click();
+    await page.locator("[data-port-row='Test Monroe'] .pp-port").click();
     await expect(page.locator("[data-port-picker]")).toBeHidden();
     await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
     await expect(page.locator("[data-trip-card] [data-lake-line]")).toHaveText("Lake Erie");
     await expect(page.locator("[data-lake-toast]")).toHaveText("Now showing Lake Erie, walleye.");
   });
 
-  test("search covers every lake and names each result's lake; a row's home button sets the home port; all three themes", async ({ page }) => {
+  test("search covers every lake and names each result's lake; one line under the list sets the home port; all three themes", async ({ page }) => {
     await signIn(page, owner);
     await openSheet(page);
     const picker = page.locator("[data-port-picker]");
@@ -183,11 +193,14 @@ test.describe("port picker with lake tabs", () => {
     await expect(picker.getByRole("status")).toHaveText("No port by that name.");
     await picker.locator("[data-port-search]").fill("");
     await picker.getByRole("tab", { name: "Erie" }).click();
-    const home = picker.locator("[data-port-row='Test Toledo'] [data-set-home]");
-    await expect(home).toHaveAccessibleName("Set Test Toledo as home port");
-    await home.click();
-    await expect(home).toHaveAttribute("aria-pressed", "true");
-    await expect(home).toHaveAccessibleName("Test Toledo is your home port");
+    await picker.locator("[data-port-row='Test Toledo'] .pp-port").click();
+    await page.locator("[data-port-button]").click();
+    // The port picked isn't the home port: one line under the list offers to make it home; the house moves to its row.
+    const make = picker.locator("[data-make-home]");
+    await expect(make).toHaveText("Make Test Toledo my home port");
+    await make.click();
+    await expect(make).toHaveCount(0);
+    await expect(picker.locator("[data-port-row='Test Toledo'] [data-home-mark]")).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("fathom.home-port"))).toBe("Test Toledo");
     for (const theme of ["night", "day", "red"]) {
       await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);

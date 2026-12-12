@@ -2099,3 +2099,11 @@ The owner asked for the species part of the result to be more visual and less in
 | A closed sheet leaves a solid FIGHTING pad with a clock | A hit can't be forgotten off screen. |
 | End trip is a red-outlined button under the rods, with a nudge after 20 min of every rod up | The owner needed a clearer way to end the trip; it was only in ⋯. |
 | The end sheet offers Now or Last log | So a trip forgotten for an hour doesn't count that hour. |
+
+## Port and day, calmer on phones (Dec 2026)
+
+| Decision | Why |
+|---|---|
+| Done at the top and focused, the day first, lakes as segments, one plain list nearest first (`docs/PORT-PICKER-CALM.md`) | The owner: the port picker was "a bit much on mobile". The keyboard opened with the sheet, Near me repeated ports, and every row had a glass card and a home button. |
+| One "Make X my home port" line replaces a home button per row | The home port changes rarely; a button on every row was noise. |
+| Species shown only where a lake's ports differ | Every Lake Michigan row said the same thing. |

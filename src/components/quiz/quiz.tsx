@@ -717,9 +717,9 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   // The sheet the trip card opens (docs/HOME-H1C.md, 2): the port, the day, and on another day the angler's hours.
   const tripSheet = (
     <>
-      {/* Lake, port and day change in this one sheet: the lakes as rows at the top (docs/LAKE-DRAWER.md, revised). */}
-      {portField(portName, pickPort, true)}
+      {/* The day first, then the port (docs/PORT-PICKER-CALM.md): the day is the quick change, the port list the long one. */}
       <div className="home-strip" data-strip>{dayControls}</div>
+      {portField(portName, pickPort, true)}
       {!isToday ? (
         <div className="flex flex-col gap-2">
           <button type="button" className="wl-chip wl-glass-control home-pill self-start" data-your-time onClick={() => { setPortOpen(false); setEditing("time_window"); setStep("questions"); }}>

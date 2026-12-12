@@ -183,3 +183,6 @@
 .h1c .home-brief + .h1c-answer-head { padding-top: var(--space-6); }
 .h1c .h1c-answer-head { gap: var(--space-1); }
 .h1c .h1c-big { padding-top: var(--space-4); padding-bottom: var(--space-4); }
+/* Port and day's head: the title, and Done at the top right (docs/PORT-PICKER-CALM.md). */
+.h1c-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.h1c-sheet-done { font-weight: 700; }

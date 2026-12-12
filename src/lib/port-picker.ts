@@ -3,6 +3,7 @@
  * mode. With ports on one lake only there are no tabs, and the picker is the one the app has always had.
  */
 import { distanceMi } from "../../seed/geo";
+export { distanceMi };
 
 export interface PickerLake { id: string; name: string }
 export interface PickerPort { name: string; state: string; lat: number; lon: number; lake: string; basin: string | null; target_species: string[]; sort_north_south: number | null }
