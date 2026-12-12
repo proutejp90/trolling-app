@@ -155,8 +155,11 @@ test.describe("port picker with lake tabs", () => {
     // Done is at the top and takes the focus, so the search box does not open the keyboard.
     await expect(sheet.locator("[data-sheet-done]")).toBeFocused();
     await expect(sheet.locator("[data-port-search]")).not.toBeFocused();
-    // The day strip comes before the port.
-    expect((await sheet.locator("[data-strip]").boundingBox())!.y).toBeLessThan((await sheet.locator("[data-port-picker]").boundingBox())!.y);
+    // The day strip comes before the port: read in one go, so a sheet still sliding up can't split the two readings.
+    expect(await sheet.evaluate((el) => {
+      const strip = el.querySelector("[data-strip]")!, picker = el.querySelector("[data-port-picker]")!;
+      return Boolean(strip.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING) && strip.getBoundingClientRect().top < picker.getBoundingClientRect().top;
+    })).toBe(true);
     const seg = page.locator("[data-lake-rows]");
     await expect(seg.locator("[data-lake-row='michigan'] [data-lake-last]")).toHaveCount(0);
     await expect(seg.locator("[data-lake-row='erie'] [data-lake-last]")).toHaveText("last: Test Monroe");
