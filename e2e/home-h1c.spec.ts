@@ -331,6 +331,12 @@ test("the spacing rhythm (docs/SPACING.md): the plan's cards 16 apart, sections 
     expect(Math.round(label.height), s).toBe(32);
     expect(Math.round(card.y - (label.y + label.height)), s).toBe(8);
   }
+  // The AI summary: 16 above its label, 8 from the label to the line, 24px lines, 8 under More.
+  const brief = page.locator(".h1c .home-brief").first();
+  if (await brief.count()) {
+    const st = await brief.evaluate((el) => { const cs = getComputedStyle(el); const t = el.querySelector(".home-brief-text"); return { top: cs.paddingTop, bottom: cs.paddingBottom, gap: cs.rowGap, line: t ? getComputedStyle(t).lineHeight : "24px" }; });
+    expect(st).toEqual({ top: "16px", bottom: "8px", gap: "8px", line: "24px" });
+  }
   // A link in a label row still has a 48px target.
   const link = page.locator("[data-water-now] .h1c-label .home-link");
   if (await link.count()) expect(Math.round((await link.boundingBox())!.height)).toBeGreaterThanOrEqual(48);

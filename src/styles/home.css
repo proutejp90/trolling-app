@@ -115,9 +115,10 @@
 
 /* The answer card: a slightly brighter edge. */
 .h1c-answer { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); }
-.home-brief { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--h1c-pad) var(--h1c-pad) 0; border-bottom: var(--stroke-hairline) solid var(--glass-hair); }
+/* The AI summary gets room to breathe (docs/SPACING.md): 16 above, 8 from its label to the line, 24px lines, 8 under More. */
+.home-brief { display: flex; flex-direction: column; gap: var(--gap-in); padding: var(--space-4) var(--h1c-pad) var(--space-2); border-bottom: var(--stroke-hairline) solid var(--glass-hair); }
 .home-brief-head { display: flex; align-items: center; justify-content: space-between; gap: var(--h1c-gap); min-height: 28px; }
-.home-brief-text { margin: 0; font-size: 16px; line-height: 22px; color: var(--ink); }
+.home-brief-text { margin: 0; font-size: 16px; line-height: 24px; color: var(--ink); }
 .home-brief-cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 .home-brief-more { color: var(--on-glass-lume-text, var(--lume-text)); }
 .h1c-answer-head { display: flex; flex-direction: column; gap: 2px; padding: var(--h1c-pad) var(--h1c-pad) 0; }
