@@ -2107,3 +2107,10 @@ The owner asked for the species part of the result to be more visual and less in
 | Done at the top and focused, the day first, lakes as segments, one plain list nearest first (`docs/PORT-PICKER-CALM.md`) | The owner: the port picker was "a bit much on mobile". The keyboard opened with the sheet, Near me repeated ports, and every row had a glass card and a home button. |
 | One "Make X my home port" line replaces a home button per row | The home port changes rarely; a button on every row was noise. |
 | Species shown only where a lake's ports differ | Every Lake Michigan row said the same thing. |
+
+## Catches without anglers (Dec 2026)
+
+| Decision | Why |
+|---|---|
+| The catches page draws on DNR report rows, the lake model and (later) charter logs, with shared catches added at 5 anglers (`docs/CATCHES-DNR.md`) | The owner: "without anglers using it, how would we get it". |
+| A plain depth reader fills depths the model left blank, never over what it gave, and only when the paragraph is unambiguous | The model missed the depths in 4 of Grand Haven's last 6 reports. |

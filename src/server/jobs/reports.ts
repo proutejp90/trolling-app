@@ -6,6 +6,7 @@
 import type { Queryable } from "../db";
 import { portWorked } from "../lakes";
 import { extractRows, type ExtractCall } from "../reports/extract";
+import { fillRowDepths } from "../reports/depths";
 import { fetchBulletin, fetchReportList, type PlaceParagraph, type ReportListing } from "../sources/dnr";
 
 export interface ReportsSummary {
@@ -87,7 +88,10 @@ export async function ingestReports(q: Queryable, now: Date, opts: { call: Extra
         if ("error" in r) { entry.ports.push({ port: r.port.name, rows: 0, passed: 0, error: r.error }); continue; }
         // A port with two paragraphs keeps the rows of both: its old rows are cleared once.
         if (!cleared.has(r.port.id)) { cleared.add(r.port.id); await q.query("delete from public.report_rows where report_id = $1 and port_id = $2 and review_status = 'auto'", [report, r.port.id]); }
-        for (const { row, passed, problems } of r.rows!) {
+        // A depth the model left blank is filled from the paragraph's own words (docs/CATCHES-DNR.md, 1).
+        const filled = fillRowDepths(r.rows!.map((x) => x.row), r.paragraph.text);
+        for (const [i, { passed, problems }] of r.rows!.entries()) {
+          const row = filled[i]!;
           await q.query(
             `insert into public.report_rows (report_id, port_id, species, source_paragraph, water_depth_min_ft, water_depth_max_ft, lure_depth_min_ft, lure_depth_max_ft,
                                              lures, colors, water_temp_f, break_depth_ft, notes, passed_validation, review_status, fished_from, presentation, lead_ft, weight)
