@@ -73,7 +73,7 @@ test.describe("trip recap", () => {
     await context.setOffline(true);
     await page.getByRole("button", { name: "More" }).click();
     await page.getByRole("menuitem", { name: "End trip" }).click();
-    await page.getByRole("button", { name: "End trip" }).click();
+    await page.getByRole("dialog", { name: "End trip" }).getByRole("button", { name: "End trip" }).click();
     await expect(page.getByRole("heading", { name: "Trip ended" })).toBeVisible();
     await expect(page.locator("[data-recap]")).toHaveCount(0);
     expect(asked).toEqual([]);
@@ -95,7 +95,7 @@ test.describe("trip recap", () => {
     await expect(page.getByText("Synced", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "More" }).click();
     await page.getByRole("menuitem", { name: "End trip" }).click();
-    await page.getByRole("button", { name: "End trip" }).click();
+    await page.getByRole("dialog", { name: "End trip" }).getByRole("button", { name: "End trip" }).click();
     await expect(page.getByRole("heading", { name: "Trip ended" })).toBeVisible();
     await expect(page.locator("[data-recap-loading]")).toHaveCount(0, { timeout: 15_000 });
     await expect(page.locator("[data-recap]")).toHaveCount(0);
