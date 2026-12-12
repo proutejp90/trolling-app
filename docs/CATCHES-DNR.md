@@ -31,8 +31,10 @@ It fills a depth only when all of these hold:
 
 The report job runs it on every new paragraph. `scripts/backfill-report-depths.mts` fills the rows already stored: it lists the changes, and `--write` makes them. Rows someone reviewed are never touched.
 
-## 2. The page (next)
+## 2. The page
 
 - **What's working, from the DNR:** the last 4 reports summed up (lure, how far down, water depth), then every boat report of the season as a bar of how far down over the water depth fished. Tap a bar for the DNR's own words.
 - **Off-season:** the page says the reports run spring to fall, shows the lake model for today, and last fall's final reports.
-- **Usually, by month:** from the charter import, once it's built.
+- **Usually, by month:** from the charter import, once it's built (not yet).
+
+Built: the API's catches answer carries `season` (each boat report with depths in the last 240 days, and the last reports inside `report_max_age_days` summed up) and `lake` (the model at the port's mid point, within two days). The page shows them above the anglers' figures when a port has fewer than 5 anglers, and under them when it has more. `src/lib/catches-dnr.ts` does the shaping, with tests.

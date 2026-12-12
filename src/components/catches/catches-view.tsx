@@ -10,13 +10,13 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { Bars } from "@/components/charts/bars";
 import { ChartFrame } from "@/components/charts/frame";
 import { vizColor } from "@/components/charts/hatch";
-import { Chip } from "@/components/ui/chip";
 import { Disclosure, LoadingLines } from "@/components/ui/motion";
 import { fishColor } from "@/lib/fish";
 import { accessToken } from "@/lib/supabase";
 import { swatchParts } from "@/lib/swatch";
 import type { PortInfo } from "@/server/ports";
 import type { CatchReport } from "@/server/catches";
+import { DnrOffSeason, DnrRecent, DnrSeasonChart } from "./dnr-season";
 import { ShareExplainer, SharingCard, useSharing } from "./sharing";
 
 type Data = CatchReport & { signed_in: boolean };
@@ -135,20 +135,7 @@ function Few({ r }: { r: Extract<Data, { state: "few" }> }) {
           <span className="catch-progress" role="progressbar" aria-labelledby="few-title" aria-valuemin={0} aria-valuemax={r.needed} aria-valuenow={r.reporters}>
             <span style={{ width: `${Math.min(100, (r.reporters / r.needed) * 100)}%` }} />
           </span>
-          <p className="text-small text-ink-2">Anglers&apos; catches show once {r.needed} different anglers have shared at {r.port} in {r.window_days} days. Until then, here is the DNR&apos;s weekly report.</p>
-        </div>
-      </section>
-      <section className="wl-panel wl-glass-panel" aria-labelledby="dnr-title" data-dnr-card>
-        <div className="dash-head"><h2 id="dnr-title" className="wl-panel-title">Michigan DNR weekly report</h2><Chip kind="source">DNR</Chip></div>
-        <div className="share-body">
-          {r.dnr ? (
-            <>
-              <span className="text-small text-ink-2">{day(r.dnr.report_date)}</span>
-              {/* The DNR's own words, shown as plain text. Nothing in them is acted on. */}
-              <p className="text-ink" data-report-text="dnr">{r.dnr.text ?? "The DNR's report for this port wasn't stored in its own words."}</p>
-              <p className="text-small text-ink-3">Shown as the DNR wrote it</p>
-            </>
-          ) : <p className="text-ink-2">No DNR report for {r.port} in the last three weeks.</p>}
+          <p className="text-small text-ink-2">Anglers&apos; catches show once {r.needed} different anglers have shared at {r.port} in {r.window_days} days. Until then, the figures above come from the DNR&apos;s weekly reports.</p>
         </div>
       </section>
     </>
@@ -206,11 +193,14 @@ export function CatchesView({ port }: { port: PortInfo }) {
       {/* A new port with no figures of its own says which level it is showing (lakes spec, section 11). */}
       {data?.fallback?.label ? <p className="font-semibold text-ink" data-fallback-label={data.fallback.level}>{data.fallback.label}</p> : null}
       {!data && !error ? <LoadingLines label="Loading catches…" lines={5} /> : null}
+      {/* What's working from the DNR's reports and the lake model, with or without anglers (docs/CATCHES-DNR.md, 2). */}
+      {data && data.state === "few" ? <div className="flex min-w-0 flex-col gap-4" data-dnr-section><DnrRecent season={data.season} /><DnrOffSeason season={data.season} lake={data.lake} port={port.name} /><DnrSeasonChart season={data.season} /></div> : null}
       {data?.state === "report" ? (
         <div key={nearby ? "nearby" : "port"} role="tabpanel" aria-label={nearby ? "With nearby" : "This port"} data-dir={nearby ? undefined : "back"} className="flex min-w-0 flex-col gap-3">
           {nearby && data.ports.length > 1 ? <p className="text-small text-ink-2">{data.ports.join(", ")}. A neighbor counts only once {data.needed} anglers shared there too.</p> : null}
           {nearby && data.ports.length === 1 ? <p className="text-small text-ink-2">No neighbor has {data.needed} anglers sharing yet, so this is {port.name} alone.</p> : null}
           <Report r={data} />
+          <DnrRecent season={data.season} /><DnrSeasonChart season={data.season} />
         </div>
       ) : null}
       {data?.state === "few" ? <div key={nearby ? "few-nearby" : "few"} role="tabpanel" aria-label={nearby ? "With nearby" : "This port"}><Few r={data} /></div> : null}
