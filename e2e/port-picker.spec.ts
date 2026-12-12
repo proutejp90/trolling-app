@@ -720,9 +720,11 @@ test.describe("port picker with lake tabs", () => {
 
     // A fish: the choices are a walleye trip's.
     await page.getByRole("button", { name: "Fish on, Port rigger" }).click();
-    const species = rod.getByLabel("Species");
-    await expect(species.locator("option")).toHaveText(["Walleye", "Other"]);
-    await rod.getByRole("button", { name: "Landed" }).click();
+    const fishSheet = page.getByRole("dialog", { name: "Fish on" });
+    await expect(fishSheet.getByRole("radio")).toHaveCount(2);
+    await expect(fishSheet.getByRole("group", { name: "What is it?" })).toContainText("Walleye");
+    await fishSheet.getByRole("button", { name: "Landed" }).click();
+    await fishSheet.getByRole("button", { name: "Leave it up" }).click();
     await expect(page.getByText("Synced", { exact: true })).toBeVisible();
     const kept = (await db.query(
       `select x.lure_type, x.delivery_method, x.weight_oz::float, x.lead_ft::float, x.board, x.board_position, x.ticked_bottom, x.water_depth_ft::float, x.lure_depth_ft::float, x.species, x.outcome, x.clarity, p.name as port, x.lure_id is not null as lure
@@ -743,7 +745,7 @@ test.describe("port picker with lake tabs", () => {
     await talk("port rigger sixty back");
     await expect(rod.locator("[data-line-delivery]")).toHaveText("2 oz snap weight, 60 ft out, inline board, outside");
     await talk("fish on, port rigger");
-    await expect(rod.getByLabel("Species")).toBeVisible();
+    await expect(rod.getByText(/^Fish on at /)).toBeVisible();
     await talk("landed, walleye, five pounds");
     await expect.poll(async () => (await db.query(
       `select x.delivery_method, x.weight_oz::float, x.lead_ft::float, x.lure_depth_ft::float, x.species, x.outcome, x.weight_lb::float, x.entered_by, x.ticked_bottom, x.rig_setting

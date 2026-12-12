@@ -2090,3 +2090,12 @@ The owner asked for the species part of the result to be more visual and less in
 | Shared names first, Home first, other screens one PR each | The owner picked "the latter": apply it everywhere, Home first. |
 | Section labels outside the card, 8 above it; Radar's label moves out too | Labels sat at 0, 10 or inside the card. |
 | `--space-10: 40px` added | 48 spread the phone page too far; 32 didn't separate the sections enough. |
+
+## Fish on sheet and End trip (Dec 2026)
+
+| Decision | Why |
+|---|---|
+| FISH ON opens a sheet at the bottom: species as choices, Lost and Landed, then Back down (`docs/FISH-ON-SHEET.md`) | The owner wanted Fish on easier to use. The old question opened inside the rod's row, off the thumb and often off screen. |
+| A closed sheet leaves a solid FIGHTING pad with a clock | A hit can't be forgotten off screen. |
+| End trip is a red-outlined button under the rods, with a nudge after 20 min of every rod up | The owner needed a clearer way to end the trip; it was only in ⋯. |
+| The end sheet offers Now or Last log | So a trip forgotten for an hour doesn't count that hour. |

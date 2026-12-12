@@ -299,18 +299,32 @@ test.describe("a trip on the water", () => {
     // Nothing is stored for a line that is still down.
     expect(await stored()).toEqual([]);
 
-    // A mistaken Fish on, undone: the line is down again and nothing remains on the server.
+    // A mistaken Fish on, undone from the sheet it opens (docs/FISH-ON-SHEET.md): the line is down again and nothing remains on the server.
     await page.getByRole("button", { name: "Fish on, Port rigger" }).click();
+    const fishSheet = page.getByRole("dialog", { name: "Fish on" });
+    await expect(fishSheet).toBeVisible();
     await expect(port.getByText(/^Fish on at /)).toBeVisible();
-    await port.getByRole("button", { name: /^Undo Fish on \(\d+ s\)$/ }).click();
+    await shape(page, ["Landed"], "the Fish on sheet");
+    await fishSheet.getByRole("button", { name: /^Undo · \d+ s$/ }).click();
+    await expect(fishSheet).toBeHidden();
     await expect(page.getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
     await synced(page);
     expect(await stored()).toEqual([]);
 
-    // A real one: landed, a coho.
+    // A real one, swiped away mid-fight first: the pad holds the clock and opens the sheet again.
     await page.getByRole("button", { name: "Fish on, Port rigger" }).click();
-    await port.getByLabel("Species").selectOption("coho");
-    await port.getByRole("button", { name: "Landed" }).click();
+    await page.keyboard.press("Escape");
+    await expect(fishSheet).toBeHidden();
+    await expect(page.locator("[data-fighting-pad]")).toContainText(/^FIGHTING \d+:\d\d/);
+    await page.getByRole("button", { name: "Finish the fish, Port rigger" }).click();
+    // Landed, a coho: the species are big choices, three across, the first already picked.
+    await expect(fishSheet.getByRole("radio", { name: "Chinook" })).toBeChecked();
+    await fishSheet.getByText("Coho", { exact: true }).click();
+    await fishSheet.getByRole("button", { name: "Landed" }).click();
+    await expect(fishSheet.getByRole("heading", { name: "Coho landed" })).toBeVisible();
+    await expect(fishSheet.getByRole("button", { name: "Back down, same lure" })).toBeVisible();
+    await fishSheet.getByRole("button", { name: "Leave it up" }).click();
+    await expect(fishSheet).toBeHidden();
     await expect(port.getByText(/^Fish on at /)).toHaveCount(0);
     // Its last setup waits on the row: one tap puts it back down.
     await expect(port.locator("[data-row-sub]")).toHaveText("Up · Magnum spoon, Green glow · 60 ft");
@@ -341,10 +355,13 @@ test.describe("a trip on the water", () => {
     await expect(page.getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
 
     // End: the line still down closes as a miss.
-    await page.getByRole("button", { name: "More" }).click();
-    await page.getByRole("menuitem", { name: "End trip" }).click();
-    await expect(page.getByRole("dialog", { name: "End trip" })).toContainText("End the trip?The line still down closes with no hit.");
-    await page.getByRole("button", { name: "End trip" }).click();
+    // End trip is on the screen, under the rods (docs/FISH-ON-SHEET.md, 4), as well as in More.
+    await page.locator("[data-end-trip]").click();
+    const endSheet = page.getByRole("dialog", { name: "End trip" });
+    await expect(endSheet).toContainText("End the trip?");
+    await expect(endSheet.locator("[data-end-tally]")).toContainText("1landed");
+    await expect(endSheet).toContainText("The line still down closes with no hit.");
+    await endSheet.getByRole("button", { name: "End trip" }).click();
     await expect(page.getByRole("heading", { name: "Trip ended" })).toBeVisible();
     // The trip's numbers are fields: a label over its figure.
     const summary = page.locator("section", { has: page.getByRole("heading", { name: "Trip ended" }) });
@@ -388,7 +405,7 @@ test.describe("a trip on the water", () => {
     await expect(port.getByText("Spoon · Northern King NK28, Blue Dolphin")).toBeVisible();
     await page.getByRole("button", { name: "More" }).click();
     await page.getByRole("menuitem", { name: "End trip" }).click();
-    await page.getByRole("button", { name: "End trip" }).click();
+    await page.getByRole("dialog", { name: "End trip" }).getByRole("button", { name: "End trip" }).click();
     await expect(page.getByRole("heading", { name: "Trip ended" })).toBeVisible();
     await synced(page);
     const row = (await db.query(`select p.lure_id, p.lure_name_text, p.lure_size_text, p.lure_color_text from public.passes p join public.trips t on t.id = p.trip_id
@@ -527,7 +544,8 @@ test.describe("a trip on the water", () => {
     await page.getByRole("button", { name: /^(Set|Down), Port rigger$/ }).click();
     if (await port.getByRole("button", { name: "Line down" }).count()) await port.getByRole("button", { name: "Line down" }).click();
     await page.getByRole("button", { name: "Fish on, Port rigger" }).click();
-    await port.getByRole("button", { name: "Lost" }).click();
+    await page.getByRole("dialog", { name: "Fish on" }).getByRole("button", { name: "Lost" }).click();
+    await page.getByRole("dialog", { name: "Fish on" }).getByRole("button", { name: "Leave it up" }).click();
     await expect(page.getByText("Saved on this phone (3)", { exact: true })).toBeVisible();
     expect((await db.query("select 1 from public.trips where user_id = $1", [angler.id])).rowCount).toBe(0);
     await context.setOffline(false);
@@ -642,12 +660,14 @@ test.describe("airplane mode", () => {
     await page.getByRole("button", { name: "Start trip" }).click();
 
     // Today's setups wait on the lines: All 2 down now puts both in at once.
-    const port = card(page, "Port rigger"), star = card(page, "Starboard rigger");
+    const star = card(page, "Starboard rigger");
     await page.getByRole("button", { name: "All 2 down now" }).click();
     await expect(page.locator("[data-dock]").getByRole("button", { name: /^Fish on, / })).toHaveCount(2);
     await page.getByRole("button", { name: "Fish on, Port rigger" }).click();
-    await port.getByRole("button", { name: "Landed" }).click();
-    await page.getByRole("button", { name: "Down, Port rigger" }).click();
+    await page.getByRole("dialog", { name: "Fish on" }).getByRole("button", { name: "Landed" }).click();
+    // Back down from the sheet: one tap, same lure.
+    await page.getByRole("dialog", { name: "Fish on" }).getByRole("button", { name: "Back down, same lure" }).click();
+    await expect(page.getByRole("button", { name: "Fish on, Port rigger" })).toBeVisible();
     await openRod(page, "Starboard rigger");
     await star.getByRole("button", { name: "Pull, no hit" }).click();
 
@@ -657,7 +677,7 @@ test.describe("airplane mode", () => {
     await expect(page.getByText(/^Saved on this phone \(\d+\)$/)).toBeVisible();
     await page.getByRole("button", { name: "More" }).click();
     await page.getByRole("menuitem", { name: "End trip" }).click();
-    await page.getByRole("button", { name: "End trip" }).click();
+    await page.getByRole("dialog", { name: "End trip" }).getByRole("button", { name: "End trip" }).click();
     await expect(page.getByRole("heading", { name: "Trip ended" })).toBeVisible();
     expect((await db.query("select 1 from public.trips where user_id = $1", [angler.id])).rowCount).toBe(0);
     expect(await sentOffline(page)).toBe(0);
@@ -1309,8 +1329,9 @@ test.describe("the log screens' grid", () => {
       await panel(page, "Port diver").getByRole("button", { name: "Change it" }).click();
       await expect(page.locator("[data-swap-alert]")).toHaveText("Port rigger and Starboard rigger are past 45 min. Consider changing baits.");
       await layout(page, "The trip, swap due", width);
-      // Fish on from a pad opens that rod's prompt inside its card.
+      // Fish on from a pad opens its sheet at the bottom; the rod's row says when.
       await page.getByRole("button", { name: "Fish on, Starboard rigger" }).click();
+      await expect(page.getByRole("dialog", { name: "Fish on" })).toBeVisible();
       await expect(panel(page, "Starboard rigger").getByText(/^Fish on at /)).toBeVisible();
     });
   }

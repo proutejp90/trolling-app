@@ -298,3 +298,26 @@ dialog.lg-sheet-float { width: calc(100% - 24px); margin: auto 12px 12px; border
 .st-name { font-weight: 600; }
 .st-link { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 12px; color: var(--ink); font-weight: 600; text-decoration: none; }
 .st-seg-item:focus-visible, .st-switch:focus-visible, .st-link:focus-visible { outline: 2px solid var(--lume-text); outline-offset: -2px; }
+
+/* Fish on sheet and End trip (docs/FISH-ON-SHEET.md). Everything sits on the 6-column, 12px grid: species three across,
+   buttons in pairs, the end tally in thirds. */
+.fo-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 12px 12px; }
+.fo-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.fo-word { font-size: 28px; line-height: 32px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--on-glass-lume-text, var(--lume-text)); }
+.fo-species .wl-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.fo-species .wl-choice { min-height: 52px; justify-content: center; }
+.fo-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.fo-big { min-height: 64px; font-size: 18px; font-weight: 800; }
+.fo-done { display: flex; align-items: center; gap: 12px; }
+.fo-done-mark { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--lume-soft); color: var(--on-glass-lume-text, var(--lume-text)); }
+.lg-pad.lg-pad-fight { background: var(--lume); border-color: var(--lume); color: var(--lume-ink); }
+.lg-pad.lg-pad-fight .lg-pad-word { font-size: 20px; }
+.lg-pad.lg-pad-fight .lg-pad-rod { color: var(--lume-ink); }
+.fo-end.wl-btn { width: 100%; background: transparent; border: var(--stroke-hairline) solid var(--alert); color: var(--alert); }
+.fo-nudge { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+.fo-tally { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.fo-tally > div { display: flex; flex-direction: column; align-items: center; padding: 8px; border-radius: var(--radius-control, 8px); border: var(--stroke-hairline) solid var(--glass-hair); }
+.fo-tally b { font-size: 24px; line-height: 28px; }
+.fo-tally span { font-size: 12px; color: var(--ink-2); }
+.fo-seg[aria-checked="true"] { border-color: var(--ink); font-weight: 700; }
+.fo-head > .wl-btn { flex: none; white-space: nowrap; }
