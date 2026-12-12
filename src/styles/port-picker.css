@@ -36,3 +36,22 @@
 .pp-lake-here { color: var(--ink); cursor: default; }
 .pp-lake-none { color: var(--ink-3); font-weight: 500; cursor: default; }
 .pp-lake-tab:focus-visible, .pp-lake-to:focus-visible { outline: 2px solid var(--lume-text); outline-offset: -2px; border-radius: var(--radius-control, 8px); }
+
+/* Port and day on Home (docs/PORT-PICKER-CALM.md): three lake segments, one plain list in a single card, on the 12px grid. */
+.pp-seg { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-tile, 12px); border: var(--stroke-hairline) solid var(--glass-hair, var(--border)); background: var(--glass-inner, transparent); }
+.pp-seg-tab { min-height: var(--touch); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-control, 8px); background: none; color: var(--ink-2); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+.pp-seg-tab[aria-selected="true"] { color: var(--ink); background: var(--glass-control, var(--surface-2)); box-shadow: inset 0 0 0 var(--stroke-hairline) var(--border-strong); }
+.pp-seg-last { font-size: 11px; line-height: 14px; font-weight: 500; color: var(--ink-3); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-seg-tab:focus-visible { outline: 2px solid var(--lume-text); outline-offset: -2px; }
+.pp-calm-list { gap: 0; border-radius: var(--radius-tile, 12px); border: var(--stroke-hairline) solid var(--glass-hair, var(--border)); overflow: hidden; }
+.pp-calm-list > .pp-row + .pp-row { border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
+.pp-port.pp-calm { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 52px; padding: 0 var(--space-3); border: 0; border-radius: 0; background: none; box-shadow: none; text-align: left; }
+.pp-port.pp-calm[aria-current="true"] { background: var(--lume-soft); box-shadow: none; }
+.pp-port.pp-calm[aria-current="true"] .pp-name { font-weight: 700; }
+.pp-calm-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pp-calm-end { flex: none; display: flex; align-items: center; gap: var(--space-2); }
+.pp-calm-mi { font-size: 13px; color: var(--ink-2); }
+.pp-calm-check { display: inline-flex; width: 18px; color: var(--on-glass-lume-text, var(--lume-text)); }
+.pp-calm-home { flex: none; color: var(--ink-2); }
+.pp-calm-panel { display: flex; flex-direction: column; gap: var(--space-2); }
+.pp-make-home { display: inline-flex; align-items: center; gap: var(--space-2); align-self: flex-start; }

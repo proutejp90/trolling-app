@@ -28,9 +28,12 @@ export function TripCard({ port, lake = null, home, dateLine, stale, open, onOpe
       <Sheet open={open} onClose={onClose} className="lg-sheet" aria-label="Port and day">
         <div className="lg-sheet-in h1c-trip-sheet" data-trip-sheet>
           <div className="lg-sheet-top" data-sheet-handle><span className="lg-grab" aria-hidden="true" /></div>
-          <h2 className="text-title-3 m-0">Port and day</h2>
+          {/* Done at the top (docs/PORT-PICKER-CALM.md): the first thing the sheet focuses, so no keyboard opens with it. */}
+          <div className="h1c-sheet-head">
+            <h2 className="text-title-3 m-0">Port and day</h2>
+            <button type="button" className="home-link h1c-sheet-done" onClick={onClose} data-sheet-done>Done</button>
+          </div>
           {sheet}
-          <button type="button" className="wl-btn wl-glass-control" onClick={onClose}>Done</button>
         </div>
       </Sheet>
     </section>
