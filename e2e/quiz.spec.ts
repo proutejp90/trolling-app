@@ -1137,8 +1137,8 @@ test.describe("prefilled conditions and the forecast panel", () => {
       const r1 = (r: { min: number; max: number }) => `${r.min.toFixed(1)}–${r.max.toFixed(1)}`;
       const r0 = (r: { min: number; max: number }) => (r.min === r.max ? `${r.min}` : `${r.min}–${r.max}`);
       const depth = { min: Math.min(...setups.map((s) => s.depth_ft.min)), max: Math.max(...setups.map((s) => s.depth_ft.max)) };
-      // docs/HOME-H1C.md, 3.4: the label and the number, no bars.
-      await expect(page.locator("[data-answer-speed]")).toHaveText(`Speed at the lure${r1(rec.engine.spread_speed_mph)} mph`);
+      // docs/RUN-CARD-E4.md: the label, the number, its line and the bar's scale.
+      await expect(page.locator("[data-answer-speed]")).toHaveText(`Speed at the lure${r1(rec.engine.spread_speed_mph)} mphCan differ from your GPS1234`);
       await expect(page.locator("[data-answer-depth] .h1c-big-num")).toHaveText(`${r0(depth)} ft`);
       expect((await page.locator("[data-spread-row] .h1c-count .wl-num").allTextContents()).reduce((n, t) => n + Number(t), 0)).toBe(setups.length);
       // One row a lure type, with its line count; the first is the top pick.

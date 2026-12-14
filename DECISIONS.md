@@ -2114,3 +2114,7 @@ The owner asked for the species part of the result to be more visual and less in
 |---|---|
 | The catches page draws on DNR report rows, the lake model and (later) charter logs, with shared catches added at 5 anglers (`docs/CATCHES-DNR.md`) | The owner: "without anglers using it, how would we get it". |
 | A plain depth reader fills depths the model left blank, never over what it gave, and only when the paragraph is unambiguous | The model missed the depths in 4 of Grand Haven's last 6 reports. |
+
+## Run this today: speed and depth on their scales (14 Dec 2026)
+
+The owner picked E4 from the design boards: speed and depth in two matching tiles, each with today's range lit on its whole scale, and the break marked and named on the depth bar. It replaces "no bars" in HOME-H1C 3.4. The owner turned down the illustrated versions (a drawn water scene, drawn lures, sonar). The break comes from the water column first, then from the break the rules read, now carried on the recommendation as `break_ft`. See `docs/RUN-CARD-E4.md`.

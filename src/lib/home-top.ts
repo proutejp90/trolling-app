@@ -9,6 +9,7 @@ import { evidenceShare } from "./water-column";
 import { typeName } from "./reasons";
 import { focusIndex, hourLabel, timeWindow, type ForecastHour, type WaveHour } from "./forecast-view";
 import { windowCard } from "./dashboard";
+import { SPEED_SCALE as SPEED_SCALE_LOCAL } from "./gauge";
 
 type Range = { min: number; max: number };
 
@@ -168,6 +169,31 @@ export function scaleBand(range: { min: number; max: number }, scaleMin: number,
 /** The depth bar's scale: the water depth, or with none a quarter past the deepest number on the card (the lures or the break). */
 export function depthScale(depth: { min: number; max: number }, brk: { min: number; max: number } | null, waterFt: number | null): number {
   return waterFt ?? Math.round(Math.max(depth.max, brk?.max ?? 0) * 1.25);
+}
+
+/** Ticks closer than this, as a share of the bar, to the break's own tick are left out so the labels never touch. */
+const TICK_GAP = 25;
+export interface AnswerScale { band: { left: number; width: number }; mark: number | null; ticks: { at: number; label: string }[]; describe: string }
+
+/**
+ * The bar under each number on the Run this today card (docs/RUN-CARD-E4.md): today's range lit on its whole scale.
+ * Speed uses the Gauge's 1 to 4 mph. Depth runs from 0 to the water depth, or depthScale rounded up to 10 ft, with the break marked and named when there is one.
+ */
+export function answerScale(kind: "speed" | "depth", r: Range, brk: Range | null = null, waterFt: number | null = null): AnswerScale {
+  const pct = (v: number, lo: number, hi: number) => Math.round(((v - lo) / (hi - lo)) * 1000) / 10;
+  if (kind === "speed") {
+    const { min, max } = SPEED_SCALE_LOCAL;
+    const ticks = Array.from({ length: max - min + 1 }, (_, i) => ({ at: pct(min + i, min, max), label: String(min + i) }));
+    return { band: scaleBand(r, min, max), mark: null, ticks, describe: `${rangeText(r, 1)} mph on a scale of ${min} to ${max} mph` };
+  }
+  // The water depth as it is; otherwise depthScale rounded up to the next 10 ft so the end reads cleanly.
+  const max = waterFt ?? Math.ceil(depthScale(r, brk, null) / 10) * 10;
+  const b = brk ? brk.min : null;
+  const mark = b !== null && b > 0 && b < max ? pct(b, 0, max) : null;
+  const ends = [{ at: 0, label: "0" }, { at: 100, label: String(max) }];
+  const ticks = mark === null ? [ends[0]!, { at: 50, label: String(Math.round(max / 2)) }, ends[1]!]
+    : [...ends.filter((t) => Math.abs(t.at - mark) >= TICK_GAP), { at: mark, label: `${b} break` }].sort((x, y) => x.at - y.at);
+  return { band: scaleBand(r, 0, max), mark, ticks, describe: `${rangeText(r)} ft on a scale of 0 to ${max} ft${mark === null ? "" : `, break at ${b} ft`}` };
 }
 
 /** The line under the depth: where the lures run against the break, or the water fished, or nothing. */

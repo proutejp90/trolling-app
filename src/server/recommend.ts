@@ -102,6 +102,8 @@ export interface Recommendation {
   /** Each setup on one of the angler's rods, with the depth that rod runs it at. Null with the default boat. */
   spread: SpreadLine[] | null;
   conditions: Conditions;
+  /** The break depth the rules read, in feet: the angler's probe or answer, or a DNR report. Undefined in older stored answers. */
+  break_ft?: number | null;
   /** 0 to 5: where the depth came from, after the angler's answers are counted. */
   temp_source_level: number | "1m";
   /** Warm, target and cold water by depth, when a measured profile (probe or buoy) set the depth. Null otherwise: nothing is drawn from a model or a default. */
@@ -420,7 +422,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
       // A walleye port links to its own agency from Check current limits (docs/LAKES-WALLEYE-SPEC.md, 9).
       regulations: (engine.season.cold || trout) && !walleye, alerts_first: engine.season.cold,
     },
-    status, questions, engine, conditions, temp_source_level: level, temp_bands,
+    status, questions, engine, conditions, break_ft: context.break_depth_ft ?? null, temp_source_level: level, temp_bands,
     boat: rodCount ? { name: input.boat_name ?? "My rods", default: false, rods: rodCount } : { name: "Default", default: true, rods: null },
     spread,
     day: { is_today: conditions.is_today, kind: conditions.day_kind, time_window: conditions.time_window, days_to_trip: conditions.days_to_trip, updated_at: updated,

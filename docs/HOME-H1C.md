@@ -70,7 +70,7 @@ One `.wl-glass-panel`, 12px padding, a slightly brighter edge than the other car
 1. **Today at Muskegon** (the brief, from `BriefCard`): the heading as a `label` on the left ("Today at Muskegon", or "Thursday at Muskegon"), and on the right the source tag it shows today ("AI summary" with the sparkle, or "From the readings"). Under it, the brief's text in `body` (16/22), cut at **three lines** with an ellipsis. When it is longer, **More** in `lume-text` (48px target) shows the rest in place, and **Less** folds it back; the choice isn't remembered. Then a `--glass-hair` line. While the brief loads, its existing loading line shows here. The brief's rule chips stay hidden with Why.
 2. **Run this today** as the page's `h1` (26px, bold, 12px above). On a day that isn't today it reads "Run this on Thu, Oct 15", as now.
 3. **Confidence** as one line under the title, in `small` and `ink-2`, with the confidence icon: "Low confidence · no live readings yet". The word comes from `CONFIDENCE`; the short reason after the dot comes from the explanation's confidence reason, cut to its first clause. No chip, no amber fill.
-4. **Speed and depth**, 12px below, three columns each:
+4. **Speed and depth**, 12px below, three columns each. Since 14 Dec 2026 each sits in a tile with a line and its bar on its scale: see `docs/RUN-CARD-E4.md`, which replaces any "no bars" here:
    - "Speed at the lure" as a `label` (never just "Speed": anglers read speed off GPS at the boat, which differs), then `spread_speed_mph` as a range in `data` (30px), `lume-text`, unit "mph" at 13px.
    - "Depth" as a `label`, then the spread's depth range, 30px, `sonar`, unit "ft".
    - Both `nowrap`. No bars, no scale and no tinted tiles. The ranges and the scale stay in Water column.

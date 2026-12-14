@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import type { Recommendation } from "@/server/recommend";
 import type { StoredAlert } from "@/server/forecast-panel";
 import { LurePicture } from "@/components/ui/lure-picture";
-import { advisoryLine, rangeText, spreadDepth, spreadRows, waterNow, type Tile } from "@/lib/home-top";
+import { advisoryLine, answerScale, depthLine, rangeText, spreadDepth, spreadRows, waterNow, type AnswerScale, type Tile } from "@/lib/home-top";
 import { confidenceLine, noReadings, readingsNote } from "@/lib/home-h1c";
 import { SectionLabel } from "./home-rows";
 import { windSpark } from "@/lib/home-view";
@@ -60,27 +60,53 @@ export function AnswerShell({ rec, date, isToday, brief, reason, fallbackReason 
   );
 }
 
-/** The answer: speed at the lure and depth as two numbers, then one 56px row a lure type, each opening its setup in Lure details. */
-export function AnswerBody({ rec, open, onToggle, panel }: {
+/** Today's range lit on its whole scale, with the break marked on depth. The numbers are printed above it; the bar says the same in words. */
+function RangeScale({ s, kind }: { s: AnswerScale; kind: "speed" | "depth" }) {
+  return (
+    <div className="h1c-scale" role="img" aria-label={s.describe} data-scale={kind}>
+      <div className="h1c-scale-bar">
+        <span className={`h1c-scale-fill h1c-scale-${kind}`} style={{ left: `${s.band.left}%`, width: `${s.band.width}%` }} />
+        {s.mark === null ? null : <i className="h1c-scale-mark" data-scale-break style={{ left: `${s.mark}%` }} />}
+      </div>
+      <div className="h1c-scale-ticks" aria-hidden="true">
+        {s.ticks.map((t) => <span key={t.label} data-edge={t.at <= 0 ? "start" : t.at >= 100 ? "end" : undefined} style={{ left: `${t.at}%` }}>{t.label}</span>)}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The answer: speed at the lure and depth as two tiles on the same rows (docs/RUN-CARD-E4.md): label, number, a line,
+ * and today's range on its scale. Then one 56px row a lure type, each opening its setup in place.
+ */
+export function AnswerBody({ rec, open, onToggle, panel, brk = null }: {
   rec: Recommendation;
   /** The lure type whose panel is open under its row (docs/LURE-IN-PLACE.md), one at a time. */ open: string | null;
   onToggle: (type: string) => void; panel: (type: string) => ReactNode;
+  /** The break the depth bar marks: the water column's, or the one the rules read. */ brk?: { min: number; max: number } | null;
 }) {
   const result = rec.engine;
   if (!result.setups.length) {
     return <p className="h1c-pad text-ink-2" data-no-setup>Nothing in the catalog passes the rules for these conditions.</p>;
   }
   const depth = spreadDepth(result.setups)!, rows = spreadRows(result.setups);
+  const theBreak = brk ?? (rec.break_ft != null ? { min: rec.break_ft, max: rec.break_ft } : null);
+  const water = result.water_depth_ft?.max ?? null;
+  const speed = result.spread_speed_mph;
   return (
     <>
       <div className="h1c-big">
-        <div data-answer-speed className="h1c-half">
+        <div data-answer-speed className="h1c-half h1c-figure">
           <span className="wl-label">Speed at the lure</span>
-          <Refresh as="div" value={result.spread_speed_mph} className="rounded-md"><p className="h1c-big-num h1c-speed wl-num">{result.spread_speed_mph ? rangeText(result.spread_speed_mph, 1) : "—"}<span className="wl-unit"> mph</span></p></Refresh>
+          <Refresh as="div" value={speed} className="rounded-md"><p className="h1c-big-num h1c-speed wl-num">{speed ? rangeText(speed, 1) : "—"}<span className="wl-unit"> mph</span></p></Refresh>
+          <span className="h1c-figure-line h1c-speed">Can differ from your GPS</span>
+          {speed ? <RangeScale kind="speed" s={answerScale("speed", speed)} /> : null}
         </div>
-        <div data-answer-depth className="h1c-half">
+        <div data-answer-depth className="h1c-half h1c-figure">
           <span className="wl-label">Depth</span>
           <Refresh as="div" value={depth} className="rounded-md"><p className="h1c-big-num h1c-depth wl-num">{rangeText(depth)}<span className="wl-unit"> ft</span></p></Refresh>
+          <span className="h1c-figure-line h1c-depth" data-depth-line>{depthLine(depth, theBreak, water) ?? "down"}</span>
+          <RangeScale kind="depth" s={answerScale("depth", depth, theBreak, water)} />
         </div>
       </div>
       <ul className="h1c-spread" data-answer-spread aria-label="Your spread">
