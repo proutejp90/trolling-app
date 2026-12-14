@@ -143,18 +143,45 @@ test.describe("catch reports", () => {
     await expect(page.locator("[data-few]")).toContainText("4 of the 5 anglers needed have shared here this week");
   });
 
-  test("fewer than 5 anglers: a neutral progress bar, the DNR's report as written, and the invitation", async ({ page }) => {
-    await go(page, "muskegon");
-    const few = page.locator("[data-few]");
-    await expect(few).toContainText("3 of the 5 anglers needed have shared here this week");
-    await expect(few).toContainText("Anglers' catches show once 5 different anglers have shared at Muskegon in 7 days. Until then, here is the DNR's weekly report.");
-    await expect(few.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "3");
-    const dnr = page.locator("[data-dnr-card]");
-    await expect(dnr.getByRole("heading", { name: "Michigan DNR weekly report" })).toBeVisible();
-    await expect(dnr).toContainText("DNR");
-    await expect(page.locator("[data-tiles], [data-chart]")).toHaveCount(0);
-    await expect(page.locator("[data-invitation]")).toBeVisible();
-    await screens(page, "catches-few", [390]);
+  test("fewer than 5 anglers: a neutral progress bar, what the DNR's reports say (docs/CATCHES-DNR.md), and the invitation", async ({ page }) => {
+    // Two Muskegon boat reports, in the DNR's phrasing: the newest 9 days before the test's clock.
+    const seeded: string[] = [];
+    for (const [date, text, down, water] of [
+      ["2026-09-23", "E2E Muskegon: Chinook 35 to 90 feet down in 100 to 170 feet of water on orange spoons.", [35, 90], [100, 170]],
+      ["2026-10-05", "E2E Muskegon: immature Chinook in 50 to 110 feet of water, the top 50 feet, green spoons.", [0, 50], [50, 110]],
+    ] as const) {
+      const id = (await db.query(`insert into public.reports (source_url, report_date, raw_text) values ($1, $2, 'x') on conflict (source_url) do update set raw_text = 'x' returning id`, [`https://content.govdelivery.com/bulletins/gd/E2E-CATCH-${date}`, date])).rows[0].id;
+      seeded.push(id);
+      await db.query(
+        `insert into public.report_rows (report_id, port_id, species, source_paragraph, water_depth_min_ft, water_depth_max_ft, lure_depth_min_ft, lure_depth_max_ft, lures, colors, passed_validation, fished_from)
+         select $1, p.id, 'chinook', $2, $5, $6, $3, $4, '{spoon}', $7, true, 'boat' from public.ports p where p.name = 'Muskegon'`,
+        [id, text, down[0], down[1], water[0], water[1], date === "2026-09-23" ? ["orange"] : ["green"]]);
+    }
+    try {
+      await go(page, "muskegon");
+      const few = page.locator("[data-few]");
+      await expect(few).toContainText("3 of the 5 anglers needed have shared here this week");
+      await expect(few).toContainText("Anglers' catches show once 5 different anglers have shared at Muskegon in 7 days. Until then, the figures above come from the DNR's weekly reports.");
+      await expect(few.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "3");
+      // The last reports in the window, each figure with how many reports gave it.
+      const recent = page.locator("[data-dnr-recent]");
+      await expect(recent).toContainText("The last DNR report");
+      await expect(recent).toContainText("Spoon");
+      await expect(recent).toContainText("0–50 ft");
+      await expect(recent).toContainText("50–110 ft");
+      // The season: a bar a report, tap one for the DNR's own words; a table view with the same numbers.
+      const season = page.locator("[data-dnr-season]");
+      await expect(season.locator("[data-report]")).toHaveCount(2);
+      await season.locator("[data-report='2026-09-23']").click();
+      await expect(season.locator("[data-dnr-quote]")).toContainText("35 to 90 feet down in 100 to 170 feet of water");
+      await expect(season.locator("[data-report='2026-09-23']")).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator("[data-dnr-off]")).toHaveCount(0);
+      await expect(page.locator("[data-tiles], [data-chart]")).toHaveCount(0);
+      await expect(page.locator("[data-invitation]")).toBeVisible();
+      await screens(page, "catches-few", [390]);
+    } finally {
+      await db.query("delete from public.reports where id = any($1)", [seeded]);
+    }
   });
 
   test("the screen sits on the grid: 48px targets, three corner sizes, no sideways scroll, and it is reached from the port page", async ({ page }) => {

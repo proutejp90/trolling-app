@@ -30,3 +30,25 @@
 .share-delete:disabled { color: var(--ink-3); }
 .share-confirm { display: flex; flex-direction: column; gap: var(--space-3); }
 .share-head { padding: var(--space-3) var(--space-4) 0; }
+
+/* What's working from the DNR's reports (docs/CATCHES-DNR.md, 2): figures in thirds, one bar per report, on the 12px grid. */
+.dnr-card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); }
+.dnr-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.dnr-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.dnr-fig { display: flex; flex-direction: column; min-width: 0; }
+.dnr-fig-num { margin: 0; font-size: 26px; line-height: 30px; overflow-wrap: anywhere; }
+.dnr-fig-num small { font-size: 12px; color: var(--ink-2); }
+.dnr-fig-lume { color: var(--on-glass-lume-text, var(--lume-text)); }
+.dnr-season { display: grid; gap: var(--space-1); }
+.dnr-col { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-1); min-height: var(--touch); padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.dnr-track { position: relative; display: block; height: 200px; border-radius: 2px; background: var(--glass-inner, var(--surface-2)); overflow: hidden; }
+.dnr-water { position: absolute; left: 0; right: 0; border-top: 2px solid var(--ink-3); background: repeating-linear-gradient(135deg, var(--glass-hair, var(--border)) 0 2px, transparent 2px 6px); }
+.dnr-down { position: absolute; left: 18%; right: 18%; border-radius: 2px; }
+.dnr-col[aria-pressed="true"] .dnr-down { box-shadow: 0 0 0 2px var(--ink); }
+.dnr-col:focus-visible { outline: 2px solid var(--lume-text); outline-offset: 2px; border-radius: 2px; }
+.dnr-date { font-size: 11px; line-height: 14px; text-align: center; color: var(--ink-2); white-space: nowrap; }
+.dnr-key { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; }
+.dnr-key > span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.dnr-key i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
+.dnr-key-water { border-top: 2px solid var(--ink-3); background: repeating-linear-gradient(135deg, var(--ink-3) 0 1px, transparent 1px 4px); }
+.dnr-quote { display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-3); border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }

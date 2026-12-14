@@ -10,6 +10,7 @@
 import { fallbackFor, type Fallback } from "@/lib/port-fallback";
 import { createHash } from "node:crypto";
 import { depthBand, speedBand, timeWindow, zoneFor } from "@/lib/catch-bands";
+import { recentFrom, seasonFrom, type DnrRow, type DnrSeason } from "@/lib/catches-dnr";
 import type { Queryable } from "./db";
 import { portWorked } from "./lakes";
 
@@ -87,7 +88,13 @@ export interface Count { name: string; n: number }
 export interface Band { band: number; n: number }
 export interface PatternCount { id: string; name: string; base_color: string | null; n: number }
 /** `fallback` is set only for a port on a lake with basins: which level of the new-port order this is, and its label. */
-interface Common { port: string; sharer: boolean; window_days: number; needed: number; fallback?: Fallback }
+/** The lake model at the port's mid point today (docs/CATCHES-DNR.md, 2): null when the model has nothing recent. */
+export interface LakeToday { surface_f: number | null; break_ft: number | null; bottom_ft: number; at: string }
+interface Common {
+  port: string; sharer: boolean; window_days: number; needed: number; fallback?: Fallback;
+  /** What's working from the DNR's weekly reports, with no anglers needed (docs/CATCHES-DNR.md, 2). */
+  season: DnrSeason; lake: LakeToday | null;
+}
 export type CatchReport =
   | (Common & { state: "few"; reporters: number; dnr: { report_date: string; text: string | null } | null })
   | (Common & {
@@ -101,6 +108,31 @@ function miles(aLat: number, aLon: number, bLat: number, bLon: number) {
   const r = (d: number) => (d * Math.PI) / 180, R = 3958.8;
   const h = Math.sin(r(bLat - aLat) / 2) ** 2 + Math.cos(r(aLat)) * Math.cos(r(bLat)) * Math.sin(r(bLon - aLon) / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/** The port's boat reports from the last 240 days, so the off-season still shows last fall. */
+async function dnrSeason(q: Queryable, portId: string, today: string, recentDays: number): Promise<DnrSeason> {
+  const rows = (await q.query(
+    `select u.report_date::text as report_date, u.species, u.fished_from, u.source_paragraph, u.lures, u.colors,
+            u.lure_depth_min_ft::float as lure_depth_min_ft, u.lure_depth_max_ft::float as lure_depth_max_ft,
+            u.water_depth_min_ft::float as water_depth_min_ft, u.water_depth_max_ft::float as water_depth_max_ft
+       from public.usable_report_rows u
+      where u.port_id = $1 and u.report_date <= $2::date and u.report_date > $2::date - 240
+      order by u.report_date`, [portId, today])).rows as DnrRow[];
+  const reports = seasonFrom(rows.map((r) => ({ ...r, lures: r.lures ?? [], colors: r.colors ?? [] })));
+  return { reports, recent: recentFrom(reports, today, recentDays), last_report: reports.at(-1)?.report_date ?? null };
+}
+
+/** The newest modeled hour at the port's mid point, within the last two days. */
+async function lakeToday(q: Queryable, portId: string, now: Date): Promise<LakeToday | null> {
+  const r = (await q.query(
+    `select mp.bottom_depth_m::float as bottom_m, pr.surface_temp_c::float as surface_c, pr.break_depth_m::float as break_m, pr.valid_at
+       from public.model_points mp join public.model_profiles pr on pr.model_point_id = mp.id
+      where mp.port_id = $1 and mp.label = 'mid' and pr.valid_at <= $2 and pr.valid_at > $2::timestamptz - interval '2 days'
+      order by pr.valid_at desc limit 1`, [portId, now])).rows[0];
+  if (!r) return null;
+  const ft = (m: number | null) => (m === null ? null : Math.round(m * 3.281));
+  return { surface_f: r.surface_c === null ? null : Math.round(r.surface_c * 9 / 5 + 32), break_ft: ft(r.break_m), bottom_ft: ft(r.bottom_m)!, at: new Date(r.valid_at).toISOString() };
 }
 
 /** A port's catches over the window: the floor first, then the totals, with patterns and speeds for sharers only. */
@@ -118,7 +150,7 @@ export async function catchReport(q: Queryable, ask: { port: string; nearby: boo
     const { rows } = await q.query(`select s.port_id, count(distinct s.reporter_hash)::int as n from public.shared_catches s where s.port_id = any($1) and ${live} group by s.port_id`, [ids, ...base]);
     return new Map(rows.map((r) => [r.port_id as string, Number(r.n)]));
   };
-  const common: Common = { port: home.name, sharer, window_days: lim.days, needed: lim.min };
+  const common: Common = { port: home.name, sharer, window_days: lim.days, needed: lim.min, season: await dnrSeason(q, home.id, today, lim.dnrDays), lake: await lakeToday(q, home.id, ask.now) };
   const here = (await reportersAt([home.id])).get(home.id) ?? 0;
   let ports = [home];
   // A port on a lake with basins falls back to its basin's figures, then the agency's report, then the starting pattern.
