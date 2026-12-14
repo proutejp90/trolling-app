@@ -25,6 +25,10 @@ Padding is 8 above and below and 12 at the sides, so each tile is 112 tall, on t
 
 The arithmetic is `answerScale` in `src/lib/home-top.ts`, with tests in `tests/home-top.test.ts`.
 
+## Colour and size
+
+The speed bar's lit range is filled lume. Home keeps lume fills for things you tap (Start a trip); the bar is a mark on a scale, not a control, so the check in `e2e/home-refine.spec.ts` leaves `.h1c-scale-fill` out. Scale numbers are 12px, Home's smallest text.
+
 ## Words
 
 Each bar is `role="img"` with its numbers in words ("60–80 ft on a scale of 0 to 100 ft, break at 60 ft"). The numbers are also printed above it, so the bar adds no figure the card doesn't say. There are no drawings: the owner turned down the illustrated versions.

@@ -133,7 +133,7 @@
 /* Run this today's two tiles (docs/RUN-CARD-E4.md): the same rows in both, on the 8px baseline.
    Label 16, number 32, line 16, bar 16, scale 16, inside 8 above and below: 112 tall, so the bars sit level. */
 .h1c .h1c-big { column-gap: var(--h1c-gap); }
-.h1c-figure { display: grid; grid-template-rows: 16px 32px 16px 16px 16px; gap: 0; padding: var(--space-2) var(--h1c-pad); border-radius: var(--radius-tile); background: var(--glass-inner, var(--surface-2)); }
+.h1c-figure { display: grid; grid-template-rows: 16px 32px 16px 16px 16px; gap: 0; padding: var(--space-2) var(--h1c-pad); border-radius: var(--radius-tile); background: var(--surface-2); }
 .h1c-figure > .wl-label { grid-row: 1; line-height: 16px; }
 .h1c-figure .h1c-big-num { line-height: 32px; }
 .h1c-figure-line { grid-row: 3; font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -144,7 +144,7 @@
 .h1c-scale-speed { background: var(--lume); }
 .h1c-scale-depth { background: var(--sonar); }
 .h1c-scale-mark { position: absolute; top: 0; height: 16px; border-left: 2px dashed var(--ink-2); }
-.h1c-scale-ticks { position: relative; height: 16px; font-size: 11px; line-height: 16px; color: var(--ink-2); }
+.h1c-scale-ticks { position: relative; height: 16px; font-size: 12px; line-height: 16px; color: var(--ink-2); }
 .h1c-scale-ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
 .h1c-scale-ticks span[data-edge="start"] { transform: none; }
 .h1c-scale-ticks span[data-edge="end"] { transform: translateX(-100%); }
