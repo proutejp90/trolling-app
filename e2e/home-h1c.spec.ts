@@ -88,7 +88,7 @@ test("the pin and the Home port tag are ember only for the home port", async ({ 
   await expect(page.locator("[data-pin]")).toHaveAttribute("data-pin", "home");
 });
 
-test("confidence is a line with its icon and word; speed and depth have no bars; a lure row opens its panel in place", async ({ page }) => {
+test("confidence is a line with its icon and word; speed and depth each have a bar on their scale; a lure row opens its panel in place", async ({ page }) => {
   await home(page);
   const line = page.locator("[data-confidence]");
   await expect(line).toHaveText(/^(High|Medium|Low) confidence · \S/);
@@ -96,8 +96,14 @@ test("confidence is a line with its icon and word; speed and depth have no bars;
   // No chips on the card itself; a lure's colours carry theirs inside its panel, closed for now.
   await expect(page.locator("[data-answer] .wl-chip:not(.ai-badge)").filter({ visible: true })).toHaveCount(0);
   await expect(page.locator("[data-answer-speed] .wl-label")).toHaveText("Speed at the lure");
+  await expect(page.locator("[data-answer-speed] .h1c-figure-line")).toHaveText("Can differ from your GPS");
   await expect(page.locator("[data-answer-depth] .wl-label")).toHaveText("Depth");
-  await expect(page.locator("[data-answer] [data-scale]")).toHaveCount(0);
+  // Each number has its bar (docs/RUN-CARD-E4.md), said in words for anyone who cannot see it, and the two bars sit level.
+  await expect(page.locator("[data-answer] [data-scale]")).toHaveCount(2);
+  await expect(page.locator('[data-scale="speed"]')).toHaveAttribute("aria-label", /^\d\.\d(–\d\.\d)? mph on a scale of 1 to 4 mph$/);
+  await expect(page.locator('[data-scale="depth"]')).toHaveAttribute("aria-label", /^\d+(–\d+)? ft on a scale of 0 to \d+ ft(, break at \d+ ft)?$/);
+  const [sb, db] = await Promise.all([page.locator('[data-scale="speed"] .h1c-scale-bar').boundingBox(), page.locator('[data-scale="depth"] .h1c-scale-bar').boundingBox()]);
+  expect(Math.abs(sb!.y - db!.y)).toBeLessThan(1);
   const row = page.locator("[data-spread-row]").first();
   const type = await row.getAttribute("data-spread-row");
   await row.click();

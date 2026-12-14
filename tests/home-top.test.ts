@@ -120,3 +120,31 @@ describe("Run this today's dial and column (docs/HOME-REFINE.md, 4.7)", () => {
     expect(depthLine({ min: 52, max: 58 }, null, null)).toBeNull();
   });
 });
+
+describe("answerScale (docs/RUN-CARD-E4.md)", () => {
+  it("puts speed on the Gauge's 1 to 4 mph scale with a tick each mph", async () => {
+    const { answerScale } = await import("../src/lib/home-top");
+    const s = answerScale("speed", { min: 1.8, max: 2.2 });
+    expect(s.band).toEqual({ left: 26.7, width: 13.3 });
+    expect(s.ticks.map((t) => t.label)).toEqual(["1", "2", "3", "4"]);
+    expect(s.mark).toBeNull();
+    expect(s.describe).toBe("1.8–2.2 mph on a scale of 1 to 4 mph");
+  });
+  it("marks and names the break on depth, and drops an end tick that would touch it", async () => {
+    const { answerScale } = await import("../src/lib/home-top");
+    const s = answerScale("depth", { min: 60, max: 80 }, { min: 60, max: 60 }, null);
+    expect(s.mark).toBe(60); // scale 0 to 100: a quarter past 80
+    expect(s.ticks.map((t) => t.label)).toEqual(["0", "60 break", "100"]);
+    expect(s.describe).toBe("60–80 ft on a scale of 0 to 100 ft, break at 60 ft");
+    const near = answerScale("depth", { min: 60, max: 80 }, { min: 95, max: 95 }, null);
+    expect(near.ticks.map((t) => t.label)).toEqual(["0", "95 break"]); // scale 120; the break sits 21% from its end
+    expect(answerScale("depth", { min: 70, max: 90 }, null, null).ticks.map((t) => t.label)).toEqual(["0", "60", "120"]);
+  });
+  it("uses the water depth as the scale and a middle tick when there is no break", async () => {
+    const { answerScale } = await import("../src/lib/home-top");
+    const s = answerScale("depth", { min: 30, max: 50 }, null, 140);
+    expect(s.ticks.map((t) => t.label)).toEqual(["0", "70", "140"]);
+    expect(s.band.left).toBeCloseTo(21.4, 1);
+    expect(s.mark).toBeNull();
+  });
+});
