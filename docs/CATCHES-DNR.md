@@ -1,0 +1,38 @@
+# Catches from DNR reports, the lake model and charter logs
+
+Owner, 12 Dec 2026. Mocks: CatchesRedesign, CatchesWaterColumn and CatchesRealData on the design canvas.
+
+The catches page has to say what's working at a port before any angler shares. Three sources need no anglers:
+
+| Source | What it gives | Where it is |
+|---|---|---|
+| DNR weekly reports | Species, how far down, water depth fished, lures, colors | `report_rows`, read every week in season |
+| Lake model | Surface temperature, the break, the depth at each port's near, mid and offshore points | `model_points`, `model_profiles` |
+| DNR charter logs | Fish kept per month by species, catch per trip | The DNR's port tables (an import, later) |
+
+Shared angler catches join once a port has 5 anglers, labelled as their own source.
+
+## 1. Depths the model missed
+
+The model that reads each report paragraph sometimes leaves the depths blank even when the paragraph gives them. In Grand Haven's last six reports it missed four, for example "the top 50 feet of the water column ... in 80 to 130 feet of water".
+
+`src/server/reports/depths.ts` is a plain reader for the common phrasings:
+
+- "35 to 90 feet down" and "down 40 to 60 feet" give how far down.
+- "the top 50 feet" gives 0 to 50 down.
+- "in 60 to 180 feet of water" gives the water depth; one depth goes in both ends.
+
+It fills a depth only when all of these hold:
+
+- the row's depth is blank (it never replaces what the model gave);
+- the row is a boat row;
+- the paragraph has one range of each kind (two ranges mean two spots);
+- no other boat row from the same paragraph already has depths (those belong to that fish).
+
+The report job runs it on every new paragraph. `scripts/backfill-report-depths.mts` fills the rows already stored: it lists the changes, and `--write` makes them. Rows someone reviewed are never touched.
+
+## 2. The page (next)
+
+- **What's working, from the DNR:** the last 4 reports summed up (lure, how far down, water depth), then every boat report of the season as a bar of how far down over the water depth fished. Tap a bar for the DNR's own words.
+- **Off-season:** the page says the reports run spring to fall, shows the lake model for today, and last fall's final reports.
+- **Usually, by month:** from the charter import, once it's built.
