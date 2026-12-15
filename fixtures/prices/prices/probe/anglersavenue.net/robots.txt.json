@@ -1,0 +1,7 @@
+{
+ "url": "https://anglersavenue.net/robots.txt",
+ "recorded_at": "2026-12-15T20:54:29.099Z",
+ "status": 200,
+ "body": "User-Agent: *\nDisallow: /\n",
+ "headers": {}
+}

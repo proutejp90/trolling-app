@@ -1,0 +1,7 @@
+{
+ "url": "https://dreamweaverlures.com/products.json?limit=1",
+ "recorded_at": "2026-12-15T20:54:35.917Z",
+ "status": 404,
+ "body": "<!DOCTYPE html>\n\n<html lang=\"en\" class=\"antialiased\"\n      data-theme=\"dark\"\n      data-theme-pref=\"dark\"\n      \n                  >\n<head>\n    <meta charset=\"utf-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\n    \n    <meta name=\"google-site-verification\" content=\"_zBk9VUCGP1eS2-qrtjJhfZcTwl8y0H50Fv85LQEjaU\">\n        <script>\n        window.dataLayer = window.dataLayer || [];\n        function gtag() { dataLayer.push(arguments); }\n        // Consent Mode v2 — set before gtag.js loads so every hit, including\n        // the very first, already carries these default\n<!-- cut short for the fixture -->",
+ "headers": {}
+}

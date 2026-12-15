@@ -1,0 +1,9 @@
+{
+ "url": "https://reelmichigananglers.com/meta.json",
+ "recorded_at": "2026-12-15T20:54:09.494Z",
+ "status": 200,
+ "body": "{\"id\":68729929839,\"name\":\"RMA Tackle Co\",\"city\":\"Saranac\",\"province\":\"Michigan\",\"country\":\"US\",\"currency\":\"USD\",\"domain\":\"reelmichigananglers.com\",\"url\":\"https:\\/\\/reelmichigananglers.com\",\"myshopify_domain\":\"dnjm0h-3b.myshopify.com\",\"description\":\"Shop premium steelhead, salmon \\u0026 walleye fishing tackle — UV glow beads, jigs, spoons, lures \\u0026 apparel. Built for Great Lakes anglers. Free shipping available.\\n\",\"ships_to_countries\":[\"CA\",\"US\"],\"money_format\":\"${{amount}}\",\"published_collections_count\":41,\"published_products_count\":769,\"shopify_pay_enabled_card_brands\":[\"visa\",\"master\",\"american_express\",\"discover\",\"diners_club\"],\"offers_shop_pay_installments\":true}",
+ "headers": {
+  "powered-by": "Shopify"
+ }
+}

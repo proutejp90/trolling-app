@@ -1,0 +1,9 @@
+{
+ "url": "https://discounttackle.com/meta.json",
+ "recorded_at": "2026-12-15T20:54:13.840Z",
+ "status": 200,
+ "body": "{\"id\":2165047351,\"name\":\"Discount Tackle\",\"city\":\"Wilsonville\",\"province\":\"Oregon\",\"country\":\"US\",\"currency\":\"USD\",\"domain\":\"discounttackle.com\",\"url\":\"https:\\/\\/discounttackle.com\",\"myshopify_domain\":\"discount-tackle-dotcom.myshopify.com\",\"description\":\"Only at Discount Tackle can you save on top fishing brands - all day, every day. Why wait for a sale - shop at Discount Tackle and save today!\",\"ships_to_countries\":[\"*\",\"AD\",\"AG\",\"AI\",\"AL\",\"AM\",\"AN\",\"AR\",\"AT\",\"AU\",\"AW\",\"BA\",\"BB\",\"BE\",\"BG\",\"BL\",\"BM\",\"BO\",\"BQ\",\"BR\",\"BS\",\"BY\",\"BZ\",\"CA\",\"CH\",\"CK\",\"CL\",\"CO\",\"CR\",\"CZ\",\"DE\",\"DK\",\"DM\",\"DO\",\"EC\",\"EE\",\"ES\",\"FI\",\"FJ\",\"FK\",\"FR\",\"GB\",\"GD\",\"GE\",\"GF\",\"GL\",\"GR\",\"GT\",\"GY\",\"HN\",\"HR\",\"HT\",\"HU\",\"IE\",\"IM\",\"IS\",\"IT\",\"JM\",\"KN\",\"KY\",\"LC\",\"LI\",\"LT\",\"LU\",\"LV\",\"MC\",\"MD\",\"ME\",\"MF\",\"MK\",\"MQ\",\"MS\",\"MT\",\"MX\",\"NI\",\"NL\",\"NO\",\"NZ\",\"PA\",\"PE\",\"PF\",\"PL\",\"PM\",\"PT\",\"PY\",\"RE\",\"RO\",\"RS\",\"SE\",\"SI\",\"SK\",\"SM\",\"SR\",\"SV\",\"SX\",\"TC\",\"TR\",\"TT\",\"UA\",\"UM\",\"US\",\"UY\",\"VC\",\"VG\",\"WS\",\"YT\"],\"money_format\":\"${{amount}}\",\"published_collections_count\":785,\"published_products_count\":6031,\"shopify_pay_enabled_card_brands\":[\"visa\",\"master\",\"american_express\",\"discover\",\"diners_club\"],\"offers_shop_pay_installments\":true}",
+ "headers": {
+  "powered-by": "Shopify"
+ }
+}

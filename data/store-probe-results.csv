@@ -1,33 +1,33 @@
-name,domain,result,http_status,is_shopify,currency,sample_product_count,sku_fill_rate,vendor_is_store_name,checked_at,notes
-Lake Michigan Angler,lakemichiganangler.com,pass,200,true,USD,250,0.29,false,2026-12-15T20:10:21.314Z,
-Tangled Tackle Co,tangledtacklecompany.com,pass,200,true,USD,250,0.03,true,2026-12-15T20:10:25.092Z,
-Fisher Tackle Company,fishertacklecompany.com,pass,200,true,USD,117,0.96,true,2026-12-15T20:10:28.644Z,
-Reel Michigan Anglers (RMA Tackle Co),reelmichigananglers.com,pass,200,true,USD,250,0.02,true,2026-12-15T20:10:33.217Z,
-Discount Tackle,discounttackle.com,pass,200,true,USD,250,1.00,false,2026-12-15T20:10:37.082Z,
-Fishing World,fishingworld.ca,pass,200,true,CAD,250,0.99,false,2026-12-15T20:10:40.939Z,
-Angling Sports,anglingsports.ca,pass,200,true,CAD,250,0.77,false,2026-12-15T20:10:44.342Z,
-FishUSA,fishusa.com,not_shopify,404,false,,,,,2026-12-15T20:10:48.189Z,
-FISH307,fish307.com,not_shopify,404,false,,,,,2026-12-15T20:10:52.469Z,
-Sportsman's Warehouse,sportsmans.com,not_shopify,404,false,,,,,2026-12-15T20:10:55.708Z,
-Bass Pro Shops,basspro.com,blocked,403,,,,,,2026-12-15T20:10:58.935Z,robots.txt refused
-Cabela's,cabelas.com,blocked,403,,,,,,2026-12-15T20:10:59.275Z,robots.txt refused
-Dick's Sporting Goods,dickssportinggoods.com,blocked,403,,,,,,2026-12-15T20:10:59.449Z,robots.txt refused
-Fleet Farm,fleetfarm.com,not_shopify,200,false,,,,,2026-12-15T20:11:00.870Z,products.json is not a product list
-Blain's Farm & Fleet,farmandfleet.com,blocked,403,,,,,,2026-12-15T20:11:04.498Z,
-Omnia Fishing,omniafishing.com,not_shopify,200,false,,,,,2026-12-15T20:11:05.552Z,products.json is not a product list
-Vandam Warehouse,vandamwarehouse.com,not_shopify,404,false,,,,,2026-12-15T20:11:08.639Z,
-Walmart,walmart.com,not_shopify,200,false,,,,,2026-12-15T20:11:09.964Z,products.json is not a product list
-Amazon,amazon.com,not_shopify,404,false,,,,,2026-12-15T20:11:14.007Z,
-Captain Chuck's II (Ludington MI),capt-chuck.com,pass,200,true,USD,250,1.00,false,2026-12-15T20:11:17.110Z,
-Fish On (Nunica MI),fishonshop.com,not_shopify,200,false,,,,,2026-12-15T20:11:21.450Z,products.json is not a product list
-Angler's Avenue (Sheboygan WI),anglersavenue.net,robots_disallow,200,,,,,,2026-12-15T20:11:22.489Z,
-Howie's Tackle (Sturgeon Bay WI),howiestackle.com,not_shopify,404,false,,,,,2026-12-15T20:11:54.004Z,
-All in the Same Boat (Niagara NY),asbtackle.com,error,,,,,,,2026-12-15T20:11:57.063Z,fetch failed: Request was cancelled.
-Captain's Cove (Lake Ontario NY),captainscoveescape.com,not_shopify,404,false,,,,,2026-12-15T20:11:57.446Z,
-Dreamweaver Lures (Ludington MI),dreamweaverlures.com,not_shopify,404,false,,,,,2026-12-15T20:12:00.246Z,
-Moonshine Lures,,no_domain,,,,,,,2026-12-15T20:12:01.296Z,
-A-Tom-Mik,,no_domain,,,,,,,2026-12-15T20:12:01.296Z,
-Michigan Stinger (Advance Tackle),themichiganstinger.com,not_shopify,404,false,,,,,2026-12-15T20:12:01.296Z,
-Silver Streak (Wolverine Tackle),catchmorefish.com,error,,,,,,,2026-12-15T20:12:06.930Z,fetch failed: CERT_HAS_EXPIRED
-Yeck Lures,fishyecklures.com,error,,,,,,,2026-12-15T20:12:07.349Z,fetch failed: Request was cancelled.
-Pro-Troll,stores.protrollsales.com,not_shopify,404,false,,,,,2026-12-15T20:12:13.288Z,
+name,domain,result,http_status,currency,sample_product_count,sku_fill_rate,vendor_is_store_name,checked_at,notes
+Lake Michigan Angler,lakemichiganangler.com,pass,200,USD,250,0.29,false,2026-12-15T20:53:55.715Z,
+Tangled Tackle Co,tangledtacklecompany.com,pass,200,USD,250,0.03,true,2026-12-15T20:53:59.026Z,
+Fisher Tackle Company,fishertacklecompany.com,pass,200,USD,117,0.96,true,2026-12-15T20:54:02.860Z,
+Reel Michigan Anglers (RMA Tackle Co),reelmichigananglers.com,pass,200,USD,250,0.02,true,2026-12-15T20:54:07.376Z,
+Discount Tackle,discounttackle.com,pass,200,USD,250,1.00,false,2026-12-15T20:54:10.995Z,
+Fishing World,fishingworld.ca,pass,200,CAD,250,0.99,false,2026-12-15T20:54:14.637Z,
+Angling Sports,anglingsports.ca,pass,200,CAD,250,0.77,false,2026-12-15T20:54:17.889Z,
+FishUSA,fishusa.com,not_shopify,,,,,,2026-12-15T20:54:21.734Z,not fetched: the list says bigcommerce
+FISH307,fish307.com,not_shopify,,,,,,2026-12-15T20:54:21.734Z,not fetched: the list says bigcommerce
+Sportsman's Warehouse,sportsmans.com,not_shopify,,,,,,2026-12-15T20:54:21.734Z,not fetched: the list says custom
+Bass Pro Shops,basspro.com,not_shopify,,,,,,2026-12-15T20:54:21.735Z,not fetched: the list says custom
+Cabela's,cabelas.com,not_shopify,,,,,,2026-12-15T20:54:21.735Z,not fetched: the list says custom
+Dick's Sporting Goods,dickssportinggoods.com,not_shopify,,,,,,2026-12-15T20:54:21.736Z,not fetched: the list says custom
+Fleet Farm,fleetfarm.com,not_shopify,,,,,,2026-12-15T20:54:21.736Z,not fetched: the list says custom
+Blain's Farm & Fleet,farmandfleet.com,not_shopify,,,,,,2026-12-15T20:54:21.736Z,not fetched: the list says custom
+Omnia Fishing,omniafishing.com,not_shopify,,,,,,2026-12-15T20:54:21.737Z,not fetched: the list says custom
+Vandam Warehouse,vandamwarehouse.com,not_shopify,404,,,,,2026-12-15T20:54:21.738Z,
+Walmart,walmart.com,not_shopify,,,,,,2026-12-15T20:54:23.053Z,not fetched: the list says custom
+Amazon,amazon.com,not_shopify,,,,,,2026-12-15T20:54:23.054Z,not fetched: the list says custom
+Captain Chuck's II (Ludington MI),capt-chuck.com,pass,200,USD,250,1.00,false,2026-12-15T20:54:23.054Z,
+Fish On (Nunica MI),fishonshop.com,not_shopify,200,,,,,2026-12-15T20:54:27.208Z,products.json is not a product list
+Angler's Avenue (Sheboygan WI),anglersavenue.net,robots_disallow,200,,,,,2026-12-15T20:54:28.248Z,
+Howie's Tackle (Sturgeon Bay WI),howiestackle.com,not_shopify,404,,,,,2026-12-15T20:54:29.099Z,
+All in the Same Boat (Niagara NY),asbtackle.com,error,,,,,,2026-12-15T20:54:32.163Z,Fetch failed for prices/probe/asbtackle.com/robots.txt: fetch failed: Request was cancelled.
+Captain's Cove (Lake Ontario NY),captainscoveescape.com,not_shopify,404,,,,,2026-12-15T20:54:32.489Z,
+Dreamweaver Lures (Ludington MI),dreamweaverlures.com,not_shopify,404,,,,,2026-12-15T20:54:34.868Z,
+Moonshine Lures,,no_domain,,,,,,2026-12-15T20:54:35.918Z,
+A-Tom-Mik,,no_domain,,,,,,2026-12-15T20:54:35.918Z,
+Michigan Stinger (Advance Tackle),themichiganstinger.com,not_shopify,404,,,,,2026-12-15T20:54:35.918Z,
+Silver Streak (Wolverine Tackle),catchmorefish.com,error,,,,,,2026-12-15T20:54:37.060Z,Fetch failed for prices/probe/catchmorefish.com/robots.txt: fetch failed: CERT_HAS_EXPIRED
+Yeck Lures,fishyecklures.com,error,,,,,,2026-12-15T20:54:37.674Z,Fetch failed for prices/probe/fishyecklures.com/robots.txt: fetch failed: Request was cancelled.
+Pro-Troll,stores.protrollsales.com,not_shopify,404,,,,,2026-12-15T20:54:44.323Z,

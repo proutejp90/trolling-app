@@ -1,0 +1,9 @@
+{
+ "url": "https://fishingworld.ca/meta.json",
+ "recorded_at": "2026-12-15T20:54:16.733Z",
+ "status": 200,
+ "body": "{\"id\":21305727,\"name\":\"Fishing World\",\"city\":\"Hamilton\",\"province\":\"Ontario\",\"country\":\"CA\",\"currency\":\"CAD\",\"domain\":\"fishingworld.ca\",\"url\":\"https:\\/\\/fishingworld.ca\",\"myshopify_domain\":\"fishing-world-canada.myshopify.com\",\"description\":\"Fishing World is your trusted source for premium fishing gear in Canada. Since 1989, we’ve offered top brand rods, reels, tackle, electronics and accessories . Based in Hamilton, Ontario, we provide expert advice and fast Canada-wide shipping to help every angler succeed on the water.\",\"ships_to_countries\":[\"CA\",\"US\"],\"money_format\":\"${{amount}}\",\"published_collections_count\":274,\"published_products_count\":3336,\"shopify_pay_enabled_card_brands\":[\"visa\",\"master\",\"interac\"],\"offers_shop_pay_installments\":true}",
+ "headers": {
+  "powered-by": "Shopify"
+ }
+}

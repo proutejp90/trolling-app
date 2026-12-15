@@ -1,0 +1,9 @@
+{
+ "url": "https://tangledtacklecompany.com/products.json?limit=1",
+ "recorded_at": "2026-12-15T20:54:00.134Z",
+ "status": 200,
+ "body": "{\"products\":[{\"id\":16057664471285,\"title\":\"Rapala Shad Rap Sz7\",\"handle\":\"rapala-shad-rap-sz7\",\"body_html\":\"\\u003cp\\u003eSwimming Depth: 5'-11'\\u003c\\/p\\u003e\\n\\u003cp\\u003eLength: 2-3\\/4\\\"\\u003c\\/p\\u003e\",\"published_at\":\"2026-12-14T10:58:01-05:00\",\"created_at\":\"2026-12-14T10:58:00-05:00\",\"updated_at\":\"2026-12-15T15:44:43-05:00\",\"vendor\":\"Tangled Tackle Co.\",\"product_type\":\"\",\"tags\":[],\"variants\":[{\"id\":68863615631605,\"title\":\"Red Crawdad\",\"option1\":\"Red Crawdad\",\"option2\":null,\"option3\":null,\"sku\":null,\"requires_shipping\":true,\"taxable\":true,\"featured_image\":{\"id\":51787250270453,\"product_id\":16057664471285,\"position\":1,\"created_at\":\"2026-12-14T10:57:54-05:00\",\"updated_at\":\"2026-12-14T10:57:55-05:00\",\"alt\":null,\"width\":1030,\"height\":362,\"src\":\"https:\\/\\/cdn.shopify.com\\/s\\/files\\/1\\/0268\\/8342\\/4425\\/files\\/sr07rcw.png?v=1797263875\",\"variant_ids\":[68863615631605]},\"available\":true,\"price\":\"10.99\",\"grams\":0,\"compare_at_price\":null,\"position\":1,\"product_id\":16057664471285,\"created_at\":\"2026-12-14T10:58:00-05:00\",\"updated_at\":\"2026-12-15T15:44:43-05:00\"}],\"images\":[{\"id\":51787250270453,\"created_at\":\"2026-12-14T10:57:54-05:00\",\"position\":1,\"updated_at\":\"2026-12-14T10:57:55-05:00\",\"product_id\":16057664471285,\"variant_ids\":[68863615631605],\"src\":\"https:\\/\\/cdn.shopify.com\\/s\\/files\\/1\\/0268\\/8342\\/4425\\/files\\/sr07rcw.png?v=1797263875\",\"width\":1030,\"height\":362}],\"options\":[{\"name\":\"Color\",\"position\":1,\"values\":[\"Red Crawdad\"]}]}]}",
+ "headers": {
+  "powered-by": "Shopify"
+ }
+}

@@ -28,6 +28,8 @@
     "catalog:add-csv": "tsx scripts/catalog-csv.mts",
     "db:reset": "tsx scripts/db.mts reset",
     "job:refresh": "tsx scripts/job-refresh.mts",
+    "job:prices": "tsx scripts/job-prices.mts",
+    "probe:stores": "tsx scripts/probe-stores.mts",
     "evals": "tsx scripts/run-evals.mts",
     "evals:ask": "tsx scripts/run-ask-evals.mts"
   },

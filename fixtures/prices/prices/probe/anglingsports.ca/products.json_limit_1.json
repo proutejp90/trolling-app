@@ -1,0 +1,9 @@
+{
+ "url": "https://anglingsports.ca/products.json?limit=1",
+ "recorded_at": "2026-12-15T20:54:19.039Z",
+ "status": 200,
+ "body": "{\"products\":[{\"id\":15563100520500,\"title\":\"Headbanger Banger Ribs V2 - 2.7\\\"\",\"handle\":\"headbanger-banger-ribs-v2-2-7\",\"body_html\":\"\\u003cp\\u003e\\u003cspan\\u003eThe Headbanger Banger Ribs V2 features a compact 2.7-inch ribbed body designed to create enticing vibration in the water. A great choice for vertical presentations when targeting perch and walleye, it adds a lively, attention-catching action to your fishing setup.\\u003c\\/span\\u003e\\u003c\\/p\\u003e\",\"published_at\":\"2026-12-15T15:52:01-05:00\",\"created_at\":\"2026-12-15T15:52:00-05:00\",\"updated_at\":\"2026-12-15T15:54:18-05:00\",\"vendor\":\"Headbanger\",\"product_type\":\"Softbaits\",\"tags\":[\"Soft Baits\"],\"variants\":[{\"id\":68550386974772,\"title\":\"Default Title\",\"option1\":\"Default Title\",\"option2\":null,\"option3\":null,\"sku\":null,\"requires_shipping\":true,\"taxable\":true,\"featured_image\":null,\"available\":true,\"price\":\"11.00\",\"grams\":9,\"compare_at_price\":null,\"position\":1,\"product_id\":15563100520500,\"created_at\":\"2026-12-15T15:52:00-05:00\",\"updated_at\":\"2026-12-15T15:54:18-05:00\"}],\"images\":[],\"options\":[{\"name\":\"Title\",\"position\":1,\"values\":[\"Default Title\"]}]}]}",
+ "headers": {
+  "powered-by": "Shopify"
+ }
+}

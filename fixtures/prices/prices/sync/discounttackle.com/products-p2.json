@@ -1,0 +1,7 @@
+{
+ "url": "https://discounttackle.com/products.json?limit=250&page=2",
+ "note": "assembled: the empty page that ends a store's list",
+ "status": 200,
+ "body": "{\"products\":[]}",
+ "headers": {}
+}

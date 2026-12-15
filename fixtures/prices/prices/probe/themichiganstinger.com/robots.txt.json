@@ -1,0 +1,7 @@
+{
+ "url": "https://themichiganstinger.com/robots.txt",
+ "recorded_at": "2026-12-15T20:54:36.417Z",
+ "status": 200,
+ "body": "User-agent: *\nDisallow: /wp-admin/\nAllow: /wp-admin/admin-ajax.php\n\nSitemap: https://themichiganstinger.com/sitemap_index.xml\n",
+ "headers": {}
+}

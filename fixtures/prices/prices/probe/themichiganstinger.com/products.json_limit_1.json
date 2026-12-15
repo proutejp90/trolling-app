@@ -1,0 +1,7 @@
+{
+ "url": "https://themichiganstinger.com/products.json?limit=1",
+ "recorded_at": "2026-12-15T20:54:37.059Z",
+ "status": 404,
+ "body": "<!doctype html>\n<html lang=\"en-US\" prefix=\"og: https://ogp.me/ns#\">\n<head>\n\t\n\t<meta charset=\"UTF-8\">\n\t<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover\">\n\t<link rel=\"profile\" href=\"https://gmpg.org/xfn/11\">\n\n\t\t<style>img:is([sizes=\"auto\" i], [sizes^=\"auto,\" i]) { contain-intrinsic-size: 3000px 1500px }</style>\n\t\n<!-- Search Engine Optimization by Rank Math - https://rankmath.com/ -->\n<title>Page Not Found - Michigan Stinger Official Website</title>\n<meta name=\"robots\" content=\"follow, noindex\"/>\n<meta property=\"og:locale\" content=\"en_US\" />\n<!-- cut short for the fixture -->",
+ "headers": {}
+}
