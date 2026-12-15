@@ -115,13 +115,19 @@ export function robotsDisallows(text: string, paths: string[] = CATALOG_PATHS): 
 }
 
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+/** The names a store goes by: the whole cell, the part outside brackets, and the part inside ("Reel Michigan Anglers (RMA Tackle Co)"). */
+const storeNames = (name: string): Set<string> => {
+  const inside = [...name.matchAll(/\(([^)]*)\)/g)].map((m) => m[1]!);
+  return new Set([name, name.replace(/\([^)]*\)/g, " "), ...inside].map(plain).filter(Boolean));
+};
 
 /** What one page of products says: how many, the share of variants with a SKU, and whether the vendor is the store on most of them. */
 export function catalogStats(products: unknown[], storeName: string): Pick<Row, "sample_product_count" | "sku_fill_rate" | "vendor_is_store_name"> {
   let variants = 0, withSku = 0, vendorIsStore = 0;
+  const names = storeNames(storeName);
   for (const p of products) {
     const prod = (p ?? {}) as { vendor?: unknown; variants?: unknown };
-    if (typeof prod.vendor === "string" && plain(prod.vendor) !== "" && plain(prod.vendor) === plain(storeName)) vendorIsStore++;
+    if (typeof prod.vendor === "string" && names.has(plain(prod.vendor))) vendorIsStore++;
     for (const v of Array.isArray(prod.variants) ? prod.variants : []) {
       variants++;
       const sku = (v as { sku?: unknown } | null)?.sku;

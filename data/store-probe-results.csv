@@ -1,0 +1,33 @@
+name,domain,result,http_status,is_shopify,currency,sample_product_count,sku_fill_rate,vendor_is_store_name,checked_at,notes
+Lake Michigan Angler,lakemichiganangler.com,pass,200,true,USD,250,0.29,false,2026-12-15T19:00:02.179Z,
+Tangled Tackle Co,tangledtacklecompany.com,pass,200,true,USD,250,0.03,true,2026-12-15T19:00:06.133Z,
+Fisher Tackle Company,fishertacklecompany.com,pass,200,true,USD,117,0.96,true,2026-12-15T19:00:09.343Z,
+Reel Michigan Anglers (RMA Tackle Co),reelmichigananglers.com,pass,200,true,USD,250,0.02,true,2026-12-15T19:00:13.826Z,
+Discount Tackle,discounttackle.com,pass,200,true,USD,250,1.00,false,2026-12-15T19:00:17.747Z,
+Fishing World,fishingworld.ca,pass,200,true,CAD,250,0.99,false,2026-12-15T19:00:21.667Z,
+Angling Sports,anglingsports.ca,pass,200,true,CAD,250,0.78,false,2026-12-15T19:00:25.075Z,
+FishUSA,fishusa.com,not_shopify,404,false,,,,,2026-12-15T19:00:28.438Z,
+FISH307,fish307.com,not_shopify,404,false,,,,,2026-12-15T19:00:32.739Z,
+Sportsman's Warehouse,sportsmans.com,not_shopify,404,false,,,,,2026-12-15T19:00:36.055Z,
+Bass Pro Shops,basspro.com,blocked,403,,,,,,2026-12-15T19:00:39.249Z,robots.txt refused
+Cabela's,cabelas.com,blocked,403,,,,,,2026-12-15T19:00:39.581Z,robots.txt refused
+Dick's Sporting Goods,dickssportinggoods.com,blocked,403,,,,,,2026-12-15T19:00:39.786Z,robots.txt refused
+Fleet Farm,fleetfarm.com,not_shopify,200,false,,,,,2026-12-15T19:00:41.056Z,products.json is not a product list
+Blain's Farm & Fleet,farmandfleet.com,blocked,403,,,,,,2026-12-15T19:00:47.445Z,
+Omnia Fishing,omniafishing.com,not_shopify,200,false,,,,,2026-12-15T19:00:48.497Z,products.json is not a product list
+Vandam Warehouse,vandamwarehouse.com,not_shopify,404,false,,,,,2026-12-15T19:00:51.595Z,
+Walmart,walmart.com,not_shopify,200,false,,,,,2026-12-15T19:00:52.921Z,products.json is not a product list
+Amazon,amazon.com,not_shopify,404,false,,,,,2026-12-15T19:00:56.967Z,
+Captain Chuck's II (Ludington MI),capt-chuck.com,pass,200,true,USD,250,1.00,false,2026-12-15T19:01:00.044Z,
+Fish On (Nunica MI),,no_domain,,,,,,,2026-12-15T19:01:04.441Z,
+Angler's Avenue (Sheboygan WI),,no_domain,,,,,,,2026-12-15T19:01:04.441Z,
+Howie's Tackle (Sturgeon Bay WI),,no_domain,,,,,,,2026-12-15T19:01:04.441Z,
+All in the Same Boat (Niagara NY),,no_domain,,,,,,,2026-12-15T19:01:04.442Z,
+Captain's Cove (Lake Ontario NY),,no_domain,,,,,,,2026-12-15T19:01:04.442Z,
+Dreamweaver Lures (Ludington MI),,no_domain,,,,,,,2026-12-15T19:01:04.442Z,
+Moonshine Lures,,no_domain,,,,,,,2026-12-15T19:01:04.442Z,
+A-Tom-Mik,,no_domain,,,,,,,2026-12-15T19:01:04.443Z,
+Michigan Stinger (Advance Tackle),,no_domain,,,,,,,2026-12-15T19:01:04.443Z,
+Silver Streak (Wolverine Tackle),,no_domain,,,,,,,2026-12-15T19:01:04.443Z,
+Yeck Lures,,no_domain,,,,,,,2026-12-15T19:01:04.443Z,
+Pro-Troll,,no_domain,,,,,,,2026-12-15T19:01:04.443Z,

@@ -99,6 +99,11 @@ describe("catalogStats", () => {
     expect(s.sku_fill_rate).toBe("0.67");
     expect(s.vendor_is_store_name).toBe("true");
   });
+  it("reads a name with a second name or a town in brackets as either name", () => {
+    expect(catalogStats([product("RMA Tackle Co", ["a"])], "Reel Michigan Anglers (RMA Tackle Co)").vendor_is_store_name).toBe("true");
+    expect(catalogStats([product("Captain Chuck's II", ["a"])], "Captain Chuck's II (Ludington MI)").vendor_is_store_name).toBe("true");
+    expect(catalogStats([product("Ludington", ["a"])], "Moonshine (Ludington MI)").vendor_is_store_name).toBe("false");
+  });
   it("says false when most vendors are brands, and leaves the rate empty with no variants", () => {
     expect(catalogStats([product("Moonshine", ["a"]), product("Dreamweaver", ["b"]), product("Shop", ["c"])], "Shop").vendor_is_store_name).toBe("false");
     expect(catalogStats([], "Shop")).toEqual({ sample_product_count: "0", sku_fill_rate: "", vendor_is_store_name: "" });
