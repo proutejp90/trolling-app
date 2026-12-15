@@ -1484,7 +1484,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await expect(sheet).toBeVisible();
       // On a phone it is a bottom sheet: full width, its bottom on the window's bottom edge, with the colours as chips.
       await expect.poll(async () => { const b = (await sheet.boundingBox())!; return [Math.round(b.x), Math.round(b.width), Math.round(b.y + b.height)]; }).toEqual([0, 390, 844]);
-      await expect(sheet.getByRole("list", { name: "Colors" }).or(sheet.getByText("Color not confirmed yet."))).toBeVisible();
+      await expect(sheet.getByRole("list", { name: "Colors" }).or(sheet.getByText("Not confirmed yet"))).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(sheet).toBeHidden();
       // Pulling it down far enough closes it; a short pull lets it settle back.

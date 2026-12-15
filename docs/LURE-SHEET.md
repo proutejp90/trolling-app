@@ -36,19 +36,17 @@ Picture: `docs/lure-sheet/sheet-390-night.png`.
 - Under the label, the colour's name: 22/28px, bold. It's the dialog's name and its `h2`.
 - On the right, a 48px Close button: an 8px-cornered square with an X, `aria-label` "Close".
 
-**Picture**
+**Picture** (drawer A, picked 2026-12-15 from "Home · Drawer A, on a strong subgrid"; picture `docs/lure-sheet/drawer-a-390-night.png`)
 
-- The photo at its biggest stored size, in a panel with 12px corners and 12px side margins, shown whole (contain). Its height is at most half the window.
-- With no photo, the drawn swatch at 200px on the same panel, tagged "Drawn, no photo yet" at its top left (`docs/lure-sheet/sheet-drawn-390-night.png`).
+- One well, 264px tall, 16px corners, 12px side margins, on the plain surface: the colour no longer floods it.
+- Inside: the photo shown whole (contain), or the drawn swatch at 160px, centred.
+- Written on the well: at its top left, the photo's credit ("Photo: the app's own." when there's none), or "Drawn from the color record, not the exact pattern".
+- With two or more lures: 48px Previous and Next buttons sit 12px inside its bottom corners, with "{n} of {total} in your spread" between them. There's no separate row of arrows and dots.
 
-**Body** (16px sides, 12px between items)
+**Body** (16px sides)
 
-1. The lure: "{lure name} · {type}".
-2. **Colours as swatch chips:** the base colour, then the second colour. Each chip is a 20px square filled with the colour the swatch uses, then the colour's name. Chips are 32px tall with 8px corners. With no confirmed colour, show "Colour not confirmed yet" in its place.
-3. **Finish chips:** Glow, UV, House brand, as the row shows them.
-4. A footer, above a hairline:
-   - on the left, the photo's credit ("Photo: the app's own." when there's none), or for a drawn swatch, "Drawn from the colour's record. It shows the colours, not the exact pattern.";
-   - on the right, a quiet hint: "Swipe sideways for the next lure" with two or more lures, otherwise "Swipe down to close". The hint is hidden from screen readers.
+1. Three fact rows, 40px each, labels in the first third and values after: **Lure** ("{lure name} · {type}"), **Colors** (a 14px swatch and the name for each colour, or "Not confirmed yet"), **Marks** (Glow, UV, House brand, joined with " · "; the row is left out when there are none).
+2. A quiet hint, hidden from screen readers: "Swipe the picture for the next lure" with two or more lures, otherwise "Swipe down to close".
 
 **Closing**
 
