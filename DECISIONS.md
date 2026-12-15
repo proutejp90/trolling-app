@@ -2118,3 +2118,7 @@ The owner asked for the species part of the result to be more visual and less in
 ## Run this today: speed and depth on their scales (14 Dec 2026)
 
 The owner picked E4 from the design boards: speed and depth in two matching tiles, each with today's range lit on its whole scale, and the break marked and named on the depth bar. It replaces "no bars" in HOME-H1C 3.4. The owner turned down the illustrated versions (a drawn water scene, drawn lures, sonar). The break comes from the water column first, then from the break the rules read, now carried on the recommendation as `break_ft`. See `docs/RUN-CARD-E4.md`.
+
+## Run this today: more air in the speed and depth tiles (15 Dec 2026)
+
+The owner picked option A from the tile-spacing board: tiles 132px (12 padding, 4 under the number, 8 before the bar), up from 112. To keep Start a trip on the first screen at 390 × 844, the confidence line on Home no longer ends with "readings 3:01 PM" (the same time is on the trip card and in the water card's note), and the break-depth reason is shorter: "Depth comes from your break depth." This replaces the "It adds readings 3:01 PM today" part of the confidence-line decision above. See `docs/RUN-CARD-E4.md`.

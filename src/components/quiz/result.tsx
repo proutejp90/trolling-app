@@ -262,7 +262,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
       {/* A reading of the angler's own that was set aside: said ahead of the answer it changed. */}
       {rec.probe && !rec.probe.used ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{c.messages.find((m) => m.startsWith("Your probe reading")) ?? "Your probe reading was not used."}</p> : null}
 
-      <AnswerShell rec={rec} date={date} isToday={isToday} brief={brief} reason={explanation.confidence_reason} fallbackReason={rec.explanation.confidence_reason} readingsAt={isToday ? readingsFrom : null} foot={from}>
+      <AnswerShell rec={rec} date={date} isToday={isToday} brief={brief} reason={explanation.confidence_reason} fallbackReason={rec.explanation.confidence_reason} foot={from}>
         <AnswerBody rec={rec} brk={col.break_ft} open={lureOpen} onToggle={(type) => setLureOpen((o) => (o === type ? null : type))}
           panel={(type) => {
             const g = groups.find((x) => x.type === type);

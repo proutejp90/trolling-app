@@ -9,12 +9,12 @@ Speed and depth sit in two tiles side by side, built on the same rows so their b
 | Row | Height | Speed | Depth |
 |---|---|---|---|
 | Label | 16 | Speed at the lure (HOME-H1C 3.4 keeps this label) | Depth |
-| Number | 32 | 1.8–2.2 mph, lume | 60–80 ft, sonar |
-| Line | 16 | Can differ from your GPS | `depthLine`: "Below the 60 ft break", "Above…", "Across…", or "140 ft of water"; "down" when there is neither |
+| Number | 32, then 4 | 1.8–2.2 mph, lume | 60–80 ft, sonar |
+| Line | 16, then 8 | Can differ from your GPS | `depthLine`: "Below the 60 ft break", "Above…", "Across…", or "140 ft of water"; "down" when there is neither |
 | Bar | 16 | today's range lit in lume | today's range lit in sonar, the break as a dashed mark |
 | Scale | 16 | 1, 2, 3, 4 | 0, "60 break", the end |
 
-Padding is 8 above and below and 12 at the sides, so each tile is 112 tall, on the 8px baseline. The card still fits the first screen at 390 × 844 with Start a trip (tested).
+Padding is 12 all round, with 4 under the number and 8 before the bar, so each tile is 132 tall (option A, 15 Dec 2026; it was 112 at first). The card still fits the first screen at 390 × 844 with Start a trip (tested). To make room, the confidence line on Home no longer adds the readings time, and the break-depth reason reads "Depth comes from your break depth."
 
 ## The scales
 

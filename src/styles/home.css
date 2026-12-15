@@ -130,14 +130,14 @@
 .h1c-big-num .wl-unit { font-size: 13px; }
 .h1c .h1c-speed, .h1c .h1c-speed .wl-unit { color: var(--on-glass-lume-text, var(--lume-text)); }
 .h1c .h1c-depth, .h1c .h1c-depth .wl-unit { color: var(--on-glass-sonar, var(--sonar)); }
-/* Run this today's two tiles (docs/RUN-CARD-E4.md): the same rows in both, on the 8px baseline.
-   Label 16, number 32, line 16, bar 16, scale 16, inside 8 above and below: 112 tall, so the bars sit level. */
+/* Run this today's two tiles (docs/RUN-CARD-E4.md): the same rows in both, so the bars sit level.
+   12 | label 16 | number 32 | 4 | line 16 | 8 | bar 16 | scale 16 | 12: 132 tall (option A, 15 Dec 2026). */
 .h1c .h1c-big { column-gap: var(--h1c-gap); }
-.h1c-figure { display: grid; grid-template-rows: 16px 32px 16px 16px 16px; gap: 0; padding: var(--space-2) var(--h1c-pad); border-radius: var(--radius-tile); background: var(--surface-2); }
+.h1c-figure { display: grid; grid-template-rows: 16px 32px 4px 16px 8px 16px 16px; gap: 0; padding: var(--h1c-pad); border-radius: var(--radius-tile); background: var(--surface-2); }
 .h1c-figure > .wl-label { grid-row: 1; line-height: 16px; }
 .h1c-figure .h1c-big-num { line-height: 32px; }
-.h1c-figure-line { grid-row: 3; font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.h1c-scale { grid-row: 4 / span 2; display: grid; grid-template-rows: 16px 16px; min-width: 0; }
+.h1c-figure-line { grid-row: 4; font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h1c-scale { grid-row: 6 / span 2; display: grid; grid-template-rows: 16px 16px; min-width: 0; }
 .h1c-scale-bar { position: relative; height: 16px; }
 .h1c-scale-bar::before { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 6px; border-radius: 2px; background: var(--surface-3); }
 .h1c-scale-fill { position: absolute; top: 2px; height: 12px; border-radius: 2px; }
@@ -200,7 +200,7 @@
 /* The answer card: 24 from the brief's line to Run this today, 4 to the confidence line, 16 to speed and depth and 16 below. */
 .h1c .home-brief + .h1c-answer-head { padding-top: var(--space-6); }
 .h1c .h1c-answer-head { gap: var(--space-1); }
-.h1c .h1c-big { padding-top: var(--space-2); padding-bottom: var(--h1c-pad); }
+.h1c .h1c-big { padding-top: var(--space-2); padding-bottom: var(--space-2); }
 /* Port and day's head: the title, and Done at the top right (docs/PORT-PICKER-CALM.md). */
 .h1c-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .h1c-sheet-done { font-weight: 700; }
