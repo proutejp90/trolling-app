@@ -180,7 +180,7 @@ test.describe("recommendation flow", () => {
     if (!HOME_HIDDEN.why) await expect(page.getByText("Buoy 20 min old")).toBeVisible();
     if (!HOME_HIDDEN.why) await expect(page.locator('[data-basis-text="Wind calm · buoy"], [data-basis-text="Wind breezy · buoy"]')).toBeVisible();
     if (!HOME_HIDDEN.why) await expect(basis(page, "Depth · your break")).toBeVisible();
-    if (!HOME_HIDDEN.why) await expect(page.getByText("Depth comes from the break depth you gave.").first()).toBeVisible();
+    if (!HOME_HIDDEN.why) await expect(page.getByText("Depth comes from your break depth.").first()).toBeVisible();
     await expect(page.locator("[data-answer-depth]")).toContainText("60–80");
 
     await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().click();

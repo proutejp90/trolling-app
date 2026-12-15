@@ -6,7 +6,7 @@ describe("the depth source is said once, in the confidence box", () => {
     expect(depthSourceLine("Buoy readings describe the water now, not 124 days away. Results use month defaults.", "month defaults")).toBeNull();
     expect(depthSourceLine("No live water data, so depth comes from Month Defaults.", "month defaults")).toBeNull();
     expect(depthSourceLine("There is no live water data for this trip.", "month defaults")).toBe("Depth comes from month defaults.");
-    expect(depthSourceLine("Depth comes from the break depth you gave. No buoy nearby reports temperature at depth.", "the break depth you gave")).toBeNull();
+    expect(depthSourceLine("Depth comes from your break depth. No buoy nearby reports temperature at depth.", "your break depth")).toBeNull();
     expect(depthSourceLine("A buoy gives the surface temperature only.", "the Muskegon Buoy, MI temperature profile")).toBe("Depth comes from the Muskegon Buoy, MI temperature profile.");
   });
 

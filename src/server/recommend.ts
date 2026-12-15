@@ -338,7 +338,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
     : coldDepth ? "Depth comes from the cold-water rules, which rest on captains' articles and not on a measurement."
     : troutDepth ? `Depth comes from the ${target === "walleye" ? "walleye" : target === "lake_trout" ? "lake trout" : "brown trout"} rules, which rest on fishing reports and articles and not on a measurement.`
     : level === 0 ? `Depth comes from your own probe reading, taken ${probe!.minutes_ago} minute${probe!.minutes_ago === 1 ? "" : "s"} ago.`
-    : level === 4 ? `Depth comes from the break depth you gave. ${conditions.messages[0] ?? ""}`.trim()
+    : level === 4 ? `Depth comes from your break depth. ${conditions.messages[0] ?? ""}`.trim()
     : level === 3 ? `Depth comes from the temperature break in the ${day(fromReport!.report_date)} Michigan DNR report for ${fromReport!.port}, not a measurement taken today.`
     : level === 5 ? conditions.messages[0] ?? "Results use month defaults."
     : level === "1m" ? (conditions.model!.is_forecast ? "Depth comes from NOAA's lake model forecast for this time. It is modeled, not measured." : `Depth comes from NOAA's lake model, run ${Math.round(conditions.model!.age_hours)} hours ago. It is modeled, not measured.`)
@@ -433,7 +433,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
       sky: a.sky ? "you" : conditions.sky === "low_light" ? "time of day" : conditions.sky ? "forecast" : null,
       wind: a.wind ? "you" : conditions.wind_source === "Measured" ? "buoy" : conditions.wind_calm !== null ? "forecast" : null,
       depth_kind: depthKind,
-      depth: engine.depth_source === "angler" ? "the lure depth you gave" : marksDepth ? "your sonar marks" : coldDepth ? "the cold-water rules" : engine.depth_source === "R05" ? (level === 0 ? "your own probe reading" : level === 1 ? `the ${conditions.temp_station?.name} temperature profile` : level === "1m" ? "NOAA's lake model" : level === 3 ? `the ${day(fromReport!.report_date)} Michigan DNR report` : "the break depth you gave") : engine.depth_source ? "month defaults" : "nothing yet",
+      depth: engine.depth_source === "angler" ? "the lure depth you gave" : marksDepth ? "your sonar marks" : coldDepth ? "the cold-water rules" : engine.depth_source === "R05" ? (level === 0 ? "your own probe reading" : level === 1 ? `the ${conditions.temp_station?.name} temperature profile` : level === "1m" ? "NOAA's lake model" : level === 3 ? `the ${day(fromReport!.report_date)} Michigan DNR report` : "your break depth") : engine.depth_source ? "month defaults" : "nothing yet",
     },
     inputs: { sky: sky ?? null, wind_calm: windCalm ?? null, clarity: a.clarity ?? null },
     traits,
