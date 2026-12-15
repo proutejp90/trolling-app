@@ -3,7 +3,6 @@
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useRef, useState, type PointerEvent } from "react";
 import { Sheet } from "@/components/ui/motion";
-import { Chip } from "@/components/ui/chip";
 import { LurePicture, type Picture } from "@/components/ui/lure-picture";
 import { lookChips } from "@/lib/swatch";
 
@@ -15,8 +14,8 @@ export interface ZoomItem { picture: Picture; name: string; lure: string; marks?
 
 /**
  * A lure's picture that opens large when tapped, so the angler can see the pattern (docs/LURE-SHEET.md).
- * On a phone it is a bottom sheet: a grabber, the name, the photo (or the drawn swatch), the lure, its colours
- * as swatch chips, its finishes and the photo's credit. Pull it down, press Escape, tap Close or tap outside to
+ * On a phone it is a bottom sheet: a grabber, the name, one picture well (the photo or the drawn swatch, with its
+ * source, the count and the step buttons on it), then the lure, its colours and its marks as three plain lines. Pull it down, press Escape, tap Close or tap outside to
  * close it, and focus goes back to the picture. With the spread passed in, it steps through every lure: swipe the picture
  * sideways, or use Previous and Next (or the arrow keys). From 1024px wide the same contents sit in a centred card.
  */
@@ -61,31 +60,35 @@ export function LureZoom({ picture, name, lure, marks = [], kicker, size = 44, s
               <button type="button" className="lure-zoom-close wl-glass-control" aria-label="Close" onClick={close}><X aria-hidden="true" size={20} strokeWidth={2.5} /></button>
             </div>
           </div>
-          <div className="lure-zoom-pic" style={{ background: colours[0]?.color }} onPointerDown={picDown} onPointerUp={picUp} onPointerCancel={() => { sx.current = null; }} data-lure-zoom-pic>
+          {/* Drawer A (docs/LURE-SHEET.md, 2026-12-15): one picture well on a neutral ground, with what it is and how to step
+              written on it; then the lure, its colours and its marks as three plain lines. */}
+          <div className="lure-zoom-pic" data-photo={photo ? "" : undefined} onPointerDown={picDown} onPointerUp={picUp} onPointerCancel={() => { sx.current = null; }} data-lure-zoom-pic>
             {photo
               ? <img key={item.name} src={photo.full ?? photo.card} alt={`${item.name}, ${item.lure}`} className="lure-zoom-photo m-img" loading="lazy" draggable={false} onLoad={(e) => { e.currentTarget.dataset.loaded = ""; }} />
-              : <span className="lure-zoom-drawn"><span className="wl-chip wl-glass-control lure-zoom-drawn-tag">Drawn, no photo yet</span><LurePicture key={item.name} picture={item.picture} size={200} /></span>}
-            {many ? <span className="wl-chip wl-glass-control lure-zoom-count">{i + 1} of {items.length} in your spread</span> : null}
+              : <span className="lure-zoom-drawn"><LurePicture key={item.name} picture={item.picture} size={160} /></span>}
+            <span className="lure-zoom-source">{photo ? photo.credit ?? "Photo: the app's own." : "Drawn from the color record, not the exact pattern"}</span>
+            {many ? (
+              <>
+                <button type="button" className="lure-zoom-step lure-zoom-prev wl-glass-control" aria-label="Previous lure" disabled={i === 0} onClick={() => step(-1)}><ChevronLeft aria-hidden="true" size={20} strokeWidth={2.5} /></button>
+                <span className="lure-zoom-count" aria-live="polite">{i + 1} of {items.length} in your spread</span>
+                <button type="button" className="lure-zoom-step lure-zoom-next wl-glass-control" aria-label="Next lure" disabled={i === items.length - 1} onClick={() => step(1)}><ChevronRight aria-hidden="true" size={20} strokeWidth={2.5} /></button>
+              </>
+            ) : null}
           </div>
-          {many ? (
-            <div className="lure-zoom-steps">
-              <button type="button" className="lure-zoom-step wl-glass-control" aria-label="Previous lure" disabled={i === 0} onClick={() => step(-1)}><ChevronLeft aria-hidden="true" size={20} strokeWidth={2.5} /></button>
-              <span className="lure-zoom-dots" aria-hidden="true">{items.map((it, n) => <span key={`${it.name}${n}`} className={n === i ? "on" : undefined} />)}</span>
-              <button type="button" className="lure-zoom-step wl-glass-control" aria-label="Next lure" disabled={i === items.length - 1} onClick={() => step(1)}><ChevronRight aria-hidden="true" size={20} strokeWidth={2.5} /></button>
-            </div>
-          ) : null}
           <div className="lure-zoom-body">
-            <p className="text-ink">{item.lure}</p>
-            {colours.length ? (
-              <ul className="lure-zoom-colours" aria-label="Colors">
-                {colours.map((c) => <li key={c.label} className="lure-zoom-colour"><span className="lure-zoom-sw" style={{ background: c.color }} aria-hidden="true" />{c.label}</li>)}
-              </ul>
-            ) : <p className="text-small text-ink-2">Color not confirmed yet.</p>}
-            {item.marks?.length ? <span className="flex flex-wrap gap-2">{item.marks.map((m) => <Chip key={m} kind="source">{m}</Chip>)}</span> : null}
-            <div className="lure-zoom-foot">
-              <p className="text-small text-ink-2">{photo ? photo.credit ?? "Photo: the app's own." : "Drawn from the color's record. It shows the colors, not the exact pattern."}</p>
-              <p className="lure-zoom-hint text-small text-ink-3" aria-hidden="true">{many ? "Swipe sideways for the next lure" : "Swipe down to close"}</p>
-            </div>
+            <dl className="lure-zoom-facts">
+              <dt>Lure</dt><dd>{item.lure}</dd>
+              <dt>Colors</dt>
+              <dd>
+                {colours.length ? (
+                  <ul className="lure-zoom-colours" aria-label="Colors">
+                    {colours.map((c) => <li key={c.label} className="lure-zoom-colour"><span className="lure-zoom-sw" style={{ background: c.color }} aria-hidden="true" />{c.label}</li>)}
+                  </ul>
+                ) : <span className="text-ink-2">Not confirmed yet</span>}
+              </dd>
+              {item.marks?.length ? <><dt>Marks</dt><dd>{item.marks.join(" · ")}</dd></> : null}
+            </dl>
+            <p className="lure-zoom-hint text-small text-ink-3" aria-hidden="true">{many ? "Swipe the picture for the next lure" : "Swipe down to close"}</p>
           </div>
         </>
       </Sheet>

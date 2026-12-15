@@ -106,22 +106,26 @@ html {
 .lure-zoom-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .lure-zoom-title { margin: 0; font-size: 22px; line-height: 28px; font-weight: 700; color: var(--ink); }
 .lure-zoom-close { display: grid; place-items: center; width: var(--touch); height: var(--touch); flex: none; border-radius: 8px; color: var(--ink); cursor: pointer; }
-.lure-zoom-pic { position: relative; margin: 0 var(--space-3); border-radius: 12px; overflow: hidden; background: var(--surface-3); touch-action: pan-y; user-select: none; }
-.lure-zoom-count { position: absolute; top: var(--space-3); right: var(--space-3); border-radius: 8px; }
-.lure-zoom-steps { display: flex; align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-3) 0; }
-.lure-zoom-step { display: grid; place-items: center; width: var(--touch); height: var(--touch); border-radius: 8px; color: var(--ink); cursor: pointer; }
-.lure-zoom-step:disabled { opacity: .35; cursor: default; }
-.lure-zoom-dots { display: flex; gap: 6px; }
-.lure-zoom-dots > span { width: 6px; height: 4px; border-radius: 2px; background: var(--border-strong); }
-.lure-zoom-dots > span.on { width: 16px; background: var(--ink); }
-.lure-zoom-photo { display: block; width: 100%; height: auto; max-height: 50dvh; object-fit: contain; }
-.lure-zoom-drawn { position: relative; display: grid; place-items: center; min-height: 240px; }
-.lure-zoom-drawn-tag { position: absolute; top: var(--space-3); left: var(--space-3); border-radius: 8px; }
-.lure-zoom-body { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom)); }
-.lure-zoom-colours { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.lure-zoom-colour { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 32px; padding: 0 var(--space-3) 0 6px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface-2); font-size: 13px; font-weight: 600; }
-.lure-zoom-sw { width: 20px; height: 20px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--border-strong); }
-.lure-zoom-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+/* Drawer A (docs/LURE-SHEET.md): a 264px picture well, the source, count and step buttons on it, then three fact rows. */
+.lure-zoom-pic { position: relative; display: grid; place-items: center; height: 264px; margin: var(--space-2) var(--space-3) 0; border-radius: 16px; overflow: hidden; background: var(--surface-2); touch-action: pan-y; user-select: none; }
+.lure-zoom-photo { display: block; width: 100%; height: 100%; object-fit: contain; }
+.lure-zoom-drawn { display: grid; place-items: center; }
+.lure-zoom-source { position: absolute; top: var(--space-3); left: var(--space-3); right: var(--space-3); font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.lure-zoom-pic > .lure-zoom-step { position: absolute; bottom: var(--space-3); display: grid; place-items: center; width: var(--touch); height: var(--touch); border-radius: 12px; color: var(--ink); cursor: pointer; }
+.lure-zoom-pic > .lure-zoom-prev { left: var(--space-3); }
+.lure-zoom-pic > .lure-zoom-next { right: var(--space-3); }
+.lure-zoom-pic > .lure-zoom-step:disabled { opacity: .35; cursor: default; }
+.lure-zoom-count { position: absolute; bottom: calc(var(--space-3) + 16px); left: 50%; transform: translateX(-50%); font-size: 12px; line-height: 16px; color: var(--ink-2); white-space: nowrap; }
+.lure-zoom-body { padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom)); }
+.lure-zoom-facts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 12px; margin: 0; }
+.lure-zoom-facts > dt, .lure-zoom-facts > dd { display: flex; align-items: center; min-height: 40px; margin: 0; border-top: 1px solid var(--border); }
+.lure-zoom-facts > dt:first-of-type, .lure-zoom-facts > dt:first-of-type + dd { border-top: 0; }
+.lure-zoom-facts > dt { font-size: 13px; color: var(--ink-2); }
+.lure-zoom-facts > dd { font-size: 15px; font-weight: 600; color: var(--ink); }
+.lure-zoom-colours { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.lure-zoom-colour { display: inline-flex; align-items: center; gap: 6px; }
+.lure-zoom-sw { width: 14px; height: 14px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--border-strong); }
+.lure-zoom-hint { margin: var(--space-2) 0 0; line-height: 32px; }
 /* The sheet's motion is the bottom-sheet pattern in motion.css (class m-sheet). */
 @media (min-width: 1024px) {
   .lure-zoom { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); margin: auto; border: 1px solid var(--border-strong); border-radius: 16px; }
