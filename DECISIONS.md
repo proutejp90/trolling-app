@@ -2132,3 +2132,9 @@ Step 1 of the owner's price work is `scripts/probe-stores.ts`: it asks each stor
 - A store's bare name and its `www` name are one domain (four of the eight acceptance stores redirect to `www`). Any other redirect is not followed and is an `error` with the target in notes.
 - A SKU that is an empty string counts as missing. "Most products" is more than half.
 - The script stands alone and does not go through `src/server/fetcher.ts`, which retries and follows redirects in ways this spec forbids. Its tests use a made-up site and never touch the network.
+
+## The price robot's page and the stores with no domain (15 Dec 2026)
+
+`/bot` is the page WaypointPriceBot's User-Agent points to; it returned 404 while the probe was already naming it. It says what the robot is, what it reads, how it behaves and the two robots.txt lines that keep it out. The words are in `src/lib/bot-page.ts`, and a test holds the name and the robots.txt rule to `scripts/probe-stores.ts`, so the page cannot promise what the script does not do. The purpose sentence (pointing anglers to shops that sell a lure, with its price) is Claude's reading of the price work and is the owner's to correct. The contact line uses `NEXT_PUBLIC_CONTACT_EMAIL`, as the privacy page does. Nothing in the app links to the page.
+
+The 12 candidate stores with no domain were looked up by web search. Ten got a domain, marked `domain_unverified` with where it came from; Moonshine and A-Tom-Mik stayed empty because search gave nothing that could be confirmed. None of the ten is a usable Shopify catalog: seven are not Shopify, Angler's Avenue closes its whole site in robots.txt, and three did not answer (two sites would not connect, one has an expired certificate). The Phase 1 list is still the eight stores that passed.
