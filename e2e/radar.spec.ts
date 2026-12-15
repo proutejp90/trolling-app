@@ -43,7 +43,8 @@ test("the port page: the radar card right after the water card, with the line, i
   await expect(card.locator("[data-radar-time]")).toHaveText("Radar 9:55 AM");
   await expect(card.getByRole("img", { name: "Radar 9:55 AM, Muskegon marked" })).toBeVisible();
   const tiles = card.locator("[data-radar-tile]");
-  expect(await tiles.count()).toBeGreaterThan(0);
+  // The tiles are drawn a moment after the picture's frame, so wait for the first one before reading it.
+  await expect(tiles.first()).toBeAttached();
   expect(await tiles.first().getAttribute("data-radar-src")).toMatch(/^https:\/\/radar\.e2e\.test\/cache\/tile\.py\/1\.0\.0\/ridge::USCOMP-N0Q-202610141355\/9\/\d+\/\d+\.png$/);
   // The still is recoloured like the Radar side's map: blob pictures painted only in the ramp (Drawing the radar, 6).
   const still = card.locator(".radar-still");
