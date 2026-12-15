@@ -2122,3 +2122,13 @@ The owner picked E4 from the design boards: speed and depth in two matching tile
 ## Run this today: more air in the speed and depth tiles (15 Dec 2026)
 
 The owner picked option A from the tile-spacing board: tiles 132px (12 padding, 4 under the number, 8 before the bar), up from 112. To keep Start a trip on the first screen at 390 × 844, the confidence line on Home no longer ends with "readings 3:01 PM" (the same time is on the trip card and in the water card's note), and the break-depth reason is shorter: "Depth comes from your break depth." This replaces the "It adds readings 3:01 PM today" part of the confidence-line decision above. See `docs/RUN-CARD-E4.md`.
+
+## Store probe for the price work (15 Dec 2026)
+
+Step 1 of the owner's price work is `scripts/probe-stores.ts`: it asks each store in `data/candidate-stores.csv` whether it shows a public Shopify catalog and writes `data/store-probe-results.csv`. The owner's spec set the robot's name, one request a second per store, a 10-second timeout, one retry 30 seconds after a 429 or 430, and no working around a 401, 403 or 404. Choices the spec left open:
+
+- A 401 or 403 is `blocked` and a 404 is `not_shopify`. A 200 that is not a product list is `not_shopify` too.
+- robots.txt is read for the group for all agents, or the group naming WaypointPriceBot when a store has one. The longest matching rule decides, so Shopify's own rules about sorted collection pages do not count as closing `/collections`.
+- A store's bare name and its `www` name are one domain (four of the eight acceptance stores redirect to `www`). Any other redirect is not followed and is an `error` with the target in notes.
+- A SKU that is an empty string counts as missing. "Most products" is more than half.
+- The script stands alone and does not go through `src/server/fetcher.ts`, which retries and follows redirects in ways this spec forbids. Its tests use a made-up site and never touch the network.
