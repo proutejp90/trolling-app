@@ -7,6 +7,7 @@ import { ruleSchema, thresholdSchema } from "@recommender/engine";
 import { lures } from "../seed/lures";
 import { ports } from "../seed/ports";
 import { webcams } from "../seed/webcams";
+import { priceStores } from "../seed/price-stores";
 import { rules } from "../seed/rules";
 import { distanceMi } from "../seed/geo";
 import { PORT_STATION_LINK_MAX_MI, stations as michiganStations } from "../seed/stations";
@@ -85,5 +86,10 @@ cross join lateral jsonb_to_recordset(${lit(setList)} -> x.set)
 on conflict (lure_id, name) do nothing;`);
 
 out.push("select public.sync_placeholder_catalog();");
+
+out.push(`insert into public.price_stores (name, domain, currency, ships_to_us, status)
+select name, domain, currency, ships_to_us, status from jsonb_to_recordset(${lit(priceStores)})
+  as x(name text, domain text, currency text, ships_to_us boolean, status text)
+on conflict (domain) do nothing;`);
 
 console.log(out.join("\n\n"));

@@ -1,15 +1,13 @@
 /**
- * Step 1 of the price work: ask each store in data/candidate-stores.csv whether it shows a Shopify catalog to
- * the public, and write what it said to data/store-probe-results.csv. Stores that pass become the source list.
- *
- *   npx tsx scripts/probe-stores.ts
+ * Step A1 of the price work (docs/PRICES.md): ask each store in data/candidate-stores.csv whether it shows a
+ * Shopify catalog to the public. Stores that pass become the price sources. Run by scripts/probe-stores.mts.
  *
  * It only reads. It says who it is, asks one thing a second of any one store, and takes a no as a no: a 401,
- * 403 or 404 is written down and never asked again another way. The output CSV is the only thing it writes.
+ * 403 or 404 is written down and never asked again another way. Every request goes through the fetcher.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fetchText } from "../fetcher";
 
 export const USER_AGENT = "WaypointPriceBot/1.0 (+https://waypointtrolling.com/bot)";
 /** The name a robots.txt group would use for this robot. */
@@ -22,7 +20,7 @@ const MAX_HOPS = 4;
 const CATALOG_PATHS = ["/products.json", "/collections"];
 
 export type Result = "pass" | "not_shopify" | "robots_disallow" | "blocked" | "error" | "no_domain";
-export const COLUMNS = ["name", "domain", "result", "http_status", "is_shopify", "currency", "sample_product_count", "sku_fill_rate", "vendor_is_store_name", "checked_at", "notes"] as const;
+export const COLUMNS = ["name", "domain", "result", "http_status", "currency", "sample_product_count", "sku_fill_rate", "vendor_is_store_name", "checked_at", "notes"] as const;
 export type Row = Record<(typeof COLUMNS)[number], string> & { result: Result };
 
 export interface Got { status: number; body: string; headers: Record<string, string> }
@@ -72,7 +70,7 @@ export function cleanDomain(raw: string): string | null {
 
 const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
 /** A store's bare name and its www name are one domain. Anything else is a different one. */
-const sameSite = (a: string, b: string) => bare(a) === bare(b);
+export const sameSite = (a: string, b: string) => bare(a) === bare(b);
 
 /** How much of a robots.txt rule matched, or -1. `*` is any run of characters and a closing `$` ends the path. */
 function ruleMatch(rule: string, path: string): number {
@@ -153,17 +151,19 @@ const shopifyHeaders = (h: Record<string, string>) =>
 
 // ---- One store --------------------------------------------------------------------------------------------
 
-export async function probeStore(store: { name: string; domain: string }, deps: ProbeDeps): Promise<Row> {
+/** Platforms the owner's list already knows are not Shopify. Their rows are written down and never fetched. */
+const NOT_SHOPIFY_PLATFORMS = new Set(["bigcommerce", "custom"]);
+
+export async function probeStore(store: { name: string; domain: string; platform?: string }, deps: ProbeDeps): Promise<Row> {
   const row: Row = {
-    name: store.name, domain: store.domain.trim(), result: "error", http_status: "", is_shopify: "", currency: "",
+    name: store.name, domain: store.domain.trim(), result: "error", http_status: "", currency: "",
     sample_product_count: "", sku_fill_rate: "", vendor_is_store_name: "", checked_at: new Date(deps.clock()).toISOString(), notes: "",
   };
   const notes: string[] = [];
   const done = (result: Result, status?: number) => {
     row.result = result;
     if (status !== undefined) row.http_status = String(status);
-    if (result === "pass" || sawShopify) row.is_shopify = "true";
-    else if (result === "not_shopify") row.is_shopify = "false";
+    if (sawShopify && result !== "pass") notes.push("answers with Shopify's headers");
     row.notes = notes.join("; ");
     return row;
   };
@@ -173,6 +173,8 @@ export async function probeStore(store: { name: string; domain: string }, deps: 
   const domain = cleanDomain(store.domain);
   if (!domain) { notes.push("domain is not a host name"); return done("error"); }
   row.domain = domain;
+  const platform = (store.platform ?? "").trim().toLowerCase();
+  if (NOT_SHOPIFY_PLATFORMS.has(platform)) { notes.push(`not fetched: the list says ${platform}`); return done("not_shopify"); }
 
   let last: number | null = null;
   /** One answer from the store: a second apart, one more try 30 seconds after a 429 or 430, and no leaving the domain. */
@@ -235,50 +237,42 @@ export async function probeStore(store: { name: string; domain: string }, deps: 
 
 // ---- The run ----------------------------------------------------------------------------------------------
 
-const liveDeps: ProbeDeps = {
+/** Headers the probe reads: where a redirect points, and the ones that give a Shopify store away. */
+const KEPT_HEADERS = ["location", "x-shopid", "x-shopify-stage", "x-sorting-hat-shopid", "powered-by"];
+
+/** The fixture name for a store URL: prices/probe/<host>/<path and query>. */
+export const probeKey = (url: string) => { const u = new URL(url); return `prices/probe/${u.hostname}${u.pathname}${u.search}`; };
+
+export const liveDeps: ProbeDeps = {
+  // One try, no redirects followed, every status handed back: the waiting and the stopping are the probe's own rules.
   get: async (url) => {
-    const res = await fetch(url, { method: "GET", redirect: "manual", headers: { "User-Agent": USER_AGENT, Accept: "*/*" }, signal: AbortSignal.timeout(TIMEOUT_MS) }).catch((e: unknown) => {
-      // Node says only "fetch failed"; the reason (no such host, refused, a bad certificate) is in the cause.
-      const cause = e instanceof Error && e.cause instanceof Error ? (e.cause as Error & { code?: unknown }) : null;
-      const why = cause ? (typeof cause.code === "string" ? cause.code : cause.message) : "";
-      throw new Error(`${e instanceof Error ? e.message : String(e)}${why ? `: ${why}` : ""}`);
-    });
-    const headers: Record<string, string> = {};
-    res.headers.forEach((v, k) => { headers[k.toLowerCase()] = v; });
-    return { status: res.status, body: await res.text(), headers };
+    const got = await fetchText(url, { key: probeKey(url), timeoutMs: TIMEOUT_MS, retries: 0, anyStatus: true, redirect: "manual", keepHeaders: KEPT_HEADERS, headers: { "User-Agent": USER_AGENT } });
+    return { status: got.status, body: got.body, headers: got.headers ?? {} };
   },
   sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
   clock: () => Date.now(),
 };
 
-export async function main(root = process.cwd()): Promise<void> {
+/** Reads the candidate list, probes each row and writes the results. Returns the rows it wrote. */
+export async function probeAll(root: string, deps: ProbeDeps = liveDeps, log: (line: string) => void = () => {}): Promise<Row[]> {
   const input = join(root, "data", "candidate-stores.csv");
   const output = join(root, "data", "store-probe-results.csv");
   if (!existsSync(input)) throw new Error(`No ${input}. Nothing was fetched.`);
   const [head, ...lines] = parseCsv(readFileSync(input, "utf8"));
   const col = (name: string) => (head ?? []).findIndex((h) => h.trim().toLowerCase() === name);
-  const nameAt = col("name"), domainAt = col("domain");
+  const nameAt = col("name"), domainAt = col("domain"), platformAt = col("platform");
   if (nameAt < 0 || domainAt < 0) throw new Error("candidate-stores.csv needs name and domain columns. Nothing was fetched.");
 
   const rows: Row[] = [];
   const write = () => writeFileSync(output, toCsv([[...COLUMNS], ...rows.map((r) => COLUMNS.map((c) => r[c]))]));
   for (const line of lines) {
-    const store = { name: (line[nameAt] ?? "").trim(), domain: line[domainAt] ?? "" };
-    const row = await probeStore(store, liveDeps);
+    const row = await probeStore({ name: (line[nameAt] ?? "").trim(), domain: line[domainAt] ?? "", platform: platformAt < 0 ? "" : line[platformAt] ?? "" }, deps);
     rows.push(row);
     write();
-    console.log(`${row.result.padEnd(16)}${row.domain || "(no domain)"}  ${row.name}${row.notes ? `  [${row.notes}]` : ""}`);
+    log(`${row.result.padEnd(16)}${row.domain || "(no domain)"}  ${row.name}${row.notes ? `  [${row.notes}]` : ""}`);
   }
   write();
-
-  const order: Result[] = ["pass", "not_shopify", "robots_disallow", "blocked", "error", "no_domain"];
-  console.log(`\n${rows.length} stores checked. Results in data/store-probe-results.csv`);
-  for (const r of order) console.log(`  ${r.padEnd(16)}${rows.filter((x) => x.result === r).length}`);
-  const passing = rows.filter((x) => x.result === "pass").map((x) => x.domain);
-  console.log(`\nPassing domains (${passing.length}):`);
-  for (const d of passing) console.log(`  ${d}`);
+  return rows;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch((e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });
-}
+export const RESULTS: Result[] = ["pass", "not_shopify", "robots_disallow", "blocked", "error", "no_domain"];

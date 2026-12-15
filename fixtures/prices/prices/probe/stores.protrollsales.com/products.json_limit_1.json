@@ -1,0 +1,7 @@
+{
+ "url": "https://stores.protrollsales.com/products.json?limit=1",
+ "recorded_at": "2026-12-15T20:54:45.625Z",
+ "status": 404,
+ "body": "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Transitional//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\">\r\n<html xml:lang=\"en\" lang=\"en\" xmlns=\"http://www.w3.org/1999/xhtml\">\r\n<head>\n\t\n\n\t<title>The Pro-Troll Factory Outlet - Not Found</title>\n\n\t<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />\n\t<meta name=\"description\" content=\"\" />\n\t<meta name=\"keywords\" content=\"\" />\n\t\n\t\n\t\n\t\n\t\n\t<meta http-equiv=\"Content-Script-Type\" content=\"text/javascript\" />\n\t<meta http-equiv=\"Content-Style-Type\" content=\"text/css\" />\n\t\n\t<script type=\"module\" async fetchpriority=\"low\" s\n<!-- cut short for the fixture -->",
+ "headers": {}
+}

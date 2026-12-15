@@ -1,0 +1,9 @@
+{
+ "url": "https://fishertacklecompany.com/meta.json",
+ "recorded_at": "2026-12-15T20:54:05.975Z",
+ "status": 200,
+ "body": "{\"id\":97542046060,\"name\":\"Fisher Tackle Company\",\"city\":\"Pinconning\",\"province\":\"Michigan\",\"country\":\"US\",\"currency\":\"USD\",\"domain\":\"www.fishertacklecompany.com\",\"url\":\"https:\\/\\/www.fishertacklecompany.com\",\"myshopify_domain\":\"giazat-jw.myshopify.com\",\"description\":\"Shop Fisher Tackle Company for the brightest glow spoons and lures custom built for  trolling big water. We lead the way in unique salmon lure design for salmon anglers from the Great lakes to the Pacific and every reservoir in between. Get the glow that catches more fish with fast shipping and expert advice.\",\"ships_to_countries\":[\"CA\",\"US\"],\"money_format\":\"${{amount}}\",\"published_collections_count\":12,\"published_products_count\":117,\"shopify_pay_enabled_card_brands\":[],\"offers_shop_pay_installments\":false}",
+ "headers": {
+  "powered-by": "Shopify"
+ }
+}

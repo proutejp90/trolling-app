@@ -1,0 +1,9 @@
+{
+ "url": "https://howiestackle.com/products.json?limit=1",
+ "recorded_at": "2026-12-15T20:54:31.158Z",
+ "status": 301,
+ "body": "<!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n<html><head>\n<title>301 Moved Permanently</title>\n</head><body>\n<h1>Moved Permanently</h1>\n<p>The document has moved <a href=\"https://www.howiestackle.com/products.json?limit=1\">here</a>.</p>\n</body></html>\n",
+ "headers": {
+  "location": "https://www.howiestackle.com/products.json?limit=1"
+ }
+}

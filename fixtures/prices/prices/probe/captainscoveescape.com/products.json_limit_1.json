@@ -1,0 +1,9 @@
+{
+ "url": "https://captainscoveescape.com/products.json?limit=1",
+ "recorded_at": "2026-12-15T20:54:33.523Z",
+ "status": 301,
+ "body": "",
+ "headers": {
+  "location": "https://www.captainscoveescape.com/products.json?limit=1"
+ }
+}

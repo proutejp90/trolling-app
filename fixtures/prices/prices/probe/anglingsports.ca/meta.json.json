@@ -1,0 +1,9 @@
+{
+ "url": "https://anglingsports.ca/meta.json",
+ "recorded_at": "2026-12-15T20:54:20.072Z",
+ "status": 200,
+ "body": "{\"id\":61061595188,\"name\":\"Angling Sports\",\"city\":\"London\",\"province\":\"Ontario\",\"country\":\"CA\",\"currency\":\"CAD\",\"domain\":\"anglingsports.ca\",\"url\":\"https:\\/\\/anglingsports.ca\",\"myshopify_domain\":\"anglingsportslondon.myshopify.com\",\"description\":\"Your local fishing store and premier source for the best fishing gear, expert tips, and all your angling essentials for over 30 years. Shop rods, reels, bait, tackle, and more.\",\"ships_to_countries\":[\"CA\"],\"money_format\":\"${{amount}}\",\"published_collections_count\":675,\"published_products_count\":6056,\"shopify_pay_enabled_card_brands\":[\"visa\",\"master\",\"discover\",\"diners_club\",\"interac\"],\"offers_shop_pay_installments\":false}",
+ "headers": {
+  "powered-by": "Shopify"
+ }
+}

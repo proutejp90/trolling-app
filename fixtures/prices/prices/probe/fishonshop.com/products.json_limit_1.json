@@ -1,0 +1,7 @@
+{
+ "url": "https://fishonshop.com/products.json?limit=1",
+ "recorded_at": "2026-12-15T20:54:28.247Z",
+ "status": 200,
+ "body": "<!DOCTYPE html><html><head><script>window.onload=function(){window.location.href=\"/lander?limit=1\"}</script></head></html>",
+ "headers": {}
+}

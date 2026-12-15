@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BOT_NAME, BOT_ROBOTS_RULE, BOT_SECTIONS, BOT_USER_AGENT } from "../src/lib/bot-page";
-import { robotsDisallows, USER_AGENT } from "../scripts/probe-stores";
+import { robotsDisallows, USER_AGENT } from "../src/server/prices/probe";
 
 describe("the bot page's words", () => {
   it("names the robot exactly as the probe announces itself", () => {

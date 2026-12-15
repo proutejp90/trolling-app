@@ -1,0 +1,9 @@
+{
+ "url": "https://fishingworld.ca/products.json?limit=1",
+ "recorded_at": "2026-12-15T20:54:15.751Z",
+ "status": 200,
+ "body": "{\"products\":[{\"id\":10700871696664,\"title\":\"Clam Nitinol Sping Bobber 2-pk\",\"handle\":\"clam-nitinol-sping-bobber-2-pk\",\"body_html\":\"\",\"published_at\":\"2026-12-15T15:17:22-05:00\",\"created_at\":\"2026-12-15T15:17:22-05:00\",\"updated_at\":\"2026-12-15T15:54:15-05:00\",\"vendor\":\"CLAM\",\"product_type\":\"SPRING BOBBER\",\"tags\":[\"_non-purchaseable_\",\"general-shipping\"],\"variants\":[{\"id\":53833456681240,\"title\":\"Default Title\",\"option1\":\"Default Title\",\"option2\":null,\"option3\":null,\"sku\":\"58719\",\"requires_shipping\":true,\"taxable\":true,\"featured_image\":null,\"available\":false,\"price\":\"0.00\",\"grams\":0,\"compare_at_price\":null,\"position\":1,\"product_id\":10700871696664,\"created_at\":\"2026-12-15T15:17:22-05:00\",\"updated_at\":\"2026-12-15T15:54:15-05:00\"}],\"images\":[],\"options\":[{\"name\":\"Title\",\"position\":1,\"values\":[\"Default Title\"]}]}]}",
+ "headers": {
+  "powered-by": "Shopify"
+ }
+}

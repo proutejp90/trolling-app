@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catalogStats, cleanDomain, parseCsv, probeStore, robotsDisallows, toCsv, USER_AGENT, type Got, type ProbeDeps } from "../scripts/probe-stores";
+import { catalogStats, cleanDomain, parseCsv, probeStore, robotsDisallows, toCsv, USER_AGENT, type Got, type ProbeDeps } from "../src/server/prices/probe";
 
 /** A made-up site: each URL answers from a list, one answer a call, the last one repeating. Nothing here touches the network. */
 function site(answers: Record<string, Array<Partial<Got> | Error>>) {
@@ -137,7 +137,7 @@ describe("probeStore", () => {
     });
     const row = await probeStore(store, s.deps);
     expect(row).toMatchObject({
-      name: "Shop", domain: "shop.example", result: "pass", http_status: "200", is_shopify: "true", currency: "USD",
+      name: "Shop", domain: "shop.example", result: "pass", http_status: "200", currency: "USD",
       sample_product_count: "2", sku_fill_rate: "0.75", vendor_is_store_name: "true",
     });
     expect(row.checked_at).toMatch(/^\d{4}-\d\d-\d\dT/);
@@ -163,7 +163,7 @@ describe("probeStore", () => {
   it("is not_shopify on a 404, and on a page that is not a product list", async () => {
     const a = site({ [u("/robots.txt")]: [{ body: "" }] });
     const row = await probeStore(store, a.deps);
-    expect(row).toMatchObject({ result: "not_shopify", http_status: "404", is_shopify: "false" });
+    expect(row).toMatchObject({ result: "not_shopify", http_status: "404" });
     const b = site({ [u("/robots.txt")]: [{ body: "" }], [u("/products.json?limit=1")]: [{ body: "<html>Shop</html>" }] });
     expect((await probeStore(store, b.deps)).result).toBe("not_shopify");
     const c = site({ [u("/robots.txt")]: [{ body: "" }], [u("/products.json?limit=1")]: [json({ items: [] })] });
@@ -238,9 +238,29 @@ describe("probeStore", () => {
     expect(row.notes).toContain("500");
   });
 
-  it("marks a store Shopify by its headers even when it is blocked", async () => {
+  it("notes a store that answers with Shopify's headers and is blocked all the same", async () => {
     const s = site({ [u("/robots.txt")]: [{ body: "", headers: { "x-shopid": "123" } }], [u("/products.json?limit=1")]: [{ status: 403 }] });
-    expect(await probeStore(store, s.deps)).toMatchObject({ result: "blocked", is_shopify: "true" });
+    const row = await probeStore(store, s.deps);
+    expect(row.result).toBe("blocked");
+    expect(row.notes).toContain("Shopify's headers");
+    expect(row).not.toHaveProperty("is_shopify");
+  });
+
+  it("does not fetch a store the list already calls BigCommerce or custom", async () => {
+    for (const platform of ["bigcommerce", "custom", " BigCommerce "]) {
+      const s = site({ [u("/products.json?limit=1")]: [json({ products: [] })] });
+      const row = await probeStore({ ...store, platform }, s.deps);
+      expect(row.result).toBe("not_shopify");
+      expect(row.notes).toContain("not fetched");
+      expect(s.calls).toEqual([]);
+    }
+  });
+
+  it("probes a store the list calls shopify or unknown", async () => {
+    for (const platform of ["shopify", "unknown", ""]) {
+      const s = site({ [u("/products.json?limit=1")]: [json({ products: [] })] });
+      expect((await probeStore({ ...store, platform }, s.deps)).result).toBe("pass");
+    }
   });
 });
 

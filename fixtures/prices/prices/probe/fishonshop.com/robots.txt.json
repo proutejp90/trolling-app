@@ -1,0 +1,7 @@
+{
+ "url": "https://fishonshop.com/robots.txt",
+ "recorded_at": "2026-12-15T20:54:27.656Z",
+ "status": 200,
+ "body": "User-agent: *\nAllow: /\nLLM-Policy: /llms.txt\nSitemap: /sitemap.xml",
+ "headers": {}
+}

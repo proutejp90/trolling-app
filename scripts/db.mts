@@ -19,6 +19,7 @@ import { PORT_STATION_LINK_MAX_MI, stations as michiganStations } from "../seed/
 import { walleyeStations } from "../seed/walleye/stations";
 import { thresholds } from "../seed/thresholds";
 import { webcams } from "../seed/webcams";
+import { priceStores } from "../seed/price-stores";
 const stations = [...michiganStations, ...walleyeStations];
 
 const root = join(import.meta.dirname, "..");
@@ -149,6 +150,14 @@ async function seed(db: pg.Client) {
         [rows[0].id, f.name, f.base_color, f.finish_types, f.pattern, f.color_family],
       );
     }
+  }
+
+  // The price job's stores: the ones that passed the probe. A store already there keeps the owner's edits.
+  for (const s of priceStores) {
+    await db.query(
+      `insert into public.price_stores (name, domain, currency, ships_to_us, status) values ($1, $2, $3, $4, $5) on conflict (domain) do nothing`,
+      [s.name, s.domain, s.currency, s.ships_to_us, s.status],
+    );
   }
 
   // The placeholder lures are entered in the two old tables and carried into the catalog proper, ids kept.
