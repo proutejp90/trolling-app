@@ -124,13 +124,15 @@ No boxes inside the card. From top to bottom:
 
 These are Waterline additions, so they need the owner's approval, as for the sky colours. Add them to `src/styles/waterline-additions.css` as `--fish-*` and name them in `tests/waterline-additions.test.ts`.
 
-| Species | Night and Day | Red light |
-| --- | --- | --- |
-| Chinook | #9fb4ff | Red light ink |
-| Coho | #c9a6ff | Red light ink |
-| Steelhead | #ff9eb5 | Red light ink |
-| Brown trout | #e0b070 | Red light ink |
-| Lake trout | #a8c4b8 | Red light ink |
+**Replaced on 16 Dec 2026** by the owner's mix (docs/SEASON-CARD.md, Colours). The first pastels were all one lightness, so Chinook and coho were hard to tell apart on a dark card.
+
+| Species | Night | Day | Red light |
+| --- | --- | --- | --- |
+| Chinook | #0082eb | #3659a6 | Red light ink |
+| Coho | #ba406b | #b33366 | Red light ink |
+| Steelhead | #eb7c00 | #db5400 | Red light ink |
+| Brown trout | #966a00 | #884800 | Red light ink |
+| Lake trout | #66a566 | #318e30 | Red light ink |
 
 They're kept clear of lume, ember, sonar and the status colours. A square never stands alone: the name always sits beside it. In Red light every square is the same red, and the names carry the meaning.
 
