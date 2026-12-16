@@ -8,6 +8,7 @@ import type { ModelCall } from "./explain";
 import { extractedWalleyeWire, extractedWire, type ExtractCall } from "../reports/extract";
 import { voiceWire, voiceWireWalleye, type VoiceModelCall } from "../voice/model";
 import { recapWire, type RecapCall } from "../recap/make";
+import { matchWire, type MatchCall } from "../prices/match";
 
 /** The model name lives in an env var, as the spec asks. Opus 5.5 is the default. */
 export const agentModel = () => process.env.ANTHROPIC_MODEL || "claude-opus-5-5";
@@ -114,6 +115,35 @@ export const callRecap: RecapCall = async ({ system, user, signal }) => {
       system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: user }],
       output_config: { effort: "low", format: zodOutputFormat(recapWire) },
+    },
+    { signal },
+  );
+  if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") return null;
+  return response.parsed_output;
+};
+
+/**
+ * The model that matches store listings to the catalog (docs/PRICES.md, B2). It runs in a job with nobody waiting
+ * and a wrong match shows an angler the wrong price, so like report reading it does not follow ANTHROPIC_MODEL,
+ * which may be set to a faster model. Set ANTHROPIC_MATCH_MODEL to change it.
+ */
+export const priceMatchModel = () => process.env.ANTHROPIC_MATCH_MODEL || "claude-opus-5-5";
+
+/**
+ * The scheduled matching job asks the model only once the owner has turned it on (PRICE_MATCH_MODEL=on): it spends
+ * money with nobody asking, and its precision is measured with `npm run evals:prices` first.
+ */
+export const priceMatchOn = () => agentConfigured() && process.env.PRICE_MATCH_MODEL === "on";
+
+/** One listing against its candidates: an id from the list or null, and a confidence. Checked in src/server/prices/match.ts. */
+export const callPriceMatch: MatchCall = async ({ system, user, signal }) => {
+  client ??= new Anthropic({ maxRetries: 0 });
+  const response = await client.messages.parse(
+    {
+      model: priceMatchModel(), max_tokens: 2000,
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+      messages: [{ role: "user", content: user }],
+      output_config: { effort: "low", format: zodOutputFormat(matchWire) },
     },
     { signal },
   );

@@ -18,3 +18,5 @@ Recorded responses from NDBC, GLOS Seagull, the National Weather Service, the Io
 The three older sets carry empty Seagull lists, so discovery finds nothing in them and the seeded stations are read as before.
 
 To record again: `FIXTURES=record:live npm run job:refresh`, then `node scripts/derive-fixtures.mjs`. The live recording is large and is not committed.
+
+The price-matching evals do not use this folder: their 100 listings are in `evals/prices/labelled.json`, recorded once with `scripts/record-price-evals.mts` (which writes its raw pages to `fixtures/prices/evals/`, not kept in the repo).

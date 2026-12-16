@@ -1,7 +1,7 @@
 "use client";
 
 import { LoadingLines } from "@/components/ui/motion";
-import { ArrowLeft, Camera, ClipboardList, MessageCircleQuestion, GitCompareArrows, Inbox, ListChecks, Menu, Moon, Search, SlidersHorizontal, Sun, TriangleAlert, Waves, X } from "lucide-react";
+import { ArrowLeft, Camera, ClipboardList, MessageCircleQuestion, GitCompareArrows, Inbox, ListChecks, Menu, Moon, Search, SlidersHorizontal, Store, Sun, Tags, TriangleAlert, Waves, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AdminAudit, AdminConflict, AdminModel, AdminRule, AdminSubmission, AdminThreshold } from "@/server/admin";
@@ -12,8 +12,12 @@ import { RulePanel } from "./rule-panel";
 import { AskTab } from "./ask-tab";
 import { CamerasTab } from "./cameras-tab";
 import { LakesTab } from "./lakes-tab";
+import { PricesTab, type AdminCommand } from "./prices-tab";
+import { StoresTab } from "./stores-tab";
 
-type View = "rules" | "thresholds" | "conflicts" | "audit" | "queue" | "ask" | "cameras" | "lakes";
+type View = "rules" | "thresholds" | "conflicts" | "audit" | "queue" | "ask" | "cameras" | "lakes" | "prices" | "stores";
+/** Screens that load their own data: no count beside their name and no shared filter box. */
+const OWN: ReadonlySet<View> = new Set(["ask", "cameras", "lakes", "prices", "stores"]);
 interface Overview { rules: AdminRule[]; thresholds: AdminThreshold[]; conflicts: AdminConflict[]; audit: AdminAudit[]; submissions: AdminSubmission[]; models: AdminModel[]; owner: string | null }
 type Gate = { state: "loading" } | { state: "signed_out" } | { state: "forbidden" } | { state: "unavailable"; message: string } | { state: "ready" };
 const VIEWS: { id: View; label: string; icon: typeof ListChecks; key: string }[] = [
@@ -23,6 +27,8 @@ const VIEWS: { id: View; label: string; icon: typeof ListChecks; key: string }[]
   { id: "ask", label: "Ask", icon: MessageCircleQuestion, key: "S" },
   { id: "cameras", label: "Cameras", icon: Camera, key: "M" },
   { id: "lakes", label: "Lakes", icon: Waves, key: "L" },
+  { id: "prices", label: "Price matches", icon: Tags, key: "P" },
+  { id: "stores", label: "Stores", icon: Store, key: "O" },
 ];
 const MONTH = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const TYPE_WORD: Record<string, string> = { spoon: "Spoons", flasher_fly: "Flasher and fly", meat_rig: "Meat rigs", plug: "Plugs" };
@@ -44,6 +50,8 @@ export function AdminApp() {
   const [palette, setPalette] = useState(false);
   const [nav, setNav] = useState(false);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
+  const [commands, setCommands] = useState<AdminCommand[]>([]);
+  const say = useCallback((text: string, undo?: () => void) => setToast({ text, undo }), []);
   const list = useRef<HTMLUListElement>(null);
   const search = useRef<HTMLInputElement>(null);
 
@@ -117,7 +125,7 @@ export function AdminApp() {
   }
 
   const title = VIEWS.find((v) => v.id === view)!.label;
-  const counts: Record<View, number> = { rules: data.rules.length, thresholds: data.thresholds.length, conflicts: data.conflicts.length, audit: data.audit.length, queue: data.submissions.filter((x) => x.status === "new").length, ask: 0, cameras: 0, lakes: 0 };
+  const counts: Record<View, number> = { rules: data.rules.length, thresholds: data.thresholds.length, conflicts: data.conflicts.length, audit: data.audit.length, queue: data.submissions.filter((x) => x.status === "new").length, ask: 0, cameras: 0, lakes: 0, prices: 0, stores: 0 };
   return (
     <div className="mr adm" data-mr-theme={theme} data-panel={panel ? "open" : "closed"} data-nav={nav ? "open" : "closed"}>
       <nav className="mr-sidebar adm-side" aria-label="Admin">
@@ -128,7 +136,7 @@ export function AdminApp() {
         <div className="mr-section-label">Logic</div>
         {VIEWS.map((v) => (
           <button key={v.id} type="button" className={`mr-navitem ${view === v.id ? "is-active" : ""}`} aria-current={view === v.id ? "page" : undefined} style={{ border: 0, background: view === v.id ? undefined : "none", width: "100%", font: "inherit", textAlign: "left" }} onClick={() => go(v.id)}>
-            <v.icon aria-hidden="true" /> {v.label} {v.id === "ask" || v.id === "cameras" || v.id === "lakes" ? null : <span className="mr-navcount">{counts[v.id]}</span>}
+            <v.icon aria-hidden="true" /> {v.label} {OWN.has(v.id) ? null : <span className="mr-navcount">{counts[v.id]}</span>}
           </button>
         ))}
         <div style={{ marginTop: "auto" }}>
@@ -144,7 +152,7 @@ export function AdminApp() {
         <div className="adm-top">
           <button type="button" className="mr-btn mr-btn-ghost mr-btn-icon adm-menu" aria-label="Open the menu" aria-expanded={nav} onClick={() => setNav(!nav)}><Menu aria-hidden="true" /></button>
           <h1>{title}</h1>
-          {view !== "conflicts" && view !== "audit" && view !== "queue" && view !== "ask" && view !== "cameras" && view !== "lakes" ? <input ref={search} className="mr-input" type="search" aria-label={`Filter ${title.toLowerCase()}`} placeholder="Filter  /" value={filter} onChange={(e) => setFilter(e.target.value)} /> : null}
+          {view !== "conflicts" && view !== "audit" && view !== "queue" && !OWN.has(view) ? <input ref={search} className="mr-input" type="search" aria-label={`Filter ${title.toLowerCase()}`} placeholder="Filter  /" value={filter} onChange={(e) => setFilter(e.target.value)} /> : null}
         </div>
 
         {view === "rules" ? (
@@ -227,6 +235,8 @@ export function AdminApp() {
 
         {view === "cameras" ? <CamerasTab /> : null}
         {view === "lakes" ? <LakesTab /> : null}
+        {view === "prices" ? <PricesTab say={say} commands={setCommands} paused={palette} /> : null}
+        {view === "stores" ? <StoresTab say={say} commands={setCommands} /> : null}
 
         {view === "audit" ? (data.audit.length ? (
           <>
@@ -255,7 +265,7 @@ export function AdminApp() {
       ) : null}
       {threshold ? <ThresholdPanel key={threshold.name} t={threshold} onClose={() => setSelected(null)} onSaved={(saved) => { setData((d) => (d ? { ...d, thresholds: d.thresholds.map((x) => (x.name === saved.name ? saved : x)) } : d)); setToast({ text: `${saved.name} saved. The next recommendation uses it.` }); }} /> : null}
 
-      {palette ? <Palette rules={data.rules} onClose={() => setPalette(false)} onGo={go} onRule={(code) => { go("rules"); setSelected(code); }} onTheme={() => { flipTheme(); setPalette(false); }} /> : null}
+      {palette ? <Palette extra={view === "prices" || view === "stores" ? commands : []} rules={data.rules} onClose={() => setPalette(false)} onGo={go} onRule={(code) => { go("rules"); setSelected(code); }} onTheme={() => { flipTheme(); setPalette(false); }} /> : null}
       <div role="status" aria-live="polite">
         {toast ? <div className="adm-toast m-toast"><span>{toast.text}</span>{toast.undo ? <button type="button" className="mr-btn mr-btn-ghost mr-btn-sm" onClick={() => { toast.undo!(); setToast(null); }}>Undo</button> : null}</div> : null}
       </div>
@@ -306,11 +316,13 @@ function ThresholdPanel({ t, onClose, onSaved }: { t: AdminThreshold; onClose: (
 }
 
 /** The command palette: go to a screen, open a rule by its code, or switch theme. Arrow keys and Enter; Esc closes. */
-function Palette({ rules, onClose, onGo, onRule, onTheme }: { rules: AdminRule[]; onClose: () => void; onGo: (v: View) => void; onRule: (code: string) => void; onTheme: () => void }) {
+function Palette({ extra, rules, onClose, onGo, onRule, onTheme }: { extra: AdminCommand[]; rules: AdminRule[]; onClose: () => void; onGo: (v: View) => void; onRule: (code: string) => void; onTheme: () => void }) {
   const [text, setText] = useState("");
   const [at, setAt] = useState(0);
   const q = text.trim().toLowerCase();
   const items = [
+    // What the screen in front can do comes first, so its keys are also here.
+    ...extra.map((c) => ({ key: c.key, label: c.label, hint: c.hint ?? "", run: () => { onClose(); c.run(); } })),
     ...VIEWS.map((v) => ({ key: `go:${v.id}`, label: `Go to ${v.label.toLowerCase()}`, hint: v.key, run: () => onGo(v.id) })),
     { key: "theme", label: "Switch theme", hint: "", run: onTheme },
     ...rules.map((r) => ({ key: `rule:${r.code}`, label: `Open ${r.code}: ${says(r)}`, hint: r.enabled ? "On" : "Off", run: () => onRule(r.code) })),
