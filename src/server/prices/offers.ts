@@ -1,16 +1,15 @@
 /**
  * Offer ranking and the words on an offer row (docs/PRICES.md, C1). Pure: the database side is `shop.ts`.
  *
- * An angler buys a lure in a number (the rods that run it); each store is its own order. So a row's price is that
- * store's cost for that many lures, in whole packs, with that store's shipping once. Nothing is added across stores:
- * there is no cart (DECISIONS, Prices C).
+ * An angler buys a lure in a number (the rods that run it). A row's price is that store's price for that many lures,
+ * in whole packs. Shipping is not counted: the owner removed it (16 Dec 2026), so the page says prices don't include
+ * it. Nothing is added across stores: there is no cart (DECISIONS, Prices C).
  */
 
 export interface OfferStore {
   id: string; name: string; domain: string;
   currency: "USD" | "CAD"; fx_to_usd: number; ships_to_us: boolean;
   status: "active" | "paused" | "blocked";
-  flat_shipping_usd: number | null; free_shipping_min_usd: number | null;
   is_house_store: boolean;
 }
 
@@ -21,8 +20,6 @@ export interface OfferListing {
   available: boolean; pack_qty: number; last_seen_at: string;
 }
 
-export type ShippingState = "flat" | "free" | "free_over" | "unknown";
-
 export interface Offer {
   id: string; store_name: string; cad: boolean;
   packs: number; pack_qty: number;
@@ -30,14 +27,11 @@ export interface Offer {
   pack_usd: number;
   /** One lure, in dollars. */
   each_usd: number;
-  /** The packs needed for this many lures, before shipping. */
+  /** The packs needed for this many lures: the row's price. Shipping is not in it. */
   subtotal_usd: number;
   was_usd: number | null;
-  shipping: ShippingState; shipping_usd: number | null; free_over_usd: number | null;
-  /** What the angler pays this store, shipping included. Null when the shipping is not known. */
-  total_usd: number | null;
   available: boolean; last_seen_at: string;
-  /** "lowest": the lowest known total. "maker": the house store, on a house-brand lure. */
+  /** "lowest": the lowest price. "maker": the house store, on a house-brand lure. */
   label: "lowest" | "maker" | null;
 }
 
@@ -51,29 +45,23 @@ function toOffer(l: OfferListing, qty: number): Offer {
   const pack_usd = cents(l.price * fx);
   const subtotal = cents(pack_usd * packs);
   const was = l.compare_at_price !== null && l.compare_at_price > l.price ? cents(l.compare_at_price * fx) : null;
-  let shipping: ShippingState = "unknown";
-  let shipping_usd: number | null = null;
-  if (s.free_shipping_min_usd !== null && subtotal >= s.free_shipping_min_usd) { shipping = "free"; shipping_usd = 0; }
-  else if (s.flat_shipping_usd !== null) { shipping = s.flat_shipping_usd === 0 ? "free" : "flat"; shipping_usd = s.flat_shipping_usd; }
-  else if (s.free_shipping_min_usd !== null) shipping = "free_over";
   return {
     id: l.id, store_name: s.name, cad: s.currency === "CAD", packs, pack_qty: pack, pack_usd, each_usd: cents(pack_usd / pack),
-    subtotal_usd: subtotal, was_usd: was, shipping, shipping_usd, free_over_usd: s.free_shipping_min_usd,
-    total_usd: shipping_usd === null ? null : cents(subtotal + shipping_usd),
+    subtotal_usd: subtotal, was_usd: was,
     available: l.available, last_seen_at: l.last_seen_at, label: null,
   };
 }
 
 const byRank = (a: Offer, b: Offer) => {
-  if ((a.total_usd === null) !== (b.total_usd === null)) return a.total_usd === null ? 1 : -1;
-  const d = a.total_usd !== null && b.total_usd !== null ? a.total_usd - b.total_usd : a.subtotal_usd - b.subtotal_usd;
+  const d = a.subtotal_usd - b.subtotal_usd;
   return d !== 0 ? d : b.last_seen_at.localeCompare(a.last_seen_at);
 };
 
 /**
  * The offers for one lure, best first, and the ones out of stock (newest sighting first) for the last-seen line.
- * Only active stores that ship to the US count. The first row is labelled only when its total is known; on a
- * house-brand lure the house store's row is pinned first as the maker instead, and no row is labelled lowest.
+ * Cheapest first, ties by the newest sighting. Only active stores that ship to the US count. The first row is the
+ * lowest price; on a house-brand lure the house store's row is pinned first as the maker instead, and no row is
+ * labelled lowest.
  */
 export function rankOffers(listings: OfferListing[], opts: { qty: number; houseBrand?: boolean }): { offers: Offer[]; out_of_stock: Offer[] } {
   const qty = Math.max(1, opts.qty);
@@ -83,23 +71,22 @@ export function rankOffers(listings: OfferListing[], opts: { qty: number; houseB
   const houseIds = new Set(listings.filter((l) => l.store.is_house_store).map((l) => l.id));
   const house = opts.houseBrand ? offers.findIndex((o) => houseIds.has(o.id)) : -1;
   if (house >= 0) { const [h] = offers.splice(house, 1); offers.unshift({ ...h!, label: "maker" }); }
-  else if (offers[0] && offers[0].total_usd !== null) offers[0] = { ...offers[0], label: "lowest" };
+  else if (offers[0]) offers[0] = { ...offers[0], label: "lowest" };
   return { offers, out_of_stock };
 }
 
 const money = (v: number) => `$${v.toFixed(2)}`;
-const short = (v: number) => (Number.isInteger(v) ? `$${v}` : money(v));
 const spoken = (v: number) => {
   const d = Math.floor(v + 1e-9), c = Math.round((v - d) * 100);
   return `${d} ${d === 1 ? "dollar" : "dollars"}${c ? ` ${c} ${c === 1 ? "cent" : "cents"}` : ""}`;
 };
 
 export interface OfferWords {
-  /** The big number: the total, or the lures' price with a plus when shipping is still to add. "~" for a Canadian store. */
+  /** The big number: the price of the lures needed. "~" for a Canadian store. */
   price: string;
   /** "for 2", or null for one lure. */
   per: string | null;
-  /** The faint line: each, pack, shipping. */
+  /** The faint line: each, or the pack and each. */
   breakdown: string;
   /** "Was $9.99" on a sale. */
   sale: string | null;
@@ -109,21 +96,15 @@ export interface OfferWords {
 
 export function offerWords(o: Offer, qty: number): OfferWords {
   const n = Math.max(1, qty);
-  const known = o.total_usd !== null;
-  const price = `${o.cad ? "~" : ""}${money(known ? o.total_usd! : o.subtotal_usd)}${known ? "" : "+"}`;
+  const price = `${o.cad ? "~" : ""}${money(o.subtotal_usd)}`;
   const each = o.pack_qty > 1 ? `${money(o.pack_usd)} / ${o.pack_qty}-pack, ${money(o.each_usd)} each` : `${money(o.each_usd)} each`;
-  const ship = o.shipping === "flat" ? `+ ${money(o.shipping_usd!)} shipping`
-    : o.shipping === "free" ? "· Free shipping"
-      : o.shipping === "free_over" ? `· Free over ${short(o.free_over_usd!)}` : null;
-  const lead = n === 1 && o.pack_qty === 1 && o.shipping === "unknown" ? "+ shipping" : ship ? `${each} ${ship}` : `${each} + shipping`;
-  const breakdown = `${lead}${o.cad ? " · ships from Canada" : ""}`;
-  const amount = known ? o.total_usd! : o.subtotal_usd;
+  const breakdown = `${each}${o.cad ? " · ships from Canada" : ""}`;
   const label = [
     o.store_name,
-    `${o.cad ? "about " : ""}${spoken(amount)}${n > 1 ? ` for ${n}` : ""} ${known ? "with shipping" : "plus shipping"}`,
+    `${o.cad ? "about " : ""}${spoken(o.subtotal_usd)}${n > 1 ? ` for ${n}` : ""} before shipping`,
     o.available ? "in stock" : "out of stock",
     ...(o.was_usd !== null ? [`was ${o.was_usd.toFixed(2)}, now ${o.pack_usd.toFixed(2)}`] : []),
-    ...(o.label === "lowest" ? ["lowest known total"] : o.label === "maker" ? ["from the maker"] : []),
+    ...(o.label === "lowest" ? ["lowest price"] : o.label === "maker" ? ["from the maker"] : []),
     "opens store in new tab",
   ].join(", ") + ".";
   return { price, per: n > 1 ? `for ${n}` : null, breakdown, sale: o.was_usd !== null ? `Was ${money(o.was_usd)}` : null, label };

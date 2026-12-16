@@ -54,7 +54,7 @@ const kindName = (type: string, body: string | null) => ({ attractor: "Attractor
 type Row = {
   id: string; colorway_id: string; model_size_id: string | null; url: string; price: string; compare_at_price: string | null; available: boolean; pack_qty: number; last_seen_at: Date;
   store_id: string; name: string; domain: string; currency: "USD" | "CAD"; fx_to_usd: string; ships_to_us: boolean; status: "active" | "paused" | "blocked";
-  flat_shipping_usd: string | null; free_shipping_min_usd: string | null; is_house_store: boolean;
+  is_house_store: boolean;
 };
 const num = (v: string | null) => (v === null ? null : Number(v));
 
@@ -67,7 +67,7 @@ export async function shopItems(q: Queryable, items: ShopItemInput[], now: Date,
   // A confirmed listing of this colour in this size, or of this colour with no size (a lure the catalog keeps no sizes for).
   const { rows } = await q.query<Row>(
     `select l.id, l.colorway_id, l.model_size_id, l.url, l.price, l.compare_at_price, l.available, l.pack_qty, l.last_seen_at,
-            s.id as store_id, s.name, s.domain, s.currency, s.fx_to_usd, s.ships_to_us, s.status, s.flat_shipping_usd, s.free_shipping_min_usd, s.is_house_store
+            s.id as store_id, s.name, s.domain, s.currency, s.fx_to_usd, s.ships_to_us, s.status, s.is_house_store
      from public.price_listings l join public.price_stores s on s.id = l.store_id
      where l.match_status = 'confirmed' and l.colorway_id = any($1::uuid[])`,
     [known.map((x) => x.colorway)]);
@@ -75,7 +75,7 @@ export async function shopItems(q: Queryable, items: ShopItemInput[], now: Date,
     .filter((r) => r.colorway_id === x.colorway && (r.model_size_id === null || r.model_size_id === x.size))
     .map((r) => ({
       id: r.id, url: r.url, price: Number(r.price), compare_at_price: num(r.compare_at_price), available: r.available, pack_qty: r.pack_qty, last_seen_at: new Date(r.last_seen_at).toISOString(),
-      store: { id: r.store_id, name: r.name, domain: r.domain, currency: r.currency, fx_to_usd: Number(r.fx_to_usd), ships_to_us: r.ships_to_us, status: r.status, flat_shipping_usd: num(r.flat_shipping_usd), free_shipping_min_usd: num(r.free_shipping_min_usd), is_house_store: r.is_house_store },
+      store: { id: r.store_id, name: r.name, domain: r.domain, currency: r.currency, fx_to_usd: Number(r.fx_to_usd), ships_to_us: r.ships_to_us, status: r.status, is_house_store: r.is_house_store },
     }));
   const ids = rows.map((r) => r.id);
   const history = ids.length ? (await q.query<{ listing_id: string; price: string; available: boolean; recorded_at: Date }>(

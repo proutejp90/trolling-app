@@ -46,7 +46,7 @@ describe.skipIf(!url)("shop this setup", () => {
   afterAll(async () => { await clearPriceFixture(db); await db.end(); });
   beforeEach(async () => {
     f = await priceFixture(db);
-    await db.query("update public.price_stores set status = 'active', flat_shipping_usd = 5.95 where id = $1", [f.store]);
+    await db.query("update public.price_stores set status = 'active' where id = $1", [f.store]);
   });
 
   it("gives each lure its offers for the count asked, from confirmed listings of that colour in that size or with no size", async () => {
@@ -59,7 +59,7 @@ describe.skipIf(!url)("shop this setup", () => {
     expect(item!.title).toBe("Attractor, Green Slice");
     expect(item!.offers.map((o) => o.id)).toEqual([sized, unsized]);
     expect(item!.offers.map((o) => o.id)).not.toContain(unmatched);
-    expect(item!.offers[0]).toMatchObject({ total_usd: 23.93, label: "lowest", words: { price: "$23.93", per: "for 2", breakdown: "$8.99 each + $5.95 shipping" } });
+    expect(item!.offers[0]).toMatchObject({ subtotal_usd: 17.98, label: "lowest", words: { price: "$17.98", per: "for 2", breakdown: "$8.99 each" } });
     expect(item!.updated).toEqual({ words: "Updated just now", stale: false });
   });
 

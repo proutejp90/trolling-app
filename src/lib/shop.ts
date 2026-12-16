@@ -21,7 +21,7 @@ export const SHOP_COPY = {
   empty: "None of these lures are in the catalog any more.",
   tracking: (first: string | null) => (first ? `Tracking started ${first}. History builds from here.` : "No price history yet."),
   fine: (each: number | null) =>
-    `Each lure is bought at its own store. Prices are ${each && each > 1 ? `for ${each}, ` : ""}with that store's shipping. Prices are checked several times a day; confirm at the store. Stores open in a new tab.`,
+    `Each lure is bought at its own store. ${each && each > 1 ? `Prices are for ${each} and don't` : "Prices don't"} include shipping. Prices are checked several times a day; confirm at the store. Stores open in a new tab.`,
 };
 
 export interface ShopLine { size: string; colorway: string; qty: number }

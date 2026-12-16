@@ -9,9 +9,9 @@ import { answerHome } from "./answer-home";
 
 const NOW = "2026-10-14T14:00:00Z";
 const EXTRA = [
-  { name: "Lakeside Test Outfitters", domain: "lakeside-test.example", flat: 4.5, min: null },
-  { name: "Pier Test Bait", domain: "pier-test.example", flat: null, min: 75 },
-  { name: "Inland Test Supply", domain: "inland-test.example", flat: null, min: null },
+  { name: "Lakeside Test Outfitters", domain: "lakeside-test.example" },
+  { name: "Pier Test Bait", domain: "pier-test.example" },
+  { name: "Inland Test Supply", domain: "inland-test.example" },
 ] as const;
 const STORE_HOSTS = [DOMAIN, ...EXTRA.map((s) => s.domain)];
 const shot = async (page: Page, name: string) => {
@@ -31,22 +31,26 @@ test.describe("shop this setup", () => {
     await db.connect();
     await db.query("delete from public.price_stores where domain = any($1)", [EXTRA.map((s) => s.domain)]);
     f = await priceFixture(db);
-    await db.query("update public.price_stores set status = 'active', flat_shipping_usd = 5.95 where id = $1", [f.store]);
+    await db.query("update public.price_stores set status = 'active' where id = $1", [f.store]);
     const stores = [f.store];
-    for (const s of EXTRA) stores.push((await db.query("insert into public.price_stores (name, domain, flat_shipping_usd, free_shipping_min_usd) values ($1, $2, $3, $4) returning id", [s.name, s.domain, s.flat, s.min])).rows[0].id);
+    for (const s of EXTRA) stores.push((await db.query("insert into public.price_stores (name, domain) values ($1, $2) returning id", [s.name, s.domain])).rows[0].id);
     const listing = async (store: string, color: string, price: number, opts: { available?: boolean; was?: number; seen?: string } = {}) => (await db.query(
       `insert into public.price_listings (store_id, external_product_id, external_variant_id, url, product_title, price, compare_at_price, available, match_status, matched_by, colorway_id, model_size_id, last_seen_at)
        values ($1, $2, $2, $3, $4, $5, $6, $7, 'confirmed', 'exact', $8, $9, $10) returning id`,
       [store, `${color}-${price}-${store}`, `https://${STORE_HOSTS[stores.indexOf(store)]}/products/${color.replace(/ /g, "-").toLowerCase()}`, `Drift Doctor 8in ${color}`, price, opts.was ?? null, opts.available ?? true, f.color[color], f.size["8 in"], opts.seen ?? NOW])).rows[0].id as string;
-    // Green Slice at four stores: two with shipping known, one free over $75, one with shipping not entered.
-    lead.green = await listing(stores[0]!, "Green Slice", 8.99);
-    await listing(stores[1]!, "Green Slice", 10.49, { was: 12.99 });
-    await listing(stores[2]!, "Green Slice", 7.99);
-    await listing(stores[3]!, "Green Slice", 6.99);
-    // History from Oct 2: $7.49 for four days, then $8.99. By Oct 14 (the server's fixed day) that is 13 days, averaging
-    // $8.53, so $8.99 is above average.
+    // Green Slice at four stores. Inland is the cheapest; Harbor has the price history.
+    const harbor = await listing(stores[0]!, "Green Slice", 8.99);
+    const lakeside = await listing(stores[1]!, "Green Slice", 10.49, { was: 12.99 });
+    const pier = await listing(stores[2]!, "Green Slice", 7.99);
+    lead.green = await listing(stores[3]!, "Green Slice", 6.99);
+    // The other three were first seen on Oct 13, which is their first history row.
+    for (const [id, price] of [[lakeside, 10.49], [pier, 7.99], [lead.green, 6.99]] as const) {
+      await db.query("insert into public.price_history (listing_id, price, available, recorded_at) values ($1, $2, true, '2026-10-13T10:00:00Z')", [id, price]);
+    }
+    // Harbor's history from Oct 2: $7.49 for four days, then $8.99; from Oct 13 Inland's $6.99 is the low. By Oct 14
+    // (the server's fixed day) that is 13 days averaging $8.22, and $6.99 is a good price.
     for (let d = 0; d < 12; d++) {
-      await db.query("insert into public.price_history (listing_id, price, available, recorded_at) values ($1, $2, true, $3)", [lead.green, d < 4 ? 7.49 : 8.99, `2026-10-${String(d + 2).padStart(2, "0")}T10:00:00Z`]);
+      await db.query("insert into public.price_history (listing_id, price, available, recorded_at) values ($1, $2, true, $3)", [harbor, d < 4 ? 7.49 : 8.99, `2026-10-${String(d + 2).padStart(2, "0")}T10:00:00Z`]);
     }
     // Glow Frog: out of stock everywhere. Blue Slice: no store at all.
     await listing(stores[0]!, "Glow Frog", 9.25, { available: false, seen: "2026-10-12T09:00:00Z" });
@@ -66,7 +70,7 @@ test.describe("shop this setup", () => {
     await expect(page.locator("[data-shop-item]")).toHaveCount(3);
   };
 
-  test("each lure's card: the lowest known total leads, the rest open in place, and nothing is added across lures", async ({ page }) => {
+  test("each lure's card: the lowest price leads, the rest open in place, and nothing is added across lures", async ({ page }) => {
     const hosts: string[] = [];
     page.on("request", (r) => hosts.push(new URL(r.url()).hostname));
     await open(page);
@@ -77,13 +81,15 @@ test.describe("shop this setup", () => {
     await expect(first).toHaveAttribute("href", `/go/${lead.green}?r=1`);
     await expect(first).toHaveAttribute("target", "_blank");
     await expect(first).toHaveAttribute("rel", "noopener sponsored");
-    await expect(first).toHaveAttribute("aria-label", "Harbor Test Tackle, 23 dollars 93 cents for 2 with shipping, in stock, lowest known total, opens store in new tab.");
-    await expect(first.getByText("Lowest known total")).toBeVisible();
-    await expect(first.locator("[data-price]")).toHaveText("$23.93");
-    // Three more stores, in order: Lakeside's known total, then the two whose shipping is still to add, cheapest first.
+    await expect(first).toHaveAttribute("aria-label", "Inland Test Supply, 13 dollars 98 cents for 2 before shipping, in stock, lowest price, opens store in new tab.");
+    await expect(first.getByText("Lowest price")).toBeVisible();
+    await expect(first.locator("[data-price]")).toHaveText("$13.98");
+    // Three more stores, cheapest first. No row says anything about shipping.
     await green.getByRole("button", { name: "3 more stores" }).click();
     await expect(green.locator("[data-rank]")).toHaveCount(4);
-    expect(await green.locator("[data-rank] [data-price]").allTextContents()).toEqual(["$23.93", "$25.48", "$13.98+", "$15.98+"]);
+    expect(await green.locator("[data-rank] [data-price]").allTextContents()).toEqual(["$13.98", "$15.98", "$17.98", "$20.98"]);
+    await expect(green.locator("[data-rank]").filter({ hasText: /shipping/i })).toHaveCount(0);
+    await expect(page.getByText(/don't include shipping/)).toBeVisible();
     // Every price in the card shares one right edge.
     const rights = await green.locator("[data-rank] [data-price]").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().right)));
     expect(new Set(rights).size).toBe(1);
@@ -139,10 +145,10 @@ test.describe("shop this setup", () => {
   test("the verdict opens the price history: three cells, one line, and the chart with its table", async ({ page }) => {
     await open(page);
     const green = page.locator(`[data-shop-item="${f.color["Green Slice"]}"]`);
-    await green.getByRole("button", { name: /Above average\. See the price history/ }).click();
+    await green.getByRole("button", { name: /Good price\. See the price history/ }).click();
     const sheet = page.getByRole("dialog", { name: /Price history/ });
-    await expect(sheet.getByText("Above average. It was $7.49 on Oct 2.")).toBeVisible();
-    await expect(sheet.locator("dd")).toHaveText(["$8.99", "$7.49", "$8.53"]);
+    await expect(sheet.getByText("Good price. Within 5% of the 90-day low.")).toBeVisible();
+    await expect(sheet.locator("dd")).toHaveText(["$6.99", "$6.99", "$8.22"]);
     await expect(sheet.getByText("Show as a table")).toBeVisible();
     await shot(page, "shop-history-night");
     await page.keyboard.press("Escape");
@@ -153,7 +159,7 @@ test.describe("shop this setup", () => {
     const before = Number((await db.query("select count(*) from public.price_clicks where listing_id = $1", [lead.green])).rows[0].count);
     const res = await request.get(`/go/${lead.green}?r=1`, { maxRedirects: 0 });
     expect(res.status()).toBe(302);
-    expect(res.headers().location).toBe(`https://${DOMAIN}/products/green-slice`);
+    expect(res.headers().location).toBe("https://inland-test.example/products/green-slice");
     expect(Number((await db.query("select count(*) from public.price_clicks where listing_id = $1", [lead.green])).rows[0].count)).toBe(before + 1);
     const pending = await f.add({ title: "Drift Doctor 8in Green Slice, not yet matched" });
     expect((await request.get(`/go/${pending}`, { maxRedirects: 0 })).status()).toBe(404);
@@ -178,9 +184,11 @@ test.describe("shop this setup", () => {
     await page.locator("[data-port-button]").click();
     await page.getByRole("dialog", { name: "Port and day" }).getByRole("button", { name: "Tomorrow" }).click();
     await page.getByRole("dialog", { name: "Port and day" }).getByRole("button", { name: "Done" }).click();
+    // Today's card is still on screen until tomorrow's answer arrives: wait for the day to change first.
+    await expect(page.locator("[data-date-line]")).not.toHaveText(/^Today/);
     await answerHome(page);
     const row = page.locator("[data-shop-row]");
-    await expect(row).toBeVisible();
+    await expect(row).toBeVisible({ timeout: 15_000 });
     await expect(row).toHaveAttribute("href", /^\/shop\?i=[0-9a-f-]{36}\.[0-9a-f-]{36}\.\d+/);
     await expect(row).toHaveAttribute("href", /&d=2026-10-15$/);
     await expect(row).not.toContainText("$");

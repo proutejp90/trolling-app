@@ -50,7 +50,8 @@ describe("tripShopLines", () => {
 
 describe("the fine print", () => {
   it("says each lure is bought at its own store, and never adds them up", () => {
-    expect(SHOP_COPY.fine(2)).toMatch(/^Each lure is bought at its own store\. Prices are for 2, with that store's shipping\./);
+    expect(SHOP_COPY.fine(2)).toMatch(/^Each lure is bought at its own store\. Prices are for 2 and don't include shipping\./);
+    expect(SHOP_COPY.fine(1)).toMatch(/^Each lure is bought at its own store\. Prices don't include shipping\./);
     expect(SHOP_COPY.fine(null)).not.toMatch(/total/i);
   });
 });

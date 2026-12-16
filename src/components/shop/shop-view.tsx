@@ -1,7 +1,7 @@
 "use client";
 /**
  * Shop this setup (docs/PRICES.md, C2; the owner's board "Shop this setup, without a setup total"). One card a lure:
- * its picture, name and count, the verdict, then the store with the lowest known total as one tappable row, then the
+ * its picture, name and count, the verdict, then the store with the lowest price as one tappable row, then the
  * other stores in place. There is no cart, so nothing is added across lures or stores.
  */
 import { ArrowLeft, ArrowUpRight, Check, ChevronDown, Clock, Minus, RotateCw, TrendingUp } from "lucide-react";
@@ -26,7 +26,7 @@ function OfferRow({ o, rank, lead }: { o: ShopOffer; rank: number; lead: boolean
   return (
     <a href={`/go/${o.id}?r=${rank}`} target="_blank" rel="noopener sponsored" className={`shop-offer ${lead ? "shop-offer-lead" : ""}`} aria-label={w.label} data-offer={o.id} data-rank={rank}>
       <span className="shop-offer-words">
-        {o.label ? <span className="shop-offer-kicker">{o.label === "maker" ? "From the maker" : "Lowest known total"}</span> : null}
+        {o.label ? <span className="shop-offer-kicker">{o.label === "maker" ? "From the maker" : "Lowest price"}</span> : null}
         <span className="shop-offer-store">{o.store_name}</span>
         <span className="shop-offer-break">{w.breakdown}{w.sale ? <> · <s>{w.sale.replace("Was ", "")}</s> sale</> : null}</span>
       </span>

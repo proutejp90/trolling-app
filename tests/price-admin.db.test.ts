@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { shippingWords, syncLate, syncedWords } from "../src/lib/price-stores";
+import { syncLate, syncedWords } from "../src/lib/price-stores";
 import { act, queue, saveStore, searchCatalog, stores } from "../src/server/prices/admin";
 import { matchListings } from "../src/server/prices/match-run";
 import { clearPriceFixture, DOMAIN, MAKER, priceFixture, type PriceFixture } from "./price-fixture";
@@ -136,24 +136,18 @@ describe.skipIf(!url)("the price review queue", () => {
     await matchListings(db, NOW, { storeId: f.store, call: null });
     expect((await f.row(a)).match_status).toBe("confirmed");
     const s = (await stores(db)).find((x) => x.domain === DOMAIN)!;
-    expect(s).toMatchObject({ name: "Harbor Test Tackle", status: "paused", currency: "USD", listings: 2, matched: 1, flat_shipping_usd: null, free_shipping_min_usd: null, ships_to_us: true, is_house_store: false });
-    const saved = await saveStore(db, { id: s.id, name: "Harbor Tackle", flat_shipping_usd: 5.95, free_shipping_min_usd: 75, currency: "CAD", fx_to_usd: 0.73, ships_to_us: false, is_house_store: true });
-    expect(saved).toMatchObject({ store: { name: "Harbor Tackle", flat_shipping_usd: 5.95, free_shipping_min_usd: 75, currency: "CAD", fx_to_usd: 0.73, ships_to_us: false, is_house_store: true, listings: 2 } });
-    expect(await saveStore(db, { id: s.id, flat_shipping_usd: -1, currency: "EUR", fx_to_usd: 0, status: "blocked" })).toEqual({ problems: ["Flat shipping is a dollar amount from 0 to 999, or empty.", "Currency is USD or CAD.", "The exchange rate is a number above 0, up to 10.", "A store is active or paused."] });
-    expect((await stores(db)).find((x) => x.id === s.id)).toMatchObject({ flat_shipping_usd: 5.95, currency: "CAD" });
-    expect(await saveStore(db, { id: s.id, flat_shipping_usd: null })).toMatchObject({ store: { flat_shipping_usd: null } });
+    expect(s).toMatchObject({ name: "Harbor Test Tackle", status: "paused", currency: "USD", listings: 2, matched: 1, ships_to_us: true, is_house_store: false });
+    const saved = await saveStore(db, { id: s.id, name: "Harbor Tackle", currency: "CAD", fx_to_usd: 0.73, ships_to_us: false, is_house_store: true });
+    expect(saved).toMatchObject({ store: { name: "Harbor Tackle", currency: "CAD", fx_to_usd: 0.73, ships_to_us: false, is_house_store: true, listings: 2 } });
+    expect(await saveStore(db, { id: s.id, currency: "EUR", fx_to_usd: 0, status: "blocked" })).toEqual({ problems: ["Currency is USD or CAD.", "The exchange rate is a number above 0, up to 10.", "A store is active or paused."] });
+    expect((await stores(db)).find((x) => x.id === s.id)).toMatchObject({ currency: "CAD" });
+    // Shipping is no longer entered (16 Dec 2026): the screen neither sends nor shows it.
+    expect(s).not.toHaveProperty("flat_shipping_usd");
     expect(await saveStore(db, { id: "nope" })).toEqual({ problems: ["That wasn't a store."] });
   });
 });
 
 describe("a store's row in words", () => {
-  it("reads shipping as the owner entered it", () => {
-    expect(shippingWords({ flat_shipping_usd: 5.95, free_shipping_min_usd: null })).toBe("$5.95 flat");
-    expect(shippingWords({ flat_shipping_usd: null, free_shipping_min_usd: 75 })).toBe("Free over $75");
-    expect(shippingWords({ flat_shipping_usd: 5.95, free_shipping_min_usd: 99.5 })).toBe("$5.95 flat, Free over $99.50");
-    expect(shippingWords({ flat_shipping_usd: 0, free_shipping_min_usd: null })).toBe("Free shipping");
-    expect(shippingWords({ flat_shipping_usd: null, free_shipping_min_usd: null })).toBeNull();
-  });
   it("calls a sync late past 36 hours, for an active store", () => {
     expect(syncLate({ status: "active", last_synced_at: "2026-12-15T04:00:00Z" }, NOW)).toBe(false);
     expect(syncLate({ status: "active", last_synced_at: "2026-12-15T02:59:00Z" }, NOW)).toBe(true);
