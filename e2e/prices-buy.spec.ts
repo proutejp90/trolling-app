@@ -38,6 +38,8 @@ const drawer = (page: Page) => page.locator("dialog.m-sheet:has([data-lure-zoom-
 async function themes(page: Page, name: string, part: Locator) {
   if (!shotDir) return;
   const was = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+  // A drawer taller than the window is photographed at its foot, where Where to buy is.
+  await part.evaluate((el) => { if (el.querySelector("[data-where-to-buy]")) el.scrollTop = el.scrollHeight; });
   for (const theme of ["night", "day", "red"]) {
     await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
     await page.waitForTimeout(500);
