@@ -135,3 +135,8 @@ export function safeStoreUrl(url: string, domain: string): boolean {
 export async function recordClick(q: Queryable, listingId: string, rank: number | null): Promise<void> {
   await q.query("insert into public.price_clicks (listing_id, rank) values ($1, $2)", [listingId, rank]);
 }
+
+/** Every tracked store's name, for the explaining agent's checks: a reason that names one is rejected. The agent is never told them. */
+export async function storeNames(q: Queryable): Promise<string[]> {
+  return ((await q.query("select name from public.price_stores order by name")).rows as { name: string }[]).map((r) => r.name);
+}

@@ -19,6 +19,8 @@ export interface ExplainInput {
   confidence: "low" | "medium" | "high"; confidenceReason: string; depthSource: string; reports?: ReportRow[];
   /** True when the depth came from the angler's own probe reading. The explanation must say so. */
   ownReading?: boolean;
+  /** The tracked stores' names (docs/PRICES.md, C4). The agent is never told them; the checks reject a reason that names one. */
+  stores?: readonly string[];
 }
 export interface ExplainResult {
   explanation: Explanation;
@@ -47,7 +49,7 @@ export async function explain(input: ExplainInput, deps: { call: ModelCall | nul
       const raw = await deps.call({ system: SYSTEM_PROMPT, user, retryNote, previous, signal: controller.signal });
       const parsed = agentOutput.safeParse(raw);
       const problems = parsed.success
-        ? checkAgentOutput(parsed.data, input.engine, input.conditions, input.date, reports, [input.confidenceReason], { ownReading: input.ownReading }).problems
+        ? checkAgentOutput(parsed.data, input.engine, input.conditions, input.date, reports, [input.confidenceReason], { ownReading: input.ownReading, stores: input.stores }).problems
         : parsed.error.issues.map((i) => `schema: ${i.path.join(".")} ${i.message}`);
       if (parsed.success && problems.length === 0) {
         return done(assemble(parsed.data, input.engine, { prompt_version: PROMPT_VERSION, model: deps.model }, reports), attempt, rejections, parsed.data);

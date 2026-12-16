@@ -36,7 +36,7 @@ On 15 Dec 2026 eight stores passed: Lake Michigan Angler, Tangled Tackle Co, Fis
 
 Migration `20270114000000_prices.sql`.
 
-- `price_stores`: one row a store. `status` is `active`, `paused` or `blocked`; `sync_cursor` is the page the job is on and `sync_started_at` when that pass began. Shipping and FX columns are filled in by the owner in phase B's admin.
+- `price_stores`: one row a store. `status` is `active`, `paused` or `blocked`; `sync_cursor` is the page the job is on and `sync_started_at` when that pass began. The exchange rate is set by the owner in the admin Stores screen; the two shipping columns are unused (phase C).
 - `price_listings`: one row a variant a store sells, unique on `(store_id, external_variant_id)`. `match_status` starts `unmatched`. A matched listing points at a `colorways` row and a `model_sizes` row.
 - `price_history`: a row when a listing is first seen and whenever its price or stock changes.
 - `price_clicks`: a row a tap on a store link (phase C).
@@ -138,7 +138,11 @@ Both screens answer only the owner: signed out is 401, another account 403, with
 - **More stores** open in place under the lead offer, as rows of the same kind, rather than in a sheet. There is no sort control and no "In stock only" switch: rows are in ranking order and out-of-stock rows are left out (DECISIONS, Prices C).
 - **Price history** is a sheet from the verdict tag ("History" when there is no verdict yet): Now, 90-day low and 90-day average as three cells, the verdict line, 30 days / 90 days / 1 year, and a line chart (`src/components/charts/line.tsx`, the low marked) with its table behind "Show as a table". Under 7 days: "Tracking started Oct 2. History builds from here."
 
+## C4. The explaining agent
+
+No price, store or offer is given to the engine or the explaining agent. The agent's checks (`src/server/agent/checks.ts`) reject a reason that states a price, uses buying words, or names any tracked store; the names are read from `price_stores` for the check alone (`storeNames`). The prompt is unchanged.
+
 ## Not built from the spec
 
-- **The offer chip on recommendation cards (C4).** Prices stay off Run this today (the owner's choice, 16 Dec 2026). The explaining agent and the engine get no prices, as before.
+- **The offer chip on recommendation cards (C4).** Prices stay off Run this today (the owner's choice, 16 Dec 2026). #235 built one with a Where to buy panel in the lure drawer; both were removed for this page.
 - **A Where to buy panel in the lure drawer.** The owner chose the Shop this setup page instead.

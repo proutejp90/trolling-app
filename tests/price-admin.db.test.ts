@@ -140,9 +140,9 @@ describe.skipIf(!url)("the price review queue", () => {
     const saved = await saveStore(db, { id: s.id, name: "Harbor Tackle", currency: "CAD", fx_to_usd: 0.73, ships_to_us: false, is_house_store: true });
     expect(saved).toMatchObject({ store: { name: "Harbor Tackle", currency: "CAD", fx_to_usd: 0.73, ships_to_us: false, is_house_store: true, listings: 2 } });
     expect(await saveStore(db, { id: s.id, currency: "EUR", fx_to_usd: 0, status: "blocked" })).toEqual({ problems: ["Currency is USD or CAD.", "The exchange rate is a number above 0, up to 10.", "A store is active or paused."] });
-    expect((await stores(db)).find((x) => x.id === s.id)).toMatchObject({ currency: "CAD" });
-    // Shipping is no longer entered (16 Dec 2026): the screen neither sends nor shows it.
-    expect(s).not.toHaveProperty("flat_shipping_usd");
+    expect((await stores(db)).find((x) => x.id === s.id)).toMatchObject({ currency: "CAD", fx_to_usd: 0.73 });
+    // Shipping rates are not part of a store any more (phase C): nothing reads or writes them.
+    expect(Object.keys((await stores(db)).find((x) => x.id === s.id)!).filter((k) => k.includes("shipping"))).toEqual([]);
     expect(await saveStore(db, { id: "nope" })).toEqual({ problems: ["That wasn't a store."] });
   });
 });

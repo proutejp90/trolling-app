@@ -1,7 +1,7 @@
 "use client";
 /**
  * The admin Stores screen (docs/PRICES.md, B4): the stores the price job reads, one row each, with what the owner
- * enters by hand: currency, exchange rate, whether it ships to the US. Shipping was removed (16 Dec 2026). Adding a store by its domain is a later phase.
+ * enters by hand: currency and whether it ships to the US. Shipping rates are not entered or shown (phase C, owner 16 Dec 2026). Adding a store by its domain is a later phase.
  */
 import { X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -88,7 +88,7 @@ export function StoresTab({ say, commands }: { say: (text: string) => void; comm
           );
         })}
       </ul>
-      {!shown.length ? <div className="adm-empty"><h2>No stores yet</h2><p>Stores are added from the probe&apos;s results when the database is seeded.</p></div> : null}
+      {!list.length ? <div className="adm-empty"><h2>No stores yet</h2><p>Stores are added from the probe&apos;s results when the database is seeded.</p></div> : null}
       {edit ? <StorePanel key={edit.id} s={edit} onClose={() => setEditing(null)} onSave={async (body) => { const problems = await save(body, `${body.name ?? edit.name} saved.`); if (!problems) setEditing(null); return problems; }} /> : null}
     </div>
   );
@@ -107,8 +107,7 @@ function StorePanel({ s, onClose, onSave }: { s: AdminStore; onClose: () => void
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const rate = Number(fx);
-    const found = [!(rate > 0) ? "The exchange rate is a number above 0." : null].filter((x): x is string => x !== null);
-    if (found.length) { setProblems(found); return; }
+    if (!(rate > 0)) { setProblems(["The exchange rate is a number above 0."]); return; }
     setBusy(true); setProblems([]);
     const back = await onSave({ id: s.id, name, currency, fx_to_usd: rate, ships_to_us: ships, is_house_store: house });
     setBusy(false);

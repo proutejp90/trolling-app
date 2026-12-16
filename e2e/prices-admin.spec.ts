@@ -44,6 +44,8 @@ test.describe("admin prices", () => {
     await page.keyboard.type(`go to ${screen}`);
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { level: 1, name: new RegExp(`^${screen}$`, "i") })).toBeVisible();
+    // The command menu is gone before a key is pressed: while it is open or closing, the queue's keys are not taken.
+    await expect(page.getByRole("combobox", { name: /Type a command/ })).toHaveCount(0);
   };
 
   test.beforeAll(async () => {
@@ -207,14 +209,14 @@ test.describe("admin prices", () => {
     await shot(page, "stores-dark");
   });
 
-  test("stores: status, counts, no shipping, the ships-to-US switch, edit, pause and resume", async ({ page }) => {
+  test("stores: status, counts, no shipping fields, the ships-to-US switch, edit, pause and resume", async ({ page }) => {
     await db.query("update public.price_stores set last_synced_at = '2026-10-12T00:00:00Z' where id = $1", [f.store]);
     await open(page, "stores");
     const row = page.locator(`[data-store="${DOMAIN}"]`);
     await expect(row).toContainText("Harbor Test Tackle");
     await expect(row.locator("[data-matched]")).toHaveText("20 of 24 matched");
-    await expect(row.locator("[data-shipping]")).toHaveCount(0);
-    await expect(row).not.toContainText(/shipping/i);
+    // Shipping rates are not entered or shown (phase C).
+    await expect(page.locator("[data-admin-stores]")).not.toContainText(/shipping/i);
     await expect(row.getByRole("button", { name: "Sync now" })).toBeDisabled(); // a paused store is not read
     expect((await row.getByRole("button", { name: "Edit Harbor Test Tackle" }).boundingBox())!.height).toBe(24);
     // Resume: now it is active and its last sync, 62 hours ago, is late, in a word and a colour.
@@ -234,8 +236,8 @@ test.describe("admin prices", () => {
     await row.getByRole("button", { name: "Edit Harbor Test Tackle" }).click();
     const panel = page.getByRole("complementary", { name: "Edit Harbor Test Tackle" });
     expect((await panel.boundingBox())!.width).toBe(360);
-    await expect(panel.getByLabel(/shipping/i)).toHaveCount(0);
-    await panel.getByLabel("One unit of its currency in US dollars").fill("0");
+    await expect(panel).not.toContainText(/shipping/i);
+    await panel.getByLabel("One unit of its currency in US dollars").fill("abc");
     await panel.getByRole("button", { name: "Save store" }).click();
     await expect(panel.getByRole("alert")).toContainText("The exchange rate is a number above 0.");
     await panel.getByRole("combobox").selectOption("CAD");

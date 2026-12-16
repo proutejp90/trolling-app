@@ -2180,8 +2180,36 @@ The price layer spec's second phase: the normalizer, the matcher, the review que
 - **Not verified here: the model's precision and recall.** This container has no API key. The Price evals workflow runs the set with the real model; the 95% bar is checked there, and `PRICE_MATCH_MODEL` stays unset until it has been.
 - **Brand aliases are seeded by the migration, the local seed and the catalog seed,** for whichever makers exist at the time.
 
+## Prices, phase C: what the angler sees (16 Dec 2026)
+
+The price layer spec's third phase: offers, the Where to buy panel, the outbound link, the offer chip, the all-offers sheet and the price history sheet. `docs/PRICES.md`, section C, describes what is built. The choices the spec left open, and the places it did not fit:
+
+- **No shipping rates (owner, 16 Dec 2026).** The spec ranked by landed cost and gave Best only to a known landed cost. The owner removed shipping: offers rank by the price of one lure, Best is the lowest in-stock price, and the footer reads "Prices don't include shipping. Confirm at the store." The all-offers sort is Lowest price or Recently updated; "Lowest total" is gone. The chip is always "From $8.99 · Store". The Stores screen lost its shipping fields, its "Shipping not set" badge and filter; `flat_shipping_usd` and `free_shipping_min_usd` stay in `price_stores`, unused, so no migration was needed and shipping can come back.
+- **The panel is in the lure drawer.** The spec puts it "on the lure detail screen, under the lure's name and photo". There is no such screen: a lure opens in place on Home, and its picture opens the lure drawer, which holds its name, picture and facts. The panel sits there, under the fact rows.
+- **The chip is one line under the lure's row** in its panel in Run this today, since a recommended lure is a row, not a card with a footer. It is a 48px button that opens the drawer at the panel.
+- **The offer row is the app's own component.** Waterline's ListRow is a button or plain row with a lead tile; it cannot be a link and has no badge column, so it cannot give the spec's four-column grid. `OfferRow` (`src/components/prices/where-to-buy.tsx`) is built on Waterline's Chip, list hairlines and tokens. Waterline has no Badge; the badges are Chips with a word (Best, Maker, Sale). Nothing in `design-system/` changed.
+- **Rows are 64px and targets 48px,** not the spec's 44px `h-touch`: this app's rule is 48px, and two lines of text need the height. Three themes (Night, Day, Red light), not dark and light.
+- **A pack's price.** The spec has "$14.99 / 2-pack" on line one and "$7.50 each" on line two. At 360px that pushes a long store name onto a second line, so line one has the pack's price alone and line two says "2-pack · $7.50 each" on the right. A pack that is also on sale shows the pack words, not the struck price; the row's accessible name still says what it was.
+- **One row a store.** A store with several confirmed listings of one lure shows its lowest in-stock one. The spec did not say.
+- **Sale** is a price under the store's own compare-at price. The Best row keeps Best and still shows the struck price.
+- **"See all" counts in-stock offers,** and shows when there are more than three. Sold-out rows are reached in the sheet by turning "In stock only" off.
+- **Last seen** uses the time of the listing's latest change in `price_history` (the record that it sold out), not `last_seen_at`, which is when the store's list last held it and is usually today.
+- **History is built from changes.** `price_history` has a row only when a price or stock changes, so a day's low is worked out by carrying each listing's price forward. A year is read at most. The 90-day average is the mean of the daily lows on days something was in stock. Days are UTC.
+- **Verdicts.** Good is at or under 105% of the 90-day low; Typical is at or under the 90-day average; otherwise Above average. Out of stock today has its own line. The spec gave the three sentences and not the lines between them.
+- **Prices are asked for once per spread,** by the phone, after the recommendation arrives. They are not part of the recommendation, so nothing that builds or explains a recommendation can see one. The answer is cached five minutes.
+- **The agent's prompt did not change.** The agent is given no price and no store, so there was nothing to tell it. Its checks now reject a price, buying words and any tracked store's name; the store names are read from the database for the check alone. `PROMPT_VERSION` is unchanged and the agent evals were not rerun.
+- **`/go` records no person:** the listing, its place in the list and the time. It sends the default referrer, so a store can see the visit came from Waypoint. The privacy page says so (version 2026-12-16.1) and says Waypoint is not paid for the links; that sentence has to change before an affiliate parameter is ever added.
+- **`rel="noopener sponsored"`** as the spec says, though nothing is paid for today.
+- **Escape in a sheet inside a sheet.** React lets a dialog's `cancel` bubble; the shared Sheet now ignores a cancel that came from a dialog inside it, so Escape in All offers closes that sheet and leaves the drawer.
+- **House-brand lures.** Matching leaves house-brand makers out (phase B), so the Maker pin is built and tested but nothing reaches it until the owner decides whether house-brand lures get offers.
+- **The Where to buy tests run alone,** as the `prices` Playwright project: they tie made-up listings to the lures Home recommends, which would put a chip on rows other tests measure.
+- **A flaky admin test.** `e2e/prices-admin.spec.ts` pressed J while the command menu could still be closing; its `open` helper now waits for the menu to be gone. The cause was not confirmed, only the likeliest one.
+
+
 
 ## Prices, phase C: Shop this setup (16 Dec 2026)
+
+**This replaces the angler side of the entry above** (#235), on the owner's word the same day: the Where to buy panel in the lure drawer, its all-offers sheet, the offer chip on Home, `/api/prices/offers` and `/api/prices/history` are removed, and Shop this setup takes their place. Kept from #235: the agent's checks against prices, buying words and store names (`storeNames` moved to `src/server/prices/shop.ts`), `/go` recording no person, the privacy page's sentence about store links (now naming Shop this setup, version 2026-12-16.2), the Stores screen without shipping, the Escape fix for a sheet inside a sheet, and the admin test's wait for the command menu.
 
 The price layer spec's third phase: what an angler sees. `docs/PRICES.md` (C1 to C6) describes what is built. The places it differs from the spec, each the owner's choice or one the spec left open:
 
