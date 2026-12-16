@@ -85,12 +85,15 @@ async function keep(q: Queryable, storeId: string, listings: StoreListing[], now
   return res.rowCount ?? 0;
 }
 
-export async function syncPrices(q: Queryable, now: Date, opts: { budgetMs?: number; deps?: Partial<PriceSyncDeps> } = {}): Promise<PriceSyncSummary> {
+export async function syncPrices(q: Queryable, now: Date, opts: { budgetMs?: number; deps?: Partial<PriceSyncDeps>; storeId?: string } = {}): Promise<PriceSyncSummary> {
   const deps = { ...liveDeps, ...opts.deps };
   const budget = opts.budgetMs ?? PRICE_SYNC_BUDGET_MS;
   const summary: PriceSyncSummary = { store: null, pages: 0, listings: 0, history: 0, done: false, matched: 0, blocked: false, errors: [] };
 
-  const picked = await q.query("select id, domain, sync_cursor from public.price_stores where status = 'active' and platform = 'shopify' order by last_synced_at asc nulls first, domain limit 1");
+  // The store read longest ago, or the one the owner asked for (Sync now). Either way only an active store.
+  const picked = await q.query(
+    "select id, domain, sync_cursor from public.price_stores where status = 'active' and platform = 'shopify' and ($1::uuid is null or id = $1) order by last_synced_at asc nulls first, domain limit 1",
+    [opts.storeId ?? null]);
   const store = picked.rows[0] as { id: string; domain: string; sync_cursor: number | null } | undefined;
   if (!store) return summary;
   summary.store = store.domain;

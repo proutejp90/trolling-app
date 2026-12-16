@@ -49,7 +49,7 @@ const modelNames = (model: string): string[] => {
   const all = tokens(model), core = all.filter((t) => !TYPE_WORDS.includes(t) && !SIZE_WORDS.has(t));
   return [...new Set([all.join(" "), core.join(" ")])].filter(Boolean);
 };
-const namesModel = (text: string, model: string) => distinctive(model) && modelNames(model).some((n) => n.replace(/ /g, "").length >= 4 && squash(text).includes(n.replace(/ /g, "")));
+export const namesModel = (text: string, model: string) => distinctive(model) && modelNames(model).some((n) => n.replace(/ /g, "").length >= 4 && squash(text).includes(n.replace(/ /g, "")));
 
 /** The size word an entry goes by, from its size label or its model name ("Silver Streak Mini"). */
 const sizeWordOf = (e: CatalogEntry) => tokens(e.size_label).find((t) => SIZE_WORDS.has(t)) ?? tokens(e.model).find((t) => SIZE_WORDS.has(t)) ?? null;

@@ -1,6 +1,6 @@
 /**
  * No page or route an angler can open reaches a store (docs/PRICES.md, A4). The modules that call stores are
- * the Shopify source, the sync job and the probe; only the scheduled job's route may import them. This walks
+ * the Shopify source, the sync job and the probe; only the scheduled job's route and the owner's Sync now (an admin route) may import them. This walks
  * the imports of everything under src/app and src/components and fails if one of them gets there.
  *
  * It names those three modules, not the fetcher: the fetcher also holds the test clock, which half the app reads.
@@ -11,7 +11,8 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = resolve(__dirname, "..");
 const STORE_CALLERS = ["src/server/sources/shopify.ts", "src/server/jobs/prices.ts", "src/server/prices/probe.ts"];
-const ALLOWED_ENTRY = "src/app/api/jobs/prices/route.ts";
+// The scheduled job, and the owner's Sync now on the admin Stores screen, which runs that same job for one store.
+const ALLOWED_ENTRIES = ["src/app/api/jobs/prices/route.ts", "src/app/api/admin/prices/stores/route.ts"];
 
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
   const path = join(dir, name);
@@ -61,11 +62,11 @@ describe("stores are called by the price job and nothing an angler opens", () =>
   });
 
   it("the walker does find the way from the job's own route", () => {
-    expect(pathToStore(join(ROOT, ALLOWED_ENTRY))).toEqual([ALLOWED_ENTRY, "src/server/jobs/prices.ts"]);
+    for (const e of ALLOWED_ENTRIES) expect(pathToStore(join(ROOT, e))).toEqual([e, "src/server/jobs/prices.ts"]);
   });
 
   it("no other page, route, component or client module reaches a store caller", () => {
-    const reached = entries.filter((f) => relative(ROOT, f) !== ALLOWED_ENTRY).map(pathToStore).filter((c): c is string[] => c !== null);
+    const reached = entries.filter((f) => !ALLOWED_ENTRIES.includes(relative(ROOT, f))).map(pathToStore).filter((c): c is string[] => c !== null);
     expect(reached.map((c) => c.join(" -> "))).toEqual([]);
   });
 });
