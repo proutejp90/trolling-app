@@ -162,8 +162,9 @@ export async function syncPrices(q: Queryable, now: Date, opts: { budgetMs?: num
         await q.query("update public.price_stores set sync_cursor = null, sync_started_at = null, last_synced_at = $2 where id = $1", [store.id, now]);
         summary.done = true;
         // The store is read through: tie what is new to the catalog where no judgement is needed. The model's share
-        // is its own job (src/app/api/jobs/prices/match), because a scheduled run has 30 seconds.
-        summary.matched = (await matchListings(q, now, { storeId: store.id, call: null, clock: deps.clock })).confirmed_exact;
+        // is its own job (src/app/api/jobs/prices/match), because a scheduled run has 30 seconds. Five seconds here;
+        // what is left is picked up by that job.
+        summary.matched = (await matchListings(q, now, { storeId: store.id, call: null, clock: deps.clock, budgetMs: 5_000 })).confirmed_exact;
         break;
       }
 
