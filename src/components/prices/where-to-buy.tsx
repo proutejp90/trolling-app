@@ -6,7 +6,7 @@
  * is drawn at all.
  */
 import { ChevronRight, Clock, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Chip } from "@/components/ui/chip";
 import { CheckTile, Choice } from "@/components/ui/choice";
 import { DataField, FieldGrid } from "@/components/ui/data-field";
@@ -112,7 +112,7 @@ function PriceHistory({ open, onClose, name, lureKey }: { open: boolean; onClose
   }, [state, range]);
   const low = points.reduce<number | null>((at, p, i) => (p.y !== null && (at === null || p.y < points[at]!.y!) ? i : at), null);
   const ticks = points.length ? [0, Math.floor((points.length - 1) / 2), points.length - 1].filter((v, i, all) => all.indexOf(v) === i).map((i) => ({ x: i, label: shortDay(points[i]!.day) })) : [];
-  const dollars = (v: number | null) => (v === null ? null : v.toFixed(2));
+  const dollars = (v: number | null) => (v === null ? null : money(v));
   return (
     <Sheet open={open} onClose={onClose} className="buy-sheet" aria-label={`Price history: ${name}`}>
       <>
@@ -165,6 +165,10 @@ export function WhereToBuy({ lureKey, name }: { lureKey: string; name: string })
   const { of, retry } = useOffers([lureKey]);
   const state = of(lureKey);
   const [sheet, setSheet] = useState<"all" | "history" | null>(null);
+  // A sheet opened from inside the drawer gives focus back to the button that opened it.
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const show = (which: "all" | "history") => (e: { currentTarget: HTMLButtonElement }) => { opener.current = e.currentTarget; setSheet(which); };
+  const hide = () => { setSheet(null); const b = opener.current; requestAnimationFrame(() => b?.focus()); };
   if (state.status === "ready" && !state.lure) return null;
   const offers = state.status === "ready" && state.lure ? state.lure.offers : [];
   const here = offers.filter((o) => o.available);
@@ -182,12 +186,12 @@ export function WhereToBuy({ lureKey, name }: { lureKey: string; name: string })
             ? <ul className="buy-list" aria-label="Offers">{top.map((o, i) => <OfferRow key={o.listing_id} offer={o} rank={i + 1} />)}</ul>
             : <div className="buy-none" data-buy-none><p>Out of stock at tracked stores</p>{state.lure.last_seen ? <p className="buy-quiet">{lastSeenWords(state.lure.last_seen)}</p> : null}</div>}
           <div className="buy-actions">
-            {here.length > PANEL_OFFERS ? <button type="button" className="buy-text-btn" aria-haspopup="dialog" onClick={() => setSheet("all")}>See all {here.length} offers</button> : <span />}
-            <button type="button" className="buy-text-btn" aria-haspopup="dialog" onClick={() => setSheet("history")}>Price history</button>
+            {here.length > PANEL_OFFERS ? <button type="button" className="buy-text-btn" aria-haspopup="dialog" onClick={show("all")}>See all {here.length} offers</button> : <span />}
+            <button type="button" className="buy-text-btn" aria-haspopup="dialog" onClick={show("history")}>Price history</button>
           </div>
           <p className="buy-foot">{top.length ? <><Updated offers={top} />{" · "}</> : null}{SHIPPING_NOTE}</p>
-          <AllOffers open={sheet === "all"} onClose={() => setSheet(null)} name={name} offers={offers} />
-          <PriceHistory open={sheet === "history"} onClose={() => setSheet(null)} name={name} lureKey={lureKey} />
+          <AllOffers open={sheet === "all"} onClose={hide} name={name} offers={offers} />
+          <PriceHistory open={sheet === "history"} onClose={hide} name={name} lureKey={lureKey} />
         </>
       ) : null}
     </section>

@@ -44,6 +44,8 @@ test.describe("admin prices", () => {
     await page.keyboard.type(`go to ${screen}`);
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { level: 1, name: new RegExp(`^${screen}$`, "i") })).toBeVisible();
+    // The command menu is gone before a key is pressed: while it is open or closing, the queue's keys are not taken.
+    await expect(page.getByRole("combobox", { name: /Type a command/ })).toHaveCount(0);
   };
 
   test.beforeAll(async () => {
@@ -207,13 +209,14 @@ test.describe("admin prices", () => {
     await shot(page, "stores-dark");
   });
 
-  test("stores: status, counts, shipping not set and its filter, the ships-to-US switch, edit, pause and resume", async ({ page }) => {
+  test("stores: status, counts, no shipping fields, the ships-to-US switch, edit, pause and resume", async ({ page }) => {
     await db.query("update public.price_stores set last_synced_at = '2026-10-12T00:00:00Z' where id = $1", [f.store]);
     await open(page, "stores");
     const row = page.locator(`[data-store="${DOMAIN}"]`);
     await expect(row).toContainText("Harbor Test Tackle");
     await expect(row.locator("[data-matched]")).toHaveText("20 of 24 matched");
-    await expect(row.locator("[data-shipping]")).toHaveText("Shipping not set");
+    // Shipping rates are not entered or shown (phase C).
+    await expect(page.locator("[data-admin-stores]")).not.toContainText(/shipping/i);
     await expect(row.getByRole("button", { name: "Sync now" })).toBeDisabled(); // a paused store is not read
     expect((await row.getByRole("button", { name: "Edit Harbor Test Tackle" }).boundingBox())!.height).toBe(24);
     // Resume: now it is active and its last sync, 62 hours ago, is late, in a word and a colour.
@@ -230,28 +233,21 @@ test.describe("admin prices", () => {
     await expect(sw).toHaveAttribute("aria-checked", "false");
     await expect(sw).toContainText("Ships to US: No");
 
-    await page.getByRole("checkbox", { name: "Shipping not set" }).check();
-    await expect(row).toBeVisible();
     await row.getByRole("button", { name: "Edit Harbor Test Tackle" }).click();
     const panel = page.getByRole("complementary", { name: "Edit Harbor Test Tackle" });
     expect((await panel.boundingBox())!.width).toBe(360);
-    await panel.getByLabel("Flat shipping, US dollars").fill("abc");
+    await expect(panel).not.toContainText(/shipping/i);
+    await panel.getByLabel("One unit of its currency in US dollars").fill("abc");
     await panel.getByRole("button", { name: "Save store" }).click();
-    await expect(panel.getByRole("alert")).toContainText("Flat shipping is a dollar amount, or empty.");
-    await panel.getByLabel("Flat shipping, US dollars").fill("5.95");
-    await panel.getByLabel("Free shipping from, US dollars").fill("75");
+    await expect(panel.getByRole("alert")).toContainText("The exchange rate is a number above 0.");
     await panel.getByRole("combobox").selectOption("CAD");
     await panel.getByLabel("One unit of its currency in US dollars").fill("0.73");
     await panel.getByLabel("House store (your own shop)").check();
     await shot(page, "store-edit-dark");
     await panel.getByRole("button", { name: "Save store" }).click();
     await expect(panel).toHaveCount(0);
-    // It has shipping now, so the filter no longer shows it.
-    await expect(row).toHaveCount(0);
-    await page.getByRole("checkbox", { name: "Shipping not set" }).uncheck();
-    await expect(row.locator("[data-shipping]")).toHaveText("$5.95 flat, Free over $75");
     await expect(row).toContainText("CAD"); await expect(row).toContainText("House store");
-    expect((await db.query("select flat_shipping_usd::float8 as flat, free_shipping_min_usd::float8 as free, currency, fx_to_usd::float8 as fx, is_house_store, ships_to_us from public.price_stores where id = $1", [f.store])).rows[0])
-      .toEqual({ flat: 5.95, free: 75, currency: "CAD", fx: 0.73, is_house_store: true, ships_to_us: false });
+    expect((await db.query("select currency, fx_to_usd::float8 as fx, is_house_store, ships_to_us from public.price_stores where id = $1", [f.store])).rows[0])
+      .toEqual({ currency: "CAD", fx: 0.73, is_house_store: true, ships_to_us: false });
   });
 });

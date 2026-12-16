@@ -20,7 +20,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   try {
     const to = await goTarget(db(), id, rank, currentTime());
     if (!to) return GONE();
-    return new NextResponse(null, { status: 302, headers: { Location: to, "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" } });
+    return new NextResponse(null, { status: 302, headers: { Location: to, "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
   } catch (err) {
     console.error("go failed", err);
     return GONE();
