@@ -14,6 +14,7 @@ import { PORT_STATION_LINK_MAX_MI, stations as michiganStations } from "../seed/
 import { walleyePorts } from "../seed/walleye/ports";
 import { walleyeStations } from "../seed/walleye/stations";
 import { thresholds } from "../seed/thresholds";
+import charterMonths from "../seed/charter/charter-months.json";
 const stations = [...michiganStations, ...walleyeStations];
 
 const lit = (v: unknown) => `'${JSON.stringify(v).replace(/'/g, "''")}'::jsonb`;
@@ -23,6 +24,13 @@ out.push(`insert into public.ports (name, state, lake, lat, lon, shore, home_riv
 select name, state, lake, lat, lon, shore, home_river, state from jsonb_to_recordset(${lit(ports)})
   as x(name text, state text, lake text, lat float8, lon float8, shore text, home_river text)
 on conflict (name, state) do nothing;`);
+
+// The DNR's charter months are generated (scripts/charter-import.mts), so every row is replaced.
+out.push(`delete from public.charter_months;
+insert into public.charter_months (port_id, year, month, angler_hours, catch)
+select p.id, r.year, r.month, r.hours, r.catch from jsonb_to_recordset(${lit(charterMonths)})
+  as r(port text, year int, month int, hours numeric, catch jsonb)
+join public.ports p on p.name = r.port and p.state = 'MI';`);
 
 out.push(`insert into public.port_webcams (port_id, name, operator, operator_type, view, url, embed_kind, sort, permission_note)
 select p.id, w.name, w.operator, w.operator_type, w.view, w.url, w.embed_kind, w.sort, w.permission_note

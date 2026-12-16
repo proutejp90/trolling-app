@@ -7,7 +7,7 @@ import { z as z4 } from "zod/v4";
 import type { QuestionKind } from "./answer";
 import { LOOKUP_HELP, LOOKUP_NAMES, type LookupResult } from "./lookups";
 
-export const ASK_PROMPT_VERSION = "ask-5";
+export const ASK_PROMPT_VERSION = "ask-6";
 
 /**
  * The route's arguments: one set of named fields, each null when it does not apply (text is "" and colors is an empty

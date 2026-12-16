@@ -33,8 +33,8 @@ describe("running lookups", () => {
   it("turns away a call that fails its schema", async () => {
     expect(await runLookup("get_conditions", { port: "Ludington", date: "soon" }, ctx, newMemo(ctx))).toBeNull();
   });
-  it("the season calendar has no data yet, and says so", async () => {
-    expect(await runLookup("get_season", { port: "Ludington", month: 8 }, ctx, newMemo(ctx))).toMatchObject({ data: { available: false, note: "No calendar data yet." } });
+  it("the season calendar with no database to read says there is no charter data", async () => {
+    expect(await runLookup("get_season", { port: "Ludington", month: 8 }, ctx, newMemo(ctx))).toMatchObject({ data: { available: false, note: "No charter data for Ludington." } });
   });
   it("resolve_place_time falls back to the home port", async () => {
     expect(await runLookup("resolve_place_time", { text: "where's the break tomorrow" }, ctx, newMemo(ctx))).toMatchObject({ data: { port: "Ludington", port_from: "home", date: "2026-10-15" } });

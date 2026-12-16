@@ -1982,6 +1982,19 @@ The first paid run of the Ask evals for `ask-4` showed two things.
 - **A lake switch shows at once.** Turning a lake on, to testing or off in the admin Lakes tab refreshes both pages (`revalidatePath` in `/api/admin/lakes`). A port added or changed in the database directly shows within five minutes.
 - **Tests.** `e2e/page-cache.spec.ts`: Home and Weather answer with a cache header, whatever port the address names, and Weather still opens the port and side the address names. The admin Lakes test checks a visitor's Home lists Lake Erie right after it is turned on, and not after it is turned off.
 
+## Charter months (Dec 2026)
+
+The DNR's charter program sent Lake Michigan charter catch and effort for 2000 to 2025 with a grid-to-port list (`docs/CHARTER-MONTHS.md`). The catches page's Usually, by month card and Ask's `get_season` now read it.
+
+- **Only the sums are kept.** The DNR's files stay with the owner; `seed/charter/charter-months.json` holds the port, year and month sums made from them, and the seed replaces `charter_months` from it.
+- **The last 10 years, not 26.** The lake's salmon fishing changed over the period, so a 26-year average would describe a lake that is gone. `charter_years` sets the window.
+- **Kept and released together, per 100 angler hours.** A rate, not a count, so a busy port doesn't look better for being busy. Angler hours are what the DNR records; a boat of six fishing five hours is 30.
+- **Floors of 500 hours and 3 years.** Without them a month with one trip shows a wild rate (Muskegon's November: 32 hours in one year). Both are thresholds with no research behind them, marked as owner estimates.
+- **Fixed colour breaks** (2, 5, 10, 20 fish per 100 hours) so the same colour means the same rate at every port. The number is always printed.
+- **The DNR's wording is used exactly:** the credit line on the card and the Sources page, their statement on the Sources page, and every rate labelled as Waypoint's calculation, as their 16 Dec email asks. Sources joins Privacy in every page's footer.
+- **The engine doesn't read it yet.** Charter logs say what was caught and when, not at what depth or on which lure, so they can't change a depth, speed or lure the rules pick. Where they could help later: the target fish's default by port and month (today `defaultTarget` goes by month alone, but Leland's top August fish is lake trout while Ludington's is Chinook), and the trip recap's season line.
+- `ASK_PROMPT_VERSION` is ask-6 because the lookup's description changed; the Ask evals were not rerun here (they need the API key).
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

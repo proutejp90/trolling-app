@@ -206,3 +206,47 @@ test.describe("catch reports", () => {
     await expect(page).toHaveURL(/\/port\/ludington\/catches$/);
   });
 });
+
+/** Usually, by month, from the DNR's charter logs as seeded (docs/CHARTER-MONTHS.md). The clock is mid-October. */
+test.describe("usually, by month", () => {
+  test("Ludington: this month's line, a month-by-fish grid with its table, the DNR credit, and the Sources page", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.clock.setFixedTime(new Date("2026-10-14T14:00:00Z"));
+    await page.goto("/port/ludington/catches");
+    const card = page.locator("[data-charter-usual]");
+    await expect(card).toContainText("Usually, by month");
+    await expect(card).toContainText("Charter logs · 2016–2025");
+    await expect(card.locator("[data-charter-now]")).toHaveText("In October, charter boats here caught about 17 Chinook and 9.4 steelhead per 100 angler hours.");
+    // Months with too few hours get no column, and the card says which.
+    const grid = card.getByRole("table", { name: "Charter fish per 100 angler hours at Ludington, by month" });
+    await expect(grid.getByRole("columnheader")).toHaveText(["Fish", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct"]);
+    await expect(card).toContainText("Mar, Nov: too few charter hours to give a rate.");
+    // Every rate is printed, not shown by colour alone; a tap says what it counts.
+    const aug = grid.getByRole("button", { name: /^Ludington, August: 20 Chinook per 100 angler hours/ });
+    await expect(aug).toHaveText("20");
+    await aug.click();
+    await expect(card).toContainText("Ludington, August: 20 Chinook per 100 angler hours (14,220 fish in 72,854 hours, 10 years)");
+    await expect(card).toContainText("Data derived from the Michigan Department of Natural Resources · charter logs 2016–2025. The rates are Waypoint's calculation");
+    await card.getByText("Show as a table").click();
+    await expect(card.locator("table tbody tr").filter({ hasText: "August" })).toContainText("72,854");
+    await card.locator("[data-sources-link]").click();
+    await expect(page).toHaveURL(/\/sources$/);
+    await expect(page.locator("[data-dnr-credit]")).toHaveText("Data derived from the Michigan Department of Natural Resources.");
+    await expect(page.locator("[data-dnr-statement]")).toContainText("Waypoint is solely responsible for how it selects, summarizes, interprets, combines, updates, and displays that information");
+    await expect(page.locator("[data-dnr-statement]")).toContainText("Depth and contour information is for trip planning only and is not for navigation.");
+  });
+
+  test("Muskegon in October has too few hours for a rate and says so; Sources is in every page's footer", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.clock.setFixedTime(new Date("2026-10-14T14:00:00Z"));
+    await page.goto("/port/muskegon/catches");
+    const card = page.locator("[data-charter-usual]");
+    await expect(card.locator("[data-charter-now]")).toHaveText("In October, too few charter hours here to give a rate.");
+    await expect(card).toContainText("Mar, Oct, Nov: too few charter hours to give a rate.");
+    for (const b of await card.locator("a:visible, button:visible").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await screens(page, "catches-charter", [390]);
+    await page.goto("/");
+    await page.getByRole("contentinfo").getByRole("link", { name: "Sources" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sources");
+  });
+});

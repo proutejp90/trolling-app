@@ -52,3 +52,7 @@
 .dnr-key i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
 .dnr-key-water { border-top: 2px solid var(--ink-3); background: repeating-linear-gradient(135deg, var(--ink-3) 0 1px, transparent 1px 4px); }
 .dnr-quote { display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-3); border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
+/* Usually, by month (docs/CHARTER-MONTHS.md): the heat grid on this screen's corner sizes, cells as data marks (2) and their pills as controls (8). */
+[data-charter-usual] .viz-plot { border-radius: 8px; }
+[data-charter-usual] .viz-cell { border-radius: 2px; }
+[data-charter-usual] .viz-pill { border-radius: 8px; }
