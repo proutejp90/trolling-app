@@ -16,6 +16,7 @@ import { accessToken } from "@/lib/supabase";
 import { swatchParts } from "@/lib/swatch";
 import type { PortInfo } from "@/server/ports";
 import type { CatchReport } from "@/server/catches";
+import { CharterUsual } from "./charter-usual";
 import { DnrOffSeason, DnrRecent, DnrSeasonChart } from "./dnr-season";
 import { ShareExplainer, SharingCard, useSharing } from "./sharing";
 
@@ -194,13 +195,14 @@ export function CatchesView({ port }: { port: PortInfo }) {
       {data?.fallback?.label ? <p className="font-semibold text-ink" data-fallback-label={data.fallback.level}>{data.fallback.label}</p> : null}
       {!data && !error ? <LoadingLines label="Loading catches…" lines={5} /> : null}
       {/* What's working from the DNR's reports and the lake model, with or without anglers (docs/CATCHES-DNR.md, 2). */}
-      {data && data.state === "few" ? <div className="flex min-w-0 flex-col gap-4" data-dnr-section><DnrRecent season={data.season} /><DnrOffSeason season={data.season} lake={data.lake} port={port.name} /><DnrSeasonChart season={data.season} /></div> : null}
+      {data && data.state === "few" ? <div className="flex min-w-0 flex-col gap-4" data-dnr-section><DnrRecent season={data.season} /><DnrOffSeason season={data.season} lake={data.lake} port={port.name} /><DnrSeasonChart season={data.season} /><CharterUsual usual={data.usual} port={port.name} month={data.month} /></div> : null}
       {data?.state === "report" ? (
         <div key={nearby ? "nearby" : "port"} role="tabpanel" aria-label={nearby ? "With nearby" : "This port"} data-dir={nearby ? undefined : "back"} className="flex min-w-0 flex-col gap-3">
           {nearby && data.ports.length > 1 ? <p className="text-small text-ink-2">{data.ports.join(", ")}. A neighbor counts only once {data.needed} anglers shared there too.</p> : null}
           {nearby && data.ports.length === 1 ? <p className="text-small text-ink-2">No neighbor has {data.needed} anglers sharing yet, so this is {port.name} alone.</p> : null}
           <Report r={data} />
           <DnrRecent season={data.season} /><DnrSeasonChart season={data.season} />
+          <CharterUsual usual={data.usual} port={port.name} month={data.month} />
         </div>
       ) : null}
       {data?.state === "few" ? <div key={nearby ? "few-nearby" : "few"} role="tabpanel" aria-label={nearby ? "With nearby" : "This port"}><Few r={data} /></div> : null}

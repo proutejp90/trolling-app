@@ -37,7 +37,7 @@ Each is a server function with a typed input and output. Reuse the existing serv
 | `get_recommendation` | port, date, part of day, species | The engine's setups with reasons and confidence, unchanged |
 | `explain_recommendation` | recommendation id or the same inputs | The rule reasons already produced for that recommendation |
 | `get_my_log` | filters: port, month or date range, depth band, lure type, species | The signed-in angler's passes summarized: what was run, hits, hours. Signed-in only |
-| `get_season` | port, species, month | Season calendar rating and note, once that data exists; otherwise "no calendar data yet" |
+| `get_season` | port, species, month | Fish per 100 angler hours by month from the DNR's charter logs, with hours and years (`docs/CHARTER-MONTHS.md`); "Too few charter hours" under the floors; "No charter data" for a port without any |
 | `search_catalog` | text, lure type, color words | Matching lures and colors with photos |
 | `resolve_place_time` | free text | Port id, date and part of day. "Tomorrow morning" and "Saturday" resolve against the angler's time zone; a missing port falls back to their home port, then to asking |
 
@@ -216,7 +216,6 @@ Add an "Ask" tab: questions per day, share answered by fast path, check failures
 
 - Questions across several ports at once ("where is the best bite on the lake").
 - More than one lake in one question.
-- Season calendar answers, until calendar data is loaded. The lookup exists and returns "no calendar data yet".
 - Follow-up questions that depend on the previous answer. Each question stands alone; follow-up chips send a complete new question.
 
 ## Open questions for Evan

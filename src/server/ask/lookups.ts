@@ -7,6 +7,8 @@ import { z } from "zod";
 import { REASONS, TYPE_NAME } from "@/lib/reasons";
 import type { DataPass } from "@/lib/log-stats";
 import { catchReport } from "../catches";
+import { charterUsual } from "../charter";
+import { seasonAnswer, type SeasonAnswer } from "@/lib/charter";
 import type { Queryable } from "../db";
 import { loadLogData } from "../log/data";
 import { recommend, type Recommendation } from "../recommend";
@@ -61,7 +63,7 @@ export const LOOKUP_HELP: Record<LookupName, string> = {
   get_recommendation: "The app's recommended setups for a port, date and fish: lures, colors, depths, speeds and confidence.",
   explain_recommendation: "The reasons the app gave for a recommendation: the rules that chose it and why other lure types were dropped.",
   get_my_log: "The signed-in angler's own logged passes, filtered by port, month or dates, depth band, lure type or species: what was run, hits and hours.",
-  get_season: "The season calendar's rating for a port, fish and month.",
+  get_season: "What the DNR's charter logs usually give at a port by month: fish per 100 angler hours, with the hours and years behind each rate. Waypoint's calculation from DNR data.",
   search_catalog: "Lures and colors in the catalog matching words such as a maker, model or color.",
   resolve_place_time: "The port, date and part of day a question is about, from its words.",
   get_my_depths: "The signed-in angler's own dive depths for the lure the words name: how far back the line was and how deep the lure ran. The app keeps no dive chart of its own.",
@@ -128,7 +130,7 @@ export type LookupResult =
   | { lookup: "get_recommendation"; input: z.infer<typeof LOOKUP_INPUTS.get_recommendation>; data: RecommendationData }
   | { lookup: "explain_recommendation"; input: z.infer<typeof LOOKUP_INPUTS.explain_recommendation>; data: ExplainData }
   | { lookup: "get_my_log"; input: z.infer<typeof LOOKUP_INPUTS.get_my_log>; data: LogSummary }
-  | { lookup: "get_season"; input: z.infer<typeof LOOKUP_INPUTS.get_season>; data: { available: false; note: string } }
+  | { lookup: "get_season"; input: z.infer<typeof LOOKUP_INPUTS.get_season>; data: SeasonAnswer }
   | { lookup: "search_catalog"; input: z.infer<typeof LOOKUP_INPUTS.search_catalog>; data: { hits: CatalogHit[] } }
   | { lookup: "resolve_place_time"; input: z.infer<typeof LOOKUP_INPUTS.resolve_place_time>; data: PlaceTime }
   | { lookup: "get_port_links"; input: z.infer<typeof LOOKUP_INPUTS.get_port_links>; data: LinksData }
@@ -366,7 +368,16 @@ export async function runLookup(name: LookupName, raw: unknown, ctx: LookupCtx, 
       const log = ctx.db ? await loadLogData(ctx.db, ctx.user!.id) : { passes: [] };
       return { lookup: name, input, data: summarizeLog(log.passes, input) };
     }
-    case "get_season": { const input = parsed.data as z.infer<typeof LOOKUP_INPUTS.get_season>; return { lookup: name, input, data: { available: false, note: "No calendar data yet." } }; }
+    case "get_season": {
+      const input = parsed.data as z.infer<typeof LOOKUP_INPUTS.get_season>;
+      // A group asks for its fish; walleye is not in the charter months the app keeps.
+      const group: Record<string, string[]> = { salmon: ["chinook", "coho"], trout: ["steelhead", "lake_trout", "brown_trout"] };
+      const usual = ctx.db ? await charterUsual(ctx.db, { name: input.port }) : null;
+      const one = input.species && !group[input.species] ? input.species : null;
+      const data = seasonAnswer(usual, input.port, { species: one, month: input.month });
+      if (data.available && input.species && group[input.species]) for (const m of data.months) m.species = m.species.filter((s) => group[input.species!]!.includes(s.species));
+      return { lookup: name, input, data };
+    }
     case "search_catalog": { const input = parsed.data as z.infer<typeof LOOKUP_INPUTS.search_catalog>; return { lookup: name, input, data: await searchCatalog(input, await memo.rules(), ctx.db, Boolean(ctx.walleye)) }; }
     case "resolve_place_time": {
       const input = parsed.data as z.infer<typeof LOOKUP_INPUTS.resolve_place_time>;

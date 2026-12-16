@@ -20,6 +20,7 @@ import { walleyeStations } from "../seed/walleye/stations";
 import { thresholds } from "../seed/thresholds";
 import { webcams } from "../seed/webcams";
 import { priceStores } from "../seed/price-stores";
+import charterMonths from "../seed/charter/charter-months.json";
 import { seedBrandAliases } from "../src/server/prices/aliases";
 const stations = [...michiganStations, ...walleyeStations];
 
@@ -161,6 +162,16 @@ async function seed(db: pg.Client) {
     );
   }
 
+  // The DNR's charter months are generated (scripts/charter-import.mts), so every row is replaced.
+  await db.query("delete from public.charter_months");
+  await db.query(
+    `insert into public.charter_months (port_id, year, month, angler_hours, catch)
+     select p.id, r.year, r.month, r.hours, r.catch
+       from jsonb_to_recordset($1::jsonb) as r(port text, year int, month int, hours numeric, catch jsonb)
+       join public.ports p on p.name = r.port and p.state = 'MI'`,
+    [JSON.stringify(charterMonths)],
+  );
+
   // The placeholder lures are entered in the two old tables and carried into the catalog proper, ids kept.
   await db.query("select public.sync_placeholder_catalog()");
   await seedBrandAliases(db);
@@ -170,7 +181,7 @@ async function seed(db: pg.Client) {
     `select (select count(*) from public.ports) as ports, (select count(*) from public.stations) as stations,
             (select count(*) from public.port_stations) as port_stations, (select count(*) from public.rules) as rules,
             (select count(*) from public.thresholds) as thresholds, (select count(*) from public.lures) as lures,
-            (select count(*) from public.lure_finishes) as lure_finishes`,
+            (select count(*) from public.lure_finishes) as lure_finishes, (select count(*) from public.charter_months) as charter_months`,
   );
   console.log("seeded", counts.rows[0]);
 }

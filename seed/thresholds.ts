@@ -94,6 +94,9 @@ export const thresholds: Threshold[] = [
   t("obs_fresh_hours", 3, "h", "Observations must be newer than this for high confidence."),
   t("report_max_age_days", 21, "d", "Reports older than this are ignored."),
   t("report_catchup_days", 120, "d", "How far back the report reader looks for a report it has not stored, so a missed run or a late first run catches up. Older reports are still read only when named."),
+  t("charter_years", 10, "y", "How many of the newest years of the DNR's charter logs the Usually, by month card sums (docs/CHARTER-MONTHS.md).", true),
+  t("charter_min_hours", 500, "h", "A month needs at least this many charter angler hours in those years before it shows a catch rate.", true),
+  t("charter_min_years", 3, "y", "A month needs charter hours in at least this many of those years before it shows a catch rate.", true),
   t("report_neighbor_miles", 30, "mi", "A fishing report from a port within this distance stands in when a port has none of its own.", true),
   t("obs_max_age_hours", 24, "h", "Buoy readings older than this are not used at all.", true),
 

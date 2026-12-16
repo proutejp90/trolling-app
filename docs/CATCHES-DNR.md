@@ -8,7 +8,7 @@ The catches page has to say what's working at a port before any angler shares. T
 |---|---|---|
 | DNR weekly reports | Species, how far down, water depth fished, lures, colors | `report_rows`, read every week in season |
 | Lake model | Surface temperature, the break, the depth at each port's near, mid and offshore points | `model_points`, `model_profiles` |
-| DNR charter logs | Fish kept per month by species, catch per trip | The DNR's port tables (an import, later) |
+| DNR charter logs | Fish kept and released per angler hour, by port and month | `charter_months`, from the DNR's files (`docs/CHARTER-MONTHS.md`) |
 
 Shared angler catches join once a port has 5 anglers, labelled as their own source.
 
@@ -35,6 +35,6 @@ The report job runs it on every new paragraph. `scripts/backfill-report-depths.m
 
 - **What's working, from the DNR:** the last 4 reports summed up (lure, how far down, water depth), then every boat report of the season as a bar of how far down over the water depth fished. Tap a bar for the DNR's own words.
 - **Off-season:** the page says the reports run spring to fall, shows the lake model for today, and last fall's final reports.
-- **Usually, by month:** from the charter import, once it's built (not yet).
+- **Usually, by month:** from the DNR's charter logs, 2016 to 2025 (`docs/CHARTER-MONTHS.md`).
 
 Built: the API's catches answer carries `season` (each boat report with depths in the last 240 days, and the last reports inside `report_max_age_days` summed up) and `lake` (the model at the port's mid point, within two days). The page shows them above the anglers' figures when a port has fewer than 5 anglers, and under them when it has more. `src/lib/catches-dnr.ts` does the shaping, with tests.
