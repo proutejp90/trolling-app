@@ -21,6 +21,7 @@ import { thresholds } from "../seed/thresholds";
 import { webcams } from "../seed/webcams";
 import { priceStores } from "../seed/price-stores";
 import charterMonths from "../seed/charter/charter-months.json";
+import { rebuildSeasonCards } from "../src/server/season-card";
 import { seedBrandAliases } from "../src/server/prices/aliases";
 const stations = [...michiganStations, ...walleyeStations];
 
@@ -171,6 +172,8 @@ async function seed(db: pg.Client) {
        join public.ports p on p.name = r.port and p.state = 'MI'`,
     [JSON.stringify(charterMonths)],
   );
+  // Home's season cards are worked out from those months (docs/SEASON-CARD.md).
+  await rebuildSeasonCards(db);
 
   // The placeholder lures are entered in the two old tables and carried into the catalog proper, ids kept.
   await db.query("select public.sync_placeholder_catalog()");
@@ -181,7 +184,7 @@ async function seed(db: pg.Client) {
     `select (select count(*) from public.ports) as ports, (select count(*) from public.stations) as stations,
             (select count(*) from public.port_stations) as port_stations, (select count(*) from public.rules) as rules,
             (select count(*) from public.thresholds) as thresholds, (select count(*) from public.lures) as lures,
-            (select count(*) from public.lure_finishes) as lure_finishes, (select count(*) from public.charter_months) as charter_months`,
+            (select count(*) from public.lure_finishes) as lure_finishes, (select count(*) from public.charter_months) as charter_months, (select count(*) from public.charter_season) as charter_season`,
   );
   console.log("seeded", counts.rows[0]);
 }

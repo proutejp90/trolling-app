@@ -15,6 +15,8 @@ import { walleyePorts } from "../seed/walleye/ports";
 import { walleyeStations } from "../seed/walleye/stations";
 import { thresholds } from "../seed/thresholds";
 import charterMonths from "../seed/charter/charter-months.json";
+import type { CharterMonth } from "../src/lib/charter";
+import { SEASON_DEFAULTS, seasonCards } from "../src/lib/season-card";
 const stations = [...michiganStations, ...walleyeStations];
 
 const lit = (v: unknown) => `'${JSON.stringify(v).replace(/'/g, "''")}'::jsonb`;
@@ -31,6 +33,18 @@ insert into public.charter_months (port_id, year, month, angler_hours, catch)
 select p.id, r.year, r.month, r.hours, r.catch from jsonb_to_recordset(${lit(charterMonths)})
   as r(port text, year int, month int, hours numeric, catch jsonb)
 join public.ports p on p.name = r.port and p.state = 'MI';`);
+// Home's season cards, worked out here with the seed's thresholds (docs/SEASON-CARD.md).
+{
+  const cards: { port: string; month: number; card: unknown }[] = [];
+  for (const port of [...new Set((charterMonths as CharterMonth[]).map((r) => r.port))]) {
+    const c = seasonCards((charterMonths as CharterMonth[]).filter((r) => r.port === port), SEASON_DEFAULTS);
+    if (c) for (const [month, card] of c) cards.push({ port, month, card });
+  }
+  out.push(`delete from public.charter_season;
+insert into public.charter_season (port_id, month, card)
+select p.id, r.month, r.card from jsonb_to_recordset(${lit(cards)}) as r(port text, month int, card jsonb)
+join public.ports p on p.name = r.port and p.state = 'MI';`);
+}
 
 out.push(`insert into public.port_webcams (port_id, name, operator, operator_type, view, url, embed_kind, sort, permission_note)
 select p.id, w.name, w.operator, w.operator_type, w.view, w.url, w.embed_kind, w.sort, w.permission_note
