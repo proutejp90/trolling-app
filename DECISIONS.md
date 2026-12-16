@@ -2180,3 +2180,20 @@ The price layer spec's second phase: the normalizer, the matcher, the review que
 - **Not verified here: the model's precision and recall.** This container has no API key. The Price evals workflow runs the set with the real model; the 95% bar is checked there, and `PRICE_MATCH_MODEL` stays unset until it has been.
 - **Brand aliases are seeded by the migration, the local seed and the catalog seed,** for whichever makers exist at the time.
 
+
+## Prices, phase C: Shop this setup (16 Dec 2026)
+
+The price layer spec's third phase: what an angler sees. `docs/PRICES.md` (C1 to C6) describes what is built. The places it differs from the spec, each the owner's choice or one the spec left open:
+
+- **A page, not a panel on a lure detail screen.** The spec put Where to buy on "the lure detail screen". Waypoint has none; its nearest is the lure drawer. The owner chose the flow from the mockups (board "Shop this setup, without a setup total"): a Shop this setup page opened from a planned day on Home and from the end of a trip, so prices are shown while planning and after a trip, not on the water.
+- **No offer chip on recommendation cards (C4).** The owner's choice: Run this today stays about fishing. Nothing was given to the engine or the agent, so the agent's checks did not need a new rule about prices; that acceptance item is not applicable.
+- **"Lowest known total", not BEST.** The owner's choice. The rule is the spec's: only a row whose total is known gets it. A house-brand lure's house store row says "From the maker".
+- **A row is the cost of the lures needed, not of one item.** The mockups priced "for 2", the number of lines that run the lure. A row is that many lures in whole packs plus the store's shipping once, and the free-shipping minimum is checked against that order. With one lure needed, it is the spec's landed cost for one item. There is no total across lures or stores, because each store is its own order and nobody pays a sum of two stores' prices.
+- **Shop this setup prices each kind's top colour.** That is the colour the spread runs on Home's row. The other colours of a kind are not priced. Attractors (flashers, dodgers) are not priced yet, though matching can match them: the mockups showed lures only. Still open.
+- **More stores open in place, with no sort control and no In stock only switch (C5).** The mockups had "N more stores" opening under the lead row. Rows are in ranking order, and out-of-stock rows are left out because they can't be bought; when all are out of stock the card says where it was last seen.
+- **The verdict tag sits beside "N more stores", not beside the name.** Beside the name it took the title's width, the title wrapped, and a loaded card no longer matched the skeleton's height (an acceptance item).
+- **No verdict under 7 days of history.** The spec said no chart under 7 days; with that little data a "Good price" would mean little, so the tag says "History" instead.
+- **The touch sizes are Waterline's, not the spec's 44px.** CLAUDE.md says every tappable thing is at least 48px; a row is 64 to 72px.
+- **The trip row is under the recap, at the end of a trip.** It lists what was on the lines, one per line. A lure typed in by hand has no catalog entry and can't be priced, so it is left out.
+- **No new dependency.** The history chart is the app's own `Line` in `ChartFrame`.
+- **Not verified here:** real listings. The local database has no confirmed matches, because the model step is off until the owner turns on `PRICE_MATCH_MODEL`. Every screen was checked against made-up stores and listings (`e2e/shop.spec.ts`).
