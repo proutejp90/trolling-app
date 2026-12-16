@@ -6,7 +6,7 @@ Owner, 16 Dec 2026. The Michigan DNR's charter program (DNR-Fish-Charter, Charle
 
 - **`ch_2000_2025.csv`:** one row per month per 10-minute grid: angler hours, then kept and released counts for 11 species codes (CHS Chinook, COS coho, RBT steelhead, LAT lake trout, BNT brown trout, and walleye, perch, bass, pike, muskie and other).
 - **`Creel_Site_Info_MI.csv`:** each Lake Michigan grid (`lm_…`) and the creel site and port it belongs to. Charter boats report by grid, not by port, so this list is how a row gets a port.
-- The DNR's files are not kept in the repo. `scripts/charter-import.mts <charter.csv> <sites.csv>` sums them by port, year and month into `seed/charter/charter-months.json`, which `npm run db:seed` (and `db:seed:sql`) loads into `charter_months`, replacing every row.
+- The DNR's files are not kept in the repo. `scripts/charter-import.mts <charter.csv> <sites.csv>` sums them by port, year and month into `seed/charter/charter-months.json`, which `npm run db:seed` (and `db:seed:sql`) loads into `charter_months`, replacing every row. On production, the Seed charter workflow (`.github/workflows/seed-charter.yml`, run by hand) runs `npm run db:seed:charter`, which loads only these rows and the three charter thresholds.
 - The ten app ports are all on the site list ("Frankfort-Elberta" is Frankfort, "Holland State Park" is Holland). 78% of Lake Michigan charter hours fall in their grids; the rest are other ports and are left out.
 
 ## The figures

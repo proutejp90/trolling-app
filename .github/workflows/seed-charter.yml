@@ -1,0 +1,27 @@
+name: Seed charter
+
+# Loads seed/charter/charter-months.json, the DNR's charter logs summed by port and month (docs/CHARTER-MONTHS.md),
+# and the three charter thresholds. Run by hand only, after the charter_months migration is applied.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: seed-charter
+
+jobs:
+  seed:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run db:seed:charter
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
