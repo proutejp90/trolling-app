@@ -1,0 +1,1323 @@
+[
+ {
+  "n": 1,
+  "store": "anglingsports.ca",
+  "store_name": "Angling Sports",
+  "listing": {
+   "vendor": "Rapala",
+   "product_title": "Rapala Crush City Mooch Minnow",
+   "variant_title": "Chartreuse Pearl / 3.5\"",
+   "product_type": "Softbaits",
+   "sku": null
+  },
+  "expected": null
+ },
+ {
+  "n": 2,
+  "store": "anglingsports.ca",
+  "store_name": "Angling Sports",
+  "listing": {
+   "vendor": "Moonshine Lures",
+   "product_title": "Moonshine Walleye Copper Spoon",
+   "variant_title": "Agent Orange",
+   "product_type": "Trolling Spoons",
+   "sku": "49799"
+  },
+  "expected": null,
+  "note": "the copper-backed walleye spoon is another lure"
+ },
+ {
+  "n": 3,
+  "store": "anglingsports.ca",
+  "store_name": "Angling Sports",
+  "listing": {
+   "vendor": "Cotton Cordell",
+   "product_title": "Cotton Cordell Wally Diver",
+   "variant_title": "Chrome Blue",
+   "product_type": "Body Baits",
+   "sku": "49062"
+  },
+  "expected": null,
+  "note": "no size given and the catalog has two"
+ },
+ {
+  "n": 4,
+  "store": "anglingsports.ca",
+  "store_name": "Angling Sports",
+  "listing": {
+   "vendor": "Moonshine Lures",
+   "product_title": "Moonshine New Moon Spoon - 5\" Magnum",
+   "variant_title": "Green Slice",
+   "product_type": "Trolling Spoons",
+   "sku": "47465"
+  },
+  "expected": null
+ },
+ {
+  "n": 5,
+  "store": "anglingsports.ca",
+  "store_name": "Angling Sports",
+  "listing": {
+   "vendor": "Rapala",
+   "product_title": "Rapala Precision Xtreme Deep Mavrik 110 (4-3/8\")",
+   "variant_title": "Hot Perch",
+   "product_type": "Hard Jerkbaits",
+   "sku": null
+  },
+  "expected": null
+ },
+ {
+  "n": 6,
+  "store": "anglingsports.ca",
+  "store_name": "Angling Sports",
+  "listing": {
+   "vendor": "Rapala",
+   "product_title": "Rapala Gold Miner",
+   "variant_title": "Blue Eyes / GM30 (3/4oz | 4-3/4\")",
+   "product_type": "Body Baits",
+   "sku": null
+  },
+  "expected": null
+ },
+ {
+  "n": 7,
+  "store": "anglingsports.ca",
+  "store_name": "Angling Sports",
+  "listing": {
+   "vendor": "Moonshine Lures",
+   "product_title": "Moonshine RV Trolling Spoons",
+   "variant_title": "Magnum 5\" / Blue Jeans",
+   "product_type": "Trolling Spoons",
+   "sku": null
+  },
+  "expected": "Moonshine Lures | Moonmaster RV | Magnum | Blue Jeans"
+ },
+ {
+  "n": 8,
+  "store": "anglingsports.ca",
+  "store_name": "Angling Sports",
+  "listing": {
+   "vendor": "Moonshine Lures",
+   "product_title": "Moonshine Magnum 5\" Trolling Spoon",
+   "variant_title": "Agent Orange",
+   "product_type": "Trolling Spoons",
+   "sku": null
+  },
+  "expected": null,
+  "note": "not the RV series"
+ },
+ {
+  "n": 9,
+  "store": "anglingsports.ca",
+  "store_name": "Angling Sports",
+  "listing": {
+   "vendor": "Moonshine Lures",
+   "product_title": "Moonshine Standard 4\" Trolling Spoon",
+   "variant_title": "Blue Carbon",
+   "product_type": "Trolling Spoons",
+   "sku": "45159"
+  },
+  "expected": null,
+  "note": "colour not in the catalog"
+ },
+ {
+  "n": 10,
+  "store": "anglingsports.ca",
+  "store_name": "Angling Sports",
+  "listing": {
+   "vendor": "Rapala",
+   "product_title": "Rapala Down Deep Husky Jerk Size 14",
+   "variant_title": "Clown",
+   "product_type": "Body Baits",
+   "sku": "2594"
+  },
+  "expected": "Rapala | Down Deep Husky Jerk | DHJ14 | Clown",
+  "note": "Size 14 is the maker's DHJ14"
+ },
+ {
+  "n": 11,
+  "store": "anglingsports.ca",
+  "store_name": "Angling Sports",
+  "listing": {
+   "vendor": "Rapala",
+   "product_title": "Rapala Down Deep Husky Jerk Size 10",
+   "variant_title": "Clown",
+   "product_type": "Body Baits",
+   "sku": "2574"
+  },
+  "expected": "Rapala | Down Deep Husky Jerk | DHJ10 | Clown"
+ },
+ {
+  "n": 12,
+  "store": "anglingsports.ca",
+  "store_name": "Angling Sports",
+  "listing": {
+   "vendor": "Rapala",
+   "product_title": "Rapala Down Deep Husky Jerk Size 12",
+   "variant_title": "Clown",
+   "product_type": "Body Baits",
+   "sku": "2584"
+  },
+  "expected": "Rapala | Down Deep Husky Jerk | DHJ12 | Clown"
+ },
+ {
+  "n": 13,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Dreamweaver Lure Co.",
+   "product_title": "Spindoctor 6\" Charlies Special",
+   "variant_title": null,
+   "product_type": "Trolling Flasher",
+   "sku": "SD70969-6"
+  },
+  "expected": null
+ },
+ {
+  "n": 14,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Moonshine Lure Co.",
+   "product_title": "RV Spoon Bloody Dominator",
+   "variant_title": "Magnum",
+   "product_type": "Trolling Spoon",
+   "sku": "RV-BDM-M"
+  },
+  "expected": null
+ },
+ {
+  "n": 15,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Moonshine Lure Co.",
+   "product_title": "MoonMaster RV Custom Tangy Toad",
+   "variant_title": "Standard",
+   "product_type": "Trolling Spoon",
+   "sku": "RVMK-TYT-S"
+  },
+  "expected": null
+ },
+ {
+  "n": 16,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Silver Horde",
+   "product_title": "Plug Blue Ladder Ace Hi",
+   "variant_title": null,
+   "product_type": "Trolling Plug",
+   "sku": "3153999846"
+  },
+  "expected": null
+ },
+ {
+  "n": 17,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Silver Horde",
+   "product_title": "Plug Chartreuse Herring Scale Special Ace Hi",
+   "variant_title": null,
+   "product_type": "Trolling Plug",
+   "sku": "3153999043"
+  },
+  "expected": null
+ },
+ {
+  "n": 18,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Dreamweaver Lure Co.",
+   "product_title": "Flip Fin Paddle 8\" Wonder Veggie Glow",
+   "variant_title": null,
+   "product_type": "Trolling Flasher",
+   "sku": "FF76535-8"
+  },
+  "expected": null
+ },
+ {
+  "n": 19,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Dreamweaver Lure Co.",
+   "product_title": "Spindoctor 8 Inch UV Life is Good",
+   "variant_title": null,
+   "product_type": "Trolling Flasher",
+   "sku": "SD70119-8"
+  },
+  "expected": null
+ },
+ {
+  "n": 20,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Dreamweaver Lure Co.",
+   "product_title": "Spindoctor 10 Inch White- Pink Dots Coho",
+   "variant_title": null,
+   "product_type": "Trolling Flasher",
+   "sku": "SD70020L-10"
+  },
+  "expected": null
+ },
+ {
+  "n": 21,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Dreamweaver Lure Co.",
+   "product_title": "Spindoctor 8 Inch Yellow Coho Dots",
+   "variant_title": null,
+   "product_type": "Trolling Flasher",
+   "sku": "SD70037-8"
+  },
+  "expected": null
+ },
+ {
+  "n": 22,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Howie's Tackle, LLC.",
+   "product_title": "Howie's Fly Green",
+   "variant_title": null,
+   "product_type": "Trolling Fly",
+   "sku": "HF00003"
+  },
+  "expected": null
+ },
+ {
+  "n": 23,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Moonshine Lure Co.",
+   "product_title": "RV Spoon Orange Hulk",
+   "variant_title": "Standard",
+   "product_type": "Trolling Spoon",
+   "sku": "RV-OH-S"
+  },
+  "expected": "Moonshine Lures | Moonmaster RV | Standard | Orange Hulk"
+ },
+ {
+  "n": 24,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Moonshine Lure Co.",
+   "product_title": "RV Spoon Dancing Anchovy",
+   "variant_title": "Standard",
+   "product_type": "Trolling Spoon",
+   "sku": "RV-DA-S"
+  },
+  "expected": "Moonshine Lures | Moonmaster RV | Standard | Dancing Anchovy"
+ },
+ {
+  "n": 25,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Moonshine Lure Co.",
+   "product_title": "RV Spoon Bad Toad",
+   "variant_title": "Magnum",
+   "product_type": "Trolling Spoon",
+   "sku": "RV-BD-M"
+  },
+  "expected": "Moonshine Lures | Moonmaster RV | Magnum | Bad Toad"
+ },
+ {
+  "n": 26,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Moonshine Lure Co.",
+   "product_title": "Original Raspberry Carbon",
+   "variant_title": "Magnum",
+   "product_type": "Trolling Spoon",
+   "sku": "MS-RC-M"
+  },
+  "expected": null,
+  "note": "Original, not RV"
+ },
+ {
+  "n": 27,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Moonshine Lure Co.",
+   "product_title": "Original Green Jeans",
+   "variant_title": "Standard",
+   "product_type": "Trolling Spoon",
+   "sku": "MS-GJ-S"
+  },
+  "expected": null,
+  "note": "Original, not RV"
+ },
+ {
+  "n": 28,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Moonshine Lure Co.",
+   "product_title": "Original Blue Smolt",
+   "variant_title": "Standard",
+   "product_type": "Trolling Spoon",
+   "sku": "MS-BS-S"
+  },
+  "expected": null
+ },
+ {
+  "n": 29,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Moonshine Lure Co.",
+   "product_title": "Half Moon Orange Slice",
+   "variant_title": "Magnum",
+   "product_type": "Trolling Spoon",
+   "sku": "HM-OS-S"
+  },
+  "expected": null
+ },
+ {
+  "n": 30,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Dreamweaver Lure Co.",
+   "product_title": "MAG SG Blue Jeans",
+   "variant_title": null,
+   "product_type": "Trolling Spoon",
+   "sku": "M1952DUV"
+  },
+  "expected": "Dreamweaver | Magnum | Magnum | Glow Blue Jeans",
+  "note": "SG is Dreamweaver's Super Glow"
+ },
+ {
+  "n": 31,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Dreamweaver Lure Co.",
+   "product_title": "MAG Holo. Blue Dolphin",
+   "variant_title": null,
+   "product_type": "Trolling Spoon",
+   "sku": "M1104H"
+  },
+  "expected": null,
+  "note": "holographic finish is another colour"
+ },
+ {
+  "n": 32,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Dreamweaver Lure Co.",
+   "product_title": "MAG Blue Green Spotted Dolphin",
+   "variant_title": null,
+   "product_type": "Trolling Spoon",
+   "sku": "M1435UV"
+  },
+  "expected": null
+ },
+ {
+  "n": 33,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Dreamweaver Lure Co.",
+   "product_title": "Spindoctor 8\" Marvs Fatty Green Dot",
+   "variant_title": null,
+   "product_type": "Trolling Flasher",
+   "sku": "SD70354-8"
+  },
+  "expected": "Dreamweaver | Spin Doctor | 8 in | Marv's Fatty Green Dot"
+ },
+ {
+  "n": 34,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Moonshine Lure Co.",
+   "product_title": "MoonMaster RV Raspberry Carbon",
+   "variant_title": "Magnum",
+   "product_type": "Trolling Spoon",
+   "sku": "RVMK-RC-M"
+  },
+  "expected": "Moonshine Lures | Moonmaster RV | Magnum | Raspberry Carbon"
+ },
+ {
+  "n": 35,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Moonshine Lure Co.",
+   "product_title": "MoonMaster RV 5 Eyes",
+   "variant_title": "Magnum",
+   "product_type": "Trolling Spoon",
+   "sku": "RVMK-5E-M"
+  },
+  "expected": "Moonshine Lures | Moonmaster RV | Magnum | 5 Eyes"
+ },
+ {
+  "n": 36,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Moonshine Lure Co.",
+   "product_title": "MoonMaster RV Burnt Bread",
+   "variant_title": "Magnum",
+   "product_type": "Trolling Spoon",
+   "sku": "RVMK-BNB-M"
+  },
+  "expected": "Moonshine Lures | Moonmaster RV | Magnum | Burnt Bread"
+ },
+ {
+  "n": 37,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Dreamweaver Lure Co.",
+   "product_title": "Spindoctor 8 Inch Lances Margarita",
+   "variant_title": null,
+   "product_type": "Trolling Flasher",
+   "sku": "SD70999-8"
+  },
+  "expected": "Dreamweaver | Spin Doctor | 8 in | Lances Margarita"
+ },
+ {
+  "n": 38,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Dreamweaver Lure Co.",
+   "product_title": "Spindoctor 8 Inch Chrome Gerry Green",
+   "variant_title": null,
+   "product_type": "Trolling Flasher",
+   "sku": "SD70906-8"
+  },
+  "expected": "Dreamweaver | Spin Doctor | 8 in | Chrome-Gerry Green"
+ },
+ {
+  "n": 39,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Dreamweaver Lure Co.",
+   "product_title": "Spindoctor 10 Inch Green Yellow UV",
+   "variant_title": null,
+   "product_type": "Trolling Flasher",
+   "sku": "SD70120L-10"
+  },
+  "expected": "Dreamweaver | Spin Doctor | 10 in | UV Green-Yellow"
+ },
+ {
+  "n": 40,
+  "store": "capt-chuck.com",
+  "store_name": "Captain Chuck's II",
+  "listing": {
+   "vendor": "Howie's Tackle, LLC.",
+   "product_title": "Howie's Fly Little Boy Blue",
+   "variant_title": null,
+   "product_type": "Trolling Fly",
+   "sku": "HF00023"
+  },
+  "expected": "Howie Tackle | Howie Fly | one size | Little Boy Blue"
+ },
+ {
+  "n": 41,
+  "store": "discounttackle.com",
+  "store_name": "Discount Tackle",
+  "listing": {
+   "vendor": "Rapala",
+   "product_title": "Rapala Joystick 110 Topwater Walker - 4.375 Inch",
+   "variant_title": "Metallic Silver / 4.375 inch - 5/8 oz",
+   "product_type": "Topwater Walker",
+   "sku": "JSK110MS"
+  },
+  "expected": null
+ },
+ {
+  "n": 42,
+  "store": "discounttackle.com",
+  "store_name": "Discount Tackle",
+  "listing": {
+   "vendor": "Rapala Crush City",
+   "product_title": "Rapala Crush City Mako Minnow - 4 Inch",
+   "variant_title": "Black Gold / 4 inch - 4 Pack",
+   "product_type": "Paddle Tail Swimbaits",
+   "sku": "CCMGMN4BG"
+  },
+  "expected": null
+ },
+ {
+  "n": 43,
+  "store": "discounttackle.com",
+  "store_name": "Discount Tackle",
+  "listing": {
+   "vendor": "Yakima Bait",
+   "product_title": "Yakima Bait Mag Lip Plug - 3.5 Inch",
+   "variant_title": "Cowgirl / 3.5 Inch",
+   "product_type": "Trolling Lures & Plugs",
+   "sku": "YBAT9581U-FLRCT"
+  },
+  "expected": "Yakima Bait | Mag Lip | 3.5 | Cowgirl"
+ },
+ {
+  "n": 44,
+  "store": "discounttackle.com",
+  "store_name": "Discount Tackle",
+  "listing": {
+   "vendor": "Yakima Bait",
+   "product_title": "Yakima Bait Mag Lip Plug - 2 Inch",
+   "variant_title": "Misty River / 2 inch",
+   "product_type": "Trolling Lures & Plugs",
+   "sku": "YBAT9551MR"
+  },
+  "expected": null,
+  "note": "2 inch size is not in the catalog"
+ },
+ {
+  "n": 45,
+  "store": "discounttackle.com",
+  "store_name": "Discount Tackle",
+  "listing": {
+   "vendor": "Rapala",
+   "product_title": "Rapala Original Floater Elite 120 Minnow - 4.75 Inch",
+   "variant_title": "Gilded Glass Ghost / 4.75 inches - 3/8 oz",
+   "product_type": "Rip Baits",
+   "sku": "FE120GDGGH"
+  },
+  "expected": null
+ },
+ {
+  "n": 46,
+  "store": "discounttackle.com",
+  "store_name": "Discount Tackle",
+  "listing": {
+   "vendor": "Rapala",
+   "product_title": "Rapala Jigging Rap 11 Vertical Jig - 4.375 Inch",
+   "variant_title": "Chrome Blue / 4.375 inches - 1 oz",
+   "product_type": "Ice Jigs",
+   "sku": "W11CHB"
+  },
+  "expected": null
+ },
+ {
+  "n": 47,
+  "store": "discounttackle.com",
+  "store_name": "Discount Tackle",
+  "listing": {
+   "vendor": "Yakima Bait",
+   "product_title": "Yakima Bait Cut Plug - 2.5 Inch",
+   "variant_title": "Cowgirl / 2.5 inches - 2 pack",
+   "product_type": "Trolling Lures & Plugs",
+   "sku": "YAK-2825-FLRCT"
+  },
+  "expected": null
+ },
+ {
+  "n": 48,
+  "store": "discounttackle.com",
+  "store_name": "Discount Tackle",
+  "listing": {
+   "vendor": "Yakima Bait",
+   "product_title": "Yakima Bait Spinfish - 2.5 Inch",
+   "variant_title": "Bleeding Frog / 2.5 inches - 2 pack",
+   "product_type": "Trolling Lures & Plugs",
+   "sku": "YAK-2725-BFR"
+  },
+  "expected": null
+ },
+ {
+  "n": 49,
+  "store": "fishingworld.ca",
+  "store_name": "Fishing World",
+  "listing": {
+   "vendor": "WOLVERINE",
+   "product_title": "Wolverine Tackle Silver Streak Magnum Spoon",
+   "variant_title": "Blue Alewife",
+   "product_type": "TROLLING SPOONS",
+   "sku": "79559"
+  },
+  "expected": null,
+  "note": "Magnum size is not in the catalog"
+ },
+ {
+  "n": 50,
+  "store": "fishingworld.ca",
+  "store_name": "Fishing World",
+  "listing": {
+   "vendor": "WOLVERINE",
+   "product_title": "Wolverine Tackle Silver Streak Magnum Spoon",
+   "variant_title": "Blue SLT",
+   "product_type": "TROLLING SPOONS",
+   "sku": "79561"
+  },
+  "expected": null,
+  "note": "Magnum size is not in the catalog"
+ },
+ {
+  "n": 51,
+  "store": "fishingworld.ca",
+  "store_name": "Fishing World",
+  "listing": {
+   "vendor": "MOONSHINE",
+   "product_title": "Moonshine Hammered Moonchips Series",
+   "variant_title": "5\" MAG / Flounder Pounder",
+   "product_type": "TROLLING SPOONS",
+   "sku": "94372"
+  },
+  "expected": null
+ },
+ {
+  "n": 52,
+  "store": "fishingworld.ca",
+  "store_name": "Fishing World",
+  "listing": {
+   "vendor": "WOLVERINE",
+   "product_title": "Wolverine Tackle Silver Streak #5 Colorado Blade 3-pack",
+   "variant_title": "CJ Special",
+   "product_type": "WORM HARNESS",
+   "sku": "79583"
+  },
+  "expected": null
+ },
+ {
+  "n": 53,
+  "store": "fishingworld.ca",
+  "store_name": "Fishing World",
+  "listing": {
+   "vendor": "WOLVERINE",
+   "product_title": "Wolverine Tackle Silver Streak 1 Blade Colorado Harness",
+   "variant_title": "Cop Greasy Chicken",
+   "product_type": "WORM HARNESS",
+   "sku": "79619"
+  },
+  "expected": null
+ },
+ {
+  "n": 54,
+  "store": "fishingworld.ca",
+  "store_name": "Fishing World",
+  "listing": {
+   "vendor": "COTTON CORDEL",
+   "product_title": "Cotton Cordell Big O - 3in",
+   "variant_title": "78 / Chrome Black Back",
+   "product_type": "CRANKBAIT",
+   "sku": "81367"
+  },
+  "expected": null
+ },
+ {
+  "n": 55,
+  "store": "fishingworld.ca",
+  "store_name": "Fishing World",
+  "listing": {
+   "vendor": "REEF RUNNER",
+   "product_title": "Reef Runner Flash Series 800 Deep Diver",
+   "variant_title": "Candy Man",
+   "product_type": "TROLLING BODYBAITS",
+   "sku": "91190"
+  },
+  "expected": null
+ },
+ {
+  "n": 56,
+  "store": "fishingworld.ca",
+  "store_name": "Fishing World",
+  "listing": {
+   "vendor": "MOONSHINE",
+   "product_title": "Moonshine Moonmaster Magnum RV Series Spoon",
+   "variant_title": "Atomic Melon",
+   "product_type": "TROLLING SPOONS",
+   "sku": "89359"
+  },
+  "expected": "Moonshine Lures | Moonmaster RV | Magnum | Atomic Melon"
+ },
+ {
+  "n": 57,
+  "store": "fishingworld.ca",
+  "store_name": "Fishing World",
+  "listing": {
+   "vendor": "MOONSHINE",
+   "product_title": "Moonshine Magnum Spoon",
+   "variant_title": "Agent Orange",
+   "product_type": "MAGNUM SPOON",
+   "sku": "80619"
+  },
+  "expected": null,
+  "note": "not the RV series"
+ },
+ {
+  "n": 58,
+  "store": "fishingworld.ca",
+  "store_name": "Fishing World",
+  "listing": {
+   "vendor": "DREAMWEAVER",
+   "product_title": "Dreamweaver Magnum Spoon",
+   "variant_title": "Dirty White Boy",
+   "product_type": "TROLLING SPOONS",
+   "sku": "78389"
+  },
+  "expected": "Dreamweaver | Magnum | Magnum | Dirty White Boy"
+ },
+ {
+  "n": 59,
+  "store": "fishingworld.ca",
+  "store_name": "Fishing World",
+  "listing": {
+   "vendor": "DREAMWEAVER",
+   "product_title": "Dreamweaver Spin Doctor 8\"",
+   "variant_title": "42nd Spinny",
+   "product_type": "FLASHERS",
+   "sku": "76672"
+  },
+  "expected": "Dreamweaver | Spin Doctor | 8 in | 42nd Spinny"
+ },
+ {
+  "n": 60,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Rapala",
+   "product_title": "Rapala X-Rap",
+   "variant_title": "4\"(XR10) / Clown",
+   "product_type": null,
+   "sku": "XR10"
+  },
+  "expected": null
+ },
+ {
+  "n": 61,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Moonshine",
+   "product_title": "Moonshine Moonchip Double Glow Series Spoon",
+   "variant_title": "4\" Standard / Double Orange V",
+   "product_type": null,
+   "sku": null
+  },
+  "expected": null
+ },
+ {
+  "n": 62,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Moonshine",
+   "product_title": "Moonshine Hammered Moonchip Spoons",
+   "variant_title": "4\" Standard / Blue Jeans",
+   "product_type": null,
+   "sku": null
+  },
+  "expected": null
+ },
+ {
+  "n": 63,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Lake Michigan Angler",
+   "product_title": "Rapala Down Deep Husky Jerk",
+   "variant_title": "10 / Dreamsicle",
+   "product_type": null,
+   "sku": null
+  },
+  "expected": "Rapala | Down Deep Husky Jerk | DHJ10 | Dreamsicle"
+ },
+ {
+  "n": 64,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Yakima",
+   "product_title": "Yakima Mag Lip 3.0",
+   "variant_title": "Lum Green Tiger / 3",
+   "product_type": "Plugs",
+   "sku": "ML.9571U.LUG"
+  },
+  "expected": null,
+  "note": "colour not in the catalog"
+ },
+ {
+  "n": 65,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Dreamweaver",
+   "product_title": "Fuzzy Bear Spoon Magnum Spoons",
+   "variant_title": "Green Slice",
+   "product_type": "Trolling Spoons",
+   "sku": "FBM50114"
+  },
+  "expected": null
+ },
+ {
+  "n": 66,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Moonshine",
+   "product_title": "Moonshine Moonmaster Spoons",
+   "variant_title": "Standard / RV Agent Orange",
+   "product_type": "Trolling Spoons",
+   "sku": "RVMK-AO-S"
+  },
+  "expected": "Moonshine Lures | Moonmaster RV | Standard | Agent Orange"
+ },
+ {
+  "n": 67,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "yakima",
+   "product_title": "Yakima Mag Lip 3.5",
+   "variant_title": "Grinch",
+   "product_type": "Fishing Tackle",
+   "sku": null
+  },
+  "expected": "Yakima Bait | Mag Lip | 3.5 | Grinch"
+ },
+ {
+  "n": 68,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Dreamweaver",
+   "product_title": "Dreamweaver 8 inch Flip Fin Flashers",
+   "variant_title": "Green Closer",
+   "product_type": "Dodgers & Flashers",
+   "sku": "FF7951-8"
+  },
+  "expected": null
+ },
+ {
+  "n": 69,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Pro-Troll",
+   "product_title": "Pro Troll 11 inch Flashers",
+   "variant_title": "Glow Chartreuse",
+   "product_type": "Dodgers & Flashers",
+   "sku": "PC11-106"
+  },
+  "expected": "Pro-Troll | ProChip Fin Flasher | PC11 | Glow Chartreuse",
+  "note": "Pro-Troll's 11 inch flasher is the ProChip 11"
+ },
+ {
+  "n": 70,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Lake Michigan Angler A",
+   "product_title": "Moonshine New Moon Spoons",
+   "variant_title": "Standard / Hulk",
+   "product_type": null,
+   "sku": "NM-HK-S"
+  },
+  "expected": null
+ },
+ {
+  "n": 71,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Dreamweaver",
+   "product_title": "Dream Weaver Spin Doctors - 10 inch",
+   "variant_title": "WHT- CRUSH PEARL GLOW",
+   "product_type": "Dodgers & Flashers",
+   "sku": "70001L"
+  },
+  "expected": "Dreamweaver | Spin Doctor | 10 in | White Crush-Pearl Glow"
+ },
+ {
+  "n": 72,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Howie",
+   "product_title": "Howie Fly 6-pack",
+   "variant_title": "White",
+   "product_type": null,
+   "sku": "60001"
+  },
+  "expected": null,
+  "note": "a six-pack"
+ },
+ {
+  "n": 73,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Dreamweaver",
+   "product_title": "Spin Doctor 12 Big Foot",
+   "variant_title": "White Double Crush",
+   "product_type": null,
+   "sku": "70001-12"
+  },
+  "expected": null,
+  "note": "12 inch Big Foot is not in the catalog"
+ },
+ {
+  "n": 74,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Moonshine",
+   "product_title": "Moonshine Trolling Spoon (RV Standard)",
+   "variant_title": "RV Burnt Bread Carbon",
+   "product_type": null,
+   "sku": "RV-BNC-S"
+  },
+  "expected": null,
+  "note": "Burnt Bread Carbon is another colour"
+ },
+ {
+  "n": 75,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Moonshine",
+   "product_title": "Moonshine Trolling Spoons (RV Magnum)",
+   "variant_title": "RV Cat Eyes",
+   "product_type": null,
+   "sku": "RV-CE-M"
+  },
+  "expected": null
+ },
+ {
+  "n": 76,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Moonshine",
+   "product_title": "Moonshine Walleye Spoons",
+   "variant_title": "Goby",
+   "product_type": null,
+   "sku": "SW-GY-NI"
+  },
+  "expected": "Moonshine Lures | Walleye Spoon | Walleye | Goby"
+ },
+ {
+  "n": 77,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Moonshine",
+   "product_title": "Moonshine Trolling Spoons (Standard)",
+   "variant_title": "Bad Toad",
+   "product_type": null,
+   "sku": "MS-BD-S"
+  },
+  "expected": null,
+  "note": "not the RV series"
+ },
+ {
+  "n": 78,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Moonshine",
+   "product_title": "Moonshine Trolling Spoons (Half Moon)",
+   "variant_title": "Standard / Burnt Toast",
+   "product_type": null,
+   "sku": "HS-BT-S"
+  },
+  "expected": null
+ },
+ {
+  "n": 79,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Dreamweaver",
+   "product_title": "Dreamweave 6 inch Baby Spin Doctors",
+   "variant_title": "Kevin's Girlfriend",
+   "product_type": null,
+   "sku": "70307-6"
+  },
+  "expected": "Dreamweaver | Spin Doctor | 6 in | Kevin's Girlfriend"
+ },
+ {
+  "n": 80,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "silver horde",
+   "product_title": "Silver Horde Ace Hi Plug",
+   "variant_title": "Double Glow",
+   "product_type": null,
+   "sku": "3153999500"
+  },
+  "expected": "Silver Horde | Ace Hi Plug | 5 in | Double Glow"
+ },
+ {
+  "n": 81,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Dreamweaver",
+   "product_title": "Dreamweaver Spin Doctors  8 inch",
+   "variant_title": "Green Slice",
+   "product_type": "Dodgers & Flashers",
+   "sku": "SD70980-8"
+  },
+  "expected": "Dreamweaver | Spin Doctor | 8 in | Green Slice"
+ },
+ {
+  "n": 82,
+  "store": "lakemichiganangler.com",
+  "store_name": "Lake Michigan Angler",
+  "listing": {
+   "vendor": "Dreamweaver",
+   "product_title": "Dreamweaver Spin Doctors  8 inch",
+   "variant_title": "Megatron",
+   "product_type": "Dodgers & Flashers",
+   "sku": "SD70969"
+  },
+  "expected": "Dreamweaver | Spin Doctor | 8 in | Megatron"
+ },
+ {
+  "n": 83,
+  "store": "tangledtacklecompany.com",
+  "store_name": "Tangled Tackle Co",
+  "listing": {
+   "vendor": "Dreamweaver Lure Co.",
+   "product_title": "DW Spoon Mixed Veggie",
+   "variant_title": "Magnum",
+   "product_type": null,
+   "sku": "DW1355UV"
+  },
+  "expected": "Dreamweaver | Magnum | Magnum | Mixed Veggie"
+ },
+ {
+  "n": 84,
+  "store": "tangledtacklecompany.com",
+  "store_name": "Tangled Tackle Co",
+  "listing": {
+   "vendor": "Tangled Tackle Co.",
+   "product_title": "Moonshine Lures Half-Moon Carbon 14",
+   "variant_title": "Standard",
+   "product_type": null,
+   "sku": null
+  },
+  "expected": null
+ },
+ {
+  "n": 85,
+  "store": "tangledtacklecompany.com",
+  "store_name": "Tangled Tackle Co",
+  "listing": {
+   "vendor": "Tangled Tackle Co.",
+   "product_title": "Rapala Jointed J11 4/3/8\"",
+   "variant_title": "Gold",
+   "product_type": null,
+   "sku": null
+  },
+  "expected": "Rapala | Jointed (J-11) | J-11 | Gold"
+ },
+ {
+  "n": 86,
+  "store": "tangledtacklecompany.com",
+  "store_name": "Tangled Tackle Co",
+  "listing": {
+   "vendor": "Tangled Tackle Co.",
+   "product_title": "Moonshine Trolling Spoon GLT Blue Shiner RV",
+   "variant_title": "Magnum",
+   "product_type": null,
+   "sku": null
+  },
+  "expected": null
+ },
+ {
+  "n": 87,
+  "store": "tangledtacklecompany.com",
+  "store_name": "Tangled Tackle Co",
+  "listing": {
+   "vendor": "mag lip",
+   "product_title": "Yakima Mag Lip 3.5",
+   "variant_title": "Glow Dill Pickle",
+   "product_type": "Mag Lip",
+   "sku": "ML.9581.BS.BX"
+  },
+  "expected": "Yakima Bait | Mag Lip | 3.5 | Glo Dill Pickle"
+ },
+ {
+  "n": 88,
+  "store": "tangledtacklecompany.com",
+  "store_name": "Tangled Tackle Co",
+  "listing": {
+   "vendor": "Tangled Tackle Co",
+   "product_title": "Silver Horde Super Pearl UV-Glow/Green Lightning",
+   "variant_title": "5\"",
+   "product_type": null,
+   "sku": "3003 000 305"
+  },
+  "expected": null
+ },
+ {
+  "n": 89,
+  "store": "tangledtacklecompany.com",
+  "store_name": "Tangled Tackle Co",
+  "listing": {
+   "vendor": "Tangled Tackle Co.",
+   "product_title": "Moonshine Trolling Spoon MoonMaster - Wonder Toad",
+   "variant_title": "Standard",
+   "product_type": null,
+   "sku": null
+  },
+  "expected": null
+ },
+ {
+  "n": 90,
+  "store": "tangledtacklecompany.com",
+  "store_name": "Tangled Tackle Co",
+  "listing": {
+   "vendor": "Dreamweaver Lure Co.",
+   "product_title": "DW Spoon SG Green Jeans",
+   "variant_title": "Magnum",
+   "product_type": null,
+   "sku": null
+  },
+  "expected": "Dreamweaver | Magnum | Magnum | Glow Green Jeans",
+  "note": "SG is Dreamweaver's Super Glow"
+ },
+ {
+  "n": 91,
+  "store": "tangledtacklecompany.com",
+  "store_name": "Tangled Tackle Co",
+  "listing": {
+   "vendor": "Dreamweaver Lure Co.",
+   "product_title": "DW Spoon Chilly Willy",
+   "variant_title": "Magnum",
+   "product_type": null,
+   "sku": "M0817"
+  },
+  "expected": "Dreamweaver | Magnum | Magnum | Chilly Willy"
+ },
+ {
+  "n": 92,
+  "store": "tangledtacklecompany.com",
+  "store_name": "Tangled Tackle Co",
+  "listing": {
+   "vendor": "Tangled Tackle Co.",
+   "product_title": "Moonshine Trolling Spoon MoonMaster - Bad Toad RV",
+   "variant_title": "Standard",
+   "product_type": null,
+   "sku": null
+  },
+  "expected": "Moonshine Lures | Moonmaster RV | Standard | Bad Toad"
+ },
+ {
+  "n": 93,
+  "store": "tangledtacklecompany.com",
+  "store_name": "Tangled Tackle Co",
+  "listing": {
+   "vendor": "Tangled Tackle Co",
+   "product_title": "Silver Horde Double Glow Ex w/Rattle",
+   "variant_title": "5\"",
+   "product_type": null,
+   "sku": "3003 999 890"
+  },
+  "expected": null,
+  "note": "another plug"
+ },
+ {
+  "n": 94,
+  "store": "tangledtacklecompany.com",
+  "store_name": "Tangled Tackle Co",
+  "listing": {
+   "vendor": "Tangled Tackle Co",
+   "product_title": "Moonshine Lures RV Series Craig's Flounder",
+   "variant_title": "Magnum 5\"",
+   "product_type": null,
+   "sku": null
+  },
+  "expected": null
+ },
+ {
+  "n": 95,
+  "store": "tangledtacklecompany.com",
+  "store_name": "Tangled Tackle Co",
+  "listing": {
+   "vendor": "Tangled Tackle Co",
+   "product_title": "Moonshine Lures RV Series Green Knight",
+   "variant_title": "Standard 4\"",
+   "product_type": null,
+   "sku": null
+  },
+  "expected": null
+ },
+ {
+  "n": 96,
+  "store": "tangledtacklecompany.com",
+  "store_name": "Tangled Tackle Co",
+  "listing": {
+   "vendor": "Tangled Tackle Co",
+   "product_title": "Moonshine Lures Hulk-14",
+   "variant_title": "Magnum 5\"",
+   "product_type": null,
+   "sku": null
+  },
+  "expected": null
+ },
+ {
+  "n": 97,
+  "store": "tangledtacklecompany.com",
+  "store_name": "Tangled Tackle Co",
+  "listing": {
+   "vendor": "Tangled Tackle Co.",
+   "product_title": "Dreamweaver Spindoctor 10\" Blue Slice",
+   "variant_title": null,
+   "product_type": null,
+   "sku": "SD70981L-10"
+  },
+  "expected": "Dreamweaver | Spin Doctor | 10 in | Blue Slice"
+ },
+ {
+  "n": 98,
+  "store": "tangledtacklecompany.com",
+  "store_name": "Tangled Tackle Co",
+  "listing": {
+   "vendor": "Tangled Tackle Co.",
+   "product_title": "Dreamweaver Spindoctor 8\" Marvs Fatty Green Dot",
+   "variant_title": null,
+   "product_type": null,
+   "sku": null
+  },
+  "expected": "Dreamweaver | Spin Doctor | 8 in | Marv's Fatty Green Dot"
+ },
+ {
+  "n": 99,
+  "store": "tangledtacklecompany.com",
+  "store_name": "Tangled Tackle Co",
+  "listing": {
+   "vendor": "Dreamweaver Lure Co.",
+   "product_title": "Dreamweaver Spin Doctor 8\" Blue Slice",
+   "variant_title": null,
+   "product_type": "Salmon Trolling Flashers",
+   "sku": "SD70981-8"
+  },
+  "expected": "Dreamweaver | Spin Doctor | 8 in | Blue Slice"
+ },
+ {
+  "n": 100,
+  "store": "tangledtacklecompany.com",
+  "store_name": "Tangled Tackle Co",
+  "listing": {
+   "vendor": "Dreamweaver Lure Co.",
+   "product_title": "Dreamweaver Spin Doctor 8\" Soda",
+   "variant_title": null,
+   "product_type": "Salmon Trolling Flashers",
+   "sku": "SD70578-8"
+  },
+  "expected": "Dreamweaver | Spin Doctor | 8 in | Soda"
+ }
+]

@@ -31,7 +31,8 @@
     "job:prices": "tsx scripts/job-prices.mts",
     "probe:stores": "tsx scripts/probe-stores.mts",
     "evals": "tsx scripts/run-evals.mts",
-    "evals:ask": "tsx scripts/run-ask-evals.mts"
+    "evals:ask": "tsx scripts/run-ask-evals.mts",
+    "evals:prices": "tsx scripts/run-price-evals.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
