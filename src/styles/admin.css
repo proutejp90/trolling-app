@@ -81,3 +81,61 @@
 .adm-backdrop { animation: m-fade var(--motion-slow) var(--ease-standard) both; }
 .adm-backdrop .mr-cmd { animation: m-rise var(--motion-slow) var(--ease-enter) both; }
 .adm-ask .adm-note, .adm-lakes .adm-note { padding: var(--space-3) var(--space-6); }
+
+/* Price matches (docs/PRICES.md, B3). Two panes on a 12-column grid: the listing in columns 1 to 6, the catalog lure
+ * in 7 to 12. Each field is one 36px row across both, so the two sides read on the same lines. */
+.adm-tab .mr-badge { margin-left: var(--space-1); font-variant-numeric: tabular-nums; }
+.adm-prices-panel:focus { outline: none; }
+.adm-match { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--space-4); padding: var(--space-4) var(--space-6) 0; }
+.adm-match-head { display: flex; align-items: center; gap: var(--space-2); min-height: var(--row-height); border-bottom: 1px solid var(--border); }
+.adm-match-head h2 { margin: 0; font-size: 13px; line-height: 20px; font-weight: 600; }
+.adm-match-sub { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+.adm-match-left { grid-column: 1 / span 6; }
+.adm-match-right { grid-column: 7 / span 6; }
+.adm-match-row { display: contents; }
+.adm-match-cell { display: flex; align-items: center; gap: var(--space-3); min-height: var(--row-height); padding: var(--space-1) 0; box-sizing: border-box; border-bottom: 1px solid var(--border-subtle); min-width: 0; }
+.adm-match-label { flex: none; width: 56px; color: var(--text-tertiary); font-size: 12px; }
+.adm-match-value { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.adm-match-none { color: var(--text-tertiary); }
+.adm-match-row[data-diff="differs"] .adm-match-value { color: var(--warning); }
+.adm-match-row[data-diff="unstated"] .adm-match-value { color: var(--info); }
+.adm-match-cell .mr-badge { flex: none; }
+.adm-match-gone { padding: var(--space-3) var(--space-6) 0; color: var(--warning); }
+.adm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-6); }
+.adm-actions-end { display: inline-flex; gap: var(--space-1); margin-left: auto; }
+.adm-picker { display: flex; flex-direction: column; gap: var(--space-2); margin: 0 var(--space-6) var(--space-6); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-1); }
+.adm-picker .mr-input { width: 100%; box-sizing: border-box; }
+.adm-picker-list { max-height: 288px; overflow-y: auto; }
+.adm-picker-list .mr-listrow { padding: 0 var(--space-3); }
+.adm-picker .adm-note { font-size: 13px; line-height: 20px; }
+/* Tables in the admin screens: 36px rows, 13/20 text, numbers right-aligned in tabular figures. */
+.adm-table-wrap { overflow-x: auto; }
+.adm-table { width: 100%; border-collapse: collapse; }
+.adm-table th, .adm-table td { height: var(--row-height); padding: 0 var(--space-3); border-bottom: 1px solid var(--border-subtle); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360px; }
+.adm-table th:first-child, .adm-table td:first-child { padding-left: var(--space-6); }
+.adm-table th { color: var(--text-tertiary); font-size: 12px; font-weight: 500; background: var(--surface-1); }
+.adm-table tbody tr:hover { background: var(--surface-3); }
+.adm-table tbody tr.is-selected { background: var(--accent-soft); }
+.adm-table .adm-num, .adm-num { text-align: right; font-variant-numeric: tabular-nums; }
+.adm-table .adm-check { width: 28px; }
+.adm-bulk { height: auto; min-height: 44px; flex-wrap: wrap; text-transform: none; letter-spacing: 0; font-size: 12px; line-height: 16px; }
+.adm-bulk .mr-input { width: 200px; margin-left: auto; }
+.adm-inline { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-md); cursor: pointer; }
+/* Stores (docs/PRICES.md, B4). One row a store; on a narrow screen its facts wrap under its name. */
+.adm-store-name { font-weight: 500; }
+.adm-store-domain { color: var(--text-tertiary); margin-right: var(--space-2); }
+.adm-store-fact { color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
+.adm-switch[aria-checked="true"] { border-color: var(--success); color: var(--success); }
+.adm-panel-over { position: fixed; inset: 0 0 0 auto; width: min(100vw, var(--panel-width)); z-index: var(--z-popover); box-shadow: var(--shadow-lg); }
+.adm-problems { margin: 0; padding-left: var(--space-4); }
+@media (max-width: 1279px) {
+  .adm-store { height: auto; min-height: var(--row-height); flex-wrap: wrap; padding-top: var(--space-2); padding-bottom: var(--space-2); row-gap: var(--space-2); }
+  .adm-store .mr-title { flex-basis: 100%; }
+  .adm-store .mr-meta { flex-wrap: wrap; flex: 1 1 auto; }
+}
+@media (max-width: 767px) {
+  .adm-match { padding: var(--space-3) var(--space-3) 0; column-gap: var(--space-2); }
+  .adm-match-label { display: none; }
+  .adm-actions, .adm-picker { padding-left: var(--space-3); padding-right: var(--space-3); margin-left: 0; margin-right: 0; }
+  .adm-actions-end { margin-left: 0; }
+}

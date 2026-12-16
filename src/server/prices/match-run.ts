@@ -10,7 +10,7 @@
  * The model is shown a listing's words and the candidates. It is never shown a price and never writes a catalog row.
  */
 import type { Queryable } from "../db";
-import { candidatesFor, matchListing, pairKey, PRICE_MATCH_PROMPT_VERSION, type CatalogEntry, type ListingText, type MatchCall, type MatchOutcome } from "./match";
+import { candidatesFor, matchListing, PRICE_MATCH_PROMPT_VERSION, type CatalogEntry, type ListingText, type MatchCall, type MatchOutcome } from "./match";
 import type { Brand } from "./normalize";
 
 export interface MatchRun {
