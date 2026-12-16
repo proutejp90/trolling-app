@@ -129,6 +129,12 @@ export const callRecap: RecapCall = async ({ system, user, signal }) => {
  */
 export const priceMatchModel = () => process.env.ANTHROPIC_MATCH_MODEL || "claude-opus-5-5";
 
+/**
+ * The scheduled matching job asks the model only once the owner has turned it on (PRICE_MATCH_MODEL=on): it spends
+ * money with nobody asking, and its precision is measured with `npm run evals:prices` first.
+ */
+export const priceMatchOn = () => agentConfigured() && process.env.PRICE_MATCH_MODEL === "on";
+
 /** One listing against its candidates: an id from the list or null, and a confidence. Checked in src/server/prices/match.ts. */
 export const callPriceMatch: MatchCall = async ({ system, user, signal }) => {
   client ??= new Anthropic({ maxRetries: 0 });

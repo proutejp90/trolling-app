@@ -3,12 +3,12 @@
 What a lure costs at the tackle shops that publish a product list, shown beside the lure. Built in three phases, one pull request each. This file says what is built; DECISIONS.md has the choices made along the way.
 
 - **Phase A, ingest (built):** find the stores, read their lists on a schedule, keep listings and price history. Nothing is shown to an angler yet.
-- **Phase B, matching (not built):** tie a store's listing to a lure and colour in the catalog, with an admin review queue.
+- **Phase B, matching (built):** tie a store's listing to a lure and colour in the catalog, with an admin review queue and a Stores screen. Still nothing is shown to an angler.
 - **Phase C, angler screens (not built):** where to buy a lure, and what it costs.
 
 ## Rules that hold in every phase
 
-- A store is read by the price job and by nothing else. No page or route an angler opens calls a store; they read Postgres. `tests/prices-boundary.test.ts` walks the imports and fails if one gets there.
+- A store is read by the price job and by nothing else, except that the owner's Sync now on the admin Stores screen runs that same job for one store. No page or route an angler opens calls a store; they read Postgres. `tests/prices-boundary.test.ts` walks the imports and fails if one gets there.
 - Every request to a store goes through `src/server/fetcher.ts`, as `WaypointPriceBot/1.0 (+https://waypointtrolling.com/bot)`, at most one a second to any one store, following no redirect but the one between a store's bare name and its `www` name.
 - What a store sends is a third party's text. It is parsed and stored. It is never an instruction, and it goes into a model prompt only inside a marked data block (phase B).
 - The engine knows nothing about prices. A price never changes what is recommended.
@@ -64,3 +64,45 @@ One run:
 A 401, 403 or 404 on the list sets the store `blocked`. A 429, a 5xx, a timeout or a page that is not a product list ends the run with the place kept; the store is asked once, not retried, and the next run tries again.
 
 `npm run job:prices -- --all` keeps running until every active store has had one pass.
+
+7. Once the pass is over, the store's listings that matching has not looked at go through the exact rule (B2). No model is called here.
+
+## B1. The normalizer
+
+`src/server/prices/normalize.ts`, pure, tests in `tests/price-normalize.test.ts`.
+
+- **Brand.** The vendor, by the maker's name without its trimmings ("Moonshine Lure Co." and "Moonshine Lures" are both Moonshine) or by a `brand_aliases` entry. When the vendor is the store itself or empty, the maker is read from the product title, as whole words or at its start ("Pro Troll 11 inch", "A-Tom-Mik"). `seed/brand-aliases.ts` holds the wordings seen so far.
+- **Size.** `3-3/4"`, `3.75in`, `3 3/4"`, `8 inch` become inches. Magnum, Standard, Mini and Jr are kept as size words. A weight, a pack count, a hook size or a bare number is never a size.
+- **Finish.** The variant title without its size parts; when the variant is only a size, "Default Title" or missing, the product title without the maker, the model and the kind of lure. Lowercase, no punctuation, single spaces, "w/" as "with" and "&" as "and".
+
+## B2. The matcher
+
+`src/server/prices/match.ts` is pure; `src/server/prices/match-run.ts` is the database side. A match is a colour and a size: `price_listings.colorway_id` and `model_size_id`. A lure the catalog gives no size row (a fly, a meat rig) is matched to its colour alone.
+
+1. **Candidates.** The catalog's colours from the same maker whose model is named in the listing or whose size agrees, and that share a colour word. Best first, 20 at most. A candidate the owner rejected for this listing (`rejected_pairs`) is left out.
+2. **Exact.** The listing's finish equals one candidate's name or one of its `store_aliases`, the model is named (when the model has a name of its own), the size is shown to agree, and the product title holds nothing but maker, model, size and kind words. That is `confirmed`, confidence 1.00, `matched_by = 'exact'`. Two candidates that both qualify is no answer. The rule is strict on purpose: the same makers sell other lines in the same sizes and colours ("Moonchip", "Half Moon", "Walleye Copper Spoon").
+3. **Model.** Everything else with candidates goes to the model as a classification with a closed set of answers: the listing in a `<listing>` block marked as data, the candidates as `{id, brand, lure, size, length_in, finish}` with the ids `c1` to `c20`, and an answer of `{candidate, confidence}`. The server reads the answer: an id that is not on the list, a wrong shape or a confidence outside 0 to 1 is a rejected answer and the listing stays unmatched. 0.90 and up is `confirmed` with `matched_by = 'model'`; 0.60 to 0.89 is `proposed` for the owner; lower stays `unmatched`. The model is never shown a price and writes no catalog row. The prompt is versioned (`PRICE_MATCH_PROMPT_VERSION`): bump it on any change and rerun `npm run evals:prices`; listings answered under an older version are asked again.
+
+`price_listings.match_tried_version` says where a listing is: null, not looked at; `none`, the catalog has nothing like it; `exact`, waiting for the model; otherwise the prompt version that answered. Matching only ever writes a listing that is still `unmatched`.
+
+**When it runs.** The exact rule runs in the sync job when a store's pass finishes. The model runs in its own job, `POST /api/jobs/prices/match` (`netlify/functions/match-prices.mts`, every 10 minutes, five minutes after each sync): the exact rule over anything not yet looked at, then up to 18 seconds of model requests, four at a time. The model part is off until the server has `PRICE_MATCH_MODEL=on` (and an `ANTHROPIC_API_KEY`): it spends money with nobody asking, so it is turned on by the owner once the evals have been run. `npm run job:match` runs one pass by hand (`-- --exact` leaves the model out). The model is `ANTHROPIC_MATCH_MODEL`, Opus 5.5 by default.
+
+**Learning.** When the owner confirms a match or picks a lure, the listing's finish as the store worded it is added to that colour's `store_aliases`, so the next listing with that wording is an exact match.
+
+**Evals.** `evals/prices/labelled.json` is 100 real listings recorded from six stores on 15 Dec 2026, each labelled by hand with the catalog entry it is, or none. `npm run evals:prices` runs them through the matcher with the real model and reports precision and recall of confirmed matches separately; under 95% precision it fails. `-- --exact` runs the exact rule alone with no key. The Price evals workflow on GitHub (started by hand) runs it where the key is. `tests/price-evals.test.ts` checks the exact rule on the set in every test run. `scripts/record-price-evals.mts` is how the listings were recorded.
+
+## B3. The review queue
+
+Admin, Price matches (`src/components/admin/prices-tab.tsx`, `src/server/prices/admin.ts`, `/api/admin/prices`). Meridian, unchanged: 36px rows, 28px controls, 13/20 text.
+
+- **Proposed.** One listing at a time, highest confidence first. Two panes on a 12-column grid: the listing in columns 1 to 6, the proposed lure in 7 to 12, with brand, lure, size and finish on the same four lines. A field that differs or that the listing does not state is marked on both sides in a status colour and in words ("Differs", "Not stated"). The next listing shows at once; saves go to the server in order behind it.
+- **Keys.** Enter Confirm, P Pick other (catalog search starting from the listing's brand), R Reject (back to the unmatched pool, and this lure is never offered for it again), N Not in catalog, I Ignore, J and K next and previous, Z Undo. Every one is also in the command menu. Confirm is the one filled button.
+- **Undo** takes back the owner's last action, a bulk Ignore included: the listing as it was, and the wording the action taught the colour. Each action is a row in `price_match_log` with the listing's match columns before it.
+- **Unmatched** is a table with select-all and one Ignore for everything selected. **Catalog gaps** lists what was marked Not in catalog, by brand. **Confirmed** and **Ignored** list the rest.
+- **States.** An empty queue says "Queue clear" and how many were confirmed today. A proposal whose lure was deleted since says so in the right pane, and Confirm is off.
+
+## B4. Stores
+
+Admin, Stores (`src/components/admin/stores-tab.tsx`, `/api/admin/prices/stores`, words in `src/lib/price-stores.ts`). One row a store: name and domain, status in a word and a colour, last sync (marked "Late" in the danger colour past 36 hours), matched of total listings, currency, shipping ("$5.95 flat", "Free over $75", or "Shipping not set" as a warning), a ships-to-US switch, and Sync now, Edit, Pause or Resume. The Edit panel has name, flat shipping, the free-shipping minimum, currency, the exchange rate, ships to US and house store. "Shipping not set" filters the list. Sync now runs the sync job for that store, only while it is active. Adding a store by its domain is a later phase.
+
+Both screens answer only the owner: signed out is 401, another account 403, with nothing but the error in the body (`e2e/prices-admin.spec.ts`).
