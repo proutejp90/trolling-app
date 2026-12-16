@@ -19,3 +19,4 @@ __pycache__/
 fixtures/autumn/supabase
 .shots/
 fixtures/prices/evals/
+evals/results/

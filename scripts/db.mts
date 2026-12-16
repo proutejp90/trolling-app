@@ -20,6 +20,7 @@ import { walleyeStations } from "../seed/walleye/stations";
 import { thresholds } from "../seed/thresholds";
 import { webcams } from "../seed/webcams";
 import { priceStores } from "../seed/price-stores";
+import { seedBrandAliases } from "../src/server/prices/aliases";
 const stations = [...michiganStations, ...walleyeStations];
 
 const root = join(import.meta.dirname, "..");
@@ -162,6 +163,7 @@ async function seed(db: pg.Client) {
 
   // The placeholder lures are entered in the two old tables and carried into the catalog proper, ids kept.
   await db.query("select public.sync_placeholder_catalog()");
+  await seedBrandAliases(db);
 
   await db.query("commit");
   const counts = await db.query(

@@ -1,7 +1,7 @@
 /** The matcher's pure steps (docs/PRICES.md, B2), on listings as the stores wrote them and the owner's catalog file. */
 import { describe, expect, it, vi } from "vitest";
 import { catalogFromFile, entryId } from "../src/server/prices/catalog-file";
-import { candidatesFor, exactMatch, matchListing, matchPrompt, MATCH_SYSTEM, MAX_CANDIDATES, readAnswer, type ListingText, type MatchCall } from "../src/server/prices/match";
+import { candidatesFor, pairKey, exactMatch, matchListing, matchPrompt, MATCH_SYSTEM, MAX_CANDIDATES, readAnswer, type ListingText, type MatchCall } from "../src/server/prices/match";
 
 const { catalog, brands } = catalogFromFile(undefined, { "Michigan Stinger": ["mistinger"] });
 const L = (vendor: string | null, product_title: string, variant_title: string | null = null, product_type: string | null = null): ListingText => ({ vendor, product_title, variant_title, product_type });
@@ -24,8 +24,8 @@ describe("candidates", () => {
   it("leave out a colour the admin has rejected for this listing", () => {
     const l = L("DREAMWEAVER", 'Dreamweaver Spin Doctor 8"', "Green Closer");
     const first = cands(l)[0]!;
-    const again = candidatesFor(l, "Some Store", brands, catalog, new Set([first.entry.colorway_id]));
-    expect(again.some((c) => c.entry.colorway_id === first.entry.colorway_id)).toBe(false);
+    const again = candidatesFor(l, "Some Store", brands, catalog, new Set([pairKey(first.entry)]));
+    expect(again.some((c) => pairKey(c.entry) === pairKey(first.entry))).toBe(false);
   });
 });
 

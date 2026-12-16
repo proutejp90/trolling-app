@@ -29,6 +29,7 @@
     "db:reset": "tsx scripts/db.mts reset",
     "job:refresh": "tsx scripts/job-refresh.mts",
     "job:prices": "tsx scripts/job-prices.mts",
+    "job:match": "tsx scripts/job-match.mts",
     "probe:stores": "tsx scripts/probe-stores.mts",
     "evals": "tsx scripts/run-evals.mts",
     "evals:ask": "tsx scripts/run-ask-evals.mts",

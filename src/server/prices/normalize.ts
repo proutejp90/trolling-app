@@ -42,7 +42,8 @@ export const brandCore = (name: string): string => {
   const kept = words.filter((w) => !TRIM.has(w));
   return (kept.length ? kept : words).join("");
 };
-const phrase = (name: string): string => fold(name).split(" ").filter((w) => w && !TRIM.has(w)).join(" ");
+/** A maker's name as stores usually say it, without its trimmings: "Moonshine Lures" is "moonshine". */
+export const brandWords = (name: string): string => fold(name).split(" ").filter((w) => w && !TRIM.has(w)).join(" ");
 
 /**
  * The catalog makers a listing names. The vendor first, by its core or an alias. Then the title, because on some
@@ -55,7 +56,7 @@ export function brandsOf(l: { vendor: string | null; product_title: string }, st
   const vendorCore = vendor ? brandCore(vendor) : "", vendorSquash = squash(vendor);
   const title = ` ${fold(l.product_title)} `, titleSquash = squash(l.product_title);
   for (const b of brands) {
-    const core = brandCore(b.name), words = phrase(b.name);
+    const core = brandCore(b.name), words = brandWords(b.name);
     if (core.length < 4) continue;
     const names = [core, ...b.aliases.map(squash)];
     if (vendorCore && names.some((n) => n === vendorCore || n === vendorSquash)) { found.set(b.id, b); continue; }

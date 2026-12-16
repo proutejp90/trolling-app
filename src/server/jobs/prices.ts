@@ -6,12 +6,15 @@
  * its time is up and the next run carries on from the page it reached. An empty page ends the pass: the store
  * is stamped, and a listing it no longer shows is marked out of stock.
  *
+ * When a pass finishes, the store's new listings go through the exact matching rule (docs/PRICES.md, B2).
+ *
  * Stores are read here and nowhere else. No page an angler opens calls a store; they read these tables.
  * What a store sends is a third party's text: it is parsed and stored, never acted on.
  */
 import type { Queryable } from "../db";
 import { fetchText, type Fetched } from "../fetcher";
 import { robotsDisallows, sameSite, USER_AGENT } from "../prices/probe";
+import { matchListings } from "../prices/match-run";
 import { isTrollingTackle } from "../prices/relevance";
 import { parseProductsPage, type StoreListing } from "../sources/shopify";
 
@@ -41,6 +44,8 @@ export interface PriceSyncSummary {
   history: number;
   /** The pass over this store finished. */
   done: boolean;
+  /** Listings the exact rule matched to the catalog once the pass finished (phase B). No model is called here. */
+  matched: number;
   blocked: boolean;
   errors: string[];
 }
@@ -83,7 +88,7 @@ async function keep(q: Queryable, storeId: string, listings: StoreListing[], now
 export async function syncPrices(q: Queryable, now: Date, opts: { budgetMs?: number; deps?: Partial<PriceSyncDeps> } = {}): Promise<PriceSyncSummary> {
   const deps = { ...liveDeps, ...opts.deps };
   const budget = opts.budgetMs ?? PRICE_SYNC_BUDGET_MS;
-  const summary: PriceSyncSummary = { store: null, pages: 0, listings: 0, history: 0, done: false, blocked: false, errors: [] };
+  const summary: PriceSyncSummary = { store: null, pages: 0, listings: 0, history: 0, done: false, matched: 0, blocked: false, errors: [] };
 
   const picked = await q.query("select id, domain, sync_cursor from public.price_stores where status = 'active' and platform = 'shopify' order by last_synced_at asc nulls first, domain limit 1");
   const store = picked.rows[0] as { id: string; domain: string; sync_cursor: number | null } | undefined;
@@ -153,6 +158,9 @@ export async function syncPrices(q: Queryable, now: Date, opts: { budgetMs?: num
         summary.history += gone.rowCount ?? 0;
         await q.query("update public.price_stores set sync_cursor = null, sync_started_at = null, last_synced_at = $2 where id = $1", [store.id, now]);
         summary.done = true;
+        // The store is read through: tie what is new to the catalog where no judgement is needed. The model's share
+        // is its own job (src/app/api/jobs/prices/match), because a scheduled run has 30 seconds.
+        summary.matched = (await matchListings(q, now, { storeId: store.id, call: null, clock: deps.clock })).confirmed_exact;
         break;
       }
 

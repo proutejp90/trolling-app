@@ -6,6 +6,7 @@
  * the only pages it fetches are the photo links written there, each one once. Running it again
  * adds nothing that is already in.
  */
+import { seedBrandAliases } from "../prices/aliases";
 import sharp from "sharp";
 import { z } from "zod";
 import { parseColorName, type KnownPattern } from "@recommender/engine";
@@ -354,6 +355,8 @@ export async function applyCatalog(q: Queryable, plan: CatalogPlan): Promise<App
       [colorwayId.get(`${s.maker}\n${s.model}\n${s.colorway}`), sizeId.get(`${s.maker}\n${s.model}\n${s.size}`), s.maker_code, s.shop_url]);
     if (ins) added.skus++;
   }
+  // How stores write these makers' names, for price matching (docs/PRICES.md, B1).
+  await seedBrandAliases(q);
   return { added, changed };
 }
 

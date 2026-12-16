@@ -9,13 +9,14 @@
  * A wrong match shows an angler the wrong price, so every doubt goes to "no match": two candidates that fit
  * equally, a size the listing does not state, an answer outside the list.
  */
-import { z } from "zod";
-import { brandsOf, fold, listingFinish, listingSize, squash, type Brand, type Size } from "./normalize";
+import { z } from "zod/v4";
+import { brandsOf, brandWords, fold, listingFinish, listingSize, squash, type Brand, type Size } from "./normalize";
 
 /** One colour of one size of one model: what a listing is matched to. */
 export interface CatalogEntry {
   colorway_id: string;
-  model_size_id: string;
+  /** Null for a model the catalog gives no size row (flies, meat rigs). */
+  model_size_id: string | null;
   maker_id: string;
   brand: string;
   model: string;
@@ -65,7 +66,9 @@ export function sizeAgrees(size: Size, text: string, e: CatalogEntry): "yes" | "
   return "unknown";
 }
 
-const dropFor = (e: CatalogEntry) => [e.brand, ...modelNames(e.model).filter(() => distinctive(e.model)), ...TYPE_WORDS];
+const dropFor = (e: CatalogEntry) => [e.brand, brandWords(e.brand), ...modelNames(e.model).filter(() => distinctive(e.model)), ...TYPE_WORDS];
+/** How a rejected candidate is remembered on a listing: the colour and the size together. */
+export const pairKey = (e: Pick<CatalogEntry, "colorway_id" | "model_size_id">) => `${e.colorway_id}:${e.model_size_id ?? ""}`;
 /** The listing's colour words with this entry's maker, model and kind words taken out. */
 export const finishFor = (l: ListingText, e: CatalogEntry) => listingFinish(l, dropFor(e));
 const sorted = (s: string) => tokens(s).sort().join(" ");
@@ -80,7 +83,7 @@ export function candidatesFor(l: ListingText, storeName: string, brands: Brand[]
   const text = `${l.product_title} ${l.variant_title ?? ""} ${l.product_type ?? ""}`, size = listingSize(l);
   const scored: Array<{ entry: CatalogEntry; score: number }> = [];
   for (const e of catalog) {
-    if (!makers.has(e.maker_id) || skip.has(e.colorway_id)) continue;
+    if (!makers.has(e.maker_id) || skip.has(pairKey(e))) continue;
     const named = namesModel(text, e.model), agrees = sizeAgrees(size, text, e);
     if (!named && agrees !== "yes") continue;
     if (agrees === "no" && !named) continue;

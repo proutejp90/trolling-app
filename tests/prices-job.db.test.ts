@@ -58,6 +58,9 @@ describe.skipIf(!url)("the price sync job", () => {
     // Two casting spoons in two sizes, a wobbler and a pack of trolling flies. The plier sheath is not trolling tackle and is not kept.
     expect(rows.map((r) => r.product_title).sort()).toEqual(["Kastmaster MS RV Flipper", "Kastmaster MS RV Flipper", "Kastmaster MS RV Yello Flounder", "Kastmaster MS RV Yello Flounder", "KO Wobbler MS Glow 3/4oz RV Bloody Mahi", "Zipper Fly McLovin 3pk"].sort());
     expect(rows.every((r) => r.match_status === "unmatched")).toBe(true);
+    // The pass finished, so matching looked at every listing. This catalog has none of these makers.
+    expect(run.matched).toBe(0);
+    expect((await db.query("select distinct match_tried_version from public.price_listings")).rows).toEqual([{ match_tried_version: "none" }]);
     expect(rows.find((r) => r.product_title.startsWith("Zipper"))).toMatchObject({ pack_qty: 3, price: 13.99, sku: "YF 002", variant_title: null });
     expect(run.listings).toBe(rows.length);
     expect(run.history).toBe(rows.length);
