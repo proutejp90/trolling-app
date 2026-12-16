@@ -44,6 +44,21 @@ describe("the scenario", () => {
 });
 
 describe("server-side checks", () => {
+  it("rejects a reason that states a price, says where to buy, or names a tracked store (docs/PRICES.md, C4)", () => {
+    const stores = ["Lake Michigan Angler", "Captain Chuck's II"];
+    const withStores = (text: string) => checkAgentOutput(edit((o) => { o.groups[0]!.reasons[0]!.text = text; }), engine, conditions, date, [], [], { stores });
+    expect(checkAgentOutput(good(), engine, conditions, date, [], [], { stores })).toEqual({ ok: true, problems: [] });
+    for (const text of ["Glow leads this deep, and it is $8.99 right now.", "Glow leads this deep and costs 2 dollars less.", "Glow leads this deep and is the cheapest pick.", "Glow leads this deep; buy two.", "Glow leads this deep and it is on sale.", "Glow leads this deep and the price is low."]) {
+      expect(withStores(text).problems.join(" | "), text).toMatch(/mentions a price or buying/);
+      // Prices are rejected with or without the store list.
+      expect(check(edit((o) => { o.groups[0]!.reasons[0]!.text = text; })).ok, text).toBe(false);
+    }
+    expect(withStores("Glow leads this deep; Lake Michigan Angler has it.").problems.join(" | ")).toMatch(/names a store/);
+    expect(withStores("Glow leads this deep; captain chucks ii carries it.").problems.join(" | ")).toMatch(/names a store/);
+    // The lake's own name is not a store.
+    expect(withStores("Glow leads when lures run this deep.").ok).toBe(true);
+  });
+
   it("accepts a correct explanation", () => {
     expect(check(good())).toEqual({ ok: true, problems: [] });
   });

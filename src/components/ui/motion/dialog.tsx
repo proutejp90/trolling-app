@@ -56,7 +56,8 @@ function useNativeDialog(open: boolean, onClose: () => void) {
     // onClose is the latest closer; the history entry belongs to this opening.
   }, [open]);
   const handlers = {
-    onCancel: (e: React.SyntheticEvent) => { e.preventDefault(); onClose(); },
+    // React lets a dialog's cancel bubble, which the browser does not: a sheet opened inside this one closes alone.
+    onCancel: (e: React.SyntheticEvent) => { if (e.target !== e.currentTarget) return; e.preventDefault(); onClose(); },
     // A tap on the scrim lands on the dialog element itself, outside its content box.
     onClick: (e: React.MouseEvent<HTMLDialogElement>) => { if (e.target === e.currentTarget) onClose(); },
   };

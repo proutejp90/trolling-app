@@ -1,0 +1,51 @@
+/* Prices, phase C (docs/PRICES.md): the Where to buy panel in the lure drawer, its two sheets and the offer chip.
+ * Every row sits on one four-column grid (badge, store, price, chevron), so all prices share a right edge.
+ * Weights stop at 600. */
+.buy { margin-top: var(--space-4); padding-top: var(--space-3); border-top: var(--stroke-hairline) solid var(--border); scroll-margin-top: var(--space-2); }
+.buy-label { margin: 0 0 var(--gap-in); }
+.buy-list { list-style: none; margin: 0; padding: 0; }
+.buy-list > * { box-sizing: border-box; height: 64px; }
+.buy-list > * + * { border-top: var(--stroke-hairline) solid var(--border); }
+.buy-item > .buy-row { height: 100%; }
+.buy-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto 20px; grid-template-rows: 20px 18px; column-gap: var(--space-2); row-gap: 2px; align-content: center; align-items: center; padding: 0; color: var(--ink); text-decoration: none; border-radius: var(--radius-sm); }
+a.buy-row { cursor: pointer; }
+a.buy-row:focus-visible, .buy-text-btn:focus-visible, .buy-range:focus-visible, .buy-chip:focus-visible { outline: 2px solid var(--lume); outline-offset: 2px; }
+.buy-badge { grid-column: 1; grid-row: 1 / 3; display: flex; align-items: center; }
+.buy-badge .wl-chip { padding: 0 6px; }
+.buy-store { grid-column: 2; grid-row: 1; min-width: 0; font: 600 15px/20px var(--font-ui); overflow-wrap: anywhere; }
+.buy-price { grid-column: 3; grid-row: 1; justify-self: end; font: 600 17px/20px var(--font-data); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.buy-chev { grid-column: 4; grid-row: 1 / 3; display: grid; place-items: center; color: var(--ink-3); }
+.buy-line2 { grid-column: 2 / 4; grid-row: 2; display: flex; justify-content: space-between; gap: var(--space-2); min-width: 0; font-size: 13px; line-height: 18px; color: var(--ink-2); white-space: nowrap; }
+.buy-side { font: 500 14px/18px var(--font-data); font-variant-numeric: tabular-nums; }
+.buy-was { text-decoration: line-through; }
+.buy-out { opacity: .55; }
+.buy-skel { display: flex; align-items: center; }
+.buy-actions { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--touch); border-top: var(--stroke-hairline) solid var(--border); }
+.buy-text-btn { min-height: var(--touch); padding: 0; background: none; border: 0; border-radius: var(--radius-sm); color: var(--ink); font: 600 14px/20px var(--font-ui); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.buy-foot { margin: 0; min-height: 36px; font-size: 12px; line-height: 18px; color: var(--ink-2); }
+.buy-quiet { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.buy-none { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 64px; font: 600 15px/20px var(--font-ui); }
+.buy-none > p { margin: 0; }
+.buy-error { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 64px; font-size: 14px; }
+.buy-error > p { margin: 0; }
+
+/* The two sheets, on the lure drawer's frame. */
+.buy-sheet { width: 100%; max-width: none; max-height: calc(100dvh - 56px); margin: auto 0 0; padding: 0; overflow: auto; color: var(--ink); background: var(--surface-1); border: 0; border-top: 1px solid var(--border-strong); border-radius: 16px 16px 0 0; overscroll-behavior: contain; }
+.buy-sheet::backdrop { background: color-mix(in srgb, var(--bg) 80%, transparent); }
+.buy-sheet-top { touch-action: none; cursor: grab; padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4); }
+.buy-sheet-title { margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; color: var(--ink); }
+.buy-sheet-body { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-2) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom)); }
+.buy-verdict { margin: 0; font: 600 15px/20px var(--font-ui); }
+.buy-ranges { display: flex; gap: var(--space-2); }
+.buy-range { min-width: 56px; min-height: var(--touch); padding: 0 var(--space-3); border-radius: 8px; border: var(--stroke-control) solid var(--border-strong); background: var(--surface-2); color: var(--ink); font: 600 14px/20px var(--font-data); letter-spacing: .04em; cursor: pointer; }
+.buy-range[aria-pressed="true"] { background: var(--surface-3); border-color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 1024px) {
+  .buy-sheet { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); margin: auto; border: 1px solid var(--border-strong); border-radius: 16px; }
+  .buy-sheet-top { cursor: default; touch-action: auto; }
+  .buy-sheet .lure-zoom-grab { display: none; }
+}
+
+/* The offer chip under a recommended lure: one line, 48px to tap, opening the drawer at Where to buy. */
+.buy-chip { display: flex; align-items: center; gap: 6px; min-height: var(--touch); margin: 0; padding: 0; background: none; border: 0; border-radius: var(--radius-sm); color: var(--ink-2); font: 500 13px/18px var(--font-ui); text-align: left; cursor: pointer; }
+.buy-chip > span { text-decoration: underline; text-underline-offset: 3px; font-variant-numeric: tabular-nums; }
+.buy-chip svg { flex: none; color: var(--ink-3); }

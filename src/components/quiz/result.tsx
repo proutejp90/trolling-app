@@ -6,8 +6,8 @@ import { portSlug } from "@/lib/lake-map";
 import { AskHomeCard } from "@/components/ask/ask-sheet";
 import { setAskPort, whyQuestion } from "@/lib/ask";
 import { motionMs, reducedNow } from "@/components/ui/motion";
-import { CalendarDays, Check, CircleAlert, CircleCheck, CircleX, Clock, FileText, Fish, Layers, Lightbulb, Scale, TriangleAlert, Waves } from "lucide-react";
-import { useEffect, useState } from "react";
+import { CalendarDays, Check, CircleAlert, CircleCheck, CircleX, Clock, FileText, Fish, Layers, Lightbulb, Scale, Tag, TriangleAlert, Waves } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import type { EngineResult, Setup, SetupLureType } from "@recommender/engine";
 import type { Recommendation } from "@/server/recommend";
 import type { Explanation } from "@/server/agent/schema";
@@ -19,6 +19,8 @@ import { List, ListRow } from "@/components/ui/list-row";
 import { WaterColumnChart } from "@/components/charts/water-column";
 import { profileBreak, waterColumn, type ProfileSource } from "@/lib/water-column";
 import { LureZoom } from "@/components/ui/lure-zoom";
+import { chipText, lureKey } from "@/lib/prices";
+import { openPrices, useOffers, type OffersState } from "@/lib/use-offers";
 import { zoomSpread } from "@/lib/lure-zoom";
 import { basisRows, capBadges, conditionChips, dataAge } from "@/lib/chips";
 import { monthName } from "@/lib/format";
@@ -41,12 +43,26 @@ type Range = { min: number; max: number };
 const span = (r: Range, digits = 0) => (r.min === r.max ? r.min.toFixed(digits) : `${r.min.toFixed(digits)} to ${r.max.toFixed(digits)}`);
 
 /**
+ * The offer chip (docs/PRICES.md, C4): the lowest in-stock price of this lure and its store, in one line. Tapping it
+ * opens the lure drawer at Where to buy, not the store. With no offer in stock there is no chip and no gap.
+ */
+function OfferChip({ state, lure, name }: { state: OffersState; lure: string; name: string }) {
+  const text = state.status === "ready" && state.lure ? chipText(state.lure.offers) : null;
+  if (!text) return null;
+  return (
+    <button type="button" className="buy-chip" data-offer-chip aria-haspopup="dialog" aria-label={`${text.replace(" · ", " at ")}. Where to buy ${name}`} onClick={() => openPrices(lure)}>
+      <Tag aria-hidden="true" size={14} strokeWidth={2.5} /><span>{text}</span>
+    </button>
+  );
+}
+
+/**
  * A lure type's panel, opened in place under its row in Run this today (docs/LURE-IN-PLACE.md): its colours best
  * first, each with its picture (which opens the lure drawer), then Why this setup. Depth and speed are said only when
  * this lure type's differ from the card's own figures above it.
  */
-function LurePanel({ type, setups, spread, traits, whyOpen, onWhy, spreadSpeed, spreadDepth: allDepth }: {
-  type: SetupLureType; setups: Setup[]; spread: Parameters<typeof SetupWhy>[0]["spread"]; traits: Recommendation["traits"];
+function LurePanel({ type, setups, spread, traits, whyOpen, onWhy, spreadSpeed, spreadDepth: allDepth, offers }: {
+  type: SetupLureType; setups: Setup[]; /** Each lure's offers, for the offer chip (docs/PRICES.md, C4). */ offers: ReturnType<typeof useOffers>["of"]; spread: Parameters<typeof SetupWhy>[0]["spread"]; traits: Recommendation["traits"];
   whyOpen: boolean; onWhy: (open: boolean) => void; spreadSpeed: Range | null; spreadDepth: Range | null;
 }) {
   const first = setups[0]!;
@@ -68,7 +84,7 @@ function LurePanel({ type, setups, spread, traits, whyOpen, onWhy, spreadSpeed, 
           return (
             <ListRow
               key={s.rank} rank={s.rank}
-              lead={t ? <LureZoom spread={zoomSpread(all, traits)} at={all.filter((x) => traits[x.finish_id]).indexOf(s)} picture={t} size={44} name={s.finish_name} kicker={`${typeName(s.lure_type, s.body_style)}${i === 0 ? " · top pick" : ""}`} lure={`${s.lure_name} · ${typeName(s.lure_type, s.body_style)}`} marks={[t.glow ? "Glow" : null, t.uv ? "UV" : null, t.house_brand ? "House brand" : null].filter((m): m is string => Boolean(m))} /> : undefined}
+              lead={t ? <LureZoom priceKey={lureKey(s.finish_id, s.lure_id)} spread={zoomSpread(all, traits)} at={all.filter((x) => traits[x.finish_id]).indexOf(s)} picture={t} size={44} name={s.finish_name} kicker={`${typeName(s.lure_type, s.body_style)}${i === 0 ? " · top pick" : ""}`} lure={`${s.lure_name} · ${typeName(s.lure_type, s.body_style)}`} marks={[t.glow ? "Glow" : null, t.uv ? "UV" : null, t.house_brand ? "House brand" : null].filter((m): m is string => Boolean(m))} /> : undefined}
               title={<span>{s.finish_name}</span>}
               chips={<>{badges.shown}{badges.more ? <Chip>+{badges.more}</Chip> : null}</>}
               sub={
@@ -77,6 +93,7 @@ function LurePanel({ type, setups, spread, traits, whyOpen, onWhy, spreadSpeed, 
                   {s.attractor_name ? `, behind a ${s.attractor_finish_name?.toLowerCase()} ${s.attractor_name}` : ""}
                   {s.leader_in ? `, ${s.leader_in} inch leader` : ""}
                   {s.breaks_rule ? <span className="block text-warn">Closest match. Breaks rule {s.breaks_rule}.</span> : null}
+                  {t ? <OfferChip state={offers(lureKey(s.finish_id, s.lure_id))} lure={lureKey(s.finish_id, s.lure_id)} name={s.finish_name} /> : null}
                 </>
               }
             />
@@ -213,6 +230,9 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
   const result: EngineResult = rec.engine;
   const c = rec.conditions;
   const limits = usePortLimits(c.port.name);
+  // Every lure in the spread is asked about once, so a chip and the drawer's Where to buy read one answer (docs/PRICES.md, C4).
+  const offerKeys = useMemo(() => result.setups.filter((s) => rec.traits[s.finish_id]).map((s) => lureKey(s.finish_id, s.lure_id)), [result.setups, rec.traits]);
+  const offers = useOffers(offerKeys).of;
   const [openType, setOpenType] = useState<Record<string, boolean>>({});
   // Whether an angler is signed in on this phone: the Your log tile shows for them even before their first pass.
   const [signedIn, setSignedIn] = useState(false);
@@ -266,7 +286,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
         <AnswerBody rec={rec} brk={col.break_ft} open={lureOpen} onToggle={(type) => setLureOpen((o) => (o === type ? null : type))}
           panel={(type) => {
             const g = groups.find((x) => x.type === type);
-            return g ? <LurePanel type={g.type} setups={g.setups} traits={rec.traits} spread={spread} spreadSpeed={result.spread_speed_mph ?? null} spreadDepth={depth ?? null}
+            return g ? <LurePanel offers={offers} type={g.type} setups={g.setups} traits={rec.traits} spread={spread} spreadSpeed={result.spread_speed_mph ?? null} spreadDepth={depth ?? null}
               whyOpen={openType[g.type] ?? false} onWhy={(o) => setOpenType((now) => ({ ...now, [g.type]: o }))} /> : null;
           }} />
       </AnswerShell>

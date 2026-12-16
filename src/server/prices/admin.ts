@@ -213,20 +213,18 @@ async function undo(q: Queryable, adminId: string, now: Date): Promise<ActResult
 
 export interface AdminStore {
   id: string; name: string; domain: string; status: "active" | "paused" | "blocked"; currency: "USD" | "CAD"; fx_to_usd: number; ships_to_us: boolean;
-  flat_shipping_usd: number | null; free_shipping_min_usd: number | null; is_house_store: boolean; last_synced_at: string | null; listings: number; matched: number;
+  is_house_store: boolean; last_synced_at: string | null; listings: number; matched: number;
 }
-export interface StoreSave { id: string; name?: string; flat_shipping_usd?: number | null; free_shipping_min_usd?: number | null; currency?: string; fx_to_usd?: number; ships_to_us?: boolean; is_house_store?: boolean; status?: string }
+export interface StoreSave { id: string; name?: string; currency?: string; fx_to_usd?: number; ships_to_us?: boolean; is_house_store?: boolean; status?: string }
 
 export async function stores(q: Queryable): Promise<AdminStore[]> {
   return (await q.query(
-    `select s.id, s.name, s.domain, s.status, s.currency, s.fx_to_usd::float8 as fx_to_usd, s.ships_to_us, s.flat_shipping_usd::float8 as flat_shipping_usd,
-            s.free_shipping_min_usd::float8 as free_shipping_min_usd, s.is_house_store, s.last_synced_at,
+    `select s.id, s.name, s.domain, s.status, s.currency, s.fx_to_usd::float8 as fx_to_usd, s.ships_to_us,
+            s.is_house_store, s.last_synced_at,
             (select count(*) from public.price_listings l where l.store_id = s.id)::int as listings,
             (select count(*) from public.price_listings l where l.store_id = s.id and l.match_status = 'confirmed')::int as matched
      from public.price_stores s order by s.name, s.domain`)).rows as AdminStore[];
 }
-
-const money = (v: unknown, max: number): number | null | undefined => (v === null ? null : typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max ? Math.round(v * 100) / 100 : undefined);
 
 /** Changes a store's own details. Only the fields sent are changed; a bad one changes nothing. */
 export async function saveStore(q: Queryable, b: StoreSave): Promise<{ store: AdminStore } | { problems: string[] }> {
@@ -234,8 +232,6 @@ export async function saveStore(q: Queryable, b: StoreSave): Promise<{ store: Ad
   const problems: string[] = [], set: string[] = [], args: unknown[] = [b.id];
   const put = (column: string, value: unknown) => { args.push(value); set.push(`${column} = $${args.length}`); };
   if (b.name !== undefined) { const n = typeof b.name === "string" ? b.name.trim() : ""; if (n.length < 2 || n.length > 80) problems.push("Give the store a name of 2 to 80 characters."); else put("name", n); }
-  if (b.flat_shipping_usd !== undefined) { const v = money(b.flat_shipping_usd, 999); if (v === undefined) problems.push("Flat shipping is a dollar amount from 0 to 999, or empty."); else put("flat_shipping_usd", v); }
-  if (b.free_shipping_min_usd !== undefined) { const v = money(b.free_shipping_min_usd, 9999); if (v === undefined) problems.push("The free-shipping minimum is a dollar amount from 0 to 9999, or empty."); else put("free_shipping_min_usd", v); }
   if (b.currency !== undefined) { if (b.currency !== "USD" && b.currency !== "CAD") problems.push("Currency is USD or CAD."); else put("currency", b.currency); }
   if (b.fx_to_usd !== undefined) { if (typeof b.fx_to_usd !== "number" || !(b.fx_to_usd > 0 && b.fx_to_usd <= 10)) problems.push("The exchange rate is a number above 0, up to 10."); else put("fx_to_usd", Math.round(b.fx_to_usd * 10000) / 10000); }
   if (b.ships_to_us !== undefined) { if (typeof b.ships_to_us !== "boolean") problems.push("Ships to the US is yes or no."); else put("ships_to_us", b.ships_to_us); }
