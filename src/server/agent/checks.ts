@@ -21,6 +21,14 @@ export const SAFETY = [
   /\bsafe(?:ly|ty)?\b/i, /\bsmall craft\b/i, /\badvisor(?:y|ies)\b/i, /\bstay (?:in|off|ashore|home)\b/i, /\bhead (?:out|in|back)\b/i,
   /\blife ?jackets?\b/i, /\bnavigat/i, /\bdangerous\b/i, /\bhazard/i, /\bseaworth/i, /\bfog\b/i, /\blightning\b/i,
 ];
+/** Prices and where to buy belong to the Where to buy panel alone (docs/PRICES.md, C4): a reason never states one. */
+export const PRICE = [/\$\s?\d/, /\bdollars?\b/i, /\bcents?\b/i, /\bprice[sd]?\b/i, /\bpricing\b/i, /\bcheap(?:er|est)?\b/i, /\bon sale\b/i, /\bbuy(?:ing)?\b/i, /\bin stock\b/i];
+/** True when the text names the store, whatever its capitals or punctuation. */
+export const namesStore = (text: string, store: string): boolean => {
+  const fold = (t: string) => ` ${words(t.replace(/['’]/g, "")).join(" ")} `;
+  const name = fold(store);
+  return name.trim().length > 0 && fold(text).includes(name);
+};
 /**
  * Words that name a lure type, a color or a finish. A sentence may use one only where the engine put it.
  * Brown is a base colour too, but it is left off: "brown trout" is a fish the cold-water advice names.
@@ -76,7 +84,7 @@ export function allowedNumbers(engine: EngineResult, conditions: Conditions, dat
 
 export interface CheckResult { ok: boolean; problems: string[] }
 
-export function checkAgentOutput(out: AgentOutput, engine: EngineResult, conditions: Conditions, date: string, reports: ReportRow[], alsoFrom: string[] = [], opts: { ownReading?: boolean } = {}): CheckResult {
+export function checkAgentOutput(out: AgentOutput, engine: EngineResult, conditions: Conditions, date: string, reports: ReportRow[], alsoFrom: string[] = [], opts: { ownReading?: boolean; /** Every tracked store's name: none may appear in the prose. */ stores?: readonly string[] } = {}): CheckResult {
   const problems: string[] = [];
   const fired = new Set(engine.fired.map((f) => f.code));
   const types = groupsOf(engine);
@@ -96,6 +104,8 @@ export function checkAgentOutput(out: AgentOutput, engine: EngineResult, conditi
     for (const n of numbers(text)) if (!okNumbers.has(n)) problems.push(`${label}: states ${n}, which the engine did not produce`);
     for (const re of BANNED) if (re.test(text)) problems.push(`${label}: promises a catch (${re.source})`);
     for (const re of SAFETY) if (re.test(text)) problems.push(`${label}: gives safety or navigation advice (${re.source})`);
+    for (const re of PRICE) if (re.test(text)) problems.push(`${label}: mentions a price or buying (${re.source})`);
+    for (const store of opts.stores ?? []) if (namesStore(text, store)) problems.push(`${label}: names a store`);
     const allowed = plural(tackleAllowed);
     for (const w of words(text)) if (TACKLE.includes(w) && !allowed.has(w)) problems.push(`${label}: mentions "${w}", which is not part of this setup`);
   };

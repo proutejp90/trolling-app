@@ -31,6 +31,7 @@ import { lurePhotos, type LurePhoto } from "./lure-photos";
 import type { Look } from "@/lib/swatch";
 import { bundledRuleset, loadRuleset, rulesetForPort, type Ruleset } from "./ruleset";
 import { sunTimes } from "./sun";
+import { storeNames } from "./prices/offers-data";
 
 export const recommendInput = z.object({
   port: z.string().min(1).max(80),
@@ -475,8 +476,10 @@ export async function explainRecommendation(
     if (hit.rows[0]) return { explanation: withAppAnglers(withPersonal(hit.rows[0].agent_output as Explanation, rec.engine), rec.engine), cached: true, attempts: 0, rejections: [] };
   }
 
+  // The agent gets no price and no store. Its checks get the stores' names only to reject a reason that names one.
+  const stores = deps.db ? await storeNames(deps.db).catch(() => []) : [];
   const result = await explain(
-    { port: rec.conditions.port.name, date: input.date, engine: rec.engine, conditions: rec.conditions, confidence: rec.confidence, confidenceReason: rec.confidence_reason, depthSource: rec.sources.depth, reports: rec.reports, ownReading },
+    { stores, port: rec.conditions.port.name, date: input.date, engine: rec.engine, conditions: rec.conditions, confidence: rec.confidence, confidenceReason: rec.confidence_reason, depthSource: rec.sources.depth, reports: rec.reports, ownReading },
     { call, model },
   );
   const fromAgent = result.explanation.source === "agent";
