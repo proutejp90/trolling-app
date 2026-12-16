@@ -3,8 +3,8 @@
 What a lure costs at the tackle shops that publish a product list, shown beside the lure. Built in three phases, one pull request each. This file says what is built; DECISIONS.md has the choices made along the way.
 
 - **Phase A, ingest (built):** find the stores, read their lists on a schedule, keep listings and price history. Nothing is shown to an angler yet.
-- **Phase B, matching (built):** tie a store's listing to a lure and colour in the catalog, with an admin review queue and a Stores screen. Nothing is shown to an angler by this phase.
-- **Phase C, angler screens (built):** where to buy a lure, and what it costs, in the lure drawer and as one line under a recommended lure.
+- **Phase B, matching (built):** tie a store's listing to a lure and colour in the catalog, with an admin review queue and a Stores screen. Still nothing is shown to an angler.
+- **Phase C, angler screens (built):** Shop this setup, a page that shows where to buy each lure in a setup and what it costs there, opened from a planned day on Home and from the end of a trip.
 
 ## Rules that hold in every phase
 
@@ -103,54 +103,46 @@ Admin, Price matches (`src/components/admin/prices-tab.tsx`, `src/server/prices/
 
 ## B4. Stores
 
-Admin, Stores (`src/components/admin/stores-tab.tsx`, `/api/admin/prices/stores`, words in `src/lib/price-stores.ts`). One row a store: name and domain, status in a word and a colour, last sync (marked "Late" in the danger colour past 36 hours), matched of total listings, currency, a ships-to-US switch, and Sync now, Edit, Pause or Resume. The Edit panel has name, currency, the exchange rate, ships to US and house store. Sync now runs the sync job for that store, only while it is active. Adding a store by its domain is a later phase. Shipping rates were on this screen in phase B and were taken off in phase C: the two columns stay in `price_stores`, unused.
+Shipping was taken off this screen in phase C (16 Dec 2026): no shipping column, filter or fields. The rest stands.
+
+Admin, Stores (`src/components/admin/stores-tab.tsx`, `/api/admin/prices/stores`, words in `src/lib/price-stores.ts`). One row a store: name and domain, status in a word and a colour, last sync (marked "Late" in the danger colour past 36 hours), matched of total listings, currency, shipping ("$5.95 flat", "Free over $75", or "Shipping not set" as a warning), a ships-to-US switch, and Sync now, Edit, Pause or Resume. The Edit panel has name, flat shipping, the free-shipping minimum, currency, the exchange rate, ships to US and house store. "Shipping not set" filters the list. Sync now runs the sync job for that store, only while it is active. Adding a store by its domain is a later phase.
 
 Both screens answer only the owner: signed out is 401, another account 403, with nothing but the error in the body (`e2e/prices-admin.spec.ts`).
 
-## C. What the angler sees
+## C1. Offer ranking
 
-Shipping is left out (owner, 16 Dec 2026). An offer is ranked and shown by the price of the lure alone, and every panel says "Prices don't include shipping. Confirm at the store."
+`src/server/prices/offers.ts`, pure, tests in `tests/price-offers.test.ts`. For one lure (a colour in a size, or the colour alone when the catalog keeps no size), the `confirmed` listings from `active` stores that ship to the US.
 
-### C1. Offers
+- **No shipping.** The owner removed shipping on 16 Dec 2026. A price never includes it, and the page says so. `price_stores.flat_shipping_usd` and `free_shipping_min_usd` stay in the table, unused, and the Stores screen no longer shows or asks for them.
+- **A row is one store's price for the lures needed.** The angler needs a number of each lure (the lines that run it). A row's price is that many lures in whole packs: 2 from a 3-pack is one pack, and 3 from 2-packs is two. Nothing is added across lures or stores: there is no cart.
+- **Dollars.** Price times the store's `fx_to_usd` (1 for a US store). A Canadian store's figures carry `~` and "ships from Canada".
+- **Order.** Cheapest first; ties go to the newest sighting. Out-of-stock listings are kept apart for the last-seen line.
+- **The label.** The first row is "Lowest price". On a house-brand lure, the house store's row is pinned first as "From the maker" and no row is labelled lowest.
+- **History.** `dailyLows` is the lowest in-stock price for one lure per day across the stores, each listing's price carried forward from its last change. `verdict` compares today with the last 90 days: "Good price" within 5% of the low, "Above average" more than 5% over the average (with the low and its day), "Typical" otherwise. Under 7 days of data there is no verdict.
 
-`src/server/prices/offers.ts`, pure. A lure is a colour and a size (`lureKey` in `src/lib/prices.ts`: "<colour id>:<size id>"). Its offers are its `confirmed` listings at `active` stores that ship to the US; a listing matched to the colour alone counts for every size of it.
+## C2. Shop this setup
 
-- The price in US dollars is `price * fx_to_usd`; the price of one lure is that over `pack_qty`. Offers are ranked by the price of one lure, lowest first, ties to the listing read most recently.
-- One row a store: its lowest in-stock listing.
-- The first in-stock row is **Best**. On a house-brand lure the house store's row is pinned first as **Maker** and takes Best's place. Another row whose price is under the store's compare-at price is **Sale**, and shows what it was, struck through.
-- Out-of-stock rows come last with no badge. With nothing in stock, the answer also says which listing sold out most recently and when.
-- A Canadian store's price shows with `~` and "ships from Canada".
+`/shop?i=<size>.<colour>.<count>,...&d=<day>` (`src/app/shop/page.tsx`, `src/components/shop/shop-view.tsx`, styles in `src/styles/shop.css`, words in `src/lib/shop.ts`). The page reads `/api/prices/shop` (`src/server/prices/shop.ts`), which reads Postgres only. Up to 8 lures, up to 12 of each; anything malformed in the address is dropped.
 
-`src/server/prices/offers-data.ts` reads them: `offersFor` (up to 40 lures a request), `historyFor`, `goTarget`, `storeNames`. Routes: `GET /api/prices/offers?lures=`, `GET /api/prices/history?lure=`. Both read Postgres only and are cached for five minutes. The phone's side is `src/lib/use-offers.ts`: the whole spread is asked for once when the result is drawn.
+- **Ways in.** On Home, a planned day's answer card ends with a Shop this setup row: each kind of lure's top colour, in the number of lines the spread runs it on ("Plug and meat rig · 2 of each"; no price on the row). It is not on today's card and not on a past day's. At the end of a trip, under the recap, a Shop this setup row has the lures that were on the lines, one per line; a lure typed in by hand has no catalog entry and is left out.
+- **The page.** "Shop this setup", the day and the count, then one card a lure: picture, name ("Plug, Glow Ladderback": the kind and the colour as the maker prints it), the lure and "need 2". Then the lead offer as one tappable row on a tinted ground: "Lowest price", the store, the price each ("$8.99 each", or the pack and each), and the price for the lures needed, the strongest thing in the card, with "for 2" under it. Then "N more stores", which opens the others in place, and beside it the verdict tag, which opens the price history. Then "Updated 3h ago", in the warning colour with "may have changed" past 36 hours. The fine print under the cards says each lure is bought at its own store and that prices don't include shipping.
+- **Rows.** The whole row is the link: no buttons in it. Words, price and arrow sit in three columns, so every price in a card has one right edge, in tabular figures. The row's accessible name carries the whole meaning ("Inland Test Supply, 13 dollars 98 cents for 2 before shipping, in stock, lowest price, opens store in new tab."). A sale shows the old price struck through and says "was ..., now ..." to a screen reader.
+- **States.** Loading: a skeleton card per lure at the loaded card's height. A lure out of stock everywhere: "Out of stock at tracked stores" and where it was last seen, with its price and day. A lure no store carries: "No stores tracked for this lure yet." An error: "Couldn't load prices." with Retry.
 
-### C2. Where to buy
+## C3. The outbound link
 
-`src/components/prices/where-to-buy.tsx`, styles in `src/styles/prices.css`, words in `src/lib/prices.ts`. It sits in the lure drawer (`src/components/ui/lure-zoom.tsx`), under the lure's three fact rows: the app has no lure detail screen, and the drawer is where a lure's name, picture and facts already are.
+`/go/{listing id}?r=<rank>` (`src/app/go/[id]/route.ts`): counts the click in `price_clicks` with its place on the page and sends the angler on with a 302. It goes only to the URL stored on a `confirmed` listing of an `active` store, and only when that URL is https on the store's own domain or its `www` name (`safeStoreUrl`). Anything else is a 404. Rows open it in a new tab with `rel="noopener sponsored"`. This is the one place affiliate parameters would be added (Part 6 of the spec, not built).
 
-- Three offers. Each is one row of two lines on a four-column grid (badge, store, price, chevron), 64px tall, so every price ends on the same right edge. Line one: the store and the price. Line two: stock (and "ships from Canada") on the left; on the right, "2-pack · $8.75 each" for a pack, or the struck compare-at price for a sale.
-- The whole row is the link. Its one accessible name carries everything: "Harbor Tackle, 7 dollars 99 cents, shipping not included, in stock, lowest price, opens store in new tab".
-- Under the rows: "See all N offers" when more than three are in stock, and "Price history". Then when the prices were read ("Updated 3h ago", from the oldest row shown) and the shipping line.
-- States: loading is three skeleton rows at the final height; one or two offers show with no See all; nothing in stock says "Out of stock at tracked stores" and "Last seen $8.99 at Harbor Tackle, Oct 12"; no confirmed listing draws nothing at all; past 36 hours the time is a warning chip with a clock; a failed load says "Couldn't load prices." with Retry, and the rest of the drawer is untouched.
-- Weights stop at 600. Nothing in the panel is a lume button.
+## C5 and C6. More stores and the price history
 
-### C3. The outbound link
+- **More stores** open in place under the lead offer, as rows of the same kind, rather than in a sheet. There is no sort control and no "In stock only" switch: rows are in ranking order and out-of-stock rows are left out (DECISIONS, Prices C).
+- **Price history** is a sheet from the verdict tag ("History" when there is no verdict yet): Now, 90-day low and 90-day average as three cells, the verdict line, 30 days / 90 days / 1 year, and a line chart (`src/components/charts/line.tsx`, the low marked) with its table behind "Show as a table". Under 7 days: "Tracking started Oct 2. History builds from here."
 
-`/go/{listing id}?r={place in the list}` (`src/app/go/[id]/route.ts`). It adds a row to `price_clicks` (the listing, its place, the time; nothing about who) and answers 302 to the listing's URL, only when the listing is confirmed, its store is active, and the URL is https on the store's own domain. Anything else is a 404 and nothing is counted. Links open in a new tab with `rel="noopener sponsored"`. This route is the one place an affiliate parameter would be added; none is.
+## C4. The explaining agent
 
-### C4. The offer chip
+No price, store or offer is given to the engine or the explaining agent. The agent's checks (`src/server/agent/checks.ts`) reject a reason that states a price, uses buying words, or names any tracked store; the names are read from `price_stores` for the check alone (`storeNames`). The prompt is unchanged.
 
-One line under a recommended lure's row in its panel on Home: "From $7.99 · Harbor Tackle", the lowest in-stock price of one lure. Tapping it opens the lure drawer at Where to buy, never the store. No offer in stock, or prices that failed to load: no chip and no gap.
+## Not built from the spec
 
-The chip is display only. The engine and the explaining agent are given no price and no store. The agent's checks (`PRICE` and `namesStore` in `src/server/agent/checks.ts`) reject a reason that states a price, talks about buying, or names a tracked store.
-
-### C5. All offers
-
-A sheet over the drawer with the same rows. "In stock only" is on to start; off, the sold-out rows show dimmed and are not links. Sort: Lowest price or Recently updated. Escape closes the sheet and leaves the drawer open.
-
-### C6. Price history
-
-A sheet over the drawer. `dailyLows` turns the changes in `price_history` into the lowest in-stock price of one lure on each day (a price stands until its next change), and `historyView` words it: Now, 90-day low, 90-day average; one verdict ("Good price. Within 5% of the 90-day low.", "Typical price.", "Above average. It was $7.49 on Sep 10."); a line chart (`src/components/charts/line.tsx`) over 30 days, 90 days or a year, with the low and today marked. With under 7 days tracked there is no chart: "Tracking started Oct 12. History builds from here." The figures and the verdict are the chart's text alternative.
-
-### Checked by
-
-`tests/price-offers.test.ts` (ranking, packs, Canada, the house pin, the words), `tests/price-offers.db.test.ts` (offers, history, `/go`'s rule), `tests/agent.test.ts` (the price and store check), and `e2e/prices-buy.spec.ts` (the `prices` project: the chip, the panel's grid at 390 and 360px, every state, both sheets, `/go`, and that the phone asks no store for anything). `SHOT_DIR` saves each state in Night, Day and Red light.
+- **The offer chip on recommendation cards (C4).** Prices stay off Run this today (the owner's choice, 16 Dec 2026). #235 built one with a Where to buy panel in the lure drawer; both were removed for this page.
+- **A Where to buy panel in the lure drawer.** The owner chose the Shop this setup page instead.
