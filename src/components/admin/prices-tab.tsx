@@ -30,6 +30,8 @@ export function PricesTab({ say, commands, paused }: { say: (text: string, undo?
   const stage = useRef<HTMLDivElement>(null);
   /** Saves go to the server one after another, in the order the keys were pressed. */
   const chain = useRef<Promise<unknown>>(Promise.resolve());
+  /** Listings decided on screen whose save has not been answered yet. A refresh that lands meanwhile must not bring them back. */
+  const pending = useRef<Set<string>>(new Set());
   const tabRef = useRef(tab);
   tabRef.current = tab;
 
@@ -40,7 +42,8 @@ export function PricesTab({ say, commands, paused }: { say: (text: string, undo?
       if (!r.ok) throw new Error(String(r.status));
       const q = (await r.json()) as Queue;
       if (tabRef.current !== which) return;
-      setData(q); setAt((i) => Math.min(i, Math.max(0, q.items.length - 1)));
+      const items = q.items.filter((i) => !pending.current.has(i.id));
+      setData({ ...q, items }); setAt((i) => Math.min(i, Math.max(0, items.length - 1)));
     } catch { if (!quiet) setError("Couldn't load. Check your connection and try again."); }
   }, []);
   useEffect(() => { setAt(0); setChosen(new Set()); setPicking(false); void load(tab); }, [tab, load]);
@@ -51,13 +54,18 @@ export function PricesTab({ say, commands, paused }: { say: (text: string, undo?
 
   /** Sends one action. The screen has already moved on; a refusal reloads the queue and says why. */
   const send = useCallback((a: QueueAction, after?: (r: ActResult & { ok: true }) => void) => {
+    const ids = a.action === "ignore" ? a.ids : a.action === "undo" ? [] : [a.id];
+    for (const id of ids) pending.current.add(id);
+    // Once the server has answered, well or not, the listing is no longer waiting on a save.
+    const answered = () => { for (const id of ids) pending.current.delete(id); };
     chain.current = chain.current.then(async () => {
       try {
         const r = await call("/api/admin/prices", { method: "POST", body: JSON.stringify(a) });
         const out = (await r.json().catch(() => null)) as ActResult | null;
+        answered();
         if (!out || !out.ok) { say(out && !out.ok ? out.error : "Couldn't save. Try again."); await load(tabRef.current, true); return; }
         after?.(out);
-      } catch { say("Couldn't save. Check your connection and try again."); await load(tabRef.current, true); }
+      } catch { answered(); say("Couldn't save. Check your connection and try again."); await load(tabRef.current, true); }
     });
     return chain.current;
   }, [say, load]);
