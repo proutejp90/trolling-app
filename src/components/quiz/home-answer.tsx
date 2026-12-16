@@ -4,8 +4,10 @@
  * Every number is one the result or the conditions already give; the words describe and never rate the day.
  */
 import { Disclosure, Refresh } from "@/components/ui/motion";
-import { ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleX, Clock, TriangleAlert } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleAlert, ShoppingBag, CircleCheck, CircleX, Clock, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
+import Link from "next/link";
+import { shopHref, shopLines, shopRowSummary } from "@/lib/shop";
 import type { Recommendation } from "@/server/recommend";
 import type { StoredAlert } from "@/server/forecast-panel";
 import { LurePicture } from "@/components/ui/lure-picture";
@@ -79,8 +81,9 @@ function RangeScale({ s, kind }: { s: AnswerScale; kind: "speed" | "depth" }) {
  * The answer: speed at the lure and depth as two tiles on the same rows (docs/RUN-CARD-E4.md): label, number, a line,
  * and today's range on its scale. Then one 56px row a lure type, each opening its setup in place.
  */
-export function AnswerBody({ rec, open, onToggle, panel, brk = null }: {
+export function AnswerBody({ rec, open, onToggle, panel, brk = null, shopDay = null }: {
   rec: Recommendation;
+  /** A planned day's date: the card ends with Shop this setup (docs/PRICES.md, C2). Null today and for a past day. */ shopDay?: string | null;
   /** The lure type whose panel is open under its row (docs/LURE-IN-PLACE.md), one at a time. */ open: string | null;
   onToggle: (type: string) => void; panel: (type: string) => ReactNode;
   /** The break the depth bar marks: the water column's, or the one the rules read. */ brk?: { min: number; max: number } | null;
@@ -128,6 +131,17 @@ export function AnswerBody({ rec, open, onToggle, panel, brk = null }: {
           );
         })}
       </ul>
+      {shopDay ? (
+        <Link href={shopHref(shopLines(rows), shopDay)} className="h1c-spread-row h1c-shop-row" data-shop-row>
+          <span className="h1c-swatch h1c-shop-icon" aria-hidden="true"><ShoppingBag size={20} strokeWidth={2.5} /></span>
+          <span className="h1c-row-words">
+            <span className="h1c-row-title">Shop this setup</span>
+            <span className="h1c-row-sub">{shopRowSummary(rows)}</span>
+          </span>
+          <span />
+          <ChevronRight aria-hidden="true" size={18} strokeWidth={2.5} className="h1c-spread-chev" />
+        </Link>
+      ) : null}
     </>
   );
 }

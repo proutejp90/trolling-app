@@ -1,0 +1,60 @@
+/* Shop this setup (docs/PRICES.md, C2; the owner's board "Shop this setup, without a setup total").
+   Home's grid: 12px card padding, three corner sizes, an 8px rhythm. Four levels: what you're doing (the page title),
+   each lure (its card head), where to buy it (the lead offer, its price the strongest thing in the card), everything
+   else (more stores, the fine print). */
+.shop-page { gap: var(--gap-group); padding-bottom: var(--gap-section); }
+.shop-back { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; cursor: pointer; }
+.shop-header { display: flex; flex-direction: column; gap: var(--space-1); }
+.shop-h1 { margin: 0; font-size: 28px; line-height: 32px; font-weight: 600; color: var(--ink); }
+.shop-h1-sub { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+.shop-cards { display: flex; flex-direction: column; gap: var(--gap-group); }
+
+.shop-card { display: flex; flex-direction: column; gap: var(--gap-in); padding: var(--space-3); border-radius: var(--radius-card, 16px); }
+/* Column 1 the picture, then the words, then the verdict. */
+.shop-head { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: var(--space-3); align-items: center; min-height: 56px; }
+.shop-pic { display: block; width: 48px; height: 48px; border-radius: var(--radius-tile, 12px); overflow: hidden; }
+.shop-head-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.shop-title { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; color: var(--ink); }
+.shop-sub { font-size: 13px; line-height: 18px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shop-verdict .wl-chip { gap: 4px; }
+
+/* An offer: words in columns 1 to 4, the price in 5, the arrow in 6. Every price in a card shares one right edge. */
+.shop-offer { display: grid; grid-template-columns: minmax(0, 1fr) auto 24px; column-gap: var(--space-3); align-items: center; min-height: 72px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-tile, 12px); color: inherit; text-decoration: none; }
+.shop-offer:focus-visible { outline: 2px solid var(--lume-text); outline-offset: 2px; }
+.shop-offer-lead { background: var(--surface-2); }
+.shop-offer-words { display: flex; flex-direction: column; min-width: 0; }
+.shop-offer-kicker { font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.shop-offer-store { font-size: 15px; line-height: 22px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shop-offer-break { font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.shop-offer-break s { color: var(--ink-3); }
+.shop-offer-price { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.shop-offer-num { font-size: 22px; line-height: 28px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.shop-offer:not(.shop-offer-lead) .shop-offer-num { font-size: 16px; line-height: 22px; }
+.shop-offer-per { font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.shop-offer-go { color: var(--lume-text); }
+.shop-rest { display: flex; flex-direction: column; }
+.shop-rest .shop-offer { min-height: 64px; border-top: var(--stroke-hairline) solid var(--glass-hair); border-radius: 0; }
+
+.shop-more { display: flex; align-items: center; justify-content: space-between; min-height: var(--touch); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-control, 8px); background: none; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.shop-more:focus-visible { outline: 2px solid var(--lume-text); outline-offset: -2px; }
+.shop-updated { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0 var(--space-3); font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.shop-none { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: var(--space-3); border-radius: var(--radius-tile, 12px); background: var(--surface-2); font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.shop-error { align-items: flex-start; }
+.shop-fine { margin: 0; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+
+/* The history sheet. */
+.shop-history-top { padding: var(--space-3) var(--space-4) var(--space-2); }
+.shop-history-title { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; color: var(--ink); }
+.shop-history-body { display: flex; flex-direction: column; gap: var(--gap-group); padding: 0 var(--space-4) var(--space-6); }
+.shop-history-cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0; }
+.shop-history-cells > div { display: flex; flex-direction: column; gap: 2px; padding: var(--space-3); border-radius: var(--radius-tile, 12px); background: var(--surface-2); }
+.shop-history-cells dt { font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.shop-history-cells dd { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.shop-history-verdict { margin: 0; color: var(--ink); }
+
+/* Home on a planned day: the answer card's last row goes to Shop this setup. */
+.h1c-shop-row { border-top: var(--stroke-hairline) solid var(--glass-hair); }
+.h1c-shop-icon { display: flex; align-items: center; justify-content: center; color: var(--ink-2); }
+.shop-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--touch); }
+.shop-foot .shop-more { flex: 1 1 auto; justify-content: flex-start; gap: var(--space-1); }
+.shop-more-none { flex: 1 1 auto; }
