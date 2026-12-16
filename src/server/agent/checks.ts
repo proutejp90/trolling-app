@@ -21,7 +21,7 @@ export const SAFETY = [
   /\bsafe(?:ly|ty)?\b/i, /\bsmall craft\b/i, /\badvisor(?:y|ies)\b/i, /\bstay (?:in|off|ashore|home)\b/i, /\bhead (?:out|in|back)\b/i,
   /\blife ?jackets?\b/i, /\bnavigat/i, /\bdangerous\b/i, /\bhazard/i, /\bseaworth/i, /\bfog\b/i, /\blightning\b/i,
 ];
-/** Prices and where to buy belong to the Where to buy panel alone (docs/PRICES.md, C4): a reason never states one. */
+/** Prices and where to buy belong to Shop this setup alone (docs/PRICES.md): a reason never states one. */
 export const PRICE = [/\$\s?\d/, /\bdollars?\b/i, /\bcents?\b/i, /\bprice[sd]?\b/i, /\bpricing\b/i, /\bcheap(?:er|est)?\b/i, /\bon sale\b/i, /\bbuy(?:ing)?\b/i, /\bin stock\b/i];
 /** True when the text names the store, whatever its capitals or punctuation. */
 export const namesStore = (text: string, store: string): boolean => {

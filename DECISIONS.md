@@ -2205,3 +2205,23 @@ The price layer spec's third phase: offers, the Where to buy panel, the outbound
 - **The Where to buy tests run alone,** as the `prices` Playwright project: they tie made-up listings to the lures Home recommends, which would put a chip on rows other tests measure.
 - **A flaky admin test.** `e2e/prices-admin.spec.ts` pressed J while the command menu could still be closing; its `open` helper now waits for the menu to be gone. The cause was not confirmed, only the likeliest one.
 
+
+
+## Prices, phase C: Shop this setup (16 Dec 2026)
+
+**This replaces the angler side of the entry above** (#235), on the owner's word the same day: the Where to buy panel in the lure drawer, its all-offers sheet, the offer chip on Home, `/api/prices/offers` and `/api/prices/history` are removed, and Shop this setup takes their place. Kept from #235: the agent's checks against prices, buying words and store names (`storeNames` moved to `src/server/prices/shop.ts`), `/go` recording no person, the privacy page's sentence about store links (now naming Shop this setup, version 2026-12-16.2), the Stores screen without shipping, the Escape fix for a sheet inside a sheet, and the admin test's wait for the command menu.
+
+The price layer spec's third phase: what an angler sees. `docs/PRICES.md` (C1 to C6) describes what is built. The places it differs from the spec, each the owner's choice or one the spec left open:
+
+- **A page, not a panel on a lure detail screen.** The spec put Where to buy on "the lure detail screen". Waypoint has none; its nearest is the lure drawer. The owner chose the flow from the mockups (board "Shop this setup, without a setup total"): a Shop this setup page opened from a planned day on Home and from the end of a trip, so prices are shown while planning and after a trip, not on the water.
+- **No offer chip on recommendation cards (C4).** The owner's choice: Run this today stays about fishing. Nothing was given to the engine or the agent, so the agent's checks did not need a new rule about prices; that acceptance item is not applicable.
+- **Shipping is removed (the owner, 16 Dec 2026).** Rows rank by price alone; the label is "Lowest price", not BEST or "Lowest known total"; the fine print says prices don't include shipping, and each row's accessible name says "before shipping". The admin Stores screen lost its shipping column, its "Shipping not set" filter and its two fields. The columns `flat_shipping_usd` and `free_shipping_min_usd` stay in `price_stores`, unused: no migration drops them (additive only), so turning shipping back on is a code change. The spec's shipping states, its "unknown shipping never gets Best" rule and owner task 1 (enter each store's shipping) no longer apply. A house-brand lure's house store row says "From the maker".
+- **A row is the price of the lures needed, not of one item.** The mockups priced "for 2", the number of lines that run the lure. A row is that many lures in whole packs. There is no total across lures or stores, because each store is its own order and nobody pays a sum of two stores' prices.
+- **Shop this setup prices each kind's top colour.** That is the colour the spread runs on Home's row. The other colours of a kind are not priced. Attractors (flashers, dodgers) are not priced yet, though matching can match them: the mockups showed lures only. Still open.
+- **More stores open in place, with no sort control and no In stock only switch (C5).** The mockups had "N more stores" opening under the lead row. Rows are in ranking order, and out-of-stock rows are left out because they can't be bought; when all are out of stock the card says where it was last seen.
+- **The verdict tag sits beside "N more stores", not beside the name.** Beside the name it took the title's width, the title wrapped, and a loaded card no longer matched the skeleton's height (an acceptance item).
+- **No verdict under 7 days of history.** The spec said no chart under 7 days; with that little data a "Good price" would mean little, so the tag says "History" instead.
+- **The touch sizes are Waterline's, not the spec's 44px.** CLAUDE.md says every tappable thing is at least 48px; a row is 64 to 72px.
+- **The trip row is under the recap, at the end of a trip.** It lists what was on the lines, one per line. A lure typed in by hand has no catalog entry and can't be priced, so it is left out.
+- **No new dependency.** The history chart is the app's own `Line` in `ChartFrame`.
+- **Not verified here:** real listings. The local database has no confirmed matches, because the model step is off until the owner turns on `PRICE_MATCH_MODEL`. Every screen was checked against made-up stores and listings (`e2e/shop.spec.ts`).

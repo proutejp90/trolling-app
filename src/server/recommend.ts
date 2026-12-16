@@ -31,7 +31,7 @@ import { lurePhotos, type LurePhoto } from "./lure-photos";
 import type { Look } from "@/lib/swatch";
 import { bundledRuleset, loadRuleset, rulesetForPort, type Ruleset } from "./ruleset";
 import { sunTimes } from "./sun";
-import { storeNames } from "./prices/offers-data";
+import { storeNames } from "./prices/shop";
 
 export const recommendInput = z.object({
   port: z.string().min(1).max(80),

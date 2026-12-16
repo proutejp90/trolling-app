@@ -2,7 +2,7 @@
 
 import { useHideAskPill } from "@/components/ask/ask-sheet";
 import { haptic, motionMs, PRESS, ScreenTransition, Sheet } from "@/components/ui/motion";
-import { AlarmClock, ArrowDown, Check, CloudOff, CloudUpload, StickyNote, Thermometer, TriangleAlert } from "lucide-react";
+import { AlarmClock, ArrowDown, Check, CloudOff, CloudUpload, ShoppingBag, StickyNote, Thermometer, TriangleAlert } from "lucide-react";
 import { cameUpLine, justDown, rodIconFor, rodOrder, sheetRods, todaysSetupFor } from "@/lib/edit-rods";
 import { defaultSetupOf, setupsFor, targetOf } from "@/lib/boat";
 import { clarityName, clarityOptions } from "@/lib/clarity";
@@ -21,6 +21,8 @@ import type { Catalog } from "@/lib/log-store";
 import { addLines, addProbe, dismissHit, editTrip, endTrip, finishTrip, fishOn, linesOn, presetLines, pull, removeLines, resolveHit, setLine, startTrip, summary, tickBottom, touched, undoHit, UNDO_SECONDS, type Clarity, type LineState, type LogState, type Position, type ProbeReading, type Setup, type SpeedSource, type TripState } from "@/lib/trip";
 import { BorderReminder } from "./border-reminder";
 import { RecapCard } from "./recap";
+import { LinkRow } from "@/components/quiz/home-rows";
+import { shopHref, tripShopLines } from "@/lib/shop";
 export type { NoteAbout } from "./trip-parts";
 import { VoicePanel } from "./voice";
 import { MiniColumn, MoreMenu, NoteSheet, Ring, SyncWord, syncWord, type NoteAbout } from "./trip-parts";
@@ -903,6 +905,15 @@ export function TripSummary({ state, apply, sync, waiting }: { state: LogState; 
       </Panel>
       {/* The recap is asked for once the trip has reached the server; until then the totals stand alone. */}
       <RecapCard tripId={trip.id} ready={sync === "synced"} first />
+      {/* Shop this setup (docs/PRICES.md, C2): the lures that were on the lines, priced at the stores. */}
+      {(() => {
+        const lines = tripShopLines(trip.lines);
+        return lines.length ? (
+          <div className="wl-panel wl-glass-panel h1c-list" data-trip-shop>
+            <LinkRow icon={<ShoppingBag size={20} strokeWidth={2.5} />} title="Shop this setup" summary={`${lines.length} ${lines.length === 1 ? "lure" : "lures"} from your lines`} href={shopHref(lines)} data="shop" />
+          </div>
+        ) : null;
+      })()}
       {sync !== "synced" ? <p className="text-small text-ink-2">The trip is saved on this phone and will sync when there is a signal. You can close the app.</p> : null}
       <Button variant="primary" onClick={() => apply(finishTrip)}>Done</Button>
     </>
