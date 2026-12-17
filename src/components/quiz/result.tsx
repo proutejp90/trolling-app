@@ -26,6 +26,8 @@ import { caveatsToShow, typeName } from "@/lib/reasons";
 import { HOME_HIDDEN } from "./home-hidden";
 import { BasisTiles, EvidenceStack, GoodToKnow, ReasonGroups, SetupWhy, TipDeck } from "./home-details";
 import { SeasonBody } from "./season-note";
+import { SeasonCardSection } from "./season-card";
+import { seasonMonth } from "@/lib/season-card";
 import { ForecastRow } from "./forecast-panel";
 import { LinkRow, OpenRow, OutRow, SectionLabel, BoatRow } from "./home-rows";
 import { usePortLimits } from "@/lib/use-limits";
@@ -284,6 +286,8 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
       {/* The radar card, its own card right after the water card (docs/WEATHER-RADAR.md, 3). */}
       {/* Home's advisory row says any warning; the radar card doesn't repeat it. */}
       <RadarForRec c={c} showAlert={false} />
+      {/* What charters usually keep here this month (docs/SEASON-CARD.md): history, under today's water and radar. */}
+      <SeasonCardSection port={c.port.name} portId={c.port.id} month={seasonMonth(date)} />
 
       {/* Go deeper (docs/HOME-H1C.md, 6): one card, one list. Rows that open in place keep their home-*-open keys. */}
       <section aria-label="Go deeper" className="h1c-section" data-go-deeper>

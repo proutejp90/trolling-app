@@ -2250,6 +2250,25 @@ The price layer spec's third phase: what an angler sees. `docs/PRICES.md` (C1 to
 - **No new dependency.** The history chart is the app's own `Line` in `ChartFrame`.
 - **Not verified here:** real listings. The local database has no confirmed matches, because the model step is off until the owner turns on `PRICE_MATCH_MODEL`. Every screen was checked against made-up stores and listings (`e2e/shop.spec.ts`).
 
+## Home's season card (16 Dec 2026)
+
+The owner's "Home season card" spec, built in the design the owner chose from the mockups that day: option C with stronger visuals, in a new mix of fish colours. `docs/SEASON-CARD.md` describes it. Where it differs from the spec:
+
+- **Option C, not the spec's three-column bar card.** The owner asked for something more visual, then chose C. The lead fish leads with its season as a curve; the others get five-step meters instead of bars. The spec's rules for which fish, Peak, the sentence and the states are unchanged.
+- **The curve shows the fish's other months.** The spec showed this month only. There are still no numbers on the face; the curve's meaning is in words for a screen reader, and See full season has every number and a table.
+- **Waterline, not Meridian.** The spec named Meridian; CLAUDE.md puts angler screens on Waterline. Home's card, corners (16), glass and 48px targets.
+- **The header sits above the card,** as every Home section's label does (CLAUDE.md, spacing), not inside it.
+- **12px text at the smallest,** not 11: the app allows nothing under 12px.
+- **Three themes** (Night, Day, Red light), not dark and light. In Red light every fish colour is the theme's ink, as before.
+- **The fade is 150ms** (`--motion-base`), not 160: the design lint takes motion tokens only.
+- **See full season ships.** The spec said to hold the link until a season screen exists; it does: the catches page's Usually, by month card.
+- **The figures are stored per port and month in a new table, `charter_season`,** rebuilt from `charter_months` whenever they are loaded. #237's table is reused, not loaded again. Changing `season_min_hours` or `season_min_years` in admin takes effect at the next load.
+- **Kept fish only,** as the spec says, where the catches page's card counts kept and released. Both say which.
+- **About 22% of charter angler hours are in grids the DNR's site list gives no port**; they are left out of every port's figure, as #237 already does. The Sources page says so.
+- **The month is the day Home shows,** so a planned day next month speaks for next month.
+- **The fish colours changed app-wide.** The owner chose a mix of the three checked sets mocked up (Deep lake, Natural, Tackle glow). The old pastels failed the validator (Chinook and coho ΔE 6 with normal vision). Night and Day each have their own checked steps; see `docs/SEASON-CARD.md`, Colours. `docs/HOME-REFINE.md` section 6 is updated.
+- **Owner decisions still open from the spec:** "Peak" is the word for now (or Prime, or Best month); perch is left off, including at St. Joseph and South Haven; the site operator in the DNR statement is Waypoint, as #237 set.
+
 
 
 ## Home polish (17 Dec 2026)

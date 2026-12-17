@@ -150,7 +150,8 @@ describe("where raw colours may live", () => {
       "#220606", "#1c0505", "#1e0606", "#1a0404", "#000000", // the Red light scene
       "#ffd23f", "#b8c4ff", "#9a6700", "#4552b0", "#ffb3aa", "#e05a4c", // sun and moon
       "#47505b", "#3a5500", "#00566f", "#963200", // text on Day glass
-      "#9fb4ff", "#c9a6ff", "#ff9eb5", "#e0b070", "#a8c4b8", // species squares (docs/HOME-REFINE.md)
+      "#0082eb", "#ba406b", "#eb7c00", "#966a00", "#66a566", // species colours, Night (docs/SEASON-CARD.md)
+      "#3659a6", "#b33366", "#db5400", "#884800", "#318e30", // species colours, Day
       ...TEMP.night, ...TEMP.day, ...TEMP.red, // the lake map's temperature ramp (docs/PORT-MAP-REPORTS.md, 3.3)
       ...RATE.night, ...RATE.day, ...RATE.red, // Stats' depth by speed gradient (docs/LOG-SCREENS.md, section 4)
       ...RADAR, // the radar's ramp, Night's own colours (docs/WEATHER-RADAR.md)
@@ -217,10 +218,11 @@ describe("glass classes", () => {
 });
 
 describe("Home, refined (docs/HOME-REFINE.md)", () => {
-  it("the species squares have the owner's colours at Night and in Day, and Red light's ink in Red light", () => {
-    const fish = { "fish-chinook": "#9fb4ff", "fish-coho": "#c9a6ff", "fish-steelhead": "#ff9eb5", "fish-brown-trout": "#e0b070", "fish-lake-trout": "#a8c4b8" };
+  it("the species colours are the owner's mix (16 Dec 2026): Night's set, Day's own darker steps, and Red light's ink", () => {
+    const fish = { "fish-chinook": "#0082eb", "fish-coho": "#ba406b", "fish-steelhead": "#eb7c00", "fish-brown-trout": "#966a00", "fish-lake-trout": "#66a566" };
+    const day = { "fish-chinook": "#3659a6", "fish-coho": "#b33366", "fish-steelhead": "#db5400", "fish-brown-trout": "#884800", "fish-lake-trout": "#318e30" };
     expect(vars(additions, SELECTOR.night)).toMatchObject(fish);
-    expect(vars(additions, SELECTOR.day)).toMatchObject(fish);
+    expect(vars(additions, SELECTOR.day)).toMatchObject(day);
     expect(vars(additions, SELECTOR.red)).toMatchObject(Object.fromEntries(Object.keys(fish).map((k) => [k, "var(--ink)"])));
   });
   it("Home has three corner sizes of its own; Waterline's stay as they are elsewhere", () => {
