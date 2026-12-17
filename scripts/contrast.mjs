@@ -104,6 +104,15 @@ for (const theme of THEMES) {
     if (r < 4.5) failed++;
     console.log(`${theme.padEnd(5)} half  ${fg.padEnd(19)} on ${tint}-tint ${ground} ${r.toFixed(2)} ${r < 4.5 ? "UNDER 4.5" : ""}`);
   }
+  // --lume-mark (docs/HOME-POLISH.md, 3): the speed bar's fill and the dot at now on a sparkline. Lime at Night and
+  // in Red light; in Day the olive of on-glass-lume-text, because lime on a light card is about 1.2:1. A graphic that
+  // carries meaning needs 3:1 against what it sits on: the panel, an inner tile, and the speed half's lume tint.
+  const lumeMark = theme === "day" ? t["on-glass-lume-text"] : t.lume;
+  for (const [ground, hex] of [["panel", glass.panel], ["inner", glass.inner], ["lume-tint", over([...rgbOf(t.lume), 0.2], glass.panel)]]) {
+    const r = ratio(lumeMark, hex);
+    if (r < 3) failed++;
+    console.log(`${theme.padEnd(5)} mark  ${"lume-mark".padEnd(19)} on ${ground.padEnd(9)} ${hex} ${r.toFixed(2)} ${r < 3 ? "UNDER 3" : ""}`);
+  }
   for (const [fg, bg, bar] of marks) {
     const r = ratio(t[fg], t[bg]);
     if (r < bar) failed++;
