@@ -6,7 +6,7 @@ import { scopedThresholds, type ThresholdScopeRow } from "@/lib/threshold-scope"
 import type { Queryable } from "./db";
 import { portWorked } from "./lakes";
 
-export interface Ruleset { rules: Rule[]; thresholds: Threshold[]; threshold_scopes: ThresholdScopeRow[]; catalog: Catalog; /** The walleye lures, for a walleye port. Never mixed into `catalog`. */ walleye_catalog?: Catalog; ports: PortRow[]; source: "database" | "bundled" }
+export interface Ruleset { rules: Rule[]; thresholds: Threshold[]; threshold_scopes: ThresholdScopeRow[]; catalog: Catalog; /** The walleye lures, for a walleye port. Never mixed into `catalog`. */ walleye_catalog?: Catalog; ports: PortRow[]; source: "database" | "bundled"; /** Each lure's model and maker apart, by lure id, for the screens. The engine never reads it. */ lure_parts?: Record<string, { model: string; maker: string | null }> }
 
 /**
  * The ruleset as one port reads it: each threshold's value for the port's basin, else its lake, else the default, and
@@ -32,6 +32,13 @@ export function bundledRuleset(): Ruleset {
 export function lureName(row: { maker: string; model: string; size_label: string; is_generic: boolean; sizes: number }): string {
   const name = row.is_generic ? row.model : `${row.maker} ${row.model}`;
   return row.sizes > 1 ? `${name}, ${row.size_label}` : name;
+}
+/**
+ * The same lure in two parts, for a row that puts the model ahead of the maker so a cut-off line loses the maker
+ * first (docs/HOME-POLISH.md, 7). The model carries the size when the model comes in more than one.
+ */
+export function lureParts(row: { maker: string; model: string; size_label: string; is_generic: boolean; sizes: number }): { model: string; maker: string | null } {
+  return { model: Number(row.sizes) > 1 ? `${row.model}, ${row.size_label}` : row.model, maker: row.is_generic ? null : row.maker };
 }
 
 /** The pattern word the color rules match on, from what the catalog records about a colorway. */
@@ -89,5 +96,7 @@ export async function loadRuleset(q: Queryable): Promise<Ruleset> {
     ports: ports.rows as PortRow[],
     catalog: { lures: toLures(lures.rows) },
     walleye_catalog: { lures: toLures(walleyeLures.rows) },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    lure_parts: Object.fromEntries([...lures.rows, ...walleyeLures.rows].map((l: any) => [l.id, lureParts(l)])),
   };
 }

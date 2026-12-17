@@ -117,7 +117,7 @@ test("8: Show as a table is a text link, still 48px tall", async ({ page }) => {
 
 test("9: on a phone the settings open as a drawer: the page under it stays put, and a tap above it closes it", async ({ page }) => {
   await home(page);
-  const button = page.locator(".wl-topbar").getByRole("button", { name: /^Theme:/ });
+  const button = page.locator(".wl-topbar").getByRole("button", { name: "Settings", exact: true });
   const top = () => page.locator("[data-trip-card]").evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
   const before = await top();
   await button.click();
@@ -133,12 +133,12 @@ test("9: on a phone the settings open as a drawer: the page under it stays put, 
 
 test("keyboard only: the settings menu opens and closes, the Ask Waypoint button is reachable and shows focus", async ({ page }) => {
   await home(page);
-  await page.locator(".wl-topbar").getByRole("button", { name: /^Theme:/ }).focus();
+  await page.locator(".wl-topbar").getByRole("button", { name: "Settings", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("menu", { name: "Theme" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu", { name: "Theme" })).toHaveCount(0);
-  await expect(page.locator(".wl-topbar").getByRole("button", { name: /^Theme:/ })).toBeFocused();
+  await expect(page.locator(".wl-topbar").getByRole("button", { name: "Settings", exact: true })).toBeFocused();
   // Tab until the Ask Waypoint button has focus; a tucked button comes back when focused.
   await page.evaluate(() => window.scrollBy(0, 600));
   let reached = false;

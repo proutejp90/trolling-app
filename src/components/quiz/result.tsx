@@ -264,7 +264,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
       {/* A reading of the angler's own that was set aside: said ahead of the answer it changed. */}
       {rec.probe && !rec.probe.used ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{c.messages.find((m) => m.startsWith("Your probe reading")) ?? "Your probe reading was not used."}</p> : null}
 
-      <AnswerShell rec={rec} date={date} isToday={isToday} brief={brief} reason={explanation.confidence_reason} fallbackReason={rec.explanation.confidence_reason} foot={from}>
+      <AnswerShell rec={rec} date={date} isToday={isToday} reason={explanation.confidence_reason} fallbackReason={rec.explanation.confidence_reason} foot={from}>
         <AnswerBody rec={rec} brk={col.break_ft} shopDay={!isToday && rec.day.kind !== "past" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null} open={lureOpen} onToggle={(type) => {
           // A panel opened from a row near the bottom of the screen is brought up just enough to be seen; one already in view stays put.
           if (lureOpen !== type) scrollTo(`lure-panel-${type}`, true, "nearest");
@@ -277,6 +277,8 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
           }} />
       </AnswerShell>
       {startTrip}
+      {/* The brief, its own compact card under the button (docs/HOME-POLISH.md, 6). */}
+      {brief}
 
       {/* Ask about today (docs/ASK-TERN.md, Ways in N3): the plain card, until the owner picks K1, K2 or K3. */}
       {HOME_HIDDEN.askToday ? null : <AskHomeCard port={c.port.name} why={whyQuestion(groups[0] ? typeName(groups[0].type, groups[0].setups[0]!.body_style) : null)} />}

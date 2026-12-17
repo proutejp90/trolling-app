@@ -118,12 +118,13 @@ describe("forecastSummary", () => {
 
 describe("the words for the closed section and the chart", () => {
   const s = forecastSummary(hours, waves, null, "2026-10-14T14:20:00Z", null);
-  it("the closed summary carries wind now, the peak to come and the wave range", () => {
-    expect(summaryLine(s, TZ)).toBe(`Wind ${Math.round(hours[10]!.wind_speed_mph!)} mph SW now, 22 mph N by 10 PM · waves 1–4 ft`);
+  // docs/HOME-POLISH.md, 1: a forecast value is said with its hour, never as "now".
+  it("the closed summary carries the wind at its hour, the peak to come and the wave range", () => {
+    expect(summaryLine(s, TZ)).toBe(`Wind ${Math.round(hours[10]!.wind_speed_mph!)} mph SW at 10 AM, 22 mph N by 10 PM · waves 1–4 ft`);
   });
   it("says when the peak has passed, and says nothing twice when now is the peak", () => {
-    expect(summaryLine(forecastSummary(hours, null, null, "2026-10-15T03:30:00Z", null), TZ)).toBe("Wind 20 mph N now, peak 22 mph N at 10 PM");
-    expect(summaryLine(forecastSummary(hours, null, null, "2026-10-15T02:10:00Z", null), TZ)).toBe("Wind 22 mph N now");
+    expect(summaryLine(forecastSummary(hours, null, null, "2026-10-15T03:30:00Z", null), TZ)).toBe("Wind 20 mph N at 11 PM, peak 22 mph N at 10 PM");
+    expect(summaryLine(forecastSummary(hours, null, null, "2026-10-15T02:10:00Z", null), TZ)).toBe("Wind 22 mph N at 10 PM");
     expect(summaryLine(forecastSummary([], null, null, null, null), TZ)).toBe("No forecast covers that time");
   });
   it("the chart's label reads the first hour, the peak and the waves", () => {

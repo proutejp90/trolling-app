@@ -65,6 +65,9 @@ export interface Summaries { brief: Brief | null; digest: Digest | null }
 export function useSummaries(request: object | null, place: "home" | "setup", want: ("brief" | "digest")[], enabled: boolean) {
   const [data, setData] = useState<Summaries | null>(null);
   const [loading, setLoading] = useState(false);
+  // Asking again after a failure (docs/HOME-POLISH.md, 2): the same request, sent once more.
+  const [again, setAgain] = useState(0);
+  const retry = useCallback(() => setAgain((n) => n + 1), []);
   const latest = useRef(0);
   const body = request && enabled ? JSON.stringify({ ...request, place, want, device_id: deviceId() }) : null;
   useEffect(() => {
@@ -79,8 +82,9 @@ export function useSummaries(request: object | null, place: "home" | "setup", wa
       .catch(() => { if (id === latest.current) setData({ brief: null, digest: null }); })
       .finally(() => { if (id === latest.current) setLoading(false); });
     return () => controller.abort();
-  }, [body]);
-  return { data, loading };
+  }, [body, again]);
+  /** `pending`: asked for, and no answer yet, from the first render on, so a card can hold its place before the request starts. */
+  return { data, loading, pending: Boolean(body) && (data === null || loading), retry };
 }
 
 function AiBadge({ ai, from = "readings" }: { ai: boolean; from?: "readings" | "reports" }) {
@@ -171,33 +175,48 @@ export function BriefCard({ brief, loading, heading, timeZone, onReadings, onRul
 }
 
 /**
- * The brief at the top of the answer card (docs/HOME-H1C.md, 3.1): the heading as a label and the source tag, then
- * the text cut at three lines. More (always offered) shows the rest in place (what changed, what it means for the spread, the AI
- * label, the readings link and the thumbs); Less folds it back. The choice isn't remembered.
+ * The brief on Home (docs/HOME-POLISH.md, 2 and 6): its own compact card under Start a trip, so it can never push
+ * the answer or the button. The heading is a label and the source tag; the text is cut at two lines. More (always
+ * offered) shows the rest in place (what changed, what it means for the spread, the AI label, the readings link and
+ * the thumbs); Less folds it back. The choice isn't remembered.
+ *
+ * The card holds its closed height from the first paint: a skeleton while the summary is on its way, the text when it
+ * lands, or one line with Retry when it could not be read. Nothing below it moves.
  */
-export function BriefBlock({ brief, loading, heading, timeZone, onReadings, readingsFrom = null }: {
-  brief: Brief | null; loading: boolean; heading: string; timeZone: string; onReadings: () => void; readingsFrom?: string | null;
+export function BriefBlock({ brief, loading, heading, timeZone, onReadings, readingsFrom = null, onRetry }: {
+  brief: Brief | null; /** Asked for and not answered yet. */ loading: boolean; heading: string; timeZone: string; onReadings: () => void; readingsFrom?: string | null;
+  /** Asks for the summary again after it could not be read. */ onRetry?: () => void;
 }) {
   const [saved, setSaved] = useState<boolean | null>(null);
   const [more, setMore] = useState(false);
   useEffect(() => { setSaved(null); setMore(false); }, [brief?.id, brief?.headline]);
+  // The bars wait 300ms like every skeleton (docs/MOTION-SPEC.md, Loading); the card's place is held from the start.
   const shown = useLoadingShown(!brief && loading);
   if (!brief) {
-    if (!loading || !shown) return null;
     return (
-      <section className="home-brief" aria-label="Conditions brief" aria-busy="true" data-skeleton>
+      <section className="wl-panel wl-glass-panel home-brief" aria-label="Conditions brief" aria-busy={loading} data-brief={loading ? "loading" : "unavailable"} {...(loading ? { "data-skeleton": "" } : {})}>
         <div className="home-brief-head"><span className="wl-label">{heading}</span></div>
-        <p role="status" className="sr-only">Writing the summary…</p>
-        <div className="flex flex-col gap-2"><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-4/5" /></div>
+        {loading ? (
+          <>
+            <p role="status" className="sr-only">Writing the summary…</p>
+            <div className="home-brief-hold">{shown ? <><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-4/5" /></> : null}</div>
+            <div className="home-brief-foot" aria-hidden="true" />
+          </>
+        ) : (
+          <>
+            <p className="home-brief-text home-brief-hold" role="status" data-brief-unavailable>Summary unavailable</p>
+            <div className="home-brief-foot">{onRetry ? <button type="button" className="home-link home-brief-more -ml-2" onClick={onRetry}>Retry</button> : null}</div>
+          </>
+        )}
       </section>
     );
   }
   const ai = brief.source === "agent";
   const when = brief.label_time ? (brief.label_kind === "model_run" ? ` · model run ${time(brief.label_time, timeZone)}` : brief.old_hours ? ` · readings from ${time(brief.label_time, timeZone)}` : ` · ${time(brief.label_time, timeZone)}`) : "";
   return (
-    <section className="home-brief" aria-label="Conditions brief" data-brief={brief.source}>
+    <section className="wl-panel wl-glass-panel home-brief m-value" aria-label="Conditions brief" data-brief={brief.source}>
       <div className="home-brief-head"><span className="wl-label">{heading}</span><AiBadge ai={ai} /></div>
-      <p className={`home-brief-text ${more ? "" : "home-brief-cut"}`} data-brief-text>
+      <p className={`home-brief-text ${more ? "" : "home-brief-cut home-brief-hold"}`} data-brief-text>
         <strong className="text-ink">{brief.headline}</strong>{brief.brief ? <> {brief.brief}</> : null}
       </p>
       {more ? (
@@ -214,7 +233,7 @@ export function BriefBlock({ brief, loading, heading, timeZone, onReadings, read
       ) : null}
       {saved !== null ? <p role="status" className="text-small text-ink-2">{saved ? "Thanks. Your answer was saved with this summary." : "Your answer could not be saved. Try again later."}</p> : <p role="status" className="sr-only" />}
       {/* Always offered: the rest always holds at least the AI label and the way to the readings. */}
-      <button type="button" className="home-link home-brief-more -ml-2 self-start" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Less" : "More"}</button>
+      <div className="home-brief-foot"><button type="button" className="home-link home-brief-more -ml-2" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Less" : "More"}</button></div>
     </section>
   );
 }

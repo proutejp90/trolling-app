@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advisoryLine, columnSummary, depthLine, depthScale, scaleBand, SPEED_SCALE, freshness, rangeText, rulesLine, spreadDepth, spreadRows, waterNow, whySummary, windChange } from "../src/lib/home-top";
+import { advisoryLine, columnSummary, depthLine, depthScale, scaleBand, SPEED_SCALE, freshness, rangeText, rulesLine, spreadDepth, spreadRows, waterNow, whySummary, windChange, ageWords, stationKind, measuredFrom, readingStations, lureLine } from "../src/lib/home-top";
 
 const tz = "America/Detroit";
 const setup = (rank: number, lure_type: string, depth: [number, number], extra: object = {}) => ({ rank, lure_type, depth_ft: { min: depth[0], max: depth[1] }, speed_mph: { min: 2.4, max: 3 }, finish_id: `f${rank}`, finish_name: `Finish ${rank}`, lure_name: `Lure ${rank}`, body_style: null, ...extra });
@@ -51,7 +51,8 @@ describe("the top bar and the advisory", () => {
     expect(advisoryLine({ ...alert, ends_at: null, headline: "Gale Warning" }, "2026-11-30T12:00:00Z", tz)).toBe("No end time given · National Weather Service");
   });
   it("the rules line is the season row's own words", () => {
-    expect(rulesLine({ cold: true, basis: "measured", temp_f: 46.3, line: "x" })).toBe("Cold-water rules · surface 46 °F");
+    expect(rulesLine({ cold: true, basis: "measured", temp_f: 46.3, line: "x" })).toBe("Cold-water rules · surface averaged 46 °F");
+    expect(rulesLine({ cold: true, basis: "modeled", temp_f: 46.3, line: "x" })).toBe("Cold-water rules · model surface 46 °F");
     expect(rulesLine({ cold: false, basis: "summer_guard", temp_f: 66, line: null })).toBe("Chinook rules");
     expect(rulesLine({ cold: true, basis: "dates", temp_f: null, line: "x" })).toBe("Cold-water rules");
   });
@@ -76,14 +77,40 @@ describe("on the water now", () => {
     },
     ...over,
   });
-  it("today: the buoy's wind, the next four hours of waves, the water the result used", () => {
-    const w = waterNow(conditions() as never);
-    expect(w.wind).toMatchObject({ value: "14", unit: "mph NNW", sub: "Eases to 6 by 6 PM", source: "buoy" });
-    expect(w.waves).toMatchObject({ value: "3–4", unit: "ft", sub: "Buoy 4.6 ft now" });
-    expect(w.water).toMatchObject({ value: "44.2", unit: "°F", sub: "Air 35°, 20% rain" });
+  // docs/HOME-POLISH.md, 1: one value a measure, the reading first with its source and age, the forecast named as one.
+  it("today: each tile leads with the reading, says where it is from and how old, and names the forecast as a forecast", () => {
+    const w = waterNow(conditions({ surface_source: "Measured", surface_station: { name: "Muskegon Buoy", age_minutes: 20 } }) as never);
+    expect(w.wind).toEqual({ value: "14", unit: "mph NNW", from: "Buoy · 20 min old", sub: "Forecast: eases to 6 by 6 PM", source: "buoy" });
+    expect(w.waves).toEqual({ value: "4.6", unit: "ft", from: "Buoy · 20 min old", sub: "Forecast: 3–4 ft, next 4 hr", source: "buoy" });
+    // Whole degrees, as the summary says it.
+    expect(w.water).toEqual({ value: "44", unit: "°F", from: "Buoy · 20 min old", sub: "Forecast: air 35°, 20% rain", source: "buoy" });
   });
-  it("with no station wind, the forecast's current hour", () => {
-    expect(waterNow(conditions({ readings: [] }) as never).wind).toMatchObject({ value: "14", unit: "mph NW", source: "forecast" });
+  it("with no station wind, the forecast's hour, named as the forecast and never as now", () => {
+    const wind = waterNow(conditions({ readings: [] }) as never).wind;
+    expect(wind).toMatchObject({ value: "14", unit: "mph NW", from: "NWS forecast · 7 AM", source: "forecast" });
+    expect(JSON.stringify(wind)).not.toMatch(/\bnow\b/);
+  });
+  it("with no buoy waves, the forecast's range is the value and says so", () => {
+    const waves = waterNow(conditions({ forecast_panel: { ...conditions().forecast_panel, observed_waves: null } }) as never).waves;
+    expect(waves).toMatchObject({ value: "3–4", unit: "ft", from: "NWS forecast · next 4 hr", source: "forecast" });
+  });
+  it("a modeled surface says Lake model and its age", () => {
+    const water = waterNow(conditions({ surface_source: "Modeled", model: { age_hours: 3 } }) as never).water;
+    expect(water.source).toBe("model");
+    expect(water.from).toBe("Lake model · 3 hr old");
+  });
+  it("words an age in minutes, hours, then days, and a station by its kind", () => {
+    expect([ageWords(12), ageWords(59), ageWords(60), ageWords(8 * 60 + 29), ageWords(3 * 24 * 60)]).toEqual(["12 min old", "59 min old", "1 hr old", "8 hr old", "3 days old"]);
+    expect([stationKind("Muskegon Buoy, MI"), stationKind("Muskegon County Airport"), stationKind("Ludington, MI")]).toEqual(["Buoy", "Airport", "Station"]);
+    expect(measuredFrom("South Haven Buoy", 480)).toBe("Buoy · 8 hr old");
+  });
+  it("names the stations in full once, under the tiles", () => {
+    expect(readingStations(conditions({ surface_station: { name: "Muskegon Buoy", age_minutes: 20 } }) as never)).toBe("Readings from Muskegon Buoy");
+  });
+  // docs/HOME-POLISH.md, 7: color, then model, then maker, so a cut line loses the maker first.
+  it("orders a lure's line color, model, maker", () => {
+    expect(lureLine("Green Dolphin", "Magnum Spoon", { lure_model: "Magnum", lure_maker: "Moonshine Lures" })).toBe("Green Dolphin · Magnum · Moonshine Lures");
+    expect(lureLine("Green Dolphin", "Magnum Spoon", undefined)).toBe("Green Dolphin · Magnum Spoon");
   });
   it("a tile with nothing to show says so, never a guess", () => {
     const w = waterNow(conditions({ readings: [], water_temp_surface_f: null, forecast_panel: { ...conditions().forecast_panel, hours: [], forecast_waves: null, observed_waves: null } }) as never);

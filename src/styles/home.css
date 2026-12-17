@@ -20,6 +20,8 @@
 .home-now-num { margin: 0; font-size: 28px; line-height: 32px; color: var(--ink); white-space: nowrap; }
 .home-now-num .wl-unit { font-size: 12px; }
 .home-tile-spark { display: block; }
+/* Where a tile's number came from and how old it is ("Buoy · 8 hr old"), right under the number (docs/HOME-POLISH.md, 1). */
+.home-now-from { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-2); }
 
 
 
@@ -83,6 +85,9 @@
 .h1c-row-plain .h1c-row-words { grid-column: 1 / 6; }
 .h1c-row-title { font-size: 16px; line-height: 22px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .h1c-row-sub { font-size: 13px; line-height: 18px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A lure's line wraps to a second line before it is cut (docs/HOME-POLISH.md, 7): color · model · maker, so the maker goes first. */
+.h1c-row-sub.h1c-lure-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; }
+.h1c-spread-row:has(.h1c-lure-line) { padding-block: var(--space-2); }
 .h1c-chev { grid-column: 6; justify-self: end; color: var(--ink-3); }
 .h1c-item + .h1c-item { border-top: var(--stroke-hairline) solid var(--glass-hair); }
 .h1c-row-body { border-top: var(--stroke-hairline) solid var(--glass-hair); min-width: 0; }
@@ -117,11 +122,19 @@
 
 /* The answer card: a slightly brighter edge. */
 .h1c-answer { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); }
-/* The AI summary gets room to breathe (docs/SPACING.md): 16 above, 8 from its label to the line, 24px lines, 8 under More. */
-.home-brief { display: flex; flex-direction: column; gap: var(--gap-in); padding: var(--space-4) var(--h1c-pad) var(--space-2); border-bottom: var(--stroke-hairline) solid var(--glass-hair); }
+/* Home while its first answer is on the way: the holder fills the screen, so the footer is never drawn in the
+   middle of the page and then pushed off it (docs/HOME-POLISH.md, 2). */
+.home-wait { min-height: 100dvh; }
+/* The AI summary: its own compact card under Start a trip (docs/HOME-POLISH.md, 2 and 6). Closed, it is always the
+   same height, whatever it holds: 12 | label row 28 | 8 | two 22px lines | More 48. The skeleton, a one-line summary
+   and "Summary unavailable" all fill the same rows, so nothing under the card moves when the summary lands. */
+.home-brief { display: flex; flex-direction: column; gap: var(--gap-in); padding: var(--h1c-pad) var(--h1c-pad) 0; }
 .home-brief-head { display: flex; align-items: center; justify-content: space-between; gap: var(--h1c-gap); min-height: 28px; }
-.home-brief-text { margin: 0; font-size: 16px; line-height: 24px; color: var(--ink); }
-.home-brief-cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.home-brief-text { margin: 0; font-size: 15px; line-height: 22px; color: var(--ink); }
+.home-brief-cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.home-brief-hold { min-height: 44px; }
+div.home-brief-hold { display: flex; flex-direction: column; justify-content: center; gap: var(--space-2); }
+.home-brief-foot { display: flex; align-items: center; min-height: var(--touch); margin-top: calc(-1 * var(--gap-in)); }
 .home-brief-more { color: var(--on-glass-lume-text, var(--lume-text)); }
 .h1c-answer-head { display: flex; flex-direction: column; gap: 2px; padding: var(--h1c-pad) var(--h1c-pad) 0; }
 .h1c-title { margin: 0; font-size: 26px; line-height: 32px; font-weight: 700; color: var(--ink); }
@@ -143,7 +156,8 @@
 .h1c-scale-bar { position: relative; height: 16px; }
 .h1c-scale-bar::before { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 6px; border-radius: 2px; background: var(--surface-3); }
 .h1c-scale-fill { position: absolute; top: 2px; height: 12px; border-radius: 2px; }
-.h1c-scale-speed { background: var(--lume); }
+/* --lume-mark: lime at Night, Day's olive, so the bar reads on a light card (docs/HOME-POLISH.md, 3). */
+.h1c-scale-speed { background: var(--lume-mark); }
 .h1c-scale-depth { background: var(--sonar); }
 .h1c-scale-mark { position: absolute; top: 0; height: 16px; border-left: 2px dashed var(--ink-2); }
 .h1c-scale-ticks { position: relative; height: 16px; font-size: 12px; line-height: 16px; color: var(--ink-2); }
@@ -156,9 +170,10 @@
 .h1c-top-pick { flex: none; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--on-glass-lume-text, var(--lume-text)); }
 .h1c-count { grid-column: 6; justify-self: end; display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; line-height: 14px; color: var(--ink-2); }
 .h1c-count .wl-num { font-size: 22px; line-height: 26px; color: var(--ink); }
-.h1c-from { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--h1c-gap); align-items: center; min-height: var(--touch); padding: 0 var(--h1c-pad); border-top: var(--stroke-hairline) solid var(--glass-hair); }
-.h1c-from-text { grid-column: 1 / 6; margin: 0; font-size: 13px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.h1c-edit { grid-column: 6; justify-self: end; min-height: var(--touch); margin-right: calc(-1 * var(--space-2)); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-control, 8px); background: none; color: var(--on-glass-lume-text, var(--lume-text)); font: inherit; font-weight: 600; cursor: pointer; }
+/* The From line and its button, which names what it changes ("Change water clarity"): the words give way, the button never wraps. */
+.h1c-from { display: flex; align-items: center; justify-content: space-between; gap: var(--h1c-gap); min-height: var(--touch); padding: 0 var(--h1c-pad); border-top: var(--stroke-hairline) solid var(--glass-hair); }
+.h1c-from-text { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 13px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h1c-edit { flex: none; white-space: nowrap; min-height: var(--touch); margin-right: calc(-1 * var(--space-2)); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-control, 8px); background: none; color: var(--on-glass-lume-text, var(--lume-text)); font: inherit; font-weight: 600; cursor: pointer; }
 
 /* Start a trip: the one lume button, then the spread's line. */
 .h1c-start { display: flex; flex-direction: column; }
@@ -199,8 +214,7 @@
 .h1c .h1c-section { gap: var(--gap-in); }
 .h1c .h1c-label { min-height: 32px; }
 .h1c .h1c-label .home-link { margin-block: calc((32px - var(--touch)) / 2); }
-/* The answer card: 24 from the brief's line to Run this today, 4 to the confidence line, 16 to speed and depth and 16 below. */
-.h1c .home-brief + .h1c-answer-head { padding-top: var(--space-6); }
+/* The answer card: 4 from Run this today to the confidence line, 16 to speed and depth and 16 below. */
 .h1c .h1c-answer-head { gap: var(--space-1); }
 .h1c .h1c-big { padding-top: var(--space-2); padding-bottom: var(--space-2); }
 /* Port and day's head: the title, and Done at the top right (docs/PORT-PICKER-CALM.md). */

@@ -4,20 +4,21 @@
  * Every number is one the result or the conditions already give; the words describe and never rate the day.
  */
 import { Disclosure, Refresh } from "@/components/ui/motion";
-import { ChevronDown, ChevronRight, CircleAlert, ShoppingBag, CircleCheck, CircleX, Clock, TriangleAlert } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleAlert, ShoppingBag, CircleCheck, Clock, Info, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { shopHref, shopLines, shopRowSummary } from "@/lib/shop";
 import type { Recommendation } from "@/server/recommend";
 import type { StoredAlert } from "@/server/forecast-panel";
 import { LurePicture } from "@/components/ui/lure-picture";
-import { advisoryLine, answerScale, depthLine, rangeText, spreadDepth, spreadRows, waterNow, type AnswerScale, type Tile } from "@/lib/home-top";
+import { advisoryLine, answerScale, depthLine, lureLine, rangeText, readingStations, spreadDepth, spreadRows, waterNow, type AnswerScale, type Tile } from "@/lib/home-top";
 import { confidenceLine, noReadings, readingsNote } from "@/lib/home-h1c";
 import { SectionLabel } from "./home-rows";
 import { windSpark } from "@/lib/home-view";
 import { shortDate } from "@/lib/home-view";
 
-const CONFIDENCE_ICON = { high: CircleCheck, medium: CircleAlert, low: CircleX } as const;
+// Low confidence is a note about the answer, not an error: an info mark, never a cross (docs/HOME-POLISH.md, 8).
+const CONFIDENCE_ICON = { high: CircleCheck, medium: CircleAlert, low: Info } as const;
 
 /** One active alert as one row on its solid ground. Tapping opens the full text at weather.gov, as before. */
 export function AdvisoryRow({ alert, now, timeZone }: { alert: StoredAlert; now: string; timeZone: string }) {
@@ -34,11 +35,12 @@ export function AdvisoryRow({ alert, now, timeZone }: { alert: StoredAlert; now:
 }
 
 /**
- * The answer card (docs/HOME-H1C.md, 3): the brief, then the page's one h1, then confidence as one quiet line with its
- * icon and word. It stands while questions are open, holding the place of the answer.
+ * The answer card (docs/HOME-H1C.md, 3): the page's one h1, then confidence as one quiet line with its icon and word.
+ * It stands while questions are open, holding the place of the answer. The brief is its own card under Start a trip
+ * (docs/HOME-POLISH.md, 6).
  */
-export function AnswerShell({ rec, date, isToday, brief, reason, fallbackReason = null, readingsAt = null, children, foot }: {
-  rec: Recommendation | null; date: string; isToday: boolean; brief?: ReactNode; reason?: string | null;
+export function AnswerShell({ rec, date, isToday, reason, fallbackReason = null, readingsAt = null, children, foot }: {
+  rec: Recommendation | null; date: string; isToday: boolean; reason?: string | null;
   /** The template's reason, used when the agent's is too long for the line. */ fallbackReason?: string | null;
   /** When today's readings are from ("3:01 PM"). */ readingsAt?: string | null;
   children: ReactNode; foot?: ReactNode;
@@ -47,7 +49,6 @@ export function AnswerShell({ rec, date, isToday, brief, reason, fallbackReason 
   const Icon = level ? CONFIDENCE_ICON[level] : null;
   return (
     <section className="wl-panel wl-glass-panel home-answer h1c-answer" data-answer>
-      {brief}
       <header className="h1c-answer-head">
         <h1 className="h1c-title" tabIndex={-1} data-screen-heading>{isToday ? "Run this today" : `Run this on ${shortDate(date)}`}</h1>
         {level && Icon ? (
@@ -108,7 +109,7 @@ export function AnswerBody({ rec, open, onToggle, panel, brk = null, shopDay = n
         <div data-answer-depth className="h1c-half h1c-figure">
           <span className="wl-label">Depth</span>
           <Refresh as="div" value={depth} className="rounded-md"><p className="h1c-big-num h1c-depth wl-num">{rangeText(depth)}<span className="wl-unit"> ft</span></p></Refresh>
-          <span className="h1c-figure-line h1c-depth" data-depth-line>{depthLine(depth, theBreak, water) ?? "down"}</span>
+          <span className="h1c-figure-line h1c-depth" data-depth-line>{depthLine(depth, theBreak, water) ?? "below the surface"}</span>
           <RangeScale kind="depth" s={answerScale("depth", depth, theBreak, water)} />
         </div>
       </div>
@@ -121,7 +122,7 @@ export function AnswerBody({ rec, open, onToggle, panel, brk = null, shopDay = n
                 <span className="h1c-swatch">{pic ? <LurePicture picture={pic} size={36} /> : null}</span>
                 <span className="h1c-row-words">
                   <span className="h1c-spread-name"><span className="h1c-row-title">{r.name}</span>{r.top ? <span className="h1c-top-pick"><span aria-hidden="true">▲ </span>Top pick</span> : null}</span>
-                  <span className="h1c-row-sub">{r.first.finish_name} · {r.first.lure_name}</span>
+                  <span className="h1c-row-sub h1c-lure-line" data-lure-line>{lureLine(r.first.finish_name, r.first.lure_name, pic)}</span>
                 </span>
                 <span className="h1c-count"><span className="wl-num">{r.count}</span><span>{r.count === 1 ? "line" : "lines"}</span></span>
                 <ChevronDown aria-hidden="true" size={18} strokeWidth={2.5} className={`h1c-spread-chev${open === r.type ? " is-open" : ""}`} />
@@ -146,12 +147,15 @@ export function AnswerBody({ rec, open, onToggle, panel, brk = null, shopDay = n
   );
 }
 
-/** "From breezy · clear · 60 ft" with Edit (docs/HOME-H1C.md, 3.6). With no answers of the angler's own: "From the readings". */
-export function FromRow({ said, onEdit }: { said: string | null; onEdit: () => void }) {
+/**
+ * "From breezy · clear · 60 ft", and a button that says what it changes (docs/HOME-POLISH.md, 8): "Change water
+ * clarity" for one answer, "Change answers" for several. With no answers of the angler's own: "From the readings".
+ */
+export function FromRow({ said, onEdit, label = "Change answers" }: { said: string | null; onEdit: () => void; label?: string }) {
   return (
     <div className="h1c-from" data-you-said>
       <p className="h1c-from-text"><span className="text-ink-2">From </span><span className="text-ink">{said ?? "the readings"}</span></p>
-      <button type="button" className="h1c-edit" onClick={onEdit} aria-label="Edit conditions">Edit</button>
+      <button type="button" className="h1c-edit" onClick={onEdit}>{label}</button>
     </div>
   );
 }
@@ -164,7 +168,7 @@ function Spark({ points, now }: { points: { valid_at: string; value: number | nu
   return (
     <svg width={SPARK_W} height={SPARK_H} viewBox={`0 0 ${SPARK_W} ${SPARK_H}`} aria-hidden="true" focusable="false" className="home-tile-spark">
       <path d={line} fill="none" stroke="var(--viz-5)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-      {s.now ? <circle cx={s.now.x} cy={s.now.y} r="3" fill="var(--lume)" /> : null}
+      {s.now ? <circle cx={s.now.x} cy={s.now.y} r="3" fill="var(--lume-mark)" /> : null}
     </svg>
   );
 }
@@ -174,8 +178,9 @@ function NowTile({ label, tile, spark, kind }: { label: string; tile: Tile; spar
     <div className="home-now-tile wl-glass-inner" data-now-tile={kind}>
       <span className="wl-label">{label}</span>
       <Refresh as="div" value={tile.value} className="rounded-md"><p className="home-now-num wl-num">{tile.value}{tile.unit ? <span className="wl-unit"> {tile.unit}</span> : null}</p></Refresh>
+      {tile.from ? <span className="home-now-from" data-tile-from>{tile.from}</span> : null}
       {spark}
-      <span className="text-small text-ink-2">{tile.sub}</span>
+      <span className="text-small text-ink-2" data-tile-sub>{tile.sub}</span>
     </div>
   );
 }
@@ -210,7 +215,7 @@ export function WaterCard({ rec, date, checked, readingsFrom, onConditions, fore
   const c = rec.conditions, p = c.forecast_panel;
   const t = waterNow(c);
   const none = noReadings(t);
-  const words = readingsNote({ port: c.port.name, isToday: p.is_today, kind: rec.day.kind, none, checked, readingsFrom });
+  const words = readingsNote({ port: c.port.name, isToday: p.is_today, kind: rec.day.kind, none, checked, readingsFrom, stations: readingStations(c) });
   const now = p.is_today ? c.now : null;
   const from = now ? Date.parse(now) - 3_600_000 : t.window ? t.window.from - 3_600_000 : 0;
   const ahead = p.hours.filter((h) => Date.parse(h.valid_at) >= from).slice(0, 24);

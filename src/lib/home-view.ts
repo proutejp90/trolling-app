@@ -5,6 +5,16 @@ import type { Span } from "./forecast-view";
 export const shortDate = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).replace(",", "");
 
 /**
+ * What the button beside the From line does, in its own words (docs/HOME-POLISH.md, 8): "Change water clarity" when
+ * the angler gave one answer, "Change answers" for several or none.
+ */
+export function changeLabel(prefilled: readonly { field: string; source: string | null }[], names: Record<string, string>): string {
+  const mine = prefilled.filter((p) => p.source === "Your answer" || p.source === "Your last answer");
+  const one = mine.length === 1 ? names[mine[0]!.field] : undefined;
+  return one ? `Change ${one[0]!.toLowerCase()}${one.slice(1)}` : "Change answers";
+}
+
+/**
  * The angler's own answers in one line, for the You said row. A value the data supplied is not something the
  * angler said, so it is left out. Null when they said nothing.
  */

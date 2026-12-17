@@ -65,10 +65,10 @@ test.describe("AI summaries", () => {
     // Questions are open, so this is Home before a setup: no For the spread, and the readings tiles below.
     await expect(card.getByText("For the spread")).toHaveCount(0);
     await expect(page.getByRole("region", { name: "The readings" }).locator(".ai-tile")).toHaveCount(3);
-    // The answer stays below the brief.
-    const order = await page.evaluate(() => [...document.querySelectorAll("[aria-label='Conditions brief'], [data-answer], .home-top section")].map((el) => el.getAttribute("aria-label")).filter(Boolean));
-    // Only the trip card comes before it (docs/HOME-H1C.md, 1).
-    expect(order.slice(0, 2)).toEqual(["Your trip", "Conditions brief"]);
+    // The brief is under Start a trip and above the readings (docs/HOME-POLISH.md, 6).
+    const y = async (sel: string) => (await page.locator(sel).first().boundingBox())!.y;
+    expect(await y("[aria-label='Conditions brief']")).toBeGreaterThan(await y("[data-start-button]"));
+    expect(await y("[aria-label='Conditions brief']")).toBeLessThan(await y("[aria-label='The readings']"));
   });
 
   test("an AI brief on the setup: badge, headline, What changed, For the spread with a rule chip that opens Why, and thumbs", async ({ page }) => {
@@ -82,9 +82,10 @@ test.describe("AI summaries", () => {
     await expect(card.getByText("What changed")).toBeVisible();
     await expect(card.getByText("For the spread")).toBeVisible();
     await expect(card.getByText(/^Summary written by AI from the readings below · \d+:\d\d [AP]M$/)).toBeVisible();
-    // The brief sits above the answer.
+    // The brief sits under Start a trip, above On the water now (docs/HOME-POLISH.md, 6).
     const top = async (sel: string) => (await page.locator(sel).first().boundingBox())!.y;
-    expect(await top("[aria-label='Conditions brief']")).toBeLessThan(await top("[data-answer-speed]"));
+    expect(await top("[aria-label='Conditions brief']")).toBeGreaterThan(await top("[data-start-button]"));
+    expect(await top("[aria-label='Conditions brief']")).toBeLessThan(await top("[data-water-now]"));
     // Every tappable thing is 48px.
     for (const b of await card.getByRole("button").all()) expect((await b.boundingBox())!.height, await b.textContent() ?? "").toBeGreaterThanOrEqual(48);
     // The rule chip opens its reason in Why the app thinks so.
@@ -119,7 +120,7 @@ test.describe("AI summaries", () => {
     await agent(page);
     await open(page);
     await expect(brief(page)).toBeVisible();
-    await page.getByRole("button", { name: /^Theme:/ }).click();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
     const item = page.getByRole("menuitemcheckbox", { name: /Show AI summaries/ });
     await expect(item).toHaveAttribute("aria-checked", "true");
     expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(48);
