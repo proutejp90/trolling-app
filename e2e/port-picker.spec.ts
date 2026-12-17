@@ -331,7 +331,7 @@ test.describe("port picker with lake tabs", () => {
     }
     await page.goto("/port/ludington/catches");
     await expect(page.getByRole("tab", { name: "This port" })).toBeVisible();
-    await expect(page.getByRole("tabpanel")).toBeVisible();
+    await expect(page.getByRole("tabpanel", { name: "This port" })).toBeVisible();
     await expect(page.locator("[data-fallback-label]")).toHaveCount(0);
     await expect(page.locator("[data-fallback-prompt]")).toHaveCount(0);
   });

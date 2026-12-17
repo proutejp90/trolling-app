@@ -21,7 +21,7 @@ Owner, 16 Dec 2026. The Michigan DNR's charter program (DNR-Fish-Charter, Charle
 
 ## Where it shows
 
-- **Catches page, Usually, by month** (`src/components/catches/charter-usual.tsx`), with or without anglers: a line for this month, a fish-by-month grid (tap a number for its fish and hours), the same numbers as a table, and the source line.
+- **Catches page:** replaced by the Charter season section, kept fish only (`docs/SEASON-CARD.md`, Full season; Dec 2026). The kept-and-released sums here still answer Ask's `get_season`.
 - **Ask Waypoint's `get_season`** answers from it: the months asked, the fish asked (salmon is Chinook and coho; trout is steelhead, lake trout and brown trout), each with its hours and years. A month under the floors gets "Too few charter hours" and no rate.
 - **Home's fish picker** (`TargetNote` in `src/components/quiz/target-picker.tsx`): one line under Chinook, Lake trout, Brown trout, from `target_line` on the recommendation. See Pre-picking the fish.
 - **Sources page** (`/sources`, words in `src/lib/sources.ts`), linked from the card and from every page's footer.

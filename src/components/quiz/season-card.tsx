@@ -52,7 +52,7 @@ function PeakTag({ small = false }: { small?: boolean }) {
 }
 
 function SeasonBody({ card, port }: { card: SeasonCard; port: string }) {
-  const full = <Link href={`/port/${portSlug(port)}/catches#charter-usual`} className="season-link" data-season-link><span>See full season</span><ChevronRight aria-hidden="true" size={20} strokeWidth={2.5} /></Link>;
+  const full = <Link href={`/port/${portSlug(port)}/catches?month=${card.month}#charter-season`} className="season-link" data-season-link><span>See full season</span><ChevronRight aria-hidden="true" size={20} strokeWidth={2.5} /></Link>;
   if (card.state === "thin") {
     const r = seasonRibbon(card.months, card.month);
     return (
