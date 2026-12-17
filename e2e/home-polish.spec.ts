@@ -209,6 +209,12 @@ test.describe("4. the radar card's states", () => {
       await expect(card.locator("[data-radar-line]")).toHaveText("Rain likely around 4:30 PM");
       const retry = card.getByRole("button", { name: "Retry" });
       expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      // Retry sits in the still's lower right corner, and the icon beside the words is an icon's size.
+      const stillBox = (await still.boundingBox())!, retryBox = (await retry.boundingBox())!;
+      expect(retryBox.x + retryBox.width).toBeLessThanOrEqual(stillBox.x + stillBox.width);
+      expect(retryBox.x).toBeGreaterThan(stillBox.x + stillBox.width / 2);
+      expect(retryBox.y + retryBox.height).toBeLessThanOrEqual(stillBox.y + stillBox.height);
+      expect((await still.locator("[data-radar-unavailable] svg").boundingBox())!.width).toBeLessThanOrEqual(20);
       // A button beside the link, never inside it.
       expect(await retry.evaluate((el) => Boolean(el.closest("a")))).toBe(false);
       state.down = false;
