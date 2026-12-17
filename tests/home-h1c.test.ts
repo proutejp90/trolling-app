@@ -75,18 +75,20 @@ describe("noReadings and readingsNote", () => {
   });
   it("says the buoy hasn't reported, with the check time, when nothing has", () => {
     expect(readingsNote({ port: "Muskegon", isToday: true, kind: "today", none: true, checked: "10:02 AM", readingsFrom: null }))
-      .toEqual({ line: "No buoy readings yet · checked 10:02 AM", note: "Muskegon's buoy hasn't reported for this time. Checked 10:02 AM." });
+      .toEqual({ line: "No buoy readings yet · checked 10:02 AM", note: "Muskegon's buoy hasn't reported for this time · checked 10:02 AM" });
   });
   it("says only when fresh readings are from", () => {
-    expect(readingsNote({ port: "Muskegon", isToday: true, kind: "today", none: false, checked: "10:02 AM", readingsFrom: "9:40 AM" })).toEqual({ line: null, note: "Readings from 9:40 AM." });
+    expect(readingsNote({ port: "Muskegon", isToday: true, kind: "today", none: false, checked: "10:02 AM", readingsFrom: "9:40 AM" })).toEqual({ line: null, note: "Readings from 9:40 AM · checked 10:02 AM" });
+    // The stations' full names, when the tiles above carry only "Buoy · 8 hr old" (docs/HOME-POLISH.md, 1).
+    expect(readingsNote({ port: "Muskegon", isToday: true, kind: "today", none: false, checked: "10:02 AM", readingsFrom: "9:40 AM", stations: "Readings from Muskegon Buoy, MI" }).note).toBe("Readings from Muskegon Buoy, MI · checked 10:02 AM");
   });
   it("says when it checked when there is no reading time", () => {
-    expect(readingsNote({ port: "Muskegon", isToday: true, kind: "today", none: false, checked: "10:02 AM", readingsFrom: null })).toEqual({ line: null, note: "Checked 10:02 AM." });
+    expect(readingsNote({ port: "Muskegon", isToday: true, kind: "today", none: false, checked: "10:02 AM", readingsFrom: null })).toEqual({ line: null, note: "Checked 10:02 AM" });
     expect(readingsNote({ port: "Muskegon", isToday: true, kind: "today", none: true, checked: null, readingsFrom: null }).line).toBe("No buoy readings yet");
   });
   it("says what kind of day another day is", () => {
-    expect(readingsNote({ port: "Muskegon", isToday: false, kind: "forecast", none: false, checked: "10:02 AM", readingsFrom: null }).note).toBe("A forecast day.");
-    expect(readingsNote({ port: "Muskegon", isToday: false, kind: "past", none: false, checked: null, readingsFrom: null }).note).toBe("Shown for review, not as advice.");
+    expect(readingsNote({ port: "Muskegon", isToday: false, kind: "forecast", none: false, checked: "10:02 AM", readingsFrom: null }).note).toBe("A forecast day");
+    expect(readingsNote({ port: "Muskegon", isToday: false, kind: "past", none: false, checked: null, readingsFrom: null }).note).toBe("Shown for review, not as advice");
     expect(readingsNote({ port: "Muskegon", isToday: false, kind: "beyond", none: true, checked: null, readingsFrom: null })).toEqual({ line: "Forecasts do not reach this date", note: null });
   });
 });

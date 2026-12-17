@@ -333,7 +333,7 @@ test.describe("My boat", () => {
   });
   test("is reached from the menu, keeps home port, rods, people and targets on the device, and runs setup again", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: /^Theme:/ }).click();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
     await page.getByRole("menuitem", { name: "My boat" }).click();
     await expect(page.getByRole("heading", { name: "My boat", level: 1 })).toBeVisible();
     await page.getByRole("combobox", { name: "Home port" }).selectOption("Pentwater");

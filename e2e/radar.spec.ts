@@ -64,8 +64,10 @@ test("the port page: the radar card right after the water card, with the line, i
   expect(d.opacity).toBeCloseTo(0.7, 2);
   // The label sits outside the card, for the eye only (docs/SPACING.md); the section's name says Radar, and the link starts with the line.
   const link = card.getByRole("link");
-  await expect(link.locator(".radar-label")).toHaveCount(0);
-  await expect(card.locator(".h1c-label:has(.radar-label)")).toHaveAttribute("aria-hidden", "true");
+  await expect(link.locator(".wl-label")).toHaveCount(0);
+  await expect(card.locator(".h1c-label")).toHaveAttribute("aria-hidden", "true");
+  await expect(card.locator(".h1c-label")).toHaveText("Radar");
+  await expect(card.locator(".h1c-label svg")).toHaveCount(0); // a plain label, like every section's (docs/HOME-POLISH.md, 9)
   expect((await link.textContent())?.trim().startsWith(await link.locator("[data-radar-line]").textContent() ?? "")).toBe(true);
   // The port is the dark map's own light ink, not ember (the map is dark in every theme: Drawing the radar, 3).
   const dot = await card.locator(".radar-port").evaluate((el) => getComputedStyle(el).fill);
@@ -123,7 +125,8 @@ test("with the radar host down, the line stays, the still gives way, and the res
   await expect(card.locator("[data-radar-line]")).toHaveText("Rain likely around 4:30 PM");
   // The still keeps its place, without a radar picture, and says so.
   await expect(card.locator("[data-radar-still]")).toHaveAttribute("data-radar-still", "unavailable");
-  await expect(card.locator("[data-radar-unavailable]")).toHaveText("Radar picture unavailable");
+  await expect(card.locator("[data-radar-unavailable]")).toContainText("Radar unavailable");
+  await expect(card.getByRole("button", { name: "Retry" })).toBeVisible();
   await expect(card.locator("[data-radar-tile]")).toHaveCount(0);
   expect((await card.locator("[data-radar-still]").boundingBox())!.height).toBe(160);
   for (const t of ["wind", "waves", "water"]) await expect(page.locator(`[data-now-tile="${t}"]`)).toBeVisible();

@@ -143,7 +143,7 @@ export interface Recommendation {
   inputs: { sky: "bright" | "overcast" | "low_light" | null; wind_calm: boolean | null; clarity: "clear" | "stained" | "murky" | "unknown" | null };
   /** What the catalog says about each finish in the spread, by finish id. */
   /** Per colorway shown, lure or attractor: its badges, what it looks like, and its photo where one may be shown. */
-  traits: Record<string, { glow: boolean; uv: boolean; house_brand: boolean; look: Look; photo: LurePhoto | null }>;
+  traits: Record<string, { glow: boolean; uv: boolean; house_brand: boolean; look: Look; photo: LurePhoto | null; /** The lure's model and maker apart, when the catalog has them (docs/HOME-POLISH.md, 7). */ lure_model?: string | null; lure_maker?: string | null }>;
   confidence: "low" | "medium" | "high";
   confidence_reason: string;
   ruleset_source: Ruleset["source"];
@@ -398,6 +398,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
       glow: Boolean(finish?.finish_types.includes("glow")), uv: Boolean(finish?.finish_types.includes("uv")), house_brand: Boolean(lure?.is_house_brand),
       look: { base_color: finish?.color_family ?? null, secondary_color: finish?.secondary_color ?? null, marking: finish?.marking ?? null, finish_types: finish?.finish_types ?? [] },
       photo: photos.get(x.finish) ?? null,
+      lure_model: (x.lure && ruleset.lure_parts?.[x.lure]?.model) || null, lure_maker: (x.lure && ruleset.lure_parts?.[x.lure]?.maker) || null,
     }];
   }));
 

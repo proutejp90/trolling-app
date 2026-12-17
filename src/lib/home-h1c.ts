@@ -52,15 +52,18 @@ export function noReadings(t: { wind: { value: string }; waves: { value: string 
 
 /**
  * The water card's words. `line` stands in for the tiles when none has a reading; `note` sits under them.
- * Today: when the readings are from, or when the app checked. Another day: what kind of day it is.
+ * Today: the stations the readings came from, or when the app checked. Another day: what kind of day it is.
+ * Captions carry no full stop (docs/HOME-POLISH.md, 12).
  */
-export function readingsNote(d: { port: string; isToday: boolean; kind: "today" | "forecast" | "beyond" | "past"; none: boolean; checked: string | null; readingsFrom: string | null }): { line: string | null; note: string | null } {
+export function readingsNote(d: { port: string; isToday: boolean; kind: "today" | "forecast" | "beyond" | "past"; none: boolean; checked: string | null; readingsFrom: string | null; /** "Readings from Muskegon Buoy, MI". */ stations?: string | null }): { line: string | null; note: string | null } {
   if (!d.isToday) {
     const word = d.kind === "past" ? "Shown for review, not as advice" : d.kind === "beyond" ? "Forecasts do not reach this date" : "A forecast day";
-    return d.none ? { line: word, note: null } : { line: null, note: `${word}.` };
+    return d.none ? { line: word, note: null } : { line: null, note: word };
   }
   if (d.none) {
-    return { line: `No buoy readings yet${d.checked ? ` · checked ${d.checked}` : ""}`, note: d.checked ? `${d.port}'s buoy hasn't reported for this time. Checked ${d.checked}.` : null };
+    return { line: `No buoy readings yet${d.checked ? ` · checked ${d.checked}` : ""}`, note: d.checked ? `${d.port}'s buoy hasn't reported for this time · checked ${d.checked}` : null };
   }
-  return { line: null, note: d.readingsFrom ? `Readings from ${d.readingsFrom}.` : d.checked ? `Checked ${d.checked}.` : null };
+  const from = d.stations ?? (d.readingsFrom ? `Readings from ${d.readingsFrom}` : null);
+  const checked = d.checked ? `${from ? "checked" : "Checked"} ${d.checked}` : null;
+  return { line: null, note: [from, checked].filter(Boolean).join(" · ") || null };
 }

@@ -91,5 +91,13 @@ export function useRadarTiles(scope: RefObject<Element | null>, light?: number |
   /** The tile as drawn now: its URL once painted (the last theme's until the new one is ready), or failed. */
   const get = useCallback((href: string): TileState | undefined => out.current.get(href), []);
 
-  return { load, get, ready: lut !== null, version, key };
+  /** Forget a tile that failed, so the next load fetches it again (the radar card's Retry). */
+  const forget = useCallback((href: string) => {
+    if (!out.current.get(href)?.failed) return;
+    out.current.delete(href);
+    raw.current.delete(href);
+    setVersion((v) => v + 1);
+  }, []);
+
+  return { load, get, forget, ready: lut !== null, version, key };
 }

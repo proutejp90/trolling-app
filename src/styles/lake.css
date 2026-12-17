@@ -58,12 +58,14 @@
 .appbar-icon { display: inline-grid; place-items: center; width: var(--touch); height: var(--touch); border-radius: var(--radius-control, 8px); color: var(--ink-2); }
 .appbar-icon:hover { color: var(--ink); background: var(--surface-3); }
 .appbar-icon:focus-visible { outline: 2px solid var(--lume-text); outline-offset: 2px; }
-/* 519px: with the status word, Log and the logo link, the words need about 500px (they spilled at 430). */
-@media (max-width: 519px) {
-  .appbar-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .wl-topbar .wl-light { font-size: 0; gap: 0; }
-  .wl-topbar .wl-light i { margin: 0; }
-}
+/* The bar is the content column's width at every size (docs/HOME-POLISH.md, 10 and 11), so it holds the icons alone,
+   as it always did on a phone: the words beside them are still there for screen readers and as each one's title. */
+.appbar-icon, .wl-topbar .appbar-link, .wl-topbar button { flex: none; }
+.appbar-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wl-topbar .wl-light { font-size: 0; gap: 0; white-space: nowrap; }
+.wl-topbar .wl-light i { margin: 0; }
+/* Readings over an hour old ("Updated 8h ago"): a flat, unlit dash where Live's lit dot is, told apart by shape. */
+.wl-light.aged i { width: 12px; height: 4px; border-radius: 2px; background: var(--ink-2); box-shadow: none; }
 /* On these screens the depth bar takes the control corner too: three sizes only. */
 .home-top :is(.ai-depth, .ai-depth-fill) { border-radius: var(--radius-control, 8px); }
 

@@ -2269,6 +2269,27 @@ The owner's "Home season card" spec, built in the design the owner chose from th
 - **The fish colours changed app-wide.** The owner chose a mix of the three checked sets mocked up (Deep lake, Natural, Tackle glow). The old pastels failed the validator (Chinook and coho ΔE 6 with normal vision). Night and Day each have their own checked steps; see `docs/SEASON-CARD.md`, Colours. `docs/HOME-REFINE.md` section 6 is updated.
 - **Owner decisions still open from the spec:** "Peak" is the word for now (or Prime, or Best month); perch is left off, including at St. Joseph and South Haven; the site operator in the DNR statement is Waypoint, as #237 set.
 
+
+
+## Home polish (17 Dec 2026)
+
+The owner's home screen UI polish spec, 12 items. `docs/HOME-POLISH.md` says what is built. The choices the spec left open, and where the build differs:
+
+- **The AI summary is below Start a trip (item 6's open question).** Above it, the button's bottom edge was at about 975px on a 375 × 812 phone. Below, it is at 724px. The summary is a compact card there: two lines and More.
+- **"Live data" needs a reading under 60 minutes old (item 1; the spec marked this "assumed").** A port whose only source is the lake model therefore never says Live: a model run is hours old when it lands. It says "Updated 4h ago". This replaces the Dec 2026 decision that an on-time model run counts as Live. Stale, Sync failed and Offline are as they were.
+- **A tile's source line names the kind of station, not the station.** "Buoy 45029 · 8 hr old" does not fit a third of a phone's width beside a number, and most of the app's stations have names, not numbers. The tile says "Buoy · 8 hr old"; the line under the tiles names the stations in full.
+- **"NWS forecast · 5 AM run" is not built as written.** The app does not store a forecast's run time, only when it fetched it and the hour each value is for. A forecast value says its hour: "NWS forecast · 9 AM".
+- **The Water tile is whole degrees.** The summary says whole degrees; the tile said 61.3. One of them had to change, and a tenth of a degree is not something a troller acts on.
+- **Season notes' temperature is labelled, not changed.** It is a station's average over several days, which decides the season; it can differ from today's reading by a degree. It now says "surface averaged".
+- **Home draws no answer card until the server's first answer.** This is what makes item 2's "Start a trip doesn't move" true when questions are open on arrival. The cost: the "Run this today" heading is not on the page for the first moments of a load.
+- **The summary card's closed height is fixed at two lines.** A one-line summary leaves a blank line. That is the price of nothing moving when it arrives.
+- **The top bar change is on every angler screen (items 10 to 12),** because they share one bar: column width, centred, icons only. The words Live data and Log are gone from the wide bar; they are still each control's name and title.
+- **Touch targets stay 48px,** Waterline's rule, over the spec's 44.
+- **The species dots are left alone (item 3).** The open season-card pull request (#238) gives them Day colours at 3:1; changing them here would conflict with it.
+- **Radar's "last successful time"** is the last frame this card showed in this visit, or else the last frame the conditions job read.
+- **The wide Settings menu's accessible name is still "Theme".** Only the button was renamed, which is what the spec asked.
+- **Not done:** the trip card's date line still ends with a bare time ("Today, Wed Oct 14 · 9:40 AM"), which is when the app last checked. It is not a reading and was not in the spec's list.
+
 ## The catches page in Waterline colours, with the full season (17 Dec 2026)
 
 The owner approved the board "Port page · Leland catches, Waterline colours" ("i like this", then "yes" to building it).

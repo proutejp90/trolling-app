@@ -171,10 +171,13 @@ const from = (deg: number | null) => (deg === null ? "" : ` ${compassPoint(deg)}
 /** A wave range in whole feet: "1–4 ft". */
 export const waveRange = (w: { min: number; max: number }, dash = "–") => (Math.round(w.min) === Math.round(w.max) ? `${Math.round(w.min)} ft` : `${Math.round(w.min)}${dash}${Math.round(w.max)} ft`);
 
-/** One line for the closed Forecast section: "Wind 14 mph SW now, 22 mph N by 10 PM · waves 1–4 ft". */
+/**
+ * One line for the closed Forecast section: "Wind 14 mph SW at 9 AM, 22 mph N by 10 PM · waves 1–4 ft". A forecast
+ * value is named by its hour, never "now": "now" is for what a station measured (docs/HOME-POLISH.md, 1).
+ */
 export function summaryLine(s: ForecastSummary, timeZone: string): string {
   if (!s.wind) return "No forecast covers that time";
-  const when = s.wind.basis === "now" ? "now" : `at ${hourLabel(s.wind.valid_at, timeZone)}`;
+  const when = `at ${hourLabel(s.wind.valid_at, timeZone)}`;
   let line = `Wind ${Math.round(s.wind.mph)} mph${from(s.wind.dir_deg)} ${when}`;
   if (s.peak && s.peak.valid_at !== s.wind.valid_at) {
     const later = Date.parse(s.peak.valid_at) > Date.parse(s.wind.valid_at);

@@ -7,12 +7,12 @@ import { expect, test } from "@playwright/test";
 const NOW = "2026-10-14T14:00:00Z";
 test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date(NOW)); });
 
-test("the top bar shows Lake map, Weather, Log and Theme, and the map keeps its list", async ({ page }) => {
+test("the top bar shows Lake map, Weather, Log and Settings, and the map keeps its list", async ({ page }) => {
   await page.goto("/map");
   const bar = page.locator(".wl-topbar");
   await expect(bar.getByRole("link", { name: "Lake list" })).toHaveCount(0);
-  const names = await bar.locator("a.appbar-icon, a[href='/log'], button[aria-label^='Theme']").evaluateAll((all) => all.filter((el) => (el as HTMLElement).offsetParent).map((el) => el.getAttribute("aria-label") ?? el.textContent?.trim()));
-  expect(names).toEqual(["Lake map", "Weather", "Log", expect.stringMatching(/^Theme/)]);
+  const names = await bar.locator("a.appbar-icon, a[href='/log'], button[aria-label='Settings']").evaluateAll((all) => all.filter((el) => (el as HTMLElement).offsetParent).map((el) => el.getAttribute("aria-label") ?? el.textContent?.trim()));
+  expect(names).toEqual(["Lake map", "Weather", "Log", "Settings"]);
   await expect(bar.getByRole("link", { name: "Lake map" })).toHaveAttribute("aria-current", "page");
   await page.goto("/map?view=list");
   await expect(page.getByRole("tab", { name: "List" })).toHaveAttribute("aria-selected", "true");
