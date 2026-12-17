@@ -12,6 +12,8 @@ import { z } from "zod";
 import { buildSpread, evaluate, MAX_RODS, seasonFor, thresholdMap, totalRods, type EngineContext, type EngineResult, type RodRow, type Season, type SpreadLine, type Target as EngineTarget } from "@recommender/engine";
 import { preferredTarget, rodInput } from "@/lib/boat";
 import { defaultTarget } from "@/lib/target";
+import { charterTarget, targetLine } from "@/lib/charter";
+import { charterUsual } from "./charter";
 import { setupTargetFor } from "@/lib/boat";
 import { ICE_NOTICE, seasonLine } from "@/lib/year-round";
 import { seasonReading } from "./season";
@@ -48,8 +50,11 @@ export const recommendInput = z.object({
   remembered: z.array(z.enum(["clarity", "lines"])).max(2).optional(),
   /** When the remembered clarity answer was given. Past the age limit the server ignores it and asks again. */
   clarity_answered_at: z.string().datetime().optional(),
-  /** The fish the angler is after. Left out, Chinook; the phone pre-picks one by month (docs/TROUT-RULES.md). */
-  target: z.enum(["chinook", "brown_trout", "lake_trout", "walleye"]).optional(),
+  /**
+   * The fish the angler is after. Left out, Chinook. "auto": the server pre-picks (preferences, then the charter logs
+   * in March to May and October, then the month; docs/TROUT-RULES.md).
+   */
+  target: z.enum(["chinook", "brown_trout", "lake_trout", "walleye", "auto"]).optional(),
   /**
    * The angler's chosen boat setup (docs/SETUP-FLOW-SPEC.md): its rods, and its name. Given, the spread uses only
    * these rods, one setup a rod. Left out, the default boat, as before.
@@ -98,6 +103,8 @@ export interface Recommendation {
   /** Only the questions the data could not answer. */
   questions: QuestionField[];
   engine: EngineResult;
+  /** What the charter logs say about the fish shown (docs/CHARTER-MONTHS.md): why it was pre-picked, or a fish they caught more of. */
+  target_line?: string | null;
   /** The boat the spread is for: the angler's named setup, or the default boat ("Default", with no rods named). */
   boat: { name: string; default: boolean; rods: number | null };
   /** Each setup on one of the angler's rods, with the depth that rod runs it at. Null with the default boat. */
@@ -180,10 +187,17 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   // The port decides the fish (docs/LAKES-WALLEYE-SPEC.md, 3): a walleye port runs the walleye rules on walleye lures,
   // whatever target the request names, and no other port can ask for them.
   const walleye = setupTargetFor(port.target_species ?? null) === "walleye";
-  const asked = input.target === "walleye" ? undefined : input.target;
-  const ruleset = rulesetForPort(all, port, walleye ? "walleye" : asked ?? "chinook");
-  const a = { ...input.answers };
+  // "auto" asks the server to pre-pick: the angler's preferred targets, then the charter logs in a shoulder month, then the month.
+  const auto = input.target === "auto";
+  const asked = input.target === "walleye" || input.target === "auto" ? undefined : input.target;
+  const prefs = input.preferred_targets ?? [];
   const month = Number(input.date.slice(5, 7));
+  // The charter logs are read only for a screen that shows the fish (it names a target or preferences); jobs that loop over ports skip it.
+  const usual = !walleye && deps.db && port.id && (input.target || prefs.length) ? await charterUsual(deps.db, { id: port.id }) : null;
+  const monthFish = charterTarget(usual, month, defaultTarget(input.date));
+  const early = asked ?? (auto && !prefs.length ? monthFish : undefined);
+  const ruleset = rulesetForPort(all, port, walleye ? "walleye" : early ?? "chinook");
+  const a = { ...input.answers };
   // A remembered clarity answer is offered again only while it is recent. Water clears and muddies in days.
   if (a.clarity && input.remembered?.includes("clarity")) {
     const maxDays = Number(ruleset.thresholds.find((t) => t.name === "clarity_answer_max_age_days")?.value ?? 3);
@@ -208,9 +222,8 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const reading = await seasonReading(deps.db, port.id, conditions, deps.now, { days: limit("cold_season_avg_days", 7), minDays: limit("cold_season_min_days", 4), maxMiles: limit("station_max_miles", 25) });
   const season = seasonFor(input.date, reading.temp, thresholdMap(ruleset.thresholds));
   // A trout target runs that species' rules (docs/TROUT-RULES.md). Offshore or staging is a Chinook question, so it is not asked.
-  // With no target picked, the angler's preferred targets choose among the season's fish; none offered, the season's own default.
-  const prefs = input.preferred_targets ?? [];
-  const target: EngineTarget = walleye ? "walleye" : asked ?? (prefs.length ? preferredTarget(season.targets, prefs) ?? defaultTarget(input.date) : "chinook");
+  // With no target picked, the angler's preferred targets choose among the season's fish; none offered, the pre-picked fish.
+  const target: EngineTarget = walleye ? "walleye" : early ?? (prefs.length ? preferredTarget(season.targets, prefs) ?? monthFish : "chinook");
   // "trout" here means any fish with its own rule set, run by this month's rules and not by the Chinook season.
   const trout = target !== "chinook";
   // The angler's rods: as many lines as rods.
@@ -412,6 +425,7 @@ export async function recommend(raw: RecommendInput, deps: { db: Queryable | nul
   const built = rodCount && status === "ok" && engine.setups.length ? buildSpread(engine.setups, rods, thresholdMap(ruleset.thresholds), walleye ? "walleye" : "salmon_trout") : null;
   const spread = built && walleye ? (deps.db && deps.user ? await spreadLeads(deps.db, deps.user.id, built, engine.setups) : built.map((l) => ({ ...l, lead: null }))) : built;
   return {
+    target_line: walleye || target === "walleye" ? null : targetLine(usual, month, target),
     season: {
       ...engine.season, station: reading.station,
       // A trout target's rules apply because the angler picked that fish, whatever the water's temperature.

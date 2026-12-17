@@ -19,7 +19,6 @@ import { ago } from "@/lib/format";
 import { todayAt } from "@/lib/home";
 import { useHomePort } from "@/lib/home-port";
 import { LAST_PORT_KEY, weatherHref } from "@/lib/weather-view";
-import { defaultTarget } from "@/lib/target";
 import type { StationReading } from "@/server/conditions";
 import type { PortInfo } from "@/server/ports";
 import type { Recommendation } from "@/server/recommend";
@@ -59,8 +58,8 @@ export function PortView({ port }: { port: PortInfo }) {
   const [station, setStation] = useState<StationReading | null>(null);
   const [showAi] = useShowSummaries();
   const date = useMemo(() => todayAt(port.time_zone), [port.time_zone]);
-  const target = defaultTarget(date);
-  const request = useMemo(() => ({ port: port.name, date, target, answers: {} }), [port.name, date, target]);
+  // The server pre-picks the fish: the charter logs in a shoulder month, else the month (docs/TROUT-RULES.md).
+  const request = useMemo(() => ({ port: port.name, date, target: "auto" as const, answers: {} }), [port.name, date]);
   // The port looked at last: the Weather screen opens on it (docs/WEATHER-RADAR.md, 2).
   useEffect(() => { try { localStorage.setItem(LAST_PORT_KEY, port.name); } catch { /* not remembered */ } }, [port.name]);
   useEffect(() => {

@@ -1,8 +1,10 @@
 "use client";
 
 import { Check } from "lucide-react";
+import Link from "next/link";
 import type { CSSProperties } from "react";
 import { fishColor } from "@/lib/fish";
+import { DNR_CREDIT } from "@/lib/sources";
 import { TARGETS, type Target } from "@/lib/target";
 
 /**
@@ -23,6 +25,20 @@ export function TargetPicker({ value, onChange }: { value: Target; onChange: (t:
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * What the DNR's charter logs say about the fish shown (docs/CHARTER-MONTHS.md): why it was pre-picked, or a fish the
+ * boats caught more of. With the DNR's credit and the rates named as Waypoint's own, as the DNR asked.
+ */
+export function TargetNote({ line }: { line: string | null | undefined }) {
+  if (!line) return null;
+  return (
+    <div className="target-note" data-target-line>
+      <p className="m-0 text-small text-ink-2">{line}</p>
+      <p className="m-0 text-small text-ink-2">{DNR_CREDIT} The rates are Waypoint&apos;s calculation. <Link href="/sources" className="inline-flex h-touch items-center text-lume-text underline underline-offset-2" data-sources-link>About this data</Link></p>
     </div>
   );
 }

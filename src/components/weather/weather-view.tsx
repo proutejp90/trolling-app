@@ -15,7 +15,6 @@ import { RadarSide } from "@/components/weather/radar-side";
 import { readHomePort } from "@/lib/home-port";
 import { accessToken } from "@/lib/supabase";
 import { todayAt } from "@/lib/home";
-import { defaultTarget } from "@/lib/target";
 import { LAST_PORT_KEY, pickWeatherPort, pickWeatherSide, RADAR_READY, SIDE_KEY, weatherHref, type WeatherSide } from "@/lib/weather-view";
 import type { StationReading } from "@/server/conditions";
 import type { PortInfo } from "@/server/ports";
@@ -79,7 +78,7 @@ export function WeatherView({ ports: listed, lakes: listedLakes }: { ports: Port
     accessToken().catch(() => null)
       .then((token) => fetch("/api/recommend", {
         method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ port: port.name, date, target: defaultTarget(date), answers: {}, ...(asked.window ? { time_window: asked.window } : {}), device_time: new Date().toISOString() }),
+        body: JSON.stringify({ port: port.name, date, target: "auto", answers: {}, ...(asked.window ? { time_window: asked.window } : {}), device_time: new Date().toISOString() }),
       }))
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then((r: Recommendation) => { if (live) setRec(r); }).catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
