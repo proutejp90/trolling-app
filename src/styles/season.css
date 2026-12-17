@@ -1,0 +1,76 @@
+/* Home's season card (docs/SEASON-CARD.md), the owner's option C. Home's card, corners and margins
+   (docs/HOME-REFINE.md). The lead fish's colour comes in as --season-fish, each other fish's as --row-fish; in Red
+   light every fish colour is the theme's ink (waterline-additions.css). */
+.season-card { padding: var(--h1c-pad) var(--h1c-pad) 0; }
+/* The card is faintly tinted in the lead fish's colour from the top right. */
+.season-tinted { background-image: radial-gradient(120% 70% at 100% 0%, color-mix(in srgb, var(--season-fish) 16%, transparent), transparent 60%), var(--glass-panel); }
+
+.season-kicker { margin: 0; font-size: 12px; line-height: 16px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+
+/* The lead fish: its colour tile, "Most kept" and its name, and Peak on the right. */
+.season-hero { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; min-height: 48px; }
+.season-tile { width: 32px; height: 32px; border-radius: var(--radius-control, 8px); background: linear-gradient(145deg, var(--season-fish), color-mix(in srgb, var(--season-fish) 60%, transparent)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--season-fish) 60%, transparent), 0 6px 18px color-mix(in srgb, var(--season-fish) 28%, transparent); }
+.season-hero-words { display: flex; flex-direction: column; min-width: 0; }
+.season-hero-name { font-size: 26px; line-height: 30px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Peak: a word and a star, outlined in lume. Never a lume fill: those are for things you can tap. */
+.season-peak { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 6px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-glass-lume-text) 55%, transparent); color: var(--on-glass-lume-text); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.season-peak-sm { height: 20px; padding: 0 6px; }
+
+.season-sentence { display: flex; align-items: center; min-height: 32px; margin: 0; font-size: 15px; line-height: 20px; color: var(--ink); }
+
+/* The lead fish's season: one smooth line with a soft fill, this month a dot, a drop line and a month pill. */
+.season-curve { display: block; width: 100%; height: auto; margin: var(--space-1) 0 var(--gap-in); overflow: visible; }
+.season-axis { stroke: var(--glass-hair); }
+.season-fill-top { stop-color: var(--season-fish); stop-opacity: .42; }
+.season-fill-bottom { stop-color: var(--season-fish); stop-opacity: 0; }
+.season-glow-in { stop-color: var(--season-fish); stop-opacity: .55; }
+.season-glow-out { stop-color: var(--season-fish); stop-opacity: 0; }
+.season-line { fill: none; stroke: var(--season-fish); stroke-width: 2.5; stroke-linecap: round; }
+.season-drop { stroke: var(--season-fish); stroke-width: 1.5; stroke-dasharray: 2 3; opacity: .8; }
+.season-dot { fill: var(--surface-1); stroke: var(--season-fish); stroke-width: 2.5; }
+.season-pill { fill: var(--season-fish); }
+.season-pill-text { fill: var(--bg); font-size: 12px; font-weight: 600; }
+.season-tick { fill: var(--ink-3); font-size: 12px; }
+.season-tick-now, .season-tick-lit { fill: var(--ink); font-weight: 600; }
+
+/* Also biting: name, a five-step meter against the lead fish, and Peak. */
+.season-also { margin: 0; padding-top: var(--space-2); border-top: var(--stroke-hairline) solid var(--glass-hair); font-size: 12px; line-height: 16px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.season-rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.season-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 56px 72px; column-gap: 12px; align-items: center; height: 44px; }
+.season-name { display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; }
+.season-square { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--row-fish); box-shadow: 0 0 8px color-mix(in srgb, var(--row-fish) 50%, transparent); }
+.season-meter { display: inline-flex; align-items: flex-end; gap: 4px; height: 24px; }
+.season-meter > span { width: 8px; border-radius: 2px; background: var(--glass-track); }
+.season-meter > span.on { background: var(--row-fish); }
+.season-badge { display: flex; justify-content: flex-end; }
+
+/* Too few trips: the year as a ribbon, the run lit and this month marked. */
+.season-thin-head { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; color: var(--ink); }
+.season-thin { margin: var(--space-1) 0 0; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+.season-ribbon { display: block; width: 100%; height: auto; margin: var(--gap-in) 0; overflow: visible; }
+.season-ribbon-track { fill: var(--glass-track); }
+.season-ribbon-run { fill: var(--fish-chinook); opacity: .85; }
+.season-ribbon-ring { fill: none; stroke: var(--ink); stroke-width: 2; }
+.season-ribbon-dot { fill: var(--ink); }
+.season-ribbon-now { fill: var(--ink); font-size: 12px; font-weight: 600; }
+
+/* The link row: the whole row is the target, 48px. */
+.season-link { display: flex; align-items: center; justify-content: space-between; min-height: var(--touch); margin: var(--gap-in) calc(-1 * var(--h1c-pad)) 0; padding: 0 var(--h1c-pad); border-top: var(--stroke-hairline) solid var(--glass-hair); color: var(--on-glass-lume-text); font-weight: 600; text-decoration: none; }
+.season-link:focus-visible { outline: 2px solid var(--lume-text); outline-offset: -2px; }
+.season-credit { margin: var(--gap-in) 0 0; padding: 0 var(--h1c-pad); font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.season-about { display: inline-flex; align-items: center; min-height: var(--touch); color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
+
+/* Loading: the same shapes, flat. */
+.season-ghost { display: inline-block; height: 12px; border-radius: 4px; background: var(--glass-track); }
+.season-ghost-tile { background: var(--glass-track); box-shadow: none; }
+.season-ghost-wave { fill: var(--glass-track); }
+
+/* A new port or month: the card fades in and the meters rise, once. None with reduced motion. */
+.season-in { animation: season-fade var(--motion-base) ease-out both; }
+.season-in .season-meter > span.on { animation: season-rise var(--motion-slow) ease-out both; transform-origin: bottom; }
+@keyframes season-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes season-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .season-in, .season-in .season-meter > span.on { animation: none; }
+}

@@ -45,11 +45,13 @@
 
 :root, [data-theme="night"] {
   /* Species squares (docs/HOME-REFINE.md, section 6). */
-  --fish-chinook: #9fb4ff;
-  --fish-coho: #c9a6ff;
-  --fish-steelhead: #ff9eb5;
-  --fish-brown-trout: #e0b070;
-  --fish-lake-trout: #a8c4b8;
+  /* The fish colours (docs/SEASON-CARD.md, the owner's mix, 16 Dec 2026): every pair kept apart for colour-blind
+     viewers and 3:1 on Night's card, checked with the dataviz validator. */
+  --fish-chinook: #0082eb;
+  --fish-coho: #ba406b;
+  --fish-steelhead: #eb7c00;
+  --fish-brown-trout: #966a00;
+  --fish-lake-trout: #66a566;
   /* Stats' depth by speed boxes (docs/LOG-SCREENS.md, section 4): hit rate from 0% to 50% and above, white words with a soft shadow. */
   --rate-0: #17306b;
   --rate-20: #1f5bb5;
@@ -128,11 +130,12 @@
 
 [data-theme="day"] {
   /* Species squares (docs/HOME-REFINE.md, section 6). */
-  --fish-chinook: #9fb4ff;
-  --fish-coho: #c9a6ff;
-  --fish-steelhead: #ff9eb5;
-  --fish-brown-trout: #e0b070;
-  --fish-lake-trout: #a8c4b8;
+  /* Day's own steps of the same five, 3:1 on Day's card. */
+  --fish-chinook: #3659a6;
+  --fish-coho: #b33366;
+  --fish-steelhead: #db5400;
+  --fish-brown-trout: #884800;
+  --fish-lake-trout: #318e30;
   /* Stats' depth by speed boxes (docs/LOG-SCREENS.md, section 4): hit rate from 0% to 50% and above, white words with a soft shadow. */
   --rate-0: #1a3a80;
   --rate-20: #2160c4;

@@ -97,6 +97,8 @@ export const thresholds: Threshold[] = [
   t("charter_years", 10, "y", "How many of the newest years of the DNR's charter logs the Usually, by month card sums (docs/CHARTER-MONTHS.md).", true),
   t("charter_min_hours", 500, "h", "A month needs at least this many charter angler hours in those years before it shows a catch rate.", true),
   t("charter_min_years", 3, "y", "A month needs charter hours in at least this many of those years before it shows a catch rate.", true),
+  t("season_min_hours", 1000, "h", "Home's season card: a month needs at least this many charter angler hours over the charter_years window (docs/SEASON-CARD.md). The cards are rebuilt when the charter months are loaded.", true),
+  t("season_min_years", 5, "y", "Home's season card: a month needs charter hours in at least this many years of that window.", true),
   t("report_neighbor_miles", 30, "mi", "A fishing report from a port within this distance stands in when a port has none of its own.", true),
   t("obs_max_age_hours", 24, "h", "Buoy readings older than this are not used at all.", true),
 
