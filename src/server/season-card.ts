@@ -4,7 +4,7 @@
  * db:seed:charter). `seasonCard` is the request path: one row read.
  */
 import type { CharterMonth } from "@/lib/charter";
-import { SEASON_DEFAULTS, seasonCards, type SeasonCard, type SeasonOptions } from "@/lib/season-card";
+import { SEASON_DEFAULTS, fullSeason, seasonCards, type FullSeason, type SeasonCard, type SeasonOptions } from "@/lib/season-card";
 import type { Queryable } from "./db";
 
 /** The card's window and floors, from the owner's thresholds, falling back to the spec's values. */
@@ -45,4 +45,12 @@ export async function seasonCard(q: Queryable, port: string, month: number): Pro
     `select s.card from public.charter_season s join public.ports p on p.id = s.port_id
       where ${UUID.test(port) ? "p.id = $1::uuid" : "lower(p.name) = lower($1)"} and s.month = $2`, [port, month]);
   return (rows[0]?.card as SeasonCard | undefined) ?? null;
+}
+
+/** The whole charter season at one port, for the catches page, worked out on request from its charter months. */
+export async function charterFull(q: Queryable, portId: string): Promise<FullSeason | null> {
+  const rows = (await q.query(
+    `select p.name as port, c.year, c.month, c.angler_hours::float as hours, c.catch
+       from public.charter_months c join public.ports p on p.id = c.port_id where p.id = $1`, [portId])).rows as CharterMonth[];
+  return fullSeason(rows, await seasonOptions(q));
 }

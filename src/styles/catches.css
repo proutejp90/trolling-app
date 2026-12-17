@@ -56,3 +56,82 @@
 [data-charter-usual] .viz-plot { border-radius: 8px; }
 [data-charter-usual] .viz-cell { border-radius: 2px; }
 [data-charter-usual] .viz-pill { border-radius: 8px; }
+
+/* The catches page in sections (owner's board "Port page · Leland catches, Waterline colours"): each section's label
+   sits outside its card, 8 above it; measured water is sonar, out of season is a warn chip, picked things lume-soft. */
+.catches-section { display: flex; flex-direction: column; gap: var(--gap-in); min-width: 0; }
+.catches-label { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 32px; padding: 0 var(--space-1); }
+.catches-label .wl-label { color: var(--ink-2); }
+.catches-page [data-dnr-section] { gap: var(--gap-section); }
+.catches-page .reports-switch .lake-tab[aria-selected="true"] { background: var(--lume-soft); color: var(--lume-text); }
+.catches-page [data-invitation] .dash-head { padding: var(--space-3) var(--space-4) 0; }
+.catches-page .wl-zone-bar { border-radius: 2px; }
+.dnr-off-head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.dnr-headline { display: flex; flex-direction: column; gap: 2px; }
+.dnr-headline-text { margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; color: var(--ink); }
+.dnr-kicker-on { color: var(--on-glass-lume-text, var(--lume-text)); }
+.dnr-plot { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: var(--space-2); }
+.dnr-ticks { position: relative; height: 200px; }
+.dnr-ticks > span { position: absolute; right: 0; transform: translateY(-50%); font-size: 12px; line-height: 14px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.dnr-ticks > span:first-child { transform: none; }
+.dnr-ticks > span:last-child { transform: translateY(-100%); }
+.dnr-grid { position: absolute; left: 0; right: 0; height: 0; border-top: var(--stroke-hairline) solid var(--glass-hair, var(--border)); }
+.dnr-down { background: var(--sonar); }
+.dnr-key-down { background: var(--sonar); }
+.dnr-none { position: absolute; top: 8px; left: 0; right: 0; font-size: 12px; text-align: center; color: var(--ink-3); }
+.dnr-col[aria-pressed="true"] .dnr-track { background: var(--lume-soft); box-shadow: inset 0 0 0 2px var(--lume-edge); }
+.dnr-col[aria-pressed="true"] .dnr-down { box-shadow: none; }
+.dnr-col[aria-pressed="true"] .dnr-date { color: var(--on-glass-lume-text, var(--lume-text)); font-weight: 700; }
+.catch-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.catch-steps > span { height: 12px; border-radius: 2px; background: var(--glass-track); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.catch-steps > span.on { background: var(--sonar); box-shadow: none; }
+.catch-note { display: flex; gap: var(--space-2); margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control, 8px); background: var(--sonar-soft); color: var(--sonar); }
+.catch-note svg { flex: none; margin-top: 2px; }
+
+/* Charter season (docs/SEASON-CARD.md, "Full season"): month chips, three views, the season card's colours. */
+.cs-months { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px; }
+.cs-month { min-height: var(--touch); border: 0; border-radius: var(--radius-control, 8px); background: var(--glass-control, var(--surface-3)); color: var(--ink-2); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.cs-month[aria-pressed="true"] { background: var(--lume-soft); color: var(--lume-text); box-shadow: inset 0 0 0 2px var(--lume-edge); }
+.cs-month:focus-visible, .cs-view:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cs-lead { display: flex; flex-direction: column; gap: 2px; min-height: 48px; padding: 0 var(--space-1); }
+.cs-line { margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; color: var(--ink); }
+.cs-views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: var(--radius-tile, 12px); border: var(--stroke-hairline) solid var(--border-strong); }
+.cs-view { min-height: var(--touch); border: 0; border-radius: var(--radius-control, 8px); background: none; color: var(--ink-2); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.cs-view[aria-selected="true"] { background: var(--lume-soft); color: var(--lume-text); box-shadow: inset 0 0 0 2px var(--lume-edge); }
+.cs-card { display: flex; flex-direction: column; gap: var(--gap-in); padding: var(--space-3) var(--space-4); }
+.cs-rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.cs-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: var(--space-3); align-items: center; min-height: 72px; border-top: var(--stroke-hairline) solid var(--glass-hair); }
+.cs-row:first-child { border-top: 0; }
+.cs-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cs-fish { display: block; font-size: 15px; line-height: 20px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.cs-sub { display: block; font-size: 13px; line-height: 18px; color: var(--ink-3); white-space: nowrap; }
+.cs-peak { display: inline-flex; align-items: center; gap: 4px; color: var(--on-glass-lume-text, var(--lume-text)); font-weight: 600; }
+.cs-spark { display: block; width: 100%; height: 56px; overflow: visible; }
+.cs-fill-top { stop-color: var(--row-fish); stop-opacity: .38; }
+.cs-fill-bottom { stop-color: var(--row-fish); stop-opacity: 0; }
+.cs-line-path { fill: none; stroke: var(--row-fish); stroke-width: 2.2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.cs-drop { stroke: var(--row-fish); stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+.cs-dot { fill: var(--surface-1); stroke: var(--row-fish); stroke-width: 2.2; }
+.cs-best { fill: var(--row-fish); }
+.cs-axis { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: var(--space-3); }
+.cs-axis > div { display: flex; }
+.cs-axis > div > span { flex: 1; text-align: center; font-size: 12px; color: var(--ink-3); }
+.cs-axis > div > span.on { color: var(--ink); font-weight: 700; }
+.cs-together { display: block; width: 100%; height: auto; overflow: visible; }
+.cs-col { fill: var(--lume-soft); }
+.cs-legend { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.cs-legend > li { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 15px; font-weight: 600; color: var(--ink); border-top: var(--stroke-hairline) solid var(--glass-hair); }
+.cs-legend .cs-peak { margin-left: auto; font-size: 13px; }
+.cs-swatch { flex: none; display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--row-fish); margin-right: 6px; }
+.cs-legend .cs-swatch { width: 16px; height: 3px; margin-right: 0; }
+.cs-table-wrap { overflow-x: auto; }
+.cs-table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.cs-table th, .cs-table td { padding: 10px 4px; text-align: right; color: var(--ink-2); font-weight: 500; }
+.cs-table th[scope="row"], .cs-table thead th:first-child { text-align: left; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.cs-table thead th { color: var(--ink-3); }
+.cs-table tbody tr { border-top: var(--stroke-hairline) solid var(--glass-hair); }
+.cs-table .on { background: var(--lume-soft); color: var(--ink); font-weight: 700; }
+.cs-star { color: var(--on-glass-lume-text, var(--lume-text)); }
+.cs-note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-3); }
+.cs-out { padding: 0 var(--space-1); }
+[data-charter-season] .season-credit { padding: 0 var(--space-1); }

@@ -48,7 +48,7 @@ test("Grand Haven in May: three fish, Chinook Peak, the sentence, the link and t
   await expect(card(page).getByText("Peak", { exact: true })).toHaveCount(1);
   await expect(card(page).locator("[data-season-sentence]")).toHaveText("Best chinook month of the year here.");
   const link = card(page).locator("[data-season-link]");
-  await expect(link).toHaveAttribute("href", "/port/grand-haven/catches#charter-usual");
+  await expect(link).toHaveAttribute("href", "/port/grand-haven/catches?month=5#charter-season");
   expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(48);
   // The credit sits outside the card, the DNR's line word for word, then ours.
   await expect(card(page).locator("[data-season-credit]")).toHaveText("Data derived from the Michigan Department of Natural Resources. Bars and ratings are Waypoint's calculations. About this data");
@@ -133,7 +133,7 @@ test("About this data opens Sources: the DNR's statement in full with Waypoint n
   await card(page).getByRole("link", { name: "About this data" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Sources" })).toBeVisible();
   await expect(page.locator("[data-dnr-statement]")).toContainText("Waypoint is solely responsible for how it selects, summarizes, interprets, combines, updates, and displays that information");
-  await expect(page.getByText(/Home's season card\./)).toBeVisible();
+  await expect(page.getByText(/Home's season card and the catches page's charter season\./)).toBeVisible();
   await expect(page.getByText(/2016 to 2025/).first()).toBeVisible();
   await expect(page.getByText(/at least 85% of that fish's own best month/)).toBeVisible();
 });

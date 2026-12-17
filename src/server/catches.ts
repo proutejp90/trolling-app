@@ -14,6 +14,8 @@ import { recentFrom, seasonFrom, type DnrRow, type DnrSeason } from "@/lib/catch
 import type { Queryable } from "./db";
 import { charterUsual } from "./charter";
 import type { Usual } from "@/lib/charter";
+import type { FullSeason } from "@/lib/season-card";
+import { charterFull } from "./season-card";
 import { portWorked } from "./lakes";
 
 const sha = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
@@ -98,6 +100,8 @@ interface Common {
   season: DnrSeason; lake: LakeToday | null;
   /** What the DNR's charter logs usually give here by month (docs/CHARTER-MONTHS.md); null where there are none. */
   usual: Usual | null;
+  /** The port's whole charter season, kept fish, on the season card's rules (docs/SEASON-CARD.md); null where none. */
+  full: FullSeason | null;
   /** The port's month today, 1 to 12, for the card's line about this month. */
   month: number;
 }
@@ -156,7 +160,7 @@ export async function catchReport(q: Queryable, ask: { port: string; nearby: boo
     const { rows } = await q.query(`select s.port_id, count(distinct s.reporter_hash)::int as n from public.shared_catches s where s.port_id = any($1) and ${live} group by s.port_id`, [ids, ...base]);
     return new Map(rows.map((r) => [r.port_id as string, Number(r.n)]));
   };
-  const common: Common = { port: home.name, sharer, window_days: lim.days, needed: lim.min, season: await dnrSeason(q, home.id, today, lim.dnrDays), lake: await lakeToday(q, home.id, ask.now), usual: await charterUsual(q, { id: home.id }), month: Number(today.slice(5, 7)) };
+  const common: Common = { port: home.name, sharer, window_days: lim.days, needed: lim.min, season: await dnrSeason(q, home.id, today, lim.dnrDays), lake: await lakeToday(q, home.id, ask.now), usual: await charterUsual(q, { id: home.id }), full: await charterFull(q, home.id), month: Number(today.slice(5, 7)) };
   const here = (await reportersAt([home.id])).get(home.id) ?? 0;
   let ports = [home];
   // A port on a lake with basins falls back to its basin's figures, then the agency's report, then the starting pattern.

@@ -2268,3 +2268,14 @@ The owner's "Home season card" spec, built in the design the owner chose from th
 - **The month is the day Home shows,** so a planned day next month speaks for next month.
 - **The fish colours changed app-wide.** The owner chose a mix of the three checked sets mocked up (Deep lake, Natural, Tackle glow). The old pastels failed the validator (Chinook and coho ΔE 6 with normal vision). Night and Day each have their own checked steps; see `docs/SEASON-CARD.md`, Colours. `docs/HOME-REFINE.md` section 6 is updated.
 - **Owner decisions still open from the spec:** "Peak" is the word for now (or Prime, or Best month); perch is left off, including at St. Joseph and South Haven; the site operator in the DNR statement is Waypoint, as #237 set.
+
+## The catches page in Waterline colours, with the full season (17 Dec 2026)
+
+The owner approved the board "Port page · Leland catches, Waterline colours" ("i like this", then "yes" to building it).
+
+- **Charter season replaces Usually, by month.** The new section counts kept fish only, on the season card's rules, so Home's card and its "See full season" agree; the old grid counted kept and released fish on lower floors (500 hours, 3 years). Ask's `get_season` still reads the kept-and-released sums. One effect: Ludington's October (and other months over 500 hours but under 1000) no longer gets a rate on the catches page.
+- **Corners stay the catches page's** (16, 12, 8, 2) rather than the board's 20: the page's own grid test holds them, and Home uses the same three.
+- **Lume** only on things you tap or have picked; picked is lume-soft with a lume edge, as Waterline says. Peak on this page is "Peak now" in lume text with a star, not a boxed tag, to keep the corner sizes.
+- **Measured water is sonar** (surface, break, water, how far down); the water column's warm and cold bands are the zone tokens and labelled in feet. The break is the lake model's, so the bar says modeled.
+- **Section gaps** are `--gap-section` between the DNR and charter sections (docs/SPACING.md), labels 8 above their cards.
+- **Home's link** carries the month (`?month=5#charter-season`), so the page opens on the card's month.

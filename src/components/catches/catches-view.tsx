@@ -4,7 +4,7 @@
  * "· turning on sharing" and "· fewer than 5 anglers"). Totals only, never a single catch or trip. Patterns and
  * speeds are for anglers who share: the server sends them to no one else, so the locked rows hold no names.
  */
-import { ArrowLeft, Lock } from "lucide-react";
+import { ArrowLeft, Info, Lock } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Bars } from "@/components/charts/bars";
@@ -16,7 +16,7 @@ import { accessToken } from "@/lib/supabase";
 import { swatchParts } from "@/lib/swatch";
 import type { PortInfo } from "@/server/ports";
 import type { CatchReport } from "@/server/catches";
-import { CharterUsual } from "./charter-usual";
+import { CharterSeason } from "./charter-season";
 import { DnrOffSeason, DnrRecent, DnrSeasonChart } from "./dnr-season";
 import { ShareExplainer, SharingCard, useSharing } from "./sharing";
 
@@ -129,17 +129,16 @@ function Report({ r }: { r: Extract<Data, { state: "report" }> }) {
 
 function Few({ r }: { r: Extract<Data, { state: "few" }> }) {
   return (
-    <>
-      <section className="wl-panel wl-glass-panel" aria-labelledby="few-title" data-few>
-        <div className="share-body">
-          <p id="few-title" className="font-semibold text-ink">{r.reporters} of the {r.needed} anglers needed have shared here this week</p>
-          <span className="catch-progress" role="progressbar" aria-labelledby="few-title" aria-valuemin={0} aria-valuemax={r.needed} aria-valuenow={r.reporters}>
-            <span style={{ width: `${Math.min(100, (r.reporters / r.needed) * 100)}%` }} />
-          </span>
-          <p className="text-small text-ink-2">Anglers&apos; catches show once {r.needed} different anglers have shared at {r.port} in {r.window_days} days. Until then, the figures above come from the DNR&apos;s weekly reports.</p>
-        </div>
-      </section>
-    </>
+    <section className="catches-section" aria-labelledby="few-label" data-few>
+      <div className="catches-label"><h2 id="few-label" className="wl-label m-0">From anglers</h2></div>
+      <div className="wl-panel wl-glass-panel share-body">
+        <p id="few-title" className="font-semibold text-ink">{r.reporters} of the {r.needed} anglers needed have shared here this week</p>
+        <span className="catch-steps" role="progressbar" aria-labelledby="few-title" aria-valuemin={0} aria-valuemax={r.needed} aria-valuenow={r.reporters}>
+          {Array.from({ length: r.needed }, (_, i) => <span key={i} className={i < r.reporters ? "on" : ""} />)}
+        </span>
+        <p className="catch-note text-small"><Info size={14} strokeWidth={2.5} aria-hidden="true" /><span>Anglers&apos; catches show once {r.needed} different anglers have shared at {r.port} in {r.window_days} days. Until then, the figures above come from the DNR&apos;s weekly reports.</span></p>
+      </div>
+    </section>
   );
 }
 
@@ -195,14 +194,14 @@ export function CatchesView({ port }: { port: PortInfo }) {
       {data?.fallback?.label ? <p className="font-semibold text-ink" data-fallback-label={data.fallback.level}>{data.fallback.label}</p> : null}
       {!data && !error ? <LoadingLines label="Loading catches…" lines={5} /> : null}
       {/* What's working from the DNR's reports and the lake model, with or without anglers (docs/CATCHES-DNR.md, 2). */}
-      {data && data.state === "few" ? <div className="flex min-w-0 flex-col gap-4" data-dnr-section><DnrRecent season={data.season} /><DnrOffSeason season={data.season} lake={data.lake} port={port.name} /><DnrSeasonChart season={data.season} /><CharterUsual usual={data.usual} port={port.name} month={data.month} /></div> : null}
+      {data && data.state === "few" ? <div className="flex min-w-0 flex-col gap-4" data-dnr-section><DnrRecent season={data.season} /><DnrOffSeason season={data.season} lake={data.lake} port={port.name} /><DnrSeasonChart season={data.season} /><CharterSeason full={data.full} port={port.name} month={data.month} /></div> : null}
       {data?.state === "report" ? (
         <div key={nearby ? "nearby" : "port"} role="tabpanel" aria-label={nearby ? "With nearby" : "This port"} data-dir={nearby ? undefined : "back"} className="flex min-w-0 flex-col gap-3">
           {nearby && data.ports.length > 1 ? <p className="text-small text-ink-2">{data.ports.join(", ")}. A neighbor counts only once {data.needed} anglers shared there too.</p> : null}
           {nearby && data.ports.length === 1 ? <p className="text-small text-ink-2">No neighbor has {data.needed} anglers sharing yet, so this is {port.name} alone.</p> : null}
           <Report r={data} />
           <DnrRecent season={data.season} /><DnrSeasonChart season={data.season} />
-          <CharterUsual usual={data.usual} port={port.name} month={data.month} />
+          <CharterSeason full={data.full} port={port.name} month={data.month} />
         </div>
       ) : null}
       {data?.state === "few" ? <div key={nearby ? "few-nearby" : "few"} role="tabpanel" aria-label={nearby ? "With nearby" : "This port"}><Few r={data} /></div> : null}

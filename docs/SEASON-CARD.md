@@ -13,7 +13,7 @@ On Home, after On the water now and the radar card, before Go deeper. It speaks 
 All worked out once, when the charter months are loaded (`db:seed`, `db:seed:charter`, `db:seed:sql`), by `seasonCards` in `src/lib/season-card.ts`, and stored one card per port and month in `charter_season` (`src/server/season-card.ts`). Home reads one row through `GET /api/season?port=&month=`. Nothing is computed on the request path.
 
 - **Window:** the last `charter_years` (10) years of the logs: 2016 to 2025. Stored with each card.
-- **Rate:** kept fish over angler hours, per 100 hours. Released fish are left out (the catches page's Usually, by month card counts both).
+- **Rate:** kept fish over angler hours, per 100 hours. Released fish are left out.
 - **A month shows** with at least `season_min_hours` (1,000) angler hours over the window, in at least `season_min_years` (5) of its years. 59 of the 87 port-months with any charter hours qualify.
 - **Which fish:** Chinook, coho, steelhead, lake trout, brown trout, at 2 kept per 100 hours or more this month, if it reaches 3 in some qualifying month at the port. Highest first, at most four.
 - **Peak:** this month is at least 85% of that fish's own best qualifying month at the port.
@@ -27,7 +27,7 @@ All worked out once, when the charter months are loaded (`db:seed`, `db:seed:cha
 - **The sentence,** when there is one.
 - **Its season:** one smooth line with a soft fill in the fish's colour, one point per charter month, zero on the base line and the season's best at the top; this month a dot with a dashed drop line and a month pill. No numbers on the face. A screen reader gets the same as words: "Chinook through the charter season, kept per 100 angler hours: April about 13, May about 25 (this month), …".
 - **Also biting:** each other fish with its colour square, a five-step meter against the lead fish (`seasonMeter`), and a small Peak tag when it is. Each row's screen-reader name: "Coho, about 7 kept per 100 charter angler hours."
-- **See full season** goes to the port's catches page, Usually, by month (`/port/<slug>/catches#charter-usual`), which has every month and fish as numbers and a table.
+- **See full season** goes to the port's catches page, Charter season, with the card's month picked (`/port/<slug>/catches?month=5#charter-season`).
 - **Credit,** under the card: the DNR's line word for word, ours, and About this data (`/sources`, which has the DNR's statement and how these figures are worked out).
 - **Too few trips:** "Off season here", "Too few charter trips in October to say.", "Charters here usually run May to September.", and the year as a ribbon: the run lit, this month marked "Now".
 - **Loading:** the same shapes, flat, at a three-fish card's height. **Error:** no card; Home carries on.
@@ -48,6 +48,17 @@ The fish colours are app-wide (`--fish-*` in `src/styles/waterline-additions.css
 | Brown trout | #966a00 | #884800 | ink |
 
 Checked with the dataviz validator over every pair (`--pairs all`): Night against its card (#12171c), Day against its (#f1f3f6). Both pass the lightness band, chroma, normal-vision separation (worst ΔE 16.2 Night, 15.5 Day) and 3:1 contrast. Colour-blind separation is in the 6 to 8 band for one pair each (Night steelhead and lake trout, 7.6; Day steelhead and lake trout, 7.0), which the validator allows only with secondary encoding: here every fish is named in words beside its colour.
+
+## Full season (the catches page)
+
+The owner's boards "Home · Season card, full season" and "Port page · Leland catches, Waterline colours". The catches page's Charter season section shows the port's whole charter season on this card's rules: kept fish per 100 angler hours, the newest ten years, the same month floors, FISH_BEST_MIN for a fish to be drawn and Peak at 85% of its own best month. `fullSeason` in `src/lib/season-card.ts`; the server works it out on request from `charter_months` (`charterFull`).
+
+- **Month chips,** one a charter month that qualifies. The page opens on `?month=` from Home's link, else this month, else none (off season: the line says when charters run and each curve marks its best month).
+- **The line** for the picked month: the card's sentence, or, when none fits, "Lake trout is the most kept fish here in September."
+- **Three views of the same numbers:** Each fish (a small curve each, its own scale, the picked month marked, "Peak now" or "Best in May"); Together (every drawn fish on one scale with grid lines, the month's column lit); Table (every fish and month, the month lit, * on a Peak, "<0.1" for a trace). Fish under 3 in every month are named as left off and are in the table.
+- **Credit** as on the card, and About this data.
+
+It replaced the Usually, by month grid (`docs/CHARTER-MONTHS.md`), which counted kept and released fish.
 
 ## Not in this card
 

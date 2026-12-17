@@ -35,6 +35,7 @@ The report job runs it on every new paragraph. `scripts/backfill-report-depths.m
 
 - **What's working, from the DNR:** the last 4 reports summed up (lure, how far down, water depth), then every boat report of the season as a bar of how far down over the water depth fished. Tap a bar for the DNR's own words.
 - **Off-season:** the page says the reports run spring to fall, shows the lake model for today, and last fall's final reports.
-- **Usually, by month:** from the DNR's charter logs, 2016 to 2025 (`docs/CHARTER-MONTHS.md`).
+- **Charter season:** from the DNR's charter logs, kept fish, 2016 to 2025 (`docs/SEASON-CARD.md`, Full season).
+- **Look (Dec 2026, the owner's board "Port page · Leland catches, Waterline colours"):** each section's label sits outside its card. Out of season is a warn chip with an icon and the words; the lake model's surface, break and water are sonar, with the water column under them as warm and cold bands labelled in feet (Waterline's ZoneBar; none when the water is mixed). The depth chart has a feet scale and a headline: the tapped report's depths in words, or the newest report's. The 5-angler meter is five steps, with the count in words and the note on sonar-soft. Picked things are lume-soft with a lume edge.
 
 Built: the API's catches answer carries `season` (each boat report with depths in the last 240 days, and the last reports inside `report_max_age_days` summed up) and `lake` (the model at the port's mid point, within two days). The page shows them above the anglers' figures when a port has fewer than 5 anglers, and under them when it has more. `src/lib/catches-dnr.ts` does the shaping, with tests.

@@ -49,7 +49,8 @@ const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * Every month's card for one port, or null when no month qualifies (the card is not shown at all). A month that
  * doesn't qualify, including a month with no trips, is the thin card.
  */
-export function seasonCards(rows: CharterMonth[], o: SeasonOptions): Map<number, SeasonCard> | null {
+/** Kept fish per 100 angler hours for every month that qualifies, over the window's years. Null when no rows have hours. */
+function monthRates(rows: CharterMonth[], o: SeasonOptions): { from: number; to: number; rates: Map<number, Record<string, number>> } | null {
   const used = rows.filter((r) => r.hours > 0);
   if (!used.length) return null;
   const to = Math.max(...used.map((r) => r.year)), from = Math.max(to - o.years + 1, Math.min(...used.map((r) => r.year)));
@@ -68,7 +69,13 @@ export function seasonCards(rows: CharterMonth[], o: SeasonOptions): Map<number,
     if (m.hours < o.minHours || m.years.size < o.minYears) continue;
     rates.set(month, Object.fromEntries(CHARTER_FISH.map((s) => [s, ((m.kept.get(s) ?? 0) / m.hours) * 100])));
   }
-  if (!rates.size) return null;
+  return { from, to, rates };
+}
+
+export function seasonCards(rows: CharterMonth[], o: SeasonOptions): Map<number, SeasonCard> | null {
+  const mr = monthRates(rows, o);
+  if (!mr || !mr.rates.size) return null;
+  const { from, to, rates } = mr;
   const best = Object.fromEntries(CHARTER_FISH.map((s) => [s, Math.max(...[...rates.values()].map((r) => r[s]!))]));
   const qualifying = [...rates.keys()].sort((a, b) => a - b);
   const run = `Charters here usually run ${MONTH_NAMES[qualifying[0]! - 1]} to ${MONTH_NAMES[qualifying.at(-1)! - 1]}.`;
@@ -166,3 +173,62 @@ export function seasonRibbon(months: number[], month: number) {
 /** The curve's meaning in words, for a screen reader: the curve itself is hidden from it. */
 export const seasonSummary = (name: string, season: SeasonPoint[], month: number) =>
   `${name} through the charter season, kept per 100 angler hours: ${season.map((p) => `${MONTH_NAMES[p.month - 1]} about ${Math.round(p.rate)}${p.month === month ? " (this month)" : ""}`).join(", ")}.`;
+
+/** One fish across the port's charter season, for the catches page (docs/SEASON-CARD.md, "Full season"). */
+export interface SeasonFish {
+  species: string;
+  name: string;
+  /** Kept per 100 angler hours, one a charter month, in the order of FullSeason.months. */
+  rates: number[];
+  /** The month of its best rate here. */
+  best: number;
+  /** Months within PEAK_SHARE of that best; empty for a fish that never reaches FISH_BEST_MIN. */
+  peaks: number[];
+  /** Drawn as a curve: it reaches FISH_BEST_MIN in some month here. The rest are in the table only. */
+  shown: boolean;
+}
+export interface FullSeason {
+  from_year: number;
+  to_year: number;
+  /** The charter months that qualify, in order. */
+  months: number[];
+  /** Every charter fish, the drawn ones first, most kept at its best first. */
+  fish: SeasonFish[];
+  /** Each charter month's line, the season card's sentence or, when none fits, which fish is kept most. */
+  lines: Record<number, string>;
+}
+
+/** The whole charter season at one port, on the season card's rules. Null when no month qualifies. */
+export function fullSeason(rows: CharterMonth[], o: SeasonOptions): FullSeason | null {
+  const mr = monthRates(rows, o);
+  const cards = seasonCards(rows, o);
+  if (!mr || !mr.rates.size || !cards) return null;
+  const months = [...mr.rates.keys()].sort((a, b) => a - b);
+  const fish: SeasonFish[] = CHARTER_FISH.map((s) => {
+    const rates = months.map((m) => mr.rates.get(m)![s]!);
+    const top = Math.max(...rates);
+    const shown = top >= FISH_BEST_MIN;
+    return { species: s, name: FISH_NAMES[s]!, rates, best: months[rates.indexOf(top)]!, peaks: shown ? months.filter((_, i) => rates[i]! >= PEAK_SHARE * top) : [], shown };
+  }).sort((a, b) => Number(b.shown) - Number(a.shown) || Math.max(...b.rates) - Math.max(...a.rates));
+  const lines: Record<number, string> = {};
+  for (const m of months) {
+    const card = cards.get(m);
+    const lead = fish.filter((f) => f.shown).sort((a, b) => b.rates[months.indexOf(m)]! - a.rates[months.indexOf(m)]!)[0];
+    lines[m] = card?.state === "normal" && card.sentence ? card.sentence : lead ? `${lead.name} is the most kept fish here in ${MONTH_NAMES[m - 1]}.` : `Few fish kept here in ${MONTH_NAMES[m - 1]}.`;
+  }
+  return { from_year: mr.from, to_year: mr.to, months, fish, lines };
+}
+
+/** A fish's season as a smooth line in a w by h box, scaled to `hi`: the points, the path and the filled area. */
+export function seasonPath(rates: number[], hi: number, w: number, h: number, pad = { top: 8, base: 8 }) {
+  const step = w / Math.max(1, rates.length), base = h - pad.base, top = pad.top, max = Math.max(hi, 0.0001);
+  const f = (n: number) => Number(n.toFixed(1));
+  const pts = rates.map((r, i) => ({ x: f(step * (i + 0.5)), y: f(base - ((base - top) * r) / max) }));
+  let line = pts.length ? `M${pts[0]!.x},${pts[0]!.y}` : "";
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1]!, b = pts[i]!, mx = f((a.x + b.x) / 2);
+    line += ` C${mx},${a.y} ${mx},${b.y} ${b.x},${b.y}`;
+  }
+  const area = pts.length ? `${line} L${pts.at(-1)!.x},${base} L${pts[0]!.x},${base} Z` : "";
+  return { pts, line, area, base };
+}
