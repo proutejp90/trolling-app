@@ -5,6 +5,8 @@
  * The rates are Waypoint's own calculation from data derived from the Michigan Department of Natural Resources.
  */
 
+import type { Target } from "./target";
+
 /** The DNR's species codes, as the app names the fish. */
 export const CHARTER_CODES: Record<string, string> = {
   CHS: "chinook", COS: "coho", RBT: "steelhead", LAT: "lake_trout", BNT: "brown_trout",
@@ -155,4 +157,47 @@ export function monthLine(u: Usual, month: number): string {
   const top = [...m.species].sort((a, b) => b.per100 - a.per100).slice(0, 2);
   if (!top.length) return `In ${name}, charter boats here logged no salmon or trout.`;
   return `In ${name}, charter boats here caught about ${top.map((s) => `${about(s.per100)} ${lowerFish(s.species)}`).join(" and ")} per 100 angler hours.`;
+}
+
+/**
+ * The months whose pre-picked fish comes from the charter logs (DECISIONS, Charter target fish, Dec 2026):
+ * March to May and October, where the month rule is a guess. Summer keeps Chinook; the logs count fish, not what
+ * the boats were after, and lake trout outnumber Chinook at the southern ports all summer.
+ */
+export const CHARTER_PICK_MONTHS = [3, 4, 5, 10] as const;
+/** The fish the angler can target, in the picker's order. Coho and steelhead are counted but never picked. */
+const TARGET_FISH: readonly Target[] = ["chinook", "lake_trout", "brown_trout"];
+
+/** Each target fish's rate this month, best first, or null when the month has no rate. */
+function targetRates(u: Usual | null, month: number): { species: Target; per100: number }[] | null {
+  const m = u?.months.find((x) => x.month === month);
+  if (!m?.shown) return null;
+  return TARGET_FISH.map((t) => ({ species: t, per100: m.species.find((s) => s.species === t)?.per100 ?? 0 })).sort((a, b) => b.per100 - a.per100);
+}
+
+/** The fish pre-picked for a month: in a shoulder month with a rate, the target fish caught most; a tie or anything else keeps `fallback`. */
+export function charterTarget(u: Usual | null, month: number, fallback: Target): Target {
+  if (!(CHARTER_PICK_MONTHS as readonly number[]).includes(month)) return fallback;
+  const rates = targetRates(u, month);
+  if (!rates || rates[0]!.per100 <= 0) return fallback;
+  const own = rates.find((r) => r.species === fallback)!.per100;
+  return rates[0]!.per100 > own ? rates[0]!.species : fallback;
+}
+
+/**
+ * The line under the picker. Another target fish caught more: it is named against the one shown. The one shown
+ * leads, in a shoulder month: it is named against the next. Otherwise, or with no rate, nothing.
+ */
+export function targetLine(u: Usual | null, month: number, target: Target): string | null {
+  const rates = targetRates(u, month);
+  if (!rates) return null;
+  const name = MONTH_NAMES[month - 1], own = rates.find((r) => r.species === target)!, best = rates[0]!;
+  const rate = (n: number) => (n > 0 ? (n < 0.1 ? "<0.1" : about(n)) : "none");
+  if (best.per100 > own.per100) return `In ${name}, charter boats here caught more ${lowerFish(best.species)} than ${lowerFish(target)}: about ${rate(best.per100)} vs ${rate(own.per100)} per 100 angler hours.`;
+  if (!(CHARTER_PICK_MONTHS as readonly number[]).includes(month) || own.per100 <= 0) return null;
+  const next = rates.find((r) => r.species !== target)!;
+  if (next.per100 >= own.per100) return null;
+  if (next.per100 > 0) return `In ${name}, charter boats here caught more ${lowerFish(target)} than ${lowerFish(next.species)}: about ${rate(own.per100)} vs ${rate(next.per100)} per 100 angler hours.`;
+  const none = TARGET_FISH.filter((t) => t !== target).map(lowerFish).join(" or ");
+  return `In ${name}, charter boats here caught about ${rate(own.per100)} ${lowerFish(target)} per 100 angler hours, and no ${none}.`;
 }

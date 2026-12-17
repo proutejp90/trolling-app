@@ -14,7 +14,6 @@ import { TargetsLine } from "@/components/quiz/target-picker";
 import { fishColor } from "@/lib/fish";
 import { todayAt } from "@/lib/home";
 import { accessToken } from "@/lib/supabase";
-import { defaultTarget } from "@/lib/target";
 import type { PortInfo } from "@/server/ports";
 import type { ReportsScreen, ScreenReport } from "@/server/reports/screen-data";
 
@@ -71,7 +70,7 @@ export function ReportsView({ port }: { port: PortInfo }) {
   const [error, setError] = useState<string | null>(null);
   const [showAi] = useShowSummaries();
   useEffect(() => {
-    const q = new URLSearchParams({ port: port.name, date, target: defaultTarget(date), ...(nearby ? { nearby: "1" } : {}) });
+    const q = new URLSearchParams({ port: port.name, date, target: "auto", ...(nearby ? { nearby: "1" } : {}) });
     accessToken().catch(() => null)
       .then((token) => fetch(`/api/reports?${q}`, { headers: token ? { authorization: `Bearer ${token}` } : {} }))
       .then(async (res) => { const body = await res.json(); if (!res.ok) throw new Error(body.error ?? "Reports couldn't load. Try again."); setData(body); setError(null); })

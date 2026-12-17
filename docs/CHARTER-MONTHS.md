@@ -23,18 +23,42 @@ Owner, 16 Dec 2026. The Michigan DNR's charter program (DNR-Fish-Charter, Charle
 
 - **Catches page, Usually, by month** (`src/components/catches/charter-usual.tsx`), with or without anglers: a line for this month, a fish-by-month grid (tap a number for its fish and hours), the same numbers as a table, and the source line.
 - **Ask Waypoint's `get_season`** answers from it: the months asked, the fish asked (salmon is Chinook and coho; trout is steelhead, lake trout and brown trout), each with its hours and years. A month under the floors gets "Too few charter hours" and no rate.
+- **Home's fish picker** (`TargetNote` in `src/components/quiz/target-picker.tsx`): one line under Chinook, Lake trout, Brown trout, from `target_line` on the recommendation. See Pre-picking the fish.
 - **Sources page** (`/sources`, words in `src/lib/sources.ts`), linked from the card and from every page's footer.
+
+## Pre-picking the fish
+
+The fish picker is pre-picked by month (`defaultTarget` in `src/lib/target.ts`). In March, April, May and October (`CHARTER_PICK_MONTHS`) the logs choose instead, where the port's month has a rate: the target fish (Chinook, lake trout or brown trout) caught most per 100 angler hours (`charterTarget` in `src/lib/charter.ts`). Coho and steelhead are counted but are not targets, so they never win. A tie keeps the month's fish. June to September keep Chinook everywhere, because the logs count fish, not what the boats were after: lake trout outnumber Chinook at Holland, South Haven, St. Joseph and Leland all summer.
+
+The screens send `target: "auto"` and the server picks (`src/server/recommend.ts`): the angler's preferred targets, then the logs, then the month. A request that names no target (the lake map's) still runs Chinook and doesn't read the logs.
+
+The line under the picker (`targetLine`) says why: "In April, charter boats here caught more lake trout than Chinook: about 9.6 vs 2.1 per 100 angler hours." In summer, when another target fish leads, it names it without switching. It shows for a fish the angler picked too. Nothing shows with no rate, or when the fish shown leads outside the shoulder months.
+
+What it picks in the shoulder months, from the seeded logs (the rest keep the month's fish):
+
+| Port | March | April | May | October |
+| --- | --- | --- | --- | --- |
+| Grand Haven | | Chinook | Chinook | Lake trout |
+| Holland | | Lake trout | Chinook | Lake trout |
+| Ludington | | Lake trout | | |
+| Manistee | | Lake trout | Chinook | |
+| Muskegon | | Chinook | Chinook | |
+| Pentwater | | | Chinook | |
+| South Haven | | Lake trout | | Lake trout |
+| St. Joseph | Chinook | Lake trout | | Lake trout |
+
+Frankfort and Leland keep the month's fish in all four.
 
 ## The DNR's terms
 
 As DNR-Fish-Charter asked on 16 Dec 2026:
 
-1. Credit: "Data derived from the Michigan Department of Natural Resources." It is on the card's source line and the Sources page.
+1. Credit: "Data derived from the Michigan Department of Natural Resources." It is on the card's source line, under the picker's line and on the Sources page.
 2. Their statement, word for word with Waypoint as the site operator, is on the Sources page.
 3. Summaries and calculations are labelled as Waypoint's own, and users are pointed to official DNR sources. The card says "The rates are Waypoint's calculation"; the Sources page links the DNR's fishing guide and Fisheries Orders.
 
 ## Not done here
 
-- The engine does not read the charter months. See DECISIONS, "Charter months (Dec 2026)", for how they could feed the target fish and depth later.
+- The engine's rules do not read the charter months; only the pre-picked fish does. They hold no depth or lure.
 - The trip recap's season line (`docs/VOICE-AND-RECAP.md`) still has no figure.
 - No other lake: the walleye ports have no charter months.
