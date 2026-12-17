@@ -108,7 +108,7 @@ async function themed(page: Page, name: string, part: Locator) {
 /** Goes to Conditions in use, from the From row's Edit. */
 async function changeConditions(page: Page) {
   // The From row's Edit (docs/HOME-H1C.md, 3.6) replaced You said's Edit and Change conditions.
-  await page.locator("[data-you-said]").getByRole("button", { name: "Edit conditions" }).click();
+  await page.locator("[data-you-said]").getByRole("button", { name: /^Change (answers|water clarity)$/ }).click();
 }
 /** The answer is on screen: the Run this today card with its speed. The closed panels stay closed. */
 const answerShown = (page: Page) => expect(page.locator("[data-answer-speed]")).toBeVisible();
@@ -980,8 +980,8 @@ test.describe("prefilled conditions and the forecast panel", () => {
     await toResult(page);
     await page.getByRole("button", { name: /^(Full|View) conditions$/ }).first().click();
     const forecast = zone(page, "Forecast");
-    // Closed or open, the header carries the glance: wind now, the peak to come, the wave range.
-    await expect(page.locator("[data-forecast-open] .wl-collapse-head")).toContainText(/^ForecastWind \d+ mph SW now, \d+ mph SW by 11 PM · waves 2–4 ft( · rain to \d+%)?$/);
+    // Closed or open, the header carries the glance: the wind at its forecast hour, the peak to come, the wave range.
+    await expect(page.locator("[data-forecast-open] .wl-collapse-head")).toContainText(/^ForecastWind \d+ mph SW at \d+ [AP]M, \d+ mph SW by 11 PM · waves 2–4 ft( · rain to \d+%)?$/);
     for (const label of ["Wind now", "Peak wind", "Waves", "Rain", "Sunrise", "Sunset"]) await expect(forecast.getByText(label, { exact: true }).first()).toBeVisible();
     await expect(forecast.locator(".wl-field", { hasText: "Wind now" })).toContainText(/SW · forecast for 10 AM/);
     await expect(forecast.locator(".wl-field", { hasText: "Rain" })).toContainText(/23%11 PM · highest chance, forecast/);
@@ -1158,8 +1158,12 @@ test.describe("prefilled conditions and the forecast panel", () => {
       if (station) await expect(page.locator('[data-now-tile="wind"] .home-now-num')).toHaveText(new RegExp(`^${Math.round(station.wind_speed_mph)} mph`));
       // With no surface temperature, the tile says so rather than guess.
       if (rec.conditions.water_temp_surface_f === null) await expect(page.locator('[data-now-tile="water"]')).toHaveText("Water—No reading");
-      else await expect(page.locator('[data-now-tile="water"] .home-now-num')).toHaveText(`${rec.conditions.water_temp_surface_f} °F`);
-      if (rec.conditions.forecast_panel.observed_waves) await expect(page.locator('[data-now-tile="waves"]')).toContainText(`Buoy ${rec.conditions.forecast_panel.observed_waves.height_ft} ft now`);
+      else await expect(page.locator('[data-now-tile="water"] .home-now-num')).toHaveText(`${Math.round(rec.conditions.water_temp_surface_f)} °F`);
+      if (rec.conditions.forecast_panel.observed_waves) {
+        // The buoy's height leads, with where it is from and how old (docs/HOME-POLISH.md, 1).
+        await expect(page.locator('[data-now-tile="waves"] .home-now-num')).toHaveText(`${rec.conditions.forecast_panel.observed_waves.height_ft} ft`);
+        await expect(page.locator('[data-now-tile="waves"] [data-tile-from]')).toHaveText(/^(Buoy|Station) · \d+ (min|hr|days?) old$/);
+      }
       const waves = (await page.locator('[data-now-tile="waves"] .home-now-num').textContent())!.replace(/\s*ft$/, "");
       const speed = (await page.locator("[data-answer-speed] .h1c-big-num").textContent())!.replace(/\s*mph$/, "");
       expect(speed).toMatch(/\d/);
@@ -1240,7 +1244,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await expect(page.getByRole("region", { name: "Season" })).toBeVisible();
       if (!HOME_HIDDEN.why) await expect(page.getByRole("list", { name: "What the setup is based on" })).toBeVisible();
       await expect(page.getByText(/^(Low|Medium|High) confidence · /).first()).toBeVisible();
-      for (const name of ["Full conditions", "Edit conditions", ...(HOME_HIDDEN.why ? [] : ["Why this setup"])]) await expect(page.getByRole("button", { name }).first()).toBeVisible();
+      for (const name of ["Full conditions", /^Change (answers|water clarity)$/, ...(HOME_HIDDEN.why ? [] : ["Why this setup"])]) await expect(page.getByRole("button", { name }).first()).toBeVisible();
       await expect(page.getByRole("link", { name: /^Fishing reports/ })).toBeVisible();
       // Every lure type has its row, and each row opens its own panel in place (docs/LURE-IN-PLACE.md).
       expect(await page.locator("[data-lure-panel]").count()).toBe(await page.locator("[data-spread-row]").count());

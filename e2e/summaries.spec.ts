@@ -119,7 +119,7 @@ test.describe("AI summaries", () => {
     await agent(page);
     await open(page);
     await expect(brief(page)).toBeVisible();
-    await page.getByRole("button", { name: /^Theme:/ }).click();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
     const item = page.getByRole("menuitemcheckbox", { name: /Show AI summaries/ });
     await expect(item).toHaveAttribute("aria-checked", "true");
     expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(48);

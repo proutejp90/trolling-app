@@ -33,9 +33,12 @@ test("the order: trip card, answer card, Start a trip, On the water now, Go deep
   const tops = [];
   for (const b of blocks) tops.push((await b.boundingBox())!.y);
   expect([...tops].sort((a, b) => a - b)).toEqual(tops);
-  // No separate brief card: the brief is the top of the answer card.
-  await expect(page.locator("[data-answer] [data-brief]")).toHaveCount(1);
+  // The brief is its own card under Start a trip, not the top of the answer card (docs/HOME-POLISH.md, 6).
+  await expect(page.locator("[data-answer] [data-brief]")).toHaveCount(0);
   await expect(page.locator("[data-brief]")).toHaveCount(1);
+  const briefTop = (await page.locator("[data-brief]").boundingBox())!.y;
+  expect(briefTop).toBeGreaterThan(tops[2]!);
+  expect(briefTop).toBeLessThan(tops[3]!);
 });
 
 test("at 390 × 844 the trip card, the answer card and Start a trip are on the first screen", async ({ page }) => {
@@ -132,11 +135,11 @@ test("the brief cuts at three lines, with More and Less", async ({ page }) => {
   await expect(page.locator("[data-brief-more]")).toHaveCount(0);
 });
 
-test("From … with Edit replaces You said and Change conditions", async ({ page }) => {
+test("From … with a button that names what it changes replaces You said and Change conditions", async ({ page }) => {
   await home(page);
-  await expect(page.locator("[data-you-said]")).toHaveText(/^From .+Edit$/);
+  await expect(page.locator("[data-you-said]")).toHaveText(/^From .+Change (answers|water clarity)$/);
   await expect(page.getByRole("button", { name: "Change conditions" })).toHaveCount(0);
-  await page.locator("[data-you-said]").getByRole("button", { name: "Edit conditions" }).click();
+  await page.locator("[data-you-said]").getByRole("button", { name: /^Change (answers|water clarity)$/ }).click();
   await expect(page.getByRole("heading", { name: "Conditions in use" })).toBeVisible();
 });
 
@@ -194,7 +197,7 @@ test("the water card holds the tiles, the readings note and the Forecast row; Go
   await home(page);
   const water = page.locator("[data-water-now]");
   await expect(water.locator("[data-now-tile]")).toHaveCount(3);
-  await expect(water.locator("[data-readings-note]")).toHaveText(/^(Readings from|Checked) \d+:\d\d [AP]M\.$/);
+  await expect(water.locator("[data-readings-note]")).toHaveText(/^(Readings from .+ · checked|Checked) \d+:\d\d [AP]M$/);
   await expect(water.getByRole("button", { name: /^Forecast/ })).toHaveAttribute("aria-expanded", "false");
   await expect(water.locator("[data-home-forecast] [data-chevron]")).toHaveAttribute("data-chevron", "down");
   const deeper = page.locator("[data-go-deeper]");
@@ -337,11 +340,11 @@ test("the spacing rhythm (docs/SPACING.md): the plan's cards 16 apart, sections 
     expect(Math.round(label.height), s).toBe(32);
     expect(Math.round(card.y - (label.y + label.height)), s).toBe(8);
   }
-  // The AI summary: 16 above its label, 8 from the label to the line, 24px lines, 8 under More.
+  // The AI summary's card (docs/HOME-POLISH.md, 2): 12 above its label, 8 from the label to the text, 22px lines, the More row at its foot.
   const brief = page.locator(".h1c .home-brief").first();
   if (await brief.count()) {
     const st = await brief.evaluate((el) => { const cs = getComputedStyle(el); const t = el.querySelector(".home-brief-text"); return { top: cs.paddingTop, bottom: cs.paddingBottom, gap: cs.rowGap, line: t ? getComputedStyle(t).lineHeight : "24px" }; });
-    expect(st).toEqual({ top: "16px", bottom: "8px", gap: "8px", line: "24px" });
+    expect(st).toEqual({ top: "12px", bottom: "0px", gap: "8px", line: "22px" });
   }
   // A link in a label row still has a 48px target.
   const link = page.locator("[data-water-now] .h1c-label .home-link");
