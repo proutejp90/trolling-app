@@ -145,25 +145,36 @@ div.home-brief-hold { display: flex; flex-direction: column; justify-content: ce
 .h1c-big-num .wl-unit { font-size: 13px; }
 .h1c .h1c-speed, .h1c .h1c-speed .wl-unit { color: var(--on-glass-lume-text, var(--lume-text)); }
 .h1c .h1c-depth, .h1c .h1c-depth .wl-unit { color: var(--on-glass-sonar, var(--sonar)); }
-/* Run this today's two tiles (docs/RUN-CARD-E4.md): the same rows in both, so the bars sit level.
-   12 | label 16 | number 32 | 4 | line 16 | 8 | bar 16 | scale 16 | 12: 132 tall (option A, 15 Dec 2026). */
+/* Run this today's two tiles (docs/RUN-CARD-E4.md), each a dial sunk into the card (docs/HOME-NAV.md, the owner's
+   board "Home · final", D2): the tile is darker than the card with an inner shadow, the dial sits in a round well with a
+   thin bezel, and the number is in the dial's middle. The same rows in both: label 16, dial, line 16. */
 .h1c .h1c-big { column-gap: var(--h1c-gap); }
-.h1c-figure { display: grid; grid-template-rows: 16px 32px 4px 16px 8px 16px 16px; gap: 0; padding: var(--h1c-pad); border-radius: var(--radius-tile); background: var(--surface-2); }
-.h1c-figure > .wl-label { grid-row: 1; line-height: 16px; }
-.h1c-figure .h1c-big-num { line-height: 32px; }
-.h1c-figure-line { grid-row: 4; font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.h1c-scale { grid-row: 6 / span 2; display: grid; grid-template-rows: 16px 16px; min-width: 0; }
-.h1c-scale-bar { position: relative; height: 16px; }
-.h1c-scale-bar::before { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 6px; border-radius: 2px; background: var(--surface-3); }
-.h1c-scale-fill { position: absolute; top: 2px; height: 12px; border-radius: 2px; }
-/* --lume-mark: lime at Night, Day's olive, so the bar reads on a light card (docs/HOME-POLISH.md, 3). */
-.h1c-scale-speed { background: var(--lume-mark); }
-.h1c-scale-depth { background: var(--sonar); }
-.h1c-scale-mark { position: absolute; top: 0; height: 16px; border-left: 2px dashed var(--ink-2); }
-.h1c-scale-ticks { position: relative; height: 16px; font-size: 12px; line-height: 16px; color: var(--ink-2); }
-.h1c-scale-ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
-.h1c-scale-ticks span[data-edge="start"] { transform: none; }
-.h1c-scale-ticks span[data-edge="end"] { transform: translateX(-100%); }
+.h1c-figure {
+  display: flex; flex-direction: column; gap: var(--space-1); padding: var(--h1c-gap);
+  border-radius: var(--radius-tile);
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  box-shadow: inset 0 0 0 var(--stroke-hairline) var(--glass-hair), inset 0 2px 8px color-mix(in srgb, var(--bg) 70%, transparent);
+}
+.h1c-figure > .wl-label { line-height: 16px; }
+.h1c-figure-line { font-size: 12px; line-height: 16px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h1c-dial { position: relative; width: 100%; max-width: 160px; margin: 0 auto; }
+.h1c-dial-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.h1c-dial-well { fill: color-mix(in srgb, var(--bg) 85%, transparent); stroke: var(--glass-dial-edge); stroke-width: 1; }
+.h1c-dial-core { fill: color-mix(in srgb, var(--bg) 45%, transparent); }
+.h1c-dial-track { fill: none; stroke: var(--glass-dial); stroke-width: 10; stroke-linecap: round; }
+.h1c-dial-tick { stroke: var(--glass-grid); stroke-width: 1.5; }
+.h1c-dial-band { fill: none; stroke-width: 10; stroke-linecap: round; }
+/* --lume-mark: lime at Night, Day's olive, so the arc reads on a light card (docs/HOME-POLISH.md, 3). */
+.h1c-dial-speed { stroke: var(--lume-mark); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--lume-mark) 55%, transparent)); }
+.h1c-dial-depth { stroke: var(--sonar); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--sonar) 55%, transparent)); }
+.h1c-dial-mark { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 2 2; }
+.h1c-dial-num { font-size: 12px; fill: var(--ink-2); }
+/* The number in the dial's middle (80 of the drawing's 152), clear of the arc: the unit goes under it. */
+.h1c-dial-read { position: absolute; left: 0; right: 0; top: calc(80 / 152 * 100%); transform: translateY(-50%); display: flex; justify-content: center; text-align: center; pointer-events: none; }
+.h1c-dial-read .h1c-big-num { font-size: 24px; line-height: 26px; }
+.h1c-dial-read .h1c-big-num .wl-unit { display: block; font-size: 12px; line-height: 14px; letter-spacing: .06em; text-transform: uppercase; }
+.h1c-answer-fish { padding: var(--h1c-gap) var(--h1c-pad) 0; }
+.h1c-start-lines { font-weight: 500; opacity: .8; }
 .h1c-spread { margin: 0; padding: 0; list-style: none; border-top: var(--stroke-hairline) solid var(--glass-hair); }
 .h1c-spread li + li { border-top: var(--stroke-hairline) solid var(--glass-hair); }
 .h1c-spread-name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }

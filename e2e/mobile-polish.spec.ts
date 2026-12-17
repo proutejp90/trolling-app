@@ -81,22 +81,20 @@ test("4, 6: no text under 12px on Home, chips in sentence case, and Low confiden
   if (await low.count()) await expect(low.locator("xpath=ancestor-or-self::*[contains(@class,'wl-chip')][1]")).toHaveClass(/wl-chip-warn/);
 });
 
-test("5: the Ask Waypoint button tucks away while scrolling down and comes back on the way up", async ({ page }) => {
+test("5: the tabs and the Ask Waypoint button stay put while scrolling (docs/HOME-NAV.md, 3), and the last card clears them", async ({ page }) => {
   await home(page);
-  const pill = page.locator(".ask-pill");
+  const pill = page.locator(".bottom-ask");
   await expect(pill).toBeVisible();
+  const before = (await pill.boundingBox())!;
   // The window is scrolled directly: a wheel over a sideways strip (the day or hour strip) would go to the strip.
-  const scrollBy = (dy: number) => page.evaluate((d) => window.scrollBy(0, d), dy);
-  await scrollBy(600);
-  await expect(pill).toHaveAttribute("data-tucked", "");
-  await scrollBy(-200);
-  await expect(pill).not.toHaveAttribute("data-tucked", "");
-  // The last card still clears it at the foot of the page.
+  await page.evaluate(() => window.scrollBy(0, 600));
+  expect((await pill.boundingBox())!.y).toBeCloseTo(before.y, 0);
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  // The last card still clears the bars at the foot of the page.
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await scrollBy(-10);
-  await expect(pill).not.toHaveAttribute("data-tucked", "");
+  await page.waitForTimeout(200);
   const last = (await page.locator("main > *").last().boundingBox())!;
-  expect(last.y + last.height).toBeLessThanOrEqual((await pill.boundingBox())!.y + 1);
+  expect(last.y + last.height).toBeLessThanOrEqual((await page.locator("div[data-bottom-bars]").boundingBox())!.y + 1);
 });
 
 test("7: the spread line under Start a trip is one row with its button", async ({ page }) => {
@@ -124,7 +122,7 @@ test("9: on a phone the settings open as a drawer: the page under it stays put, 
   const drawer = page.getByRole("dialog", { name: "Settings" });
   await expect(drawer.getByRole("menu", { name: "Theme" })).toBeVisible();
   await expect(drawer.getByRole("menuitemradio")).toHaveText(["Night", "Day", "Red light"]);
-  for (const b of await drawer.locator(".st-seg-item, .st-switch, .st-link").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  for (const b of await drawer.locator(".st-seg-item, .st-switch, .st-link").all()) expect(Math.round((await b.boundingBox())!.height)).toBeGreaterThanOrEqual(48);
   expect(await top()).toBe(before);
   await screens(page, "settings-drawer", [390]);
   await page.mouse.click(20, 60);
@@ -139,13 +137,12 @@ test("keyboard only: the settings menu opens and closes, the Ask Waypoint button
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu", { name: "Theme" })).toHaveCount(0);
   await expect(page.locator(".wl-topbar").getByRole("button", { name: "Settings", exact: true })).toBeFocused();
-  // Tab until the Ask Waypoint button has focus; a tucked button comes back when focused.
+  // Tab until the Ask Waypoint button has focus.
   await page.evaluate(() => window.scrollBy(0, 600));
   let reached = false;
-  for (let i = 0; i < 200 && !reached; i++) { await page.keyboard.press("Tab"); reached = await page.locator(".ask-pill").evaluate((el) => el === document.activeElement); }
+  for (let i = 0; i < 200 && !reached; i++) { await page.keyboard.press("Tab"); reached = await page.locator(".bottom-ask").evaluate((el) => el === document.activeElement); }
   expect(reached).toBe(true);
-  await expect(page.locator(".ask-pill")).not.toHaveAttribute("data-tucked", "");
-  expect(await page.locator(".ask-pill").evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
+  expect(await page.locator(".bottom-ask").evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
 });
 
 for (const width of [375, 430]) {

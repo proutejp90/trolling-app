@@ -79,37 +79,10 @@ dialog.ask-sheet { max-height: 92vh; overflow-y: auto; }
 .ask-spin { flex: none; color: var(--lume-text); animation: ask-spin var(--motion-loop) linear infinite; }
 @keyframes ask-spin { to { transform: rotate(360deg); } }
 
-/* The Ask Waypoint button (docs/ASK-TERN.md, Ask Waypoint button (N4)): columns 2 to 5 of the page's six, 24px above the
-   foot of the screen and the safe area. --pw is the page width; its six columns sit inside 12px margins and gutters. */
-.ask-pill {
-  --pw: min(100vw, 28rem);
-  --col: calc((var(--pw) - 84px) / 6);
-  position: fixed; z-index: var(--z-topbar, 40);
-  left: calc(50% - var(--pw) / 2 + 24px + var(--col));
-  width: calc(4 * var(--col) + 36px);
-  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-  height: 56px; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-  border: 1px solid var(--glass-edge); border-radius: 28px;
-  background: color-mix(in srgb, var(--surface-2) 88%, transparent);
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow);
-  color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
-  animation: ask-pill-in var(--motion-base) var(--ease-enter) both;
-}
-.ask-pill:focus-visible { outline: 2px solid var(--focus, var(--lume)); outline-offset: 3px; }
-@keyframes ask-pill-in { from { opacity: 0; transform: translateY(12px); } }
-/* Tucked below the screen's edge while the angler scrolls down (docs/MOBILE-POLISH.md, 5). */
-.ask-pill { transition: transform var(--motion-base) var(--ease-standard), opacity var(--motion-base) var(--ease-standard); }
-.ask-pill[data-tucked] { transform: translateY(calc(100% + 32px + env(safe-area-inset-bottom, 0px))); opacity: 0; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .ask-pill { animation: none; transition: opacity var(--motion-base) linear; } .ask-pill[data-tucked] { transform: none; } }
-/* Room under the last card so it scrolls clear of the button. */
-html[data-ask-pill] main { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
 /* Phone: the button is the way in, so the bar's search icon goes. Desktop: the search icon, and no button. */
 .appbar-icon.ask-icon { display: none; }
 @media (min-width: 1024px) {
   .appbar-icon.ask-icon { display: inline-grid; }
-  .ask-pill { display: none; }
-  html[data-ask-pill] main { padding-bottom: 0; }
 }
 /* Very narrow screens, such as a phone with large text or zoom (docs/MOBILE-POLISH.md, checks): the top bar keeps its
    48px buttons by dropping the Weather icon, which took the Lake list's place (Home's Full conditions still opens it). */

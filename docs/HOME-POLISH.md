@@ -23,7 +23,7 @@ Code: `waterNow`, `ageWords`, `stationKind`, `measuredFrom`, `readingStations` a
 
 ## 2. Nothing moves after the first paint
 
-- The AI summary is its own card above the answer card (the owner moved it back up on 17 Dec 2026; it was first built under Start a trip). Closed, it is always the same height: a label row, two lines of text and the More row. While the summary is on its way the card is there, empty for 300ms and then with skeleton bars. A one-line summary sits in the same two lines.
+- The AI summary is its own card, first in Why this, today, below the answer card and Start a trip (`docs/HOME-NAV.md`, 4; it was above the answer card for part of 17 Dec 2026). Closed, it is always the same height: a label row, two lines of text and the More row. While the summary is on its way the card is there, empty for 300ms and then with skeleton bars. A one-line summary sits in the same two lines.
 - If the summary fails, the card says `Summary unavailable` with a Retry button, in the same height. With Show AI summaries off, the card is not drawn at all, from the first paint.
 - Before the server's first answer, Home draws the trip card and a holder a screen tall, and no answer card. Nobody knows yet whether questions come first, and a card drawn early would be pushed down by them. When the answer arrives everything is drawn in its place at once; questions that are open then are open without the opening animation.
 - Reduce motion: the skeleton does not pulse (`docs/MOTION-SPEC.md`).
@@ -54,7 +54,7 @@ The top bar's last button has the settings icon and is named `Settings`. It used
 
 ## 6. One heading
 
-`Run this today` is the only large heading. The AI summary's `Today at Muskegon` is a label, in the label style, on its compact card above the answer card. Start a trip is not on the first screen of a 375 × 812 phone: with the summary above the answer its bottom edge is at 882px (it was 724px with the summary below). The owner chose the summary's place over the button's (17 Dec 2026).
+`Run this today` is the only large heading. The AI summary's `Today at Muskegon` is a label, in the label style, on its compact card below the answer. Start a trip is in the action bar above the tabs (`docs/HOME-NAV.md`, 3), so it is always on screen.
 
 ## 7. Lure names
 

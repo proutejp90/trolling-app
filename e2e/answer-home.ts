@@ -15,7 +15,8 @@ export async function answerHome(page: Page) {
       if ((await choice.count()) && !(await choice.isChecked())) await page.getByRole("group", { name: legend, exact: true }).getByText(option, { exact: true }).click({ timeout: 2000 }).catch(() => null);
     }
     const depth = page.getByLabel("Break depth, in feet");
-    if ((await depth.count()) && !(await depth.inputValue())) { await depth.fill("60"); await depth.blur(); }
+    // The question can fold away as soon as the depth is in, so the blur may find nothing left to leave.
+    if ((await depth.count()) && !(await depth.inputValue())) { await depth.fill("60"); await depth.blur({ timeout: 1000 }).catch(() => null); }
     await expect(speed).toBeVisible({ timeout: 1500 });
   }).toPass({ timeout: 20_000 });
 }

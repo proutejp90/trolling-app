@@ -91,8 +91,8 @@ test("colour carries meaning only: no toned chips, ink numbers, one lume fill; s
   const chosen = page.locator("[data-target-picker] [aria-checked='true']");
   await expect(chosen.locator(".fish-square")).toHaveCount(0);
   await expect(chosen.locator("svg")).toHaveCount(1);
-  // A lume fill means "tap this": Start a trip. The speed bar's lit range (docs/RUN-CARD-E4.md) is a mark on a scale, not a control, so it is left out.
-  const fills = await page.locator(".home-top *:not(.h1c-scale-fill)").evaluateAll((all) => all.filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).backgroundColor === "rgb(198, 255, 61)").map((el) => el.textContent?.trim()));
+  // A lume fill means "tap this": Start a trip, now in the bar above the tabs (docs/HOME-NAV.md, 3). The speed dial's lit arc is a stroke, a mark on a scale.
+  const fills = await page.locator(".home-top *, [data-bottom-bars] *").evaluateAll((all) => all.filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).backgroundColor === "rgb(198, 255, 61)").map((el) => el.textContent?.trim()));
   expect(fills).toEqual(["Start a trip"]);
   for (const [half, text] of [["[data-answer-speed]", "var(--on-glass-lume-text)"], ["[data-answer-depth]", "var(--on-glass-sonar)"]] as const) {
     expect(await page.locator(`${half} .h1c-big-num`).evaluate((el) => getComputedStyle(el).color), `${half} number`).toBe(await colourOf(text));

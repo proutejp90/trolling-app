@@ -31,7 +31,9 @@ async function open(page: Page, theme: Theme = "night") {
 const brief = (page: Page) => page.getByRole("region", { name: "Conditions brief" });
 /** The questions fold away for a moment after the last answer; measure once they have gone. */
 const settle = async (page: Page) => { await expect(page.locator(".home-top.h1c > .m-disclosure:not([hidden])")).toHaveCount(0); await page.waitForTimeout(300); };
-const startTop = async (page: Page) => Math.round((await page.locator("[data-start-button]").boundingBox())!.y + (await page.evaluate(() => window.scrollY)));
+// Start a trip is pinned in the bar above the tabs (docs/HOME-NAV.md, 3), so what must not move is the page under the
+// summary: On the water now, measured from the top of the page.
+const startTop = async (page: Page) => Math.round((await page.locator("[data-water-now]").boundingBox())!.y + (await page.evaluate(() => window.scrollY)));
 
 test.describe("1. one value a measure, with its source and age", () => {
   test("each tile says where its number is from and how old, and names the forecast as a forecast", async ({ page }) => {
@@ -87,9 +89,9 @@ test.describe("2. the summary holds its place", () => {
     await expect(brief(page)).toHaveAttribute("aria-busy", "true");
     await settle(page);
     const before = { box: await brief(page).boundingBox(), start: await startTop(page), tiles: await page.locator("[data-water-now]").boundingBox() };
-    // The summary is its own card above the answer.
-    expect(before.box!.y + before.box!.height).toBeLessThanOrEqual((await page.locator("[data-answer-speed]").boundingBox())!.y);
-    expect(before.box!.y).toBeLessThan((await page.getByRole("heading", { level: 1 }).boundingBox())!.y);
+    // The summary is its own card under the answer it explains (docs/HOME-NAV.md, 4).
+    const answer = (await page.locator("[data-answer]").boundingBox())!;
+    expect(before.box!.y).toBeGreaterThanOrEqual(answer.y + answer.height);
     release();
     await expect(brief(page)).not.toHaveAttribute("data-brief", "loading");
     await expect(brief(page).getByRole("button", { name: "More" })).toBeVisible();
@@ -148,8 +150,7 @@ test.describe("2. the summary holds its place", () => {
       const m = await page.evaluate(() => { const x = window as unknown as { __cls: number; __start: number[] }; return { cls: x.__cls, start: x.__start }; });
       expect(m.cls).toBeLessThan(0.1);
       expect(m.start).toHaveLength(1);
-      // 6: the owner put the summary back above the answer (17 Dec 2026), so on a phone the first screen holds the
-      // summary and the answer's speed and depth; Start a trip is the next thing down.
+      // 6: the first screen holds the answer's speed and depth, and Start a trip is pinned above the tabs (docs/HOME-NAV.md).
       if (w === 375) {
         const big = (await page.locator("[data-answer-speed]").boundingBox())!;
         expect(big.y + big.height).toBeLessThanOrEqual(h);
@@ -160,13 +161,13 @@ test.describe("2. the summary holds its place", () => {
 });
 
 test.describe("3. lime in Day", () => {
-  test("the speed bar's fill is lime at Night and Day's link olive in Day", async ({ page }) => {
+  test("the speed dial's arc is lime at Night and Day's link olive in Day", async ({ page }) => {
     await radarHost(page, { down: false });
     await open(page, "day");
     const colours = () => page.evaluate(() => {
-      const probe = document.createElement("span"); probe.style.color = "var(--on-glass-lume-text)"; document.body.append(probe);
+      const probe = document.createElement("span"); probe.style.color = "var(--lume-mark)"; document.body.append(probe);
       const lime = document.createElement("span"); lime.style.color = "var(--lume)"; document.body.append(lime);
-      const out = { fill: getComputedStyle(document.querySelector(".h1c-scale-speed")!).backgroundColor, olive: getComputedStyle(probe).color, lime: getComputedStyle(lime).color };
+      const out = { fill: getComputedStyle(document.querySelector(".h1c-dial-speed")!).stroke, olive: getComputedStyle(probe).color, lime: getComputedStyle(lime).color };
       probe.remove(); lime.remove();
       return out;
     });

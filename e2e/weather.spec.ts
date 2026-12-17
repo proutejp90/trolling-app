@@ -7,13 +7,14 @@ import { expect, test } from "@playwright/test";
 const NOW = "2026-10-14T14:00:00Z";
 test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date(NOW)); });
 
-test("the top bar shows Lake map, Weather, Log and Settings, and the map keeps its list", async ({ page }) => {
+test("the tabs at the foot are Today, Map, Weather and Log, Map is current on the map, and the map keeps its list", async ({ page }) => {
   await page.goto("/map");
-  const bar = page.locator(".wl-topbar");
-  await expect(bar.getByRole("link", { name: "Lake list" })).toHaveCount(0);
-  const names = await bar.locator("a.appbar-icon, a[href='/log'], button[aria-label='Settings']").evaluateAll((all) => all.filter((el) => (el as HTMLElement).offsetParent).map((el) => el.getAttribute("aria-label") ?? el.textContent?.trim()));
-  expect(names).toEqual(["Lake map", "Weather", "Log", "Settings"]);
-  await expect(bar.getByRole("link", { name: "Lake map" })).toHaveAttribute("aria-current", "page");
+  const tabs = page.getByRole("navigation", { name: "Main" });
+  await expect(tabs.getByRole("link")).toHaveText(["Today", "Map", "Weather", "Log"]);
+  await expect(tabs.getByRole("link", { name: "Map" })).toHaveAttribute("aria-current", "page");
+  // The top bar keeps the logo, the light and Settings; the places moved to the tabs (docs/HOME-NAV.md, 3).
+  await expect(page.locator(".wl-topbar").getByRole("link", { name: "Weather" })).toHaveCount(0);
+  await expect(page.locator(".wl-topbar").getByRole("button", { name: "Settings", exact: true })).toBeVisible();
   await page.goto("/map?view=list");
   await expect(page.getByRole("tab", { name: "List" })).toHaveAttribute("aria-selected", "true");
 });
@@ -21,10 +22,10 @@ test("the top bar shows Lake map, Weather, Log and Settings, and the map keeps i
 test("Weather opens with no questions answered, on the port looked at last, with the water now and the forecast open", async ({ page }) => {
   await page.goto("/port/grand-haven");
   await expect(page.getByRole("heading", { level: 1, name: "Grand Haven" })).toBeVisible();
-  await page.locator(".wl-topbar").getByRole("link", { name: "Weather" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Weather" }).click();
   await expect(page).toHaveURL(/\/weather$/);
   await expect(page.getByRole("heading", { level: 1, name: "Weather" })).toBeVisible();
-  await expect(page.locator(".wl-topbar").getByRole("link", { name: "Weather" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Weather" })).toHaveAttribute("aria-current", "page");
   await expect(page.locator("[data-weather-where]")).toHaveText(/^Grand Haven · \d{1,2}:\d{2} (AM|PM)$/);
   // No questions on this screen: the water card and the forecast, straight away.
   await expect(page.getByRole("group", { name: "Water clarity" })).toHaveCount(0);
