@@ -39,10 +39,11 @@ test.describe("themes", () => {
     }
   });
 
-  test("the top bar's control names the theme, offers all three in words with the current one checked, and remembers the choice", async ({ page }) => {
+  test("the top bar's Settings button offers all three in words with the current one checked, and remembers the choice", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/");
-    const control = page.getByRole("button", { name: "Theme: Night" });
+    const control = page.getByRole("button", { name: "Settings", exact: true });
+    await expect(control).toHaveAttribute("data-theme-now", "night");
     await expect(control).toBeVisible();
     expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(48);
     await control.click();
@@ -54,11 +55,11 @@ test.describe("themes", () => {
     await menu.getByRole("menuitemradio", { name: "Red light" }).click();
     await expect(menu).toHaveCount(0);
     expect(await theme(page)).toBe("red");
-    await expect(page.getByRole("button", { name: "Theme: Red light" })).toBeVisible();
+    await expect(control).toHaveAttribute("data-theme-now", "red");
     await page.reload();
     expect(await theme(page)).toBe("red");
     // Escape closes the menu without changing anything.
-    await page.getByRole("button", { name: "Theme: Red light" }).click();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
     expect(await theme(page)).toBe("red");
@@ -171,7 +172,7 @@ test.describe("touch targets", () => {
     await expect(page.locator("[data-weather-forecast]")).toBeVisible();
     expect(await tooSmall(page), "Conditions").toEqual([]);
     await shape(page, null, "Conditions");
-    await page.getByRole("button", { name: /^Theme:/ }).click();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
     expect(await tooSmall(page), "the theme menu").toEqual([]);
   });
 

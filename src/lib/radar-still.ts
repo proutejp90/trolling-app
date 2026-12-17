@@ -24,3 +24,20 @@ export function stillFrame(lat: number, lon: number, { width, height, z }: { wid
   });
   return { port: { x: width / 2, y: height / 2 }, tiles, lake };
 }
+
+/** What the radar card's still shows (docs/HOME-POLISH.md, 4): a skeleton, the picture, or that it could not be had. */
+export type StillState = "loading" | "shown" | "unavailable";
+
+/**
+ * The still's state from its tiles: unavailable as soon as one failed (a picture with a hole would read as clear
+ * sky there), shown once every tile is painted, loading until then. No tiles asked for yet is loading.
+ */
+export function stillState(tiles: ({ url?: string; failed?: boolean } | undefined)[]): StillState {
+  if (tiles.some((t) => t?.failed)) return "unavailable";
+  return tiles.length > 0 && tiles.every((t) => t?.url) ? "shown" : "loading";
+}
+
+/** The failure line's second half: the last frame that was read, or nothing when none ever was. */
+export function lastRadarWords(at: string | null): string {
+  return at ? `Last radar ${at}` : "No radar read yet";
+}

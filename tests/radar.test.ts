@@ -204,3 +204,19 @@ describe("the card's still", () => {
     expect(nearest).toBeLessThan(25);
   });
 });
+
+describe("the radar card's still (docs/HOME-POLISH.md, 4)", () => {
+  it("is loading until every tile is painted, and unavailable as soon as one fails", async () => {
+    const { stillState } = await import("@/lib/radar-still");
+    expect(stillState([])).toBe("loading");
+    expect(stillState([undefined, { url: "blob:a" }])).toBe("loading");
+    expect(stillState([{ url: "blob:a" }, { url: "blob:b" }])).toBe("shown");
+    expect(stillState([{ url: "blob:a" }, { failed: true }])).toBe("unavailable");
+    expect(stillState([undefined, { failed: true }])).toBe("unavailable");
+  });
+  it("names the last frame read, or says none was", async () => {
+    const { lastRadarWords } = await import("@/lib/radar-still");
+    expect(lastRadarWords("9:55 AM")).toBe("Last radar 9:55 AM");
+    expect(lastRadarWords(null)).toBe("No radar read yet");
+  });
+});

@@ -1,6 +1,6 @@
 /** The top bar's light answers one question: is today's data up to date? (DECISIONS, Dec 2026: fresh or not.) */
 import { describe, expect, it } from "vitest";
-import { conditionsLight, STATUS_WORD } from "@/lib/status";
+import { conditionsLight, LIVE_MINUTES, newestReadingMinutes, STATUS_WORD, updatedWords } from "@/lib/status";
 
 const base = { is_today: true, stale_hours: 6, model_stale_hours: 12, surface_age_minutes: 40, forecast_stale: false };
 
@@ -29,6 +29,23 @@ describe("conditionsLight", () => {
   });
 
   it("the top bar has no Lake model state any more", () => {
-    expect(STATUS_WORD).toEqual({ live: "Live data", stale: "Stale", failed: "Sync failed", offline: "Offline" });
+    expect(STATUS_WORD).toEqual({ live: "Live data", aged: "Updated", stale: "Stale", failed: "Sync failed", offline: "Offline" });
+  });
+
+  // docs/HOME-POLISH.md, 1: "Live data" only while the newest reading is under an hour old.
+  it("says Live only while the newest reading is under an hour old", () => {
+    expect(LIVE_MINUTES).toBe(60);
+    expect(conditionsLight({ ...base, level: 2, age_minutes: 45, newest_minutes: 59 })).toBe("live");
+    expect(conditionsLight({ ...base, level: 2, age_minutes: 45, newest_minutes: 60 })).toBe("aged");
+    expect(conditionsLight({ ...base, level: 2, age_minutes: 45, newest_minutes: 480 })).toBe("aged");
+  });
+  it("says how long ago, in hours then days", () => {
+    expect(updatedWords(60)).toBe("Updated 1h ago");
+    expect(updatedWords(8 * 60 + 20)).toBe("Updated 8h ago");
+    expect(updatedWords(49 * 60)).toBe("Updated 2d ago");
+  });
+  it("takes the newest of the readings on screen", () => {
+    expect(newestReadingMinutes({ age_minutes: 480, readings: [{ used_for: ["wind"], age_minutes: 480 }, { used_for: ["water"], age_minutes: 35 }, { used_for: [], age_minutes: 2 }], forecast_panel: { observed_waves: { age_minutes: 90 } } } as never)).toBe(35);
+    expect(newestReadingMinutes({ age_minutes: null, readings: [], forecast_panel: { observed_waves: null } } as never)).toBeNull();
   });
 });

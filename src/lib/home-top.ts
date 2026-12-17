@@ -36,6 +36,15 @@ export function spreadRows<S extends SetupLike>(setups: readonly S[]): { type: s
   return rows;
 }
 
+/**
+ * A lure row's second line: color · model · maker, so a line cut short loses the maker first (docs/HOME-POLISH.md, 7).
+ * Without the parts, the color and the lure's name as the engine gives it.
+ */
+export function lureLine(finish: string, lureName: string, parts?: { lure_model?: string | null; lure_maker?: string | null } | null): string {
+  if (!parts?.lure_model) return `${finish} · ${lureName}`;
+  return [finish, parts.lure_model, parts.lure_maker].filter(Boolean).join(" · ");
+}
+
 /** Above the break by this much or less is "just above" it. */
 const JUST_ABOVE_FT = 15;
 /** The Water column panel's summary, from the same numbers the chart draws. */
@@ -111,18 +120,47 @@ export function windChange(hours: readonly { valid_at: string; wind_speed_mph: n
   return "Steady";
 }
 
-export interface Tile { value: string; unit: string; sub: string; source?: "buoy" | "forecast" }
+/**
+ * One tile under On the water now (docs/HOME-POLISH.md, 1). `value` is one number for the measure: the measured one
+ * when a station has it, else the forecast's. `from` says where it came from and how old it is; `sub` is what the
+ * forecast adds, said as a forecast.
+ */
+export interface Tile { value: string; unit: string; sub: string; from?: string | null; source?: "buoy" | "forecast" | "model" }
 interface ConditionsLike {
   now: string; time_window: string | null; sunrise: string | null; sunset: string | null; water_temp_surface_f: number | null;
-  readings: readonly { station: string; used_for: readonly string[]; wind_speed_mph: number | null; wind_dir_deg: number | null }[];
-  forecast_panel: { is_today: boolean; time_zone: string; hours: readonly ForecastHour[]; forecast_waves: { hours: readonly WaveHour[] } | null; observed_waves: { height_ft: number } | null };
+  surface_source?: "Measured" | "Modeled" | null; surface_station?: { name: string; age_minutes: number } | null;
+  model?: { age_hours?: number | null } | null;
+  readings: readonly { station: string; used_for: readonly string[]; wind_speed_mph: number | null; wind_dir_deg: number | null; age_minutes?: number | null }[];
+  forecast_panel: { is_today: boolean; time_zone: string; fetched_at?: string | null; hours: readonly ForecastHour[]; forecast_waves: { hours: readonly WaveHour[] } | null; observed_waves: { station?: string; height_ft: number; age_minutes?: number | null } | null };
 }
-const NONE: Tile = { value: "—", unit: "", sub: "No reading" };
+const NONE: Tile = { value: "—", unit: "", sub: "No reading", from: null };
+
+/** How old a reading is, in the fewest words: "12 min old", "8 hr old", "3 days old". */
+export function ageWords(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes));
+  if (m < 60) return `${Math.max(1, m)} min old`;
+  const hours = Math.round(m / 60);
+  return hours < 48 ? `${hours} hr old` : `${Math.round(hours / 24)} days old`;
+}
+/** What kind of station a reading came from, in one word a tile has room for. Its full name is in the note under the tiles. */
+export function stationKind(name: string): "Buoy" | "Airport" | "Station" {
+  return /buoy/i.test(name) ? "Buoy" : /airport/i.test(name) ? "Airport" : "Station";
+}
+/** "Buoy · 8 hr old": a measured value's source and age. */
+export function measuredFrom(station: string, ageMinutes: number | null | undefined): string {
+  return ageMinutes == null ? stationKind(station) : `${stationKind(station)} · ${ageWords(ageMinutes)}`;
+}
+/** "NWS forecast · read 5:12 AM": a forecast value's source and when the app last read it. */
+export function forecastFrom(fetchedAt: string | null | undefined, timeZone: string): string {
+  return fetchedAt ? `NWS forecast · read ${clock(fetchedAt, timeZone)}` : "NWS forecast";
+}
+/** The first letter lowered, for a phrase that follows "Forecast: ". */
+const lower = (s: string) => s[0]!.toLowerCase() + s.slice(1);
 
 /**
- * The three tiles under On the water now. Today: the wind from the station the result read (it is measured), else the
- * forecast's current hour; the waves forecast for the next four hours, with the buoy's latest height; the water the
- * result used. Another day: that day's forecast for the chosen time, and no buoy line.
+ * The three tiles under On the water now. One value a measure: today the measured one (the station the result read
+ * for wind, the nearest buoy for waves, the surface the result used), each with its source and age, and the forecast
+ * under it said as a forecast. With nothing measured, or on another day, the forecast's value with its own source.
  */
 export function waterNow(c: ConditionsLike): { wind: Tile; waves: Tile; water: Tile; window: { from: number; to: number } | null } {
   const p = c.forecast_panel, tz = p.time_zone;
@@ -130,26 +168,51 @@ export function waterNow(c: ConditionsLike): { wind: Tile; waves: Tile; water: T
   const now = p.is_today ? c.now : null;
   const at = p.hours[focusIndex(p.hours, now, window)] ?? null;
   const from = now ? Date.parse(now) : at ? Date.parse(at.valid_at) : 0;
+  const nws = forecastFrom(p.fetched_at, tz);
 
   const station = p.is_today ? c.readings.find((r) => r.used_for.includes("wind") && r.wind_speed_mph !== null) ?? null : null;
   const windMph = station ? station.wind_speed_mph! : at?.wind_speed_mph ?? null;
   const windDir = station ? station.wind_dir_deg : at?.wind_dir_deg ?? null;
+  const change = windMph === null ? null : windChange(p.hours, windMph, from, tz);
   const wind: Tile = windMph === null ? NONE : {
     value: String(Math.round(windMph)), unit: `mph${windDir === null ? "" : ` ${compassPoint(windDir)}`}`,
-    sub: windChange(p.hours, windMph, from, tz) ?? "Steady", source: station ? "buoy" : "forecast",
+    // A forecast value is named by its hour, never "now".
+    from: station ? measuredFrom(station.station, station.age_minutes) : at ? `${nws.split(" · ")[0]} · ${hourLabel(at.valid_at, tz)}` : nws,
+    sub: change ? `Forecast: ${lower(change)}` : "No forecast", source: station ? "buoy" : "forecast",
   };
 
   // The same range the dashboard's Next 4 hours, or During your time, card gives.
   const card = windowCard(p.hours, p.forecast_waves?.hours ?? null, window, now, tz);
   const waveField = card?.fields.find((f) => f.label === "Waves");
-  const buoy = p.is_today && p.observed_waves ? `Buoy ${p.observed_waves.height_ft} ft now` : null;
-  const waves: Tile = waveField && waveField.value !== "—"
-    ? { value: waveField.value, unit: "ft", sub: buoy ?? waveField.sub }
-    : buoy ? { value: String(p.observed_waves!.height_ft), unit: "ft", sub: buoy } : NONE;
+  const range = waveField && waveField.value !== "—" ? waveField.value : null;
+  const span = p.is_today ? "next 4 hr" : "your time";
+  const buoy = p.is_today ? p.observed_waves : null;
+  const waves: Tile = buoy
+    ? { value: String(buoy.height_ft), unit: "ft", from: measuredFrom(buoy.station ?? "Buoy", buoy.age_minutes), sub: range ? `Forecast: ${range} ft, ${span}` : "No forecast", source: "buoy" }
+    : range ? { value: range, unit: "ft", from: `${nws.split(" · ")[0]} · ${span}`, sub: waveField!.sub, source: "forecast" } : NONE;
 
-  const air = at?.air_temp_f != null ? `Air ${Math.round(at.air_temp_f)}°` : null, rain = at?.precip_pct != null ? `${Math.round(at.precip_pct)}% rain` : null;
-  const water: Tile = c.water_temp_surface_f === null ? NONE : { value: String(c.water_temp_surface_f), unit: "°F", sub: [air, rain].filter(Boolean).join(", ") || "No reading" };
+  const air = at?.air_temp_f != null ? `air ${Math.round(at.air_temp_f)}°` : null, rain = at?.precip_pct != null ? `${Math.round(at.precip_pct)}% rain` : null;
+  const sky = [air, rain].filter(Boolean).join(", ");
+  const modelAge = c.model?.age_hours != null ? ` · ${ageWords(c.model.age_hours * 60)}` : "";
+  const water: Tile = c.water_temp_surface_f === null ? NONE : {
+    // Whole degrees, as the brief and the rules line say it: one number for the surface everywhere on Home.
+    value: String(Math.round(c.water_temp_surface_f)), unit: "°F",
+    from: c.surface_station ? measuredFrom(c.surface_station.name, c.surface_station.age_minutes) : c.surface_source === "Modeled" ? `Lake model${modelAge}` : c.surface_source === "Measured" ? "Buoy" : null,
+    sub: sky ? `Forecast: ${sky}` : "No forecast", source: c.surface_source === "Modeled" ? "model" : "buoy",
+  };
   return { wind, waves, water, window };
+}
+
+/**
+ * Under the tiles: the stations the measured values came from, by their full names, once each
+ * ("Readings from Muskegon Buoy, MI"). Null when nothing shown was measured.
+ */
+export function readingStations(c: ConditionsLike): string | null {
+  const p = c.forecast_panel;
+  if (!p.is_today) return null;
+  const wind = c.readings.find((r) => r.used_for.includes("wind") && r.wind_speed_mph !== null)?.station ?? null;
+  const names = [...new Set([wind, p.observed_waves?.station ?? null, c.water_temp_surface_f !== null ? c.surface_station?.name ?? null : null].filter((n): n is string => Boolean(n)))];
+  return names.length ? `Readings from ${names.join(" and ")}` : null;
 }
 
 // ---- Run this today's scale bars (docs/HOME-REFINE.md, 4.7) ------------------------------------------------

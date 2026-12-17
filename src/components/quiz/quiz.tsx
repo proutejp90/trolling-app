@@ -32,13 +32,13 @@ import { DayStrip } from "@/components/ui/day-strip";
 import { Choice } from "@/components/ui/choice";
 import { monthName } from "@/lib/format";
 import { addDays, checkDate, dayStrip, nearestFirst, todayAt, type PortOption } from "@/lib/home";
-import { youSaid } from "@/lib/home-view";
+import { changeLabel, youSaid } from "@/lib/home-view";
 import { freshness } from "@/lib/home-top";
 import { AdvisoryRow, AnswerShell, FromRow } from "./home-answer";
 import { timeRange, timeWindow } from "@/lib/forecast-view";
 import { readLastRec, saveLastRec } from "@/lib/last-rec";
 import { accessToken } from "@/lib/supabase";
-import { conditionsLight, reportStatus } from "@/lib/status";
+import { conditionsLight, newestReadingMinutes, reportStatus, updatedWords } from "@/lib/status";
 import { weatherHref } from "@/lib/weather-view";
 import { homeSnapshot, RETURN_KEY, returningTo } from "@/lib/home-return";
 import { useRouter } from "next/navigation";
@@ -300,7 +300,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   // The conditions brief (docs/AI-SUMMARIES.md). Before a setup there are no rules to cite.
   const [showAi] = useShowSummaries();
   const aiPlace = rec?.status === "ok" ? "setup" as const : "home" as const;
-  const { data: ai, loading: aiLoading } = useSummaries(rec ? request : null, aiPlace, ["brief"], showAi);
+  const { data: ai, pending: aiPending, retry: aiRetry } = useSummaries(rec ? request : null, aiPlace, ["brief"], showAi);
 
   const ask = useCallback(async () => {
     if (!request) return;
@@ -425,8 +425,11 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   const light = rec ? conditionsLight({
     is_today: rec.day.is_today, level: rec.conditions.temp_source_level, age_minutes: rec.conditions.age_minutes, stale_hours: rec.conditions.limits.stale_hours,
     model_stale_hours: rec.conditions.limits.model_stale_hours, surface_age_minutes: rec.conditions.surface_station?.age_minutes, forecast_stale: rec.conditions.forecast_panel.stale,
+    newest_minutes: newestReadingMinutes(rec.conditions),
   }) : null;
-  useEffect(() => { reportStatus("conditions", light); return () => reportStatus("conditions", null); }, [light]);
+  // "Live" only with a reading under an hour old; otherwise the light says how old the newest one is.
+  const lightWords = rec && light === "aged" ? updatedWords(newestReadingMinutes(rec.conditions) ?? 0) : null;
+  useEffect(() => { reportStatus("conditions", light, lightWords); return () => reportStatus("conditions", null); }, [light, lightWords]);
 
   const needsDepth = rec?.questions.includes("depth") ?? false;
   const show = (f: QuestionField) => asked.includes(f);
@@ -707,7 +710,8 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   const reduced = reducedNow;
   const toReadings = () => document.querySelector("[data-ai-readings], [data-water-now]")?.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
   const briefHeading = `${isToday ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })} at ${portName}`;
-  const brief = showAi && rec ? <BriefBlock brief={ai?.brief ?? null} loading={aiLoading} heading={briefHeading} timeZone={timeZone} onReadings={toReadings} readingsFrom={readingsFrom} /> : null;
+  // The brief is its own card under Start a trip (docs/HOME-POLISH.md, 6): the answer and the button come first and never wait for it.
+  const brief = showAi && rec ? <BriefBlock brief={ai?.brief ?? null} loading={aiPending} heading={briefHeading} timeZone={timeZone} onReadings={toReadings} readingsFrom={readingsFrom} onRetry={aiRetry} /> : null;
   const saveLine = mine.synced && !mine.signedIn && mine.device?.offered && !mine.device.save_line_dismissed ? (
     <div className="home-save-line" data-save-line>
       <button type="button" className="home-link -ml-2 inline-flex items-center" onClick={() => setFlow(4)}>Save your setup</button>
@@ -738,7 +742,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   const startTrip = (
     <StartTripBlock boat={boat} target={setupTarget} picked={chosenIdx} onPick={setSetupIdx} rec={rec} onRods={saveRods} isToday={isToday} onToday={() => { setOtherDate(false); pickDate(today); }} />
   );
-  const from = rec && !allPanels ? <FromRow said={said} onEdit={edit} /> : null;
+  const from = rec && !allPanels ? <FromRow said={said} onEdit={edit} label={changeLabel(rec.prefilled, QUESTION_NAME)} /> : null;
   // Go deeper's My boat row: the setup the spread is built from, by name and lines (docs/HOME-H1C.md, 6).
   const chosenRods = chosen ? totalRods(chosen.rods) : 0;
   const boatLine = spreadLine(chosen && chosenRods ? { name: chosen.name, isDefault: chosen.is_default, lines: chosenRods } : null).text;
@@ -780,11 +784,12 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
       {/* 2 to 5. The answer card, Start a trip, On the water now, Go deeper. */}
       {result() ?? (
         <>
-          <AnswerShell rec={rec} date={date} isToday={isToday} brief={brief}>
+          <AnswerShell rec={rec} date={date} isToday={isToday}>
             {rec ? <p className="h1c-pad text-ink-2 m-value">{`Answer ${rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.`}</p> : <LoadingLines label="Loading…" className="p-4" />}
           </AnswerShell>
           {/* A trip can start before the questions are answered: the log then starts it without today's setups (DECISIONS, Dec 2026). */}
           {rec ? startTrip : null}
+          {brief}
           {/* Before a setup exists, the readings the brief was written from. */}
           {rec && rec.status !== "ok" ? <ReadingTiles rec={rec} onConditions={openWeather} /> : null}
           {/* My boat is always one tap away, before a setup exists too. */}

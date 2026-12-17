@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronRight, Moon, Ship, Sun, Sunrise } from "lucide-react";
+import { Check, ChevronRight, Moon, Settings, Ship, Sun, Sunrise } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useShowSummaries } from "@/components/quiz/summaries";
 import { motionMs, PopoverPanel, PRESS, Sheet, usePopover, useReduceMotion } from "@/components/ui/motion";
@@ -13,8 +13,9 @@ const THEMES = [
 type Theme = (typeof THEMES)[number]["id"];
 
 /**
- * The theme control in the top bar: Night, Day, or Red light for keeping night vision before
- * sunrise, with the display settings kept beside it. A 48px button. On a phone it opens a Settings
+ * The Settings button in the top bar: the theme (Night, Day, or Red light for keeping night vision before
+ * sunrise) with the display settings kept beside it. A 48px button with the settings icon, named Settings: it used
+ * to show the theme's own icon, and a moon does not say Settings (docs/HOME-POLISH.md, 5). On a phone it opens a Settings
  * drawer from the bottom, like the app's other sheets; from 1024px wide, a small menu under it.
  * Each choice is named in words and the current one is marked, because in Red light colour tells
  * nothing apart.
@@ -54,16 +55,14 @@ export function ThemeToggle() {
   const isOpen = wide ? open : drawer;
 
   const current = THEMES.find((t) => t.id === theme) ?? THEMES[0];
-  const Icon = current.icon;
   return (
     <div ref={root} className="relative">
       <button
-        ref={trigger} type="button" aria-haspopup={wide ? "menu" : "dialog"} aria-expanded={isOpen} aria-controls={wide && mounted ? menu : undefined} aria-label={`Theme: ${current.name}`} title={`Theme: ${current.name}`}
+        ref={trigger} type="button" aria-haspopup={wide ? "menu" : "dialog"} aria-expanded={isOpen} aria-controls={wide && mounted ? menu : undefined} aria-label="Settings" title="Settings" data-theme-now={current.id}
         onClick={() => (wide ? setOpen(!open) : setDrawer(true))}
         className={`${PRESS} inline-flex h-touch min-w-touch items-center justify-center rounded-md text-ink-2 hover:bg-surface-3 hover:text-ink`}
       >
-        {/* The icon swaps with a fade. */}
-        <Icon key={current.id} size={20} strokeWidth={2.5} aria-hidden="true" className="m-value" />
+        <Settings size={20} strokeWidth={2.5} aria-hidden="true" />
       </button>
       {!wide ? (
         <Sheet open={drawer} onClose={() => setDrawer(false)} className="lg-sheet" aria-label="Settings">

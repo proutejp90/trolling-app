@@ -117,7 +117,7 @@ test.describe("motion", () => {
     const item = page.getByRole("menuitemcheckbox", { name: /Reduce motion/ });
     // The menu closes on scroll, and a late scroll from the answer settling can close it before the tap; open it again then.
     await expect(async () => {
-      if (!(await item.count())) await page.getByRole("button", { name: /^Theme:/ }).click();
+      if (!(await item.count())) await page.getByRole("button", { name: "Settings", exact: true }).click();
       await page.getByRole("menu", { name: "Theme" }).evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
       if ((await item.getAttribute("aria-checked")) !== "true") await item.click({ timeout: 1000 });
       await expect(item).toHaveAttribute("aria-checked", "true", { timeout: 1000 });
@@ -126,7 +126,7 @@ test.describe("motion", () => {
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--shift-1").trim())).toBe("0px");
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
-    await page.getByRole("button", { name: /^Theme:/ }).click();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
     await page.getByRole("menuitemcheckbox", { name: /Reduce motion/ }).click();
     await expect(page.locator("html")).not.toHaveAttribute("data-motion", "reduce");
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--shift-1").trim())).toBe("4px");
@@ -181,7 +181,7 @@ test.describe("pulling a sheet down with a finger", () => {
     const drawer = page.getByRole("dialog", { name: "Settings" });
     const isOpen = () => drawer.evaluate((d) => (d as HTMLDialogElement).open);
     const openIt = async () => {
-      await page.locator(".wl-topbar").getByRole("button", { name: /^Theme:/ }).click();
+      await page.locator(".wl-topbar").getByRole("button", { name: "Settings", exact: true }).click();
       await expect(drawer).toHaveAttribute("open", "");
       await expect.poll(async () => Math.round((await drawer.boundingBox())!.y + (await drawer.boundingBox())!.height)).toBe(844);
     };

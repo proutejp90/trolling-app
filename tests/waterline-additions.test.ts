@@ -116,7 +116,7 @@ describe("glass", () => {
       expect(vars(additions.slice(at), ALL), guard).toEqual(FLAT);
     }
     // Everything a theme sets for glass, the fallback sets back. (The sky colours and species squares are not glass.)
-    const themed = Object.keys(vars(additions, SELECTOR.day)).filter((k) => !k.startsWith("sky-") && !k.startsWith("fish-") && !k.startsWith("temp-") && !k.startsWith("rate-")).sort();
+    const themed = Object.keys(vars(additions, SELECTOR.day)).filter((k) => !k.startsWith("sky-") && !k.startsWith("fish-") && !k.startsWith("temp-") && !k.startsWith("rate-") && k !== "lume-mark").sort();
     expect(Object.keys(FLAT).filter((k) => k !== "topbar-hairline").sort()).toEqual(themed);
   });
 });

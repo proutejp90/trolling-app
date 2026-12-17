@@ -42,7 +42,7 @@ function WindSpark({ c }: { c: Conditions }) {
       <path d={`${line} L${SPARK_W} ${SPARK_H} L0 ${SPARK_H} Z`} fill="var(--viz-1)" />
       <path d={line} fill="none" stroke="var(--viz-5)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       {s.yours ? <rect data-yours x={s.yours.x1} y={SPARK_H - 2} width={Math.max(2, s.yours.x2 - s.yours.x1)} height="2" fill="var(--ember)" /> : null}
-      {s.now ? <circle data-now cx={s.now.x} cy={s.now.y} r="3" fill="var(--lume)" /> : null}
+      {s.now ? <circle data-now cx={s.now.x} cy={s.now.y} r="3" fill="var(--lume-mark)" /> : null}
     </svg>
   );
 }
