@@ -10,7 +10,7 @@ import { answerHome } from "./answer-home";
 const NOW = "2026-10-14T14:00:00Z";
 const HOST = "https://radar.e2e.test";
 const tile = Buffer.from((JSON.parse(readFileSync("fixtures/radar/radar/live-7-33-46.json", "utf8")) as { base64: string }).base64, "base64");
-const THEMES = ["night", "day", "red"] as const;
+type Theme = "night" | "day" | "red";
 
 async function radarHost(page: Page, state: { down: boolean; hold?: Promise<void> }) {
   await page.route(`${HOST}/**`, async (route) => {
@@ -20,7 +20,7 @@ async function radarHost(page: Page, state: { down: boolean; hold?: Promise<void
     return route.fulfill({ body: tile, contentType: "image/png", headers: { "access-control-allow-origin": "*" } });
   });
 }
-async function open(page: Page, theme: (typeof THEMES)[number] = "night") {
+async function open(page: Page, theme: Theme = "night") {
   await page.clock.setFixedTime(new Date(NOW));
   await page.addInitScript((t) => { try { localStorage.setItem("theme", t); } catch { /* first load only */ } }, theme);
   await page.goto("/");
