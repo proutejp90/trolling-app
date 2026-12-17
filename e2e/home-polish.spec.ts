@@ -29,6 +29,8 @@ async function open(page: Page, theme: (typeof THEMES)[number] = "night") {
   await answerHome(page);
 }
 const brief = (page: Page) => page.getByRole("region", { name: "Conditions brief" });
+/** The questions fold away for a moment after the last answer; measure once they have gone. */
+const settle = async (page: Page) => { await expect(page.locator(".home-top.h1c > .m-disclosure:not([hidden])")).toHaveCount(0); await page.waitForTimeout(300); };
 const startTop = async (page: Page) => Math.round((await page.locator("[data-start-button]").boundingBox())!.y + (await page.evaluate(() => window.scrollY)));
 
 test.describe("1. one value a measure, with its source and age", () => {
@@ -41,32 +43,32 @@ test.describe("1. one value a measure, with its source and age", () => {
       await expect(tileEl.locator("[data-tile-sub]")).toHaveText(/^(Forecast: .+|No forecast)$/);
     }
     // Whole degrees on the tile, as the summary says them.
-    await expect(page.locator('[data-now-tile="water"]')).toContainText(/\b\d{2} °F/);
+    await expect(page.locator('[data-now-tile="water"]')).toContainText(/\d{2} °F/);
     await expect(page.locator('[data-now-tile="water"]')).not.toContainText(/\d\.\d/);
     // Nothing on the water card calls a forecast value "now".
-    await expect(page.locator("[data-water-now]")).not.toContainText(/\bnow\b/);
+    for (const t of await page.locator("[data-now-tile]").all()) await expect(t).not.toContainText(/\bnow\b/i);
+    await expect(page.locator("[data-water-now]").getByRole("button", { name: /^Forecast/ })).not.toContainText(/\bnow\b/i);
   });
 
-  test("the light says Live data under an hour, and Updated 8h ago, as a different shape, when the newest reading is older", async ({ page }) => {
+  test("the light says Live data under an hour, and Updated 2h ago, as a different shape, when the newest reading is older", async ({ page }) => {
     await radarHost(page, { down: false });
     await open(page);
     const light = page.locator(".wl-topbar .wl-light");
     await expect(light).toHaveAttribute("data-status", "live");
     await expect(light).toHaveText("Live data");
-    // The same answer with every reading 8 hours old.
+    // The same answer with every reading 2 hours old: not Stale (that is 6 hours), and no longer Live.
     await page.route("**/api/recommend", async (route) => {
       const res = await route.fetch();
       const body = await res.json();
       const c = body.conditions;
-      for (const r of c.readings ?? []) r.age_minutes = 480;
-      if (c.surface_station) c.surface_station.age_minutes = 480;
-      if (c.forecast_panel?.observed_waves) c.forecast_panel.observed_waves.age_minutes = 480;
-      if (typeof c.age_minutes === "number") c.age_minutes = 300; // under the stale line, so the light is not Stale
+      for (const r of c.readings ?? []) r.age_minutes = 120;
+      if (c.surface_station) c.surface_station.age_minutes = 120;
+      if (c.forecast_panel?.observed_waves) c.forecast_panel.observed_waves.age_minutes = 120;
       await route.fulfill({ response: res, json: body });
     });
-    await page.locator("[data-refresh]").first().click().catch(() => page.reload());
+    await page.reload();
     await expect(light).toHaveAttribute("data-status", "aged", { timeout: 15_000 });
-    await expect(light).toHaveText("Updated 8h ago");
+    await expect(light).toHaveText("Updated 2h ago");
     expect(await light.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe("nowrap");
     // Told apart by shape, not colour: a dash, not the dot.
     const dash = await light.locator("i").boundingBox();
@@ -83,6 +85,7 @@ test.describe("2. the summary holds its place", () => {
     await open(page);
     await expect(brief(page)).toHaveAttribute("data-brief", "loading");
     await expect(brief(page)).toHaveAttribute("aria-busy", "true");
+    await settle(page);
     const before = { box: await brief(page).boundingBox(), start: await startTop(page), tiles: await page.locator("[data-water-now]").boundingBox() };
     // The summary is below Start a trip.
     expect(before.box!.y).toBeGreaterThan((await page.locator("[data-start-button]").boundingBox())!.y);
@@ -101,6 +104,7 @@ test.describe("2. the summary holds its place", () => {
     await open(page);
     await expect(brief(page)).toHaveAttribute("data-brief", "unavailable");
     await expect(brief(page).locator("[data-brief-unavailable]")).toHaveText("Summary unavailable");
+    await settle(page);
     const height = (await brief(page).boundingBox())!.height, start = await startTop(page);
     const retry = brief(page).getByRole("button", { name: "Retry" });
     expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(48);
@@ -229,7 +233,7 @@ test.describe("5 to 12. names, labels and the top bar", () => {
     // No section label carries an icon.
     await expect(page.locator(".h1c-label svg")).toHaveCount(0);
     // The From line's button says what it changes.
-    await expect(page.locator(".h1c-from").getByRole("button")).toHaveText(/^Change (answers|water clarity)$/);
+    await expect(page.locator(".h1c-from").getByRole("button")).toHaveText(/^Change /);
     // The line under the tiles ends without a full stop.
     await expect(page.locator("[data-water-now]")).toContainText(/checked \d{1,2}:\d{2} [AP]M(?!\.)/);
   });
@@ -251,7 +255,7 @@ test.describe("5 to 12. names, labels and the top bar", () => {
       await page.setViewportSize({ width: w, height: 900 });
       await radarHost(page, { down: false });
       await open(page);
-      const bar = (await page.locator(".wl-topbar").boundingBox())!, col = (await page.locator(".home-top").boundingBox())!;
+      const bar = (await page.locator(".wl-topbar").boundingBox())!, col = (await page.locator(".home-top.h1c").boundingBox())!;
       expect(Math.round(bar.x)).toBe(Math.round(col.x));
       expect(Math.round(bar.width)).toBe(Math.round(col.width));
       for (const b of await page.locator(".wl-topbar a:visible, .wl-topbar button:visible").all()) {

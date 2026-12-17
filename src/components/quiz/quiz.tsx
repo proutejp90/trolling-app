@@ -161,6 +161,13 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
 
   // Each screen opens at the top with its main heading focused, as a new page would.
   const opened = useRef(false);
+  /** A port was just picked: its heading takes the focus once it is on the page. */
+  const headingWanted = useRef(false);
+  useEffect(() => {
+    if (!rec || !headingWanted.current) return;
+    headingWanted.current = false;
+    requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-screen-heading]")?.focus({ preventScroll: true }));
+  }, [rec]);
   useEffect(() => {
     if (!opened.current) { opened.current = true; return; }
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -695,8 +702,9 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
     }
     setPortOpen(false);
     openPort(name);
-    // Back to the top of the page, where the new port's name now is.
-    requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-screen-heading]")?.focus({ preventScroll: true }));
+    // Back to the top of the page, where the new port's name now is. The heading is drawn with the port's answer
+    // (docs/HOME-POLISH.md, 2), so the focus waits for it.
+    headingWanted.current = true;
   };
   // The data's freshness, in the top bar. Tapping it does what Refresh did.
   const fresh = rec ? freshness({ checked_at: rec.day.checked_at, readings_at: rec.day.readings_at, now: rec.conditions.now, stale_hours: rec.conditions.limits.stale_hours, is_today: rec.day.is_today }, timeZone) : null;

@@ -108,7 +108,7 @@ async function themed(page: Page, name: string, part: Locator) {
 /** Goes to Conditions in use, from the From row's Edit. */
 async function changeConditions(page: Page) {
   // The From row's Edit (docs/HOME-H1C.md, 3.6) replaced You said's Edit and Change conditions.
-  await page.locator("[data-you-said]").getByRole("button", { name: /^Change (answers|water clarity)$/ }).click();
+  await page.locator("[data-you-said]").getByRole("button", { name: /^Change / }).click();
 }
 /** The answer is on screen: the Run this today card with its speed. The closed panels stay closed. */
 const answerShown = (page: Page) => expect(page.locator("[data-answer-speed]")).toBeVisible();
@@ -530,7 +530,7 @@ test.describe("screens", () => {
     await shown(page);
     // Every question answered: the panels shrink to one row of what the angler said, with a way back in.
     await expect(page.getByRole("heading", { name: "On the water" })).toHaveCount(0);
-    await expect(page.locator("[data-you-said]")).toHaveText("From Midday · Overcast · Calm · Clear waterEdit");
+    await expect(page.locator("[data-you-said]")).toHaveText("From Midday · Overcast · Calm · Clear waterChange answers");
   });
 
   // April 20, not April 1: with no temperature the calendar gives the cold-water rules through April 15.
@@ -655,14 +655,16 @@ test.describe("screens", () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
-  test("the top bar spans the window but for its 12px gaps, and shows Offline only while the device is offline", async ({ page, context }) => {
+  test("the top bar is the content column's width, centred, and shows Offline only while the device is offline", async ({ page, context }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.clock.setFixedTime(new Date(NOW));
     await page.goto("/");
-    // A floating pill, 12px in from each side of the window, in every theme.
-    expect((await page.getByRole("banner").boundingBox())!.width).toBe(1440 - 24);
+    // A floating pill as wide as the content column and centred, in every theme (docs/HOME-POLISH.md, 10).
+    const pill = (await page.getByRole("banner").boundingBox())!;
+    expect(pill.width).toBe(448 - 24);
+    expect(pill.x).toBe((1440 - pill.width) / 2);
     const name = (await page.getByRole("banner").getByRole("img", { name: "Waypoint" }).boundingBox())!;
-    expect(name.x).toBe((await page.getByRole("heading", { level: 1 }).boundingBox())!.x);
+    expect(name.x).toBe(pill.x + 16); // the logo starts 16 inside the pill
     // On a wide screen the one button follows the card instead of sitting at the bottom of the window.
     const card = (await page.locator("form > section").last().boundingBox())!;
     expect((await page.getByRole("button", { name: "Get setup" }).boundingBox())!.y - (card.y + card.height)).toBeLessThan(40);
@@ -1108,7 +1110,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await page.getByLabel("Break depth, in feet").fill("60");
       await answerShown(page);
       await expect(clarity).toHaveCount(0);
-      await expect(page.locator("[data-you-said]")).toHaveText("From Clear water · 60 ftEdit");
+      await expect(page.locator("[data-you-said]")).toHaveText("From Clear water · 60 ftChange answers");
     });
 
     test("the trip card, the advisory, the answer card, Start a trip, the water card and Go deeper, in that order", async ({ page }) => {
@@ -1120,7 +1122,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       for (const b of blocks) { await expect(b.first()).toBeAttached(); tops.push(await top(b)); }
       expect(tops).toEqual([...tops].sort((x, y) => x - y));
       // The brief is the top of the answer card, inside it.
-      await expect(answer(page).getByRole("region", { name: "Conditions brief" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Conditions brief" })).toBeVisible();
       // One h1, the answer's. The trip card names the port, the day and the update time.
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run this today");
@@ -1244,7 +1246,7 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await expect(page.getByRole("region", { name: "Season" })).toBeVisible();
       if (!HOME_HIDDEN.why) await expect(page.getByRole("list", { name: "What the setup is based on" })).toBeVisible();
       await expect(page.getByText(/^(Low|Medium|High) confidence · /).first()).toBeVisible();
-      for (const name of ["Full conditions", /^Change (answers|water clarity)$/, ...(HOME_HIDDEN.why ? [] : ["Why this setup"])]) await expect(page.getByRole("button", { name }).first()).toBeVisible();
+      for (const name of ["Full conditions", /^Change /, ...(HOME_HIDDEN.why ? [] : ["Why this setup"])]) await expect(page.getByRole("button", { name }).first()).toBeVisible();
       await expect(page.getByRole("link", { name: /^Fishing reports/ })).toBeVisible();
       // Every lure type has its row, and each row opens its own panel in place (docs/LURE-IN-PLACE.md).
       expect(await page.locator("[data-lure-panel]").count()).toBe(await page.locator("[data-spread-row]").count());

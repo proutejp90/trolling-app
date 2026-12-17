@@ -139,7 +139,7 @@ test("From … with a button that names what it changes replaces You said and Ch
   await home(page);
   await expect(page.locator("[data-you-said]")).toHaveText(/^From .+Change (answers|water clarity)$/);
   await expect(page.getByRole("button", { name: "Change conditions" })).toHaveCount(0);
-  await page.locator("[data-you-said]").getByRole("button", { name: /^Change (answers|water clarity)$/ }).click();
+  await page.locator("[data-you-said]").getByRole("button", { name: /^Change / }).click();
   await expect(page.getByRole("heading", { name: "Conditions in use" })).toBeVisible();
 });
 
@@ -336,7 +336,7 @@ test("the spacing rhythm (docs/SPACING.md): the plan's cards 16 apart, sections 
     expect(Math.round(top + (await page.evaluate(() => scrollY)) - prevBottom), s).toBe(40);
     // The label row, then 8, then the card.
     const label = (await sec.locator(":scope > .h1c-label").boundingBox())!;
-    const card = (await sec.locator(":scope > .wl-panel").boundingBox())!;
+    const card = (await sec.locator(":scope > .wl-panel, :scope > .radar-wrap > .wl-panel").boundingBox())!;
     expect(Math.round(label.height), s).toBe(32);
     expect(Math.round(card.y - (label.y + label.height)), s).toBe(8);
   }

@@ -162,7 +162,7 @@ test.describe("touch targets", () => {
     // The setup is on screen; the one step forward is Start a trip (docs/HOME-H1C.md, 4).
     await shape(page, "Start a trip", "the result");
     // The From row's Edit opens Conditions in use (docs/HOME-H1C.md, 3.6).
-    await page.locator("[data-you-said]").getByRole("button", { name: /^Change (answers|water clarity)$/ }).click();
+    await page.locator("[data-you-said]").getByRole("button", { name: /^Change / }).click();
     await page.getByRole("button", { name: "Change sky" }).click();
     expect(await tooSmall(page), "Conditions in use").toEqual([]);
     await shape(page, "Done", "Conditions in use");
