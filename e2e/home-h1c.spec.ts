@@ -33,19 +33,22 @@ test("the order: trip card, answer card, Start a trip, On the water now, Go deep
   const tops = [];
   for (const b of blocks) tops.push((await b.boundingBox())!.y);
   expect([...tops].sort((a, b) => a - b)).toEqual(tops);
-  // The brief is its own card under Start a trip, not the top of the answer card (docs/HOME-POLISH.md, 6).
+  // The brief is its own card above the answer card, not the top of it (docs/HOME-POLISH.md, 6).
   await expect(page.locator("[data-answer] [data-brief]")).toHaveCount(0);
   await expect(page.locator("[data-brief]")).toHaveCount(1);
   const briefTop = (await page.locator("[data-brief]").boundingBox())!.y;
-  expect(briefTop).toBeGreaterThan(tops[2]!);
-  expect(briefTop).toBeLessThan(tops[3]!);
+  expect(briefTop).toBeGreaterThan(tops[0]!);
+  expect(briefTop).toBeLessThan(tops[1]!);
 });
 
-test("at 390 × 844 the trip card, the answer card and Start a trip are on the first screen", async ({ page }) => {
+test("at 390 × 844 the trip card, the summary and the answer's speed and depth are on the first screen, and Start a trip starts on it", async ({ page }) => {
   await home(page);
   await page.evaluate(() => window.scrollTo(0, 0));
+  // The owner put the summary back above the answer (docs/HOME-POLISH.md, 6): the button's top is on the screen, its foot just under.
+  const big = (await page.locator("[data-answer-speed]").boundingBox())!;
+  expect(big.y + big.height).toBeLessThanOrEqual(844);
   const start = (await page.locator("[data-start-button]").boundingBox())!;
-  expect(start.y + start.height).toBeLessThanOrEqual(844);
+  expect(start.y).toBeLessThan(844);
 });
 
 test("the trip card opens the port and day sheet; picking a day there changes the answer", async ({ page }) => {
@@ -325,7 +328,8 @@ test("the spacing rhythm (docs/SPACING.md): the plan's cards 16 apart, sections 
   await home(page);
   const box = async (sel: string) => (await page.locator(sel).first().boundingBox())!;
   const gapBetween = async (a: string, b: string) => { const [x, y] = [await box(a), await box(b)]; return Math.round(y.y - (x.y + x.height)); };
-  expect(await gapBetween("[data-trip-card], .h1c > section.wl-panel", "[data-answer]")).toBe(16);
+  expect(await gapBetween("[data-trip-card], .h1c > section.wl-panel", "[data-brief]")).toBe(16);
+  expect(await gapBetween("[data-brief]", "[data-answer]")).toBe(16);
   expect(await gapBetween("[data-answer]", ".h1c-start")).toBe(16);
   for (const s of ["[data-water-now]", "[data-radar-card]", "[data-go-deeper]"]) {
     const sec = page.locator(`.h1c ${s}`);

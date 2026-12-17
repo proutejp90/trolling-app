@@ -718,7 +718,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   const reduced = reducedNow;
   const toReadings = () => document.querySelector("[data-ai-readings], [data-water-now]")?.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
   const briefHeading = `${isToday ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })} at ${portName}`;
-  // The brief is its own card under Start a trip (docs/HOME-POLISH.md, 6): the answer and the button come first and never wait for it.
+  // The brief is its own card above the answer (docs/HOME-POLISH.md, 6), at a fixed height, so the answer and the button never move when it lands.
   const brief = showAi && rec ? <BriefBlock brief={ai?.brief ?? null} loading={aiPending} heading={briefHeading} timeZone={timeZone} onReadings={toReadings} readingsFrom={readingsFrom} onRetry={aiRetry} /> : null;
   const saveLine = mine.synced && !mine.signedIn && mine.device?.offered && !mine.device.save_line_dismissed ? (
     <div className="home-save-line" data-save-line>
@@ -796,6 +796,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
         <>
           {/* Before the first answer from the server nobody knows whether questions come first, so no card is drawn
               that they would push down: a holder a screen tall, then everything in its place at once. */}
+          {brief}
           {rec ? (
             <AnswerShell rec={rec} date={date} isToday={isToday}>
               <p className="h1c-pad text-ink-2 m-value">{`Answer ${rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.`}</p>
@@ -803,7 +804,6 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
           ) : <LoadingLines label="Loading…" className="p-4 home-wait" />}
           {/* A trip can start before the questions are answered: the log then starts it without today's setups (DECISIONS, Dec 2026). */}
           {rec ? startTrip : null}
-          {brief}
           {/* Before a setup exists, the readings the brief was written from. */}
           {rec && rec.status !== "ok" ? <ReadingTiles rec={rec} onConditions={openWeather} /> : null}
           {/* My boat is always one tap away, before a setup exists too. */}

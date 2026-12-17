@@ -2275,7 +2275,8 @@ The owner's "Home season card" spec, built in the design the owner chose from th
 
 The owner's home screen UI polish spec, 12 items. `docs/HOME-POLISH.md` says what is built. The choices the spec left open, and where the build differs:
 
-- **The AI summary is below Start a trip (item 6's open question).** Above it, the button's bottom edge was at about 975px on a 375 × 812 phone. Below, it is at 724px. The summary is a compact card there: two lines and More.
+- **The AI summary is back above the answer card (the owner, 17 Dec 2026, the day it moved).** It was built below Start a trip, as the next line says; the owner asked for it back on top. It keeps the fixed height, so nothing moves when it lands. The cost is item 6's acceptance line: Start a trip's bottom edge is at 882px on a 375 × 812 phone, off the first screen.
+- **Superseded: the AI summary is below Start a trip (item 6's open question).** Above it, the button's bottom edge was at about 975px on a 375 × 812 phone. Below, it is at 724px. The summary is a compact card there: two lines and More.
 - **"Live data" needs a reading under 60 minutes old (item 1; the spec marked this "assumed").** A port whose only source is the lake model therefore never says Live: a model run is hours old when it lands. It says "Updated 4h ago". This replaces the Dec 2026 decision that an on-time model run counts as Live. Stale, Sync failed and Offline are as they were.
 - **A tile's source line names the kind of station, not the station.** "Buoy 45029 · 8 hr old" does not fit a third of a phone's width beside a number, and most of the app's stations have names, not numbers. The tile says "Buoy · 8 hr old"; the line under the tiles names the stations in full.
 - **"NWS forecast · 5 AM run" is not built as written.** The app does not store a forecast's run time, only when it fetched it and the hour each value is for. A forecast value says its hour: "NWS forecast · 9 AM".

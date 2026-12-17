@@ -65,9 +65,9 @@ test.describe("AI summaries", () => {
     // Questions are open, so this is Home before a setup: no For the spread, and the readings tiles below.
     await expect(card.getByText("For the spread")).toHaveCount(0);
     await expect(page.getByRole("region", { name: "The readings" }).locator(".ai-tile")).toHaveCount(3);
-    // The brief is under Start a trip and above the readings (docs/HOME-POLISH.md, 6).
+    // The brief is above Start a trip and the readings (docs/HOME-POLISH.md, 6).
     const y = async (sel: string) => (await page.locator(sel).first().boundingBox())!.y;
-    expect(await y("[aria-label='Conditions brief']")).toBeGreaterThan(await y("[data-start-button]"));
+    expect(await y("[aria-label='Conditions brief']")).toBeLessThan(await y("[data-start-button]"));
     expect(await y("[aria-label='Conditions brief']")).toBeLessThan(await y("[aria-label='The readings']"));
   });
 
@@ -82,10 +82,10 @@ test.describe("AI summaries", () => {
     await expect(card.getByText("What changed")).toBeVisible();
     await expect(card.getByText("For the spread")).toBeVisible();
     await expect(card.getByText(/^Summary written by AI from the readings below · \d+:\d\d [AP]M$/)).toBeVisible();
-    // The brief sits under Start a trip, above On the water now (docs/HOME-POLISH.md, 6).
+    // The brief sits above the answer and Start a trip (docs/HOME-POLISH.md, 6).
     const top = async (sel: string) => (await page.locator(sel).first().boundingBox())!.y;
-    expect(await top("[aria-label='Conditions brief']")).toBeGreaterThan(await top("[data-start-button]"));
-    expect(await top("[aria-label='Conditions brief']")).toBeLessThan(await top("[data-water-now]"));
+    expect(await top("[aria-label='Conditions brief']")).toBeLessThan(await top("[data-answer-speed]"));
+    expect(await top("[aria-label='Conditions brief']")).toBeLessThan(await top("[data-start-button]"));
     // Every tappable thing is 48px.
     for (const b of await card.getByRole("button").all()) expect((await b.boundingBox())!.height, await b.textContent() ?? "").toBeGreaterThanOrEqual(48);
     // The rule chip opens its reason in Why the app thinks so.

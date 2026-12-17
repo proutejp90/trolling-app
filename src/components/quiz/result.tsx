@@ -185,7 +185,7 @@ export function columnFor(rec: Recommendation) {
 export function Result({ rec, explanation, writing, modeAnswered, onConditions, date = "", isToday = true, brief = null, from = null, startTrip = null, checked = null, readingsFrom = null, boatLine = null, fishedFor = "salmon_trout" }: {
   rec: Recommendation; explanation: Explanation; writing: boolean; modeAnswered: boolean;
   onConditions: () => void;
-  /** The trip date and whether it is today; the brief at the top of the answer card, the From row at its foot, and Start a trip under it. */
+  /** The trip date and whether it is today; the brief card above the answer card, the From row at its foot, and Start a trip under it. */
   date?: string; isToday?: boolean; brief?: ReactNode; from?: ReactNode; startTrip?: ReactNode; /** My boat row's summary; no row without it. */ boatLine?: string | null;
   /** When the app checked and when the readings are from, in the port's time: the water card's note. */
   checked?: string | null; readingsFrom?: string | null;
@@ -264,6 +264,8 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
       {/* A reading of the angler's own that was set aside: said ahead of the answer it changed. */}
       {rec.probe && !rec.probe.used ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{c.messages.find((m) => m.startsWith("Your probe reading")) ?? "Your probe reading was not used."}</p> : null}
 
+      {/* The brief, its own compact card above the answer, at a height it keeps (docs/HOME-POLISH.md, 2 and 6). */}
+      {brief}
       <AnswerShell rec={rec} date={date} isToday={isToday} reason={explanation.confidence_reason} fallbackReason={rec.explanation.confidence_reason} foot={from}>
         <AnswerBody rec={rec} brk={col.break_ft} shopDay={!isToday && rec.day.kind !== "past" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null} open={lureOpen} onToggle={(type) => {
           // A panel opened from a row near the bottom of the screen is brought up just enough to be seen; one already in view stays put.
@@ -277,8 +279,6 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
           }} />
       </AnswerShell>
       {startTrip}
-      {/* The brief, its own compact card under the button (docs/HOME-POLISH.md, 6). */}
-      {brief}
 
       {/* Ask about today (docs/ASK-TERN.md, Ways in N3): the plain card, until the owner picks K1, K2 or K3. */}
       {HOME_HIDDEN.askToday ? null : <AskHomeCard port={c.port.name} why={whyQuestion(groups[0] ? typeName(groups[0].type, groups[0].setups[0]!.body_style) : null)} />}
