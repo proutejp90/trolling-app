@@ -51,7 +51,8 @@ describe("the top bar and the advisory", () => {
     expect(advisoryLine({ ...alert, ends_at: null, headline: "Gale Warning" }, "2026-11-30T12:00:00Z", tz)).toBe("No end time given · National Weather Service");
   });
   it("the rules line is the season row's own words", () => {
-    expect(rulesLine({ cold: true, basis: "measured", temp_f: 46.3, line: "x" })).toBe("Cold-water rules · surface 46 °F");
+    expect(rulesLine({ cold: true, basis: "measured", temp_f: 46.3, line: "x" })).toBe("Cold-water rules · surface averaged 46 °F");
+    expect(rulesLine({ cold: true, basis: "modeled", temp_f: 46.3, line: "x" })).toBe("Cold-water rules · model surface 46 °F");
     expect(rulesLine({ cold: false, basis: "summer_guard", temp_f: 66, line: null })).toBe("Chinook rules");
     expect(rulesLine({ cold: true, basis: "dates", temp_f: null, line: "x" })).toBe("Cold-water rules");
   });

@@ -778,15 +778,21 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
       {alerts.length ? <Stagger as="div" className="flex flex-col gap-3">{alerts.map((al) => <AdvisoryRow key={al.headline} alert={al} now={rec!.conditions.now} timeZone={rec!.conditions.forecast_panel.time_zone} />)}</Stagger> : null}
 
       {/* Questions still open sit above the answer, which waits for them. */}
-      <Disclosure open={allPanels}><div className="flex flex-col gap-3">{questionPanels}</div></Disclosure>
+      {/* Mounted with the first answer from the server, so questions that are open then are open at once: an opening
+          drawn over the first second pushes Start a trip down the screen frame by frame (docs/HOME-POLISH.md, 2). */}
+      {rec ? <Disclosure open={allPanels}><div className="flex flex-col gap-3">{questionPanels}</div></Disclosure> : null}
       {lateOnly ? <div className="m-row-add"><div className="flex flex-col gap-3">{panelsFor(groups.filter((g) => g.left > 0), false)}</div></div> : null}
 
       {/* 2 to 5. The answer card, Start a trip, On the water now, Go deeper. */}
       {result() ?? (
         <>
-          <AnswerShell rec={rec} date={date} isToday={isToday}>
-            {rec ? <p className="h1c-pad text-ink-2 m-value">{`Answer ${rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.`}</p> : <LoadingLines label="Loading…" className="p-4" />}
-          </AnswerShell>
+          {/* Before the first answer from the server nobody knows whether questions come first, so no card is drawn
+              that they would push down: a holder a screen tall, then everything in its place at once. */}
+          {rec ? (
+            <AnswerShell rec={rec} date={date} isToday={isToday}>
+              <p className="h1c-pad text-ink-2 m-value">{`Answer ${rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.`}</p>
+            </AnswerShell>
+          ) : <LoadingLines label="Loading…" className="p-4 home-wait" />}
           {/* A trip can start before the questions are answered: the log then starts it without today's setups (DECISIONS, Dec 2026). */}
           {rec ? startTrip : null}
           {brief}

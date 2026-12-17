@@ -122,6 +122,9 @@
 
 /* The answer card: a slightly brighter edge. */
 .h1c-answer { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); }
+/* Home while its first answer is on the way: the holder fills the screen, so the footer is never drawn in the
+   middle of the page and then pushed off it (docs/HOME-POLISH.md, 2). */
+.home-wait { min-height: 100dvh; }
 /* The AI summary: its own compact card under Start a trip (docs/HOME-POLISH.md, 2 and 6). Closed, it is always the
    same height, whatever it holds: 12 | label row 28 | 8 | two 22px lines | More 48. The skeleton, a one-line summary
    and "Summary unavailable" all fill the same rows, so nothing under the card moves when the summary lands. */

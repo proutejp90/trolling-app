@@ -91,7 +91,11 @@ export function advisoryLine(alert: { headline: string; ends_at: string | null }
   return `Until ${day}${clock(alert.ends_at, timeZone)}${today ? " today" : ""} · ${office}`;
 }
 
-/** Which rules built the setup, in the season row's own words: "Cold-water rules · surface 46 °F". */
+/**
+ * Which rules built the setup, in the season row's own words: "Cold-water rules · surface averaged 46 °F". The
+ * number is a station's average over several days (or the lake model's), not today's reading on the Water tile,
+ * so it says which: two surface temperatures a degree apart with no label read as a mistake (docs/HOME-POLISH.md, 1).
+ */
 export function rulesLine(season: { cold: boolean; basis: string; temp_f: number | null; line: string | null }, target: string = "chinook"): string {
   // A trout target's rules apply because the angler picked that fish; the water's temperature did not decide.
   if (target === "brown_trout") return "Brown trout rules";
@@ -99,7 +103,7 @@ export function rulesLine(season: { cold: boolean; basis: string; temp_f: number
   // A walleye port runs the walleye rules, whatever the season.
   if (target === "walleye") return "Walleye rules";
   const temp = season.temp_f === null ? null : Math.round(season.temp_f);
-  const decided = temp !== null && (season.basis === "measured" || season.basis === "modeled" || (season.basis === "summer_guard" && season.line)) ? ` · surface ${temp} °F` : "";
+  const decided = temp !== null && (season.basis === "measured" || season.basis === "modeled" || (season.basis === "summer_guard" && season.line)) ? ` · ${season.basis === "modeled" ? "model surface" : "surface averaged"} ${temp} °F` : "";
   return `${season.cold ? "Cold-water rules" : "Chinook rules"}${decided}`;
 }
 
