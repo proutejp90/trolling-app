@@ -49,6 +49,8 @@ A "Fishing for" choice on Home and on the desktop with three options, Chinook, B
 | May | Lake trout |
 | June to October | Chinook |
 
+In March to May and October the charter logs can change that (docs/CHARTER-MONTHS.md, Pre-picking the fish): at a port whose month has a rate, the target fish the charter boats caught most per angler hour is pre-picked, and a tie keeps the month's fish. The screens send `target: "auto"` and the server picks: the angler's preferred targets first, then the logs, then the month. A request that names no target still runs Chinook.
+
 With Chinook chosen nothing changes: the Chinook rules apply in warm water and the cold-water rules C01 to C09 in cold water. With a trout target, B or L rules replace C01 to C09 and the Chinook rules for that species.
 
 ## Numbers

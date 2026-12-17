@@ -333,14 +333,21 @@ test.describe("recommendation flow", () => {
     await expect(page.getByRole("region", { name: "Season" }).locator("[data-season-targets]")).toHaveText("Steelhead, brown trout and lake trout");
   });
 
-  test("the target picker: pre-picked by month, three 48px chips, and each trout target runs its own rules", async ({ page }) => {
-    // A May date opens on lake trout and a January one on brown trout, until the angler picks.
+  test("the target picker: pre-picked by month and the charter logs, three 48px chips, and each trout target runs its own rules", async ({ page }) => {
+    // May's own fish is lake trout, but Muskegon's charter boats caught more Chinook in May, so the logs pick Chinook
+    // and the line under the picker says why, with the DNR's credit (docs/CHARTER-MONTHS.md, Pre-picking the fish).
     await start(page, "2027-05-15");
     const picker = page.getByRole("radiogroup", { name: "Fishing for" });
-    await expect(picker.getByRole("radio", { name: "Lake trout" })).toHaveAttribute("aria-checked", "true");
+    await expect(picker.getByRole("radio", { name: "Chinook" })).toHaveAttribute("aria-checked", "true");
+    const note = page.locator("[data-target-line]");
+    await expect(note).toContainText(/^In May, charter boats here caught more Chinook than lake trout: about [\d.]+ vs [\d.]+ per 100 angler hours\./);
+    await expect(note).toContainText("Data derived from the Michigan Department of Natural Resources. The rates are Waypoint's calculation.");
+    expect((await note.getByRole("link", { name: "About this data" }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    // January: the logs hold no trips, so the month's brown trout, and no line.
     await (await daySheet(page)).getByLabel("Date").fill("2027-01-15");
     await page.getByRole("dialog", { name: "Port and day" }).getByLabel("Date").blur();
     await closeSheet(page);
+    await expect(note).toHaveCount(0);
     await expect(picker.getByRole("radio")).toHaveText(["Chinook", "Brown trout", "Lake trout"]);
     for (const box of await picker.getByRole("radio").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(48);
     // Chosen reads by shape as well as colour: the chosen chip carries a check.
@@ -1730,6 +1737,10 @@ test.describe("fishing reports", () => {
 
   test("a recent report sets the depth when nothing better does, and is noted with its date and the DNR's name", async ({ page }) => {
     await open(page, "South Haven");
+    // October at South Haven opens on lake trout from the charter logs; the report's depth is a Chinook one.
+    await fishFor(page, "Chinook");
+    // The pick asks again; wait for its questions before answering them.
+    await expect(group(page, "Water clarity")).toBeVisible();
     // October has no depth default. The report's break depth means depth is not asked.
     await expect(page.getByText("There is no depth default for this month")).toHaveCount(0);
     for (const [legend, option] of [["Water clarity", "Clear"], ["Sky", "Bright"], ["Wind", "Breezy or more"]] as const) if (await group(page, legend).count()) await choose(page, legend, option);

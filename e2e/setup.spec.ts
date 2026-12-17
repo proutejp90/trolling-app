@@ -154,7 +154,7 @@ test.describe("first-time setup", () => {
     expect(kept).not.toMatch(/"lat"|"lon"|latitude|longitude/);
   });
 
-  test("switching on only lake trout sends it as the preference; in the Chinook season the season's fish is used", async ({ page }) => {
+  test("switching on only lake trout sends it as the preference; in the Chinook season the pre-picked fish is used", async ({ page }) => {
     const asked: Record<string, unknown>[] = [];
     page.on("request", (r) => { if (r.url().endsWith("/api/recommend") && r.method() === "POST") asked.push(r.postDataJSON()); });
     await page.goto("/");
@@ -171,8 +171,9 @@ test.describe("first-time setup", () => {
     expect(asked.at(-1)).toMatchObject({ preferred_targets: ["lake_trout"] });
     expect(asked.at(-1)).not.toHaveProperty("target");
     await answer(page);
-    // October at Grand Haven is the Chinook season here: the picker shows the fish the server used.
-    await expect(page.getByRole("radiogroup", { name: "Fishing for" }).getByRole("radio", { checked: true })).toHaveText("Chinook");
+    // October at Grand Haven is the Chinook season, which offers no lake trout, so the preference falls to the pre-picked
+    // fish: lake trout, which Grand Haven's charter boats caught most in October. The picker shows the fish the server used.
+    await expect(page.getByRole("radiogroup", { name: "Fishing for" }).getByRole("radio", { checked: true })).toHaveText("Lake trout");
   });
 
   test("the whole flow can be done with the keyboard, and every control has a label", async ({ page }) => {

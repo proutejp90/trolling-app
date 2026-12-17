@@ -1995,6 +1995,17 @@ The DNR's charter program sent Lake Michigan charter catch and effort for 2000 t
 - **The engine doesn't read it yet.** Charter logs say what was caught and when, not at what depth or on which lure, so they can't change a depth, speed or lure the rules pick. Where they could help later: the target fish's default by port and month (today `defaultTarget` goes by month alone, but Leland's top August fish is lake trout while Ludington's is Chinook), and the trip recap's season line.
 - `ASK_PROMPT_VERSION` is ask-6 because the lookup's description changed; the Ask evals were not rerun here (they need the API key).
 
+## Charter target fish (Dec 2026)
+
+The charter logs now pre-pick the fish in the shoulder months (`docs/CHARTER-MONTHS.md`, Pre-picking the fish).
+
+- **Shoulder months only, the owner's choice.** Picked by the most fish caught, Holland, South Haven, St. Joseph and Leland would open on lake trout all summer, at 2 to 5 times Chinook's rate. The logs count fish, not what the boats were after, so June to September keep Chinook. March to May and October, where the month rule is a guess, use the logs.
+- **The most caught, ties to the month.** Among the three target fish, per 100 angler hours, in a month that clears the charter floors. Coho and steelhead aren't targets.
+- **The server picks.** Home, the port page, Weather and Reports send `target: "auto"` in place of the month's fish, so the pick and its line come from one place. A request naming no target still means Chinook, so the lake map's loop over ports reads no charter rows.
+- **A line under the picker, with the DNR's credit.** It says why, or names a fish the boats caught more of in summer. The credit line and "The rates are Waypoint's calculation" sit under it, as the DNR's terms ask.
+- **An opened lure panel is brought into view.** The line under the picker made the trip card taller, so a tap on the last spread row near the bottom of the screen could open its panel out of sight. The row now scrolls it up just enough (`block: "nearest"`), after it has opened.
+- **The phone shows the month's fish until the answer comes**, then the server's pick. In the shoulder months at the ports in the table that is a visible change on first load.
+
 ## Still open for later phases
 
 - Whether the DNR site's terms and robots rules permit a weekly automated fetch; otherwise a paste-in flow for the owner (Phase 4).

@@ -16,7 +16,7 @@ import { SetupFlow } from "@/components/boat/setup-flow";
 import { StartTripBlock } from "@/components/boat/boat-card";
 import { portSlug } from "@/lib/lake-map";
 import { defaultTarget, type Target } from "@/lib/target";
-import { TargetPicker } from "./target-picker";
+import { TargetNote, TargetPicker } from "./target-picker";
 import { BriefBlock, ReadingTiles, useShowSummaries, useSummaries } from "./summaries";
 import { TripCard } from "./trip-card";
 import { spreadLine, tripDateLine } from "@/lib/home-h1c";
@@ -282,7 +282,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   const depthGiven = depthKind !== "none" && depthValue !== "" && depthNumber >= 0 && depthNumber <= (depthKind === "marks" ? 200 : 400);
   // With preferred targets and no fish picked, the server picks among the season's; the picker shows what it picked.
   // A walleye port is fished for walleye: the port decides, and the server holds to it.
-  const sentTarget = setupTarget === "walleye" ? "walleye" as const : date ? pickedTarget ?? (prefs.length ? null : defaultTarget(date)) : "chinook";
+  const sentTarget = setupTarget === "walleye" ? "walleye" as const : date ? pickedTarget ?? (prefs.length ? null : "auto" as const) : "chinook";
   const target = date ? pickedTarget ?? rec?.engine.target ?? defaultTarget(date) : "chinook";
   const rods = chosen && totalRods(chosen.rods) ? chosen.rods : null;
   const request = useMemo(() => (portName && date && boat ? {
@@ -703,7 +703,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   const isHome = (boat?.default_port ?? homePort) === portName;
   const currentTab = tabs.find((t) => t.id === lakeOf(listed, portName)) ?? null;
   // A walleye port has one fish, so there is nothing to pick.
-  const targetPicker = setupTarget === "walleye" ? null : <TargetPicker value={target === "walleye" ? "chinook" : target} onChange={setTarget} />;
+  const targetPicker = setupTarget === "walleye" ? null : <><TargetPicker value={target === "walleye" ? "chinook" : target} onChange={setTarget} /><TargetNote line={rec?.target_line} /></>;
   const reduced = reducedNow;
   const toReadings = () => document.querySelector("[data-ai-readings], [data-water-now]")?.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
   const briefHeading = `${isToday ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })} at ${portName}`;

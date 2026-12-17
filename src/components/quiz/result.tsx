@@ -197,9 +197,9 @@ export function Result({ rec, explanation, writing, modeAnswered, onConditions, 
 
 type PanelKey = "column" | "why" | "details";
 /** Scrolls to a section; `afterOpen` waits for a panel that is just opening to finish growing, so the scroll lands where the section ends up. */
-const scrollTo = (id: string, afterOpen = false) => {
+const scrollTo = (id: string, afterOpen = false, block: ScrollLogicalPosition = "start") => {
   const reduced = reducedNow();
-  const go = () => document.getElementById(id)?.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+  const go = () => document.getElementById(id)?.scrollIntoView({ block, behavior: reduced ? "auto" : "smooth" });
   // The panel grows over --motion-height and its content fades in after --motion-delay-content: scroll once it has its full height.
   if (afterOpen && !reduced) setTimeout(go, motionMs("height") + motionMs("base") + 30); else requestAnimationFrame(go);
 };
@@ -265,7 +265,11 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
       {rec.probe && !rec.probe.used ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{c.messages.find((m) => m.startsWith("Your probe reading")) ?? "Your probe reading was not used."}</p> : null}
 
       <AnswerShell rec={rec} date={date} isToday={isToday} brief={brief} reason={explanation.confidence_reason} fallbackReason={rec.explanation.confidence_reason} foot={from}>
-        <AnswerBody rec={rec} brk={col.break_ft} shopDay={!isToday && rec.day.kind !== "past" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null} open={lureOpen} onToggle={(type) => setLureOpen((o) => (o === type ? null : type))}
+        <AnswerBody rec={rec} brk={col.break_ft} shopDay={!isToday && rec.day.kind !== "past" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null} open={lureOpen} onToggle={(type) => {
+          // A panel opened from a row near the bottom of the screen is brought up just enough to be seen; one already in view stays put.
+          if (lureOpen !== type) scrollTo(`lure-panel-${type}`, true, "nearest");
+          setLureOpen((o) => (o === type ? null : type));
+        }}
           panel={(type) => {
             const g = groups.find((x) => x.type === type);
             return g ? <LurePanel type={g.type} setups={g.setups} traits={rec.traits} spread={spread} spreadSpeed={result.spread_speed_mph ?? null} spreadDepth={depth ?? null}
