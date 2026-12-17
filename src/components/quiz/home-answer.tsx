@@ -36,7 +36,7 @@ export function AdvisoryRow({ alert, now, timeZone }: { alert: StoredAlert; now:
 
 /**
  * The answer card (docs/HOME-H1C.md, 3): the page's one h1, then confidence as one quiet line with its icon and word.
- * It stands while questions are open, holding the place of the answer. The brief is its own card under Start a trip
+ * It stands while questions are open, holding the place of the answer. The brief is its own card above this one
  * (docs/HOME-POLISH.md, 6).
  */
 export function AnswerShell({ rec, date, isToday, reason, fallbackReason = null, readingsAt = null, children, foot }: {

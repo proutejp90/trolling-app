@@ -175,7 +175,7 @@ export function BriefCard({ brief, loading, heading, timeZone, onReadings, onRul
 }
 
 /**
- * The brief on Home (docs/HOME-POLISH.md, 2 and 6): its own compact card under Start a trip, so it can never push
+ * The brief on Home (docs/HOME-POLISH.md, 2 and 6): its own compact card above the answer, at a fixed closed height so it never pushes
  * the answer or the button. The heading is a label and the source tag; the text is cut at two lines. More (always
  * offered) shows the rest in place (what changed, what it means for the spread, the AI label, the readings link and
  * the thumbs); Less folds it back. The choice isn't remembered.

@@ -87,8 +87,9 @@ test.describe("2. the summary holds its place", () => {
     await expect(brief(page)).toHaveAttribute("aria-busy", "true");
     await settle(page);
     const before = { box: await brief(page).boundingBox(), start: await startTop(page), tiles: await page.locator("[data-water-now]").boundingBox() };
-    // The summary is below Start a trip.
-    expect(before.box!.y).toBeGreaterThan((await page.locator("[data-start-button]").boundingBox())!.y);
+    // The summary is its own card above the answer.
+    expect(before.box!.y + before.box!.height).toBeLessThanOrEqual((await page.locator("[data-answer-speed]").boundingBox())!.y);
+    expect(before.box!.y).toBeLessThan((await page.getByRole("heading", { level: 1 }).boundingBox())!.y);
     release();
     await expect(brief(page)).not.toHaveAttribute("data-brief", "loading");
     await expect(brief(page).getByRole("button", { name: "More" })).toBeVisible();
@@ -147,8 +148,13 @@ test.describe("2. the summary holds its place", () => {
       const m = await page.evaluate(() => { const x = window as unknown as { __cls: number; __start: number[] }; return { cls: x.__cls, start: x.__start }; });
       expect(m.cls).toBeLessThan(0.1);
       expect(m.start).toHaveLength(1);
-      // 6: on a phone the button is on the first screen.
-      if (w === 375) expect(m.start[0]! + 56).toBeLessThanOrEqual(h);
+      // 6: the owner put the summary back above the answer (17 Dec 2026), so on a phone the first screen holds the
+      // summary and the answer's speed and depth; Start a trip is the next thing down.
+      if (w === 375) {
+        const big = (await page.locator("[data-answer-speed]").boundingBox())!;
+        expect(big.y + big.height).toBeLessThanOrEqual(h);
+        expect(m.start[0]!).toBeLessThan(h + 80);
+      }
     });
   }
 });
@@ -281,6 +287,8 @@ test.describe("5 to 12. names, labels and the top bar", () => {
     await radarHost(page, state);
     await open(page);
     for (const target of [page.locator(".wl-topbar").getByRole("button", { name: "Settings", exact: true }), brief(page).getByRole("button", { name: "More" }), page.getByRole("region", { name: "Radar" }).getByRole("button", { name: "Retry" })]) {
+      // The radar asks for its picture only once its card is near the screen.
+      await page.getByRole("region", { name: "Radar" }).scrollIntoViewIfNeeded();
       await target.focus();
       await page.keyboard.press("Shift+Tab");
       await page.keyboard.press("Tab");
