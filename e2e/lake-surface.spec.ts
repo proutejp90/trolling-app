@@ -59,6 +59,9 @@ test.describe("lake map: surface temperature fill", () => {
     await page.setViewportSize({ width: 390, height: 900 });
     await page.clock.setFixedTime(new Date(NOW));
     await page.goto("/map");
+    // The tabs at the foot mount after the page (docs/HOME-NAV.md, 3): wait for them, so a tap near the foot is not
+    // made while they are still arriving and land on a tab.
+    await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   }
   /** The scale the server fits to this grid: the middle 90% of the water in whole-degree steps. */
   const scale = () => tempScale(cells.map((c) => Math.round(((c[2]! * 9) / 5 + 32) * 10) / 10));
