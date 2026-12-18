@@ -2323,3 +2323,17 @@ The owner approved the board "Lake map · List view, redesigned" ("i like this",
 - **The strip uses the map's temperature scale** when the lake grid is in, so a colour means the same on the map and in the list; without the grid it is fitted to the ports' own readings.
 - **The one line over the strip is built in code** from the numbers (warmest water, lightest wind), never by the model.
 - **The sort is not kept** between visits: the list always opens north to south.
+
+## Port board, part A: sending fish and the review queue (18 Dec 2026)
+
+The owner's port board spec (three phases, one branch each) and the boards "Port board" and "Port board · adding a fish, full screen on the grid". `docs/PORT-BOARD.md` says what is built.
+
+- **Board entries have their own table.** `shared_catches` is anonymous (a hashed reporter, no user id), and the board needs a named, deletable entry tied to one angler and one logged fish. Reusing it would have changed what that table means, which the spec says to stop and ask about, so nothing in it changed.
+- **Every write goes through the server.** The access rules let an angler read their own entries and nothing else; they can't insert, update or delete rows from the phone at all. That is stricter than the spec's "insert and delete their own", because the server has to clean the photos and check the weight before a row exists, and must remove the files when a row goes.
+- **No client access to the photo bucket.** The bucket `board-photos` is private with no storage policies. The phone uploads to a one-time signed address for a path under its own `incoming/` folder; the server re-encodes the photo with sharp (already a dependency, so no new one), writes the clean copy under `entries/`, and deletes the upload. Reads are signed addresses that expire (10 minutes for the angler, 15 for review).
+- **The photo is cleaned twice.** The phone redraws it through a canvas (which drops every tag) and the server re-encodes it and refuses to store it if any Exif, XMP or IPTC is left. A test uploads a photo with GPS and checks the stored file.
+- **The capture time is read on the phone** before the redraw, and sent as its own field; the server only compares it with the catch time (more than 24 hours → `date_mismatch`).
+- **The limits are thresholds** (`board_record_lb_*`, `board_closer_lb_*`, `board_min_lb`, `board_max_age_days`, `board_photo_hours`), so the owner can change the closer-look weights after confirming them without a deploy. The code falls back to the spec's numbers if a row is missing.
+- **Add your fish is a full screen in two steps**, not a drawer (the owner said yes to that board). It opens from a landed fish of a board species in a trip's pass list; the recap link waits for Phase C.
+- **A fish that hasn't synced can't be sent yet.** The server checks the pass in the database, so the screen says to let the log sync first.
+- **Review is one entry at a time** like the price queue: A, W, R then 1–7, J/K, Z. 20 reviews in the e2e run take a few seconds.

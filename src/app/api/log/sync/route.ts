@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { userFrom } from "@/server/auth";
+import { boardStore } from "@/server/board/store";
 import { db, hasDb } from "@/server/db";
 import { currentTime } from "@/server/fetcher";
 import { snapshotFromCache } from "@/server/log/snapshot";
@@ -16,7 +17,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: "The entries are not in the expected shape." }, { status: 400 });
   try {
     const now = currentTime();
-    return NextResponse.json(await applyOps(db(), user.id, parsed.data.ops, now, { snapshot: snapshotFromCache(db(), now) }));
+    return NextResponse.json(await applyOps(db(), user.id, parsed.data.ops, now, { snapshot: snapshotFromCache(db(), now), removePhotos: async (paths) => { await boardStore()?.remove(paths); } }));
   } catch (err) {
     console.error("log sync failed", err);
     // Nothing is lost: the phone keeps its queue and sends it again.

@@ -2,6 +2,8 @@
 
 import { Disclosure, motionMs, reducedNow } from "@/components/ui/motion";
 import { ArrowLeft, Check } from "lucide-react";
+import Link from "next/link";
+import { isBoardSpecies } from "@/lib/board";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChartFrame } from "@/components/charts/frame";
 import { TimelineLegend, TripTimeline } from "@/components/charts/trip-timeline";
@@ -233,6 +235,7 @@ export function TripView({ data, tripId, apply, patch, onBack }: { data: Loaded;
                   </span>
                   <span className="wl-row-trail text-small text-lume-text">{editing === p.id ? "Close" : "Edit"}</span>
                 </button>
+                {p.outcome === "landed" && isBoardSpecies(p.species) ? <Link href={`/log/board/add?pass=${p.id}`} className="lg-board-link px-4" data-board-send-link>Send to the port board</Link> : null}
                 <Disclosure open={editing === p.id}>
                   <PassEditor
                     pass={p} onCancel={() => setEditing(null)} onSave={(change) => save(p, change)}
@@ -244,6 +247,7 @@ export function TripView({ data, tripId, apply, patch, onBack }: { data: Loaded;
           </ul>
         ) : <PanelBody><p className="text-ink-2">No passes on this trip.</p></PanelBody>}
       </Panel>
+      {landed ? <Link href="/log/board" className="lg-board-link">My board entries</Link> : null}
     </>
   );
 }

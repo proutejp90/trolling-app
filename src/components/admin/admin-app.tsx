@@ -1,7 +1,7 @@
 "use client";
 
 import { LoadingLines } from "@/components/ui/motion";
-import { ArrowLeft, Camera, ClipboardList, MessageCircleQuestion, GitCompareArrows, Inbox, ListChecks, Menu, Moon, Search, SlidersHorizontal, Store, Sun, Tags, TriangleAlert, Waves, X } from "lucide-react";
+import { ArrowLeft, Camera, ClipboardList, MessageCircleQuestion, GitCompareArrows, Inbox, ListChecks, Menu, Moon, Search, SlidersHorizontal, Store, Sun, Tags, TriangleAlert, Trophy, Waves, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AdminAudit, AdminConflict, AdminModel, AdminRule, AdminSubmission, AdminThreshold } from "@/server/admin";
@@ -12,12 +12,13 @@ import { RulePanel } from "./rule-panel";
 import { AskTab } from "./ask-tab";
 import { CamerasTab } from "./cameras-tab";
 import { LakesTab } from "./lakes-tab";
+import { BoardTab } from "./board-tab";
 import { PricesTab, type AdminCommand } from "./prices-tab";
 import { StoresTab } from "./stores-tab";
 
-type View = "rules" | "thresholds" | "conflicts" | "audit" | "queue" | "ask" | "cameras" | "lakes" | "prices" | "stores";
+type View = "rules" | "thresholds" | "conflicts" | "audit" | "queue" | "ask" | "cameras" | "lakes" | "prices" | "stores" | "board";
 /** Screens that load their own data: no count beside their name and no shared filter box. */
-const OWN: ReadonlySet<View> = new Set(["ask", "cameras", "lakes", "prices", "stores"]);
+const OWN: ReadonlySet<View> = new Set(["ask", "cameras", "lakes", "prices", "stores", "board"]);
 interface Overview { rules: AdminRule[]; thresholds: AdminThreshold[]; conflicts: AdminConflict[]; audit: AdminAudit[]; submissions: AdminSubmission[]; models: AdminModel[]; owner: string | null }
 type Gate = { state: "loading" } | { state: "signed_out" } | { state: "forbidden" } | { state: "unavailable"; message: string } | { state: "ready" };
 const VIEWS: { id: View; label: string; icon: typeof ListChecks; key: string }[] = [
@@ -29,6 +30,7 @@ const VIEWS: { id: View; label: string; icon: typeof ListChecks; key: string }[]
   { id: "lakes", label: "Lakes", icon: Waves, key: "L" },
   { id: "prices", label: "Price matches", icon: Tags, key: "P" },
   { id: "stores", label: "Stores", icon: Store, key: "O" },
+  { id: "board", label: "Port board", icon: Trophy, key: "B" },
 ];
 const MONTH = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const TYPE_WORD: Record<string, string> = { spoon: "Spoons", flasher_fly: "Flasher and fly", meat_rig: "Meat rigs", plug: "Plugs" };
@@ -125,7 +127,7 @@ export function AdminApp() {
   }
 
   const title = VIEWS.find((v) => v.id === view)!.label;
-  const counts: Record<View, number> = { rules: data.rules.length, thresholds: data.thresholds.length, conflicts: data.conflicts.length, audit: data.audit.length, queue: data.submissions.filter((x) => x.status === "new").length, ask: 0, cameras: 0, lakes: 0, prices: 0, stores: 0 };
+  const counts: Record<View, number> = { rules: data.rules.length, thresholds: data.thresholds.length, conflicts: data.conflicts.length, audit: data.audit.length, queue: data.submissions.filter((x) => x.status === "new").length, ask: 0, cameras: 0, lakes: 0, prices: 0, stores: 0, board: 0 };
   return (
     <div className="mr adm" data-mr-theme={theme} data-panel={panel ? "open" : "closed"} data-nav={nav ? "open" : "closed"}>
       <nav className="mr-sidebar adm-side" aria-label="Admin">
@@ -236,6 +238,7 @@ export function AdminApp() {
         {view === "cameras" ? <CamerasTab /> : null}
         {view === "lakes" ? <LakesTab /> : null}
         {view === "prices" ? <PricesTab say={say} commands={setCommands} paused={palette} /> : null}
+        {view === "board" ? <BoardTab say={say} commands={setCommands} paused={palette} /> : null}
         {view === "stores" ? <StoresTab say={say} commands={setCommands} /> : null}
 
         {view === "audit" ? (data.audit.length ? (
@@ -265,7 +268,7 @@ export function AdminApp() {
       ) : null}
       {threshold ? <ThresholdPanel key={threshold.name} t={threshold} onClose={() => setSelected(null)} onSaved={(saved) => { setData((d) => (d ? { ...d, thresholds: d.thresholds.map((x) => (x.name === saved.name ? saved : x)) } : d)); setToast({ text: `${saved.name} saved. The next recommendation uses it.` }); }} /> : null}
 
-      {palette ? <Palette extra={view === "prices" || view === "stores" ? commands : []} rules={data.rules} onClose={() => setPalette(false)} onGo={go} onRule={(code) => { go("rules"); setSelected(code); }} onTheme={() => { flipTheme(); setPalette(false); }} /> : null}
+      {palette ? <Palette extra={view === "prices" || view === "stores" || view === "board" ? commands : []} rules={data.rules} onClose={() => setPalette(false)} onGo={go} onRule={(code) => { go("rules"); setSelected(code); }} onTheme={() => { flipTheme(); setPalette(false); }} /> : null}
       <div role="status" aria-live="polite">
         {toast ? <div className="adm-toast m-toast"><span>{toast.text}</span>{toast.undo ? <button type="button" className="mr-btn mr-btn-ghost mr-btn-sm" onClick={() => { toast.undo!(); setToast(null); }}>Undo</button> : null}</div> : null}
       </div>
