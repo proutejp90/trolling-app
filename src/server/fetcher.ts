@@ -129,3 +129,20 @@ export async function putBytes(url: string, bytes: Uint8Array, opts: { contentTy
   });
   return { status: res.status, body: await res.text() };
 }
+
+/**
+ * A call to the app's own Supabase Storage (the port board's private photos, docs/PORT-BOARD.md). Never runs while
+ * fixtures replay: tests keep their files in memory. The key is the caller's secret and goes nowhere but the headers.
+ */
+export async function storageCall(url: string, opts: { method: "GET" | "POST" | "DELETE"; key: string; bearer?: string; body?: Uint8Array | string; contentType?: string; headers?: Record<string, string>; maxBytes?: number }): Promise<{ status: number; bytes: Uint8Array }> {
+  if (fixtureMode()?.mode === "replay") throw new Error("Storage is not called while fixtures replay.");
+  const res = await fetch(url, {
+    method: opts.method, signal: AbortSignal.timeout(30_000),
+    body: opts.body === undefined ? undefined : typeof opts.body === "string" ? opts.body : Buffer.from(opts.body),
+    headers: { apikey: opts.key, ...(opts.bearer ? { Authorization: `Bearer ${opts.bearer}` } : {}), ...(opts.contentType ? { "Content-Type": opts.contentType } : {}), ...opts.headers },
+  });
+  if (Number(res.headers.get("content-length") ?? 0) > (opts.maxBytes ?? 8_000_000)) throw new Error("Storage answered with a file that is too large.");
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if (bytes.byteLength > (opts.maxBytes ?? 8_000_000)) throw new Error("Storage answered with a file that is too large.");
+  return { status: res.status, bytes };
+}

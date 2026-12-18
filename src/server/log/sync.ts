@@ -126,6 +126,8 @@ export interface OpResult { id: string | null; type: string | null; status: "sav
 export interface SyncOptions {
   /** Reads the conditions in effect from the cache. Left out, no snapshot is added. */
   snapshot?: (portId: string, at: Date) => Promise<Record<string, unknown> | null>;
+  /** Removes port board photo files. A deleted pass takes its board entry with it, and this takes the entry's photos. */
+  removePhotos?: (paths: string[]) => Promise<void>;
 }
 
 /** A pass that started longer ago than this gets no snapshot from the server: the cache has moved on. */
@@ -168,7 +170,10 @@ export async function applyOps(q: Queryable, userId: string, ops: unknown[], now
       if (!op.success) { refuse("invalid"); continue; }
       // Removing a pass that is already gone, or was never this angler's, changes nothing and says so quietly.
       await unsharePass(q, userId, op.data.id);
+      const { rows: board } = await q.query("select fish_photo_path, scale_photo_path from public.board_entries where pass_id = $1 and user_id = $2", [op.data.id, userId]);
       await q.query("delete from public.passes p using public.trips t where p.id = $1 and t.id = p.trip_id and t.user_id = $2", [op.data.id, userId]);
+      const photos = board.flatMap((r) => [r.fish_photo_path, r.scale_photo_path].filter(Boolean)) as string[];
+      if (photos.length && opts.removePhotos) await opts.removePhotos(photos).catch((err) => console.error("board photos not removed", err));
       results.push({ ...base, status: "saved" });
     } else if (base.type === "probe") {
       const op = probeOp.safeParse(raw);

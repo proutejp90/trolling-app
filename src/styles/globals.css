@@ -17,6 +17,7 @@
 @import "./brand.css";
 @import "./ask.css";
 @import "./bottom-bars.css";
+@import "./board.css";
 
 @tailwind base;
 @tailwind components;

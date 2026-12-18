@@ -139,3 +139,21 @@
   .adm-actions, .adm-picker { padding-left: var(--space-3); padding-right: var(--space-3); margin-left: 0; margin-right: 0; }
   .adm-actions-end { margin-left: 0; }
 }
+
+/* Port board review (docs/PORT-BOARD.md, 6): both photos side by side at full width, the facts in two columns. */
+.adm-board-flags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: var(--space-3) var(--space-6) 0; list-style: none; }
+.adm-board-photos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); padding: var(--space-4) var(--space-6); }
+.adm-board-photos figure { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; }
+.adm-board-photos .adm-match-label { width: auto; }
+.adm-board-photos img { width: 100%; max-height: 56vh; object-fit: contain; background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+.adm-board-photos .adm-match-none { display: grid; place-items: center; min-height: 160px; background: var(--surface-1); border: 1px dashed var(--border-subtle); border-radius: var(--radius-md); }
+.adm-board-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3) var(--space-4); margin: 0; padding: 0 var(--space-6); }
+.adm-board-facts div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.adm-board-facts dt { color: var(--text-tertiary); font-size: 12px; }
+.adm-board-facts dd.adm-num { text-align: left; }
+.adm-board-facts dd { margin: 0; color: var(--text-primary); font-size: 13px; overflow-wrap: anywhere; }
+.adm-board-reasons { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: 0 var(--space-6) var(--space-4); }
+@media (max-width: 720px) {
+  .adm-board-photos { grid-template-columns: 1fr; }
+  .adm-board-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
