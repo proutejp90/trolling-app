@@ -182,17 +182,18 @@ export function columnFor(rec: Recommendation) {
   return { column, source, point, mixed };
 }
 
-export function Result({ rec, explanation, writing, modeAnswered, onConditions, date = "", isToday = true, brief = null, from = null, startTrip = null, checked = null, readingsFrom = null, boatLine = null, fishedFor = "salmon_trout" }: {
+export function Result({ rec, explanation, writing, modeAnswered, onConditions, date = "", isToday = true, brief = null, from = null, startTrip = null, checked = null, readingsFrom = null, boatLine = null, fishedFor = "salmon_trout", fish = null }: {
   rec: Recommendation; explanation: Explanation; writing: boolean; modeAnswered: boolean;
   onConditions: () => void;
   /** The trip date and whether it is today; the brief card above the answer card, the From row at its foot, and Start a trip under it. */
+  /** The fish picker, at the top of the answer card. */ fish?: ReactNode;
   date?: string; isToday?: boolean; brief?: ReactNode; from?: ReactNode; startTrip?: ReactNode; /** My boat row's summary; no row without it. */ boatLine?: string | null;
   /** When the app checked and when the readings are from, in the port's time: the water card's note. */
   checked?: string | null; readingsFrom?: string | null;
   /** What the port is fished for: a walleye port's answers are shown in its own words ("muddy"). */
   fishedFor?: SetupTarget;
 }) {
-  return <PhoneResult {...{ rec, explanation, writing, modeAnswered, onConditions, date, isToday, brief, from, startTrip, checked, readingsFrom, boatLine, fishedFor }} />;
+  return <PhoneResult {...{ rec, explanation, writing, modeAnswered, onConditions, date, isToday, brief, from, startTrip, checked, readingsFrom, boatLine, fishedFor, fish }} />;
 }
 
 type PanelKey = "column" | "why" | "details";
@@ -208,9 +209,9 @@ const scrollTo = (id: string, afterOpen = false, block: ScrollLogicalPosition = 
  * The phone result (docs/HOME-H1C.md): the answer card, Start a trip, the water card, then Go deeper's list.
  * Nothing the result showed before is gone; most of it is in the list's rows.
  */
-function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, date, isToday, brief, from, startTrip, checked, readingsFrom, boatLine, fishedFor }: {
+function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, date, isToday, brief, from, startTrip, checked, readingsFrom, boatLine, fishedFor, fish }: {
   rec: Recommendation; explanation: Explanation; writing: boolean; modeAnswered: boolean; onConditions: () => void; date: string; isToday: boolean;
-  brief: ReactNode; from: ReactNode; startTrip: ReactNode; checked: string | null; readingsFrom: string | null; boatLine: string | null; fishedFor: SetupTarget;
+  brief: ReactNode; from: ReactNode; startTrip: ReactNode; checked: string | null; readingsFrom: string | null; boatLine: string | null; fishedFor: SetupTarget; fish: ReactNode;
 }) {
   const result: EngineResult = rec.engine;
   const c = rec.conditions;
@@ -264,9 +265,7 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
       {/* A reading of the angler's own that was set aside: said ahead of the answer it changed. */}
       {rec.probe && !rec.probe.used ? <p role="status" className="rounded-md bg-warn-soft p-3 text-warn">{c.messages.find((m) => m.startsWith("Your probe reading")) ?? "Your probe reading was not used."}</p> : null}
 
-      {/* The brief, its own compact card above the answer, at a height it keeps (docs/HOME-POLISH.md, 2 and 6). */}
-      {brief}
-      <AnswerShell rec={rec} date={date} isToday={isToday} reason={explanation.confidence_reason} fallbackReason={rec.explanation.confidence_reason} foot={from}>
+      <AnswerShell rec={rec} date={date} isToday={isToday} reason={explanation.confidence_reason} fallbackReason={rec.explanation.confidence_reason} foot={from} fish={fish}>
         <AnswerBody rec={rec} brk={col.break_ft} shopDay={!isToday && rec.day.kind !== "past" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null} open={lureOpen} onToggle={(type) => {
           // A panel opened from a row near the bottom of the screen is brought up just enough to be seen; one already in view stays put.
           if (lureOpen !== type) scrollTo(`lure-panel-${type}`, true, "nearest");
@@ -279,6 +278,10 @@ function PhoneResult({ rec, explanation, writing, modeAnswered, onConditions, da
           }} />
       </AnswerShell>
       {startTrip}
+
+      {/* Why this, today (docs/HOME-NAV.md): the brief under the answer it explains, then the readings and the radar.
+          It keeps its fixed height (docs/HOME-POLISH.md, 2 and 6). */}
+      {brief}
 
       {/* Ask about today (docs/ASK-TERN.md, Ways in N3): the plain card, until the owner picks K1, K2 or K3. */}
       {HOME_HIDDEN.askToday ? null : <AskHomeCard port={c.port.name} why={whyQuestion(groups[0] ? typeName(groups[0].type, groups[0].setups[0]!.body_style) : null)} />}

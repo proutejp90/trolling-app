@@ -38,13 +38,13 @@ test("the Ask Waypoint button at the foot of the screen opens the sheet; a condi
   await home(page);
   // On the phone the button is the way in; the bar's search icon is hidden (docs/ASK-TERN.md, Ask Waypoint button (N4)).
   await expect(page.locator(".wl-topbar").getByRole("button", { name: "Ask Waypoint" })).toBeHidden();
-  const pill = page.locator(".ask-pill");
+  const pill = page.locator(".bottom-ask");
   await expect(pill).toBeVisible();
-  // It tucks away while the page scrolls down (docs/MOBILE-POLISH.md, 5): measured once it is back.
-  await expect(pill).not.toHaveAttribute("data-tucked", "");
   const box = (await pill.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(48);
-  expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height - 24 + 1);
+  // It floats above the tabs, at the right, apart from them (docs/HOME-NAV.md, 3).
+  const nav = (await page.getByRole("navigation", { name: "Main" }).boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(nav.y + 1);
   await pill.click();
   const sheet = page.getByRole("dialog", { name: "Ask Waypoint" });
   await expect(sheet).toBeVisible();
@@ -108,7 +108,7 @@ test("asks with the mic: the spoken question is sent as text, and no audio is re
     (window as unknown as { MediaRecorder: unknown }).MediaRecorder = class { constructor() { (w.__recorders as number)++; } };
   });
   await home(page);
-  await page.locator(".ask-pill").click();
+  await page.locator(".bottom-ask").click();
   const sheet = page.getByRole("dialog", { name: "Ask Waypoint" });
   await sheet.getByRole("button", { name: "Ask by voice" }).click();
   const asked = page.waitForRequest((r) => r.url().endsWith("/api/ask") && r.method() === "POST");
@@ -122,7 +122,7 @@ test("asks with the mic: the spoken question is sent as text, and no audio is re
 test("from 1024px the top bar's search icon is the way in and there is no Ask Waypoint button", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/map");
-  await expect(page.locator(".ask-pill")).toBeHidden();
+  await expect(page.locator(".bottom-ask")).toBeHidden();
   const icon = page.locator(".wl-topbar").getByRole("button", { name: "Ask Waypoint" });
   await expect(icon).toBeVisible();
   await icon.click();
@@ -136,8 +136,8 @@ test("the last card scrolls clear of the Ask Waypoint button", async ({ page }) 
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.waitForTimeout(300);
-  const pill = (await page.locator(".ask-pill").boundingBox())!;
+  const bars = (await page.locator("div[data-bottom-bars]").boundingBox())!;
   const last = page.locator("main > *").last();
   const lastBox = (await last.boundingBox())!;
-  expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(pill.y + 1);
+  expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(bars.y + 1);
 });

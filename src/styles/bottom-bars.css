@@ -1,0 +1,67 @@
+/* The foot of every angler screen (docs/HOME-NAV.md, the owner's board "Home · final"): the round Ask button, the
+   action bar (Start a trip on Home, the trip bar during a trip) and the four tabs. It sits on the content column, like
+   the top bar, and the page keeps room for it under its last card (--bottom-bars-h, set from its height). */
+.bottom-bars {
+  --pw: min(100vw, 28rem);
+  position: fixed; z-index: var(--z-topbar, 40);
+  left: calc(50% - var(--pw) / 2); width: var(--pw); bottom: 0;
+  display: flex; flex-direction: column; pointer-events: none;
+}
+.bottom-bars > * { pointer-events: auto; }
+html[data-bars-on] body { padding-bottom: calc(var(--bottom-bars-h, 160px) + var(--gap-group, 16px)); }
+/* Anything scrolled to (a focused control, a link jumped to) stops above the bars, not under them. */
+html[data-bars-on] { scroll-padding-bottom: calc(var(--bottom-bars-h, 160px) + var(--gap-in, 8px)); }
+
+/* Ask Waypoint: a round glass button above the action bar, on the right edge of the content column. Glass, not lume,
+   so each screen keeps its one lume button. From 1024px the top bar's search icon is the way in instead. */
+.bottom-ask-row { display: flex; justify-content: flex-end; padding: 0 12px var(--gap-in, 8px); pointer-events: none; }
+.bottom-ask {
+  pointer-events: auto;
+  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 28px;
+  border: 1px solid var(--border-strong); color: var(--lume-text);
+  background: color-mix(in srgb, var(--surface-3) 92%, transparent);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow); cursor: pointer;
+}
+.bottom-ask:focus-visible { outline: 2px solid var(--focus, var(--lume)); outline-offset: 3px; }
+@media (min-width: 1024px) { .bottom-ask-row { display: none; } }
+
+/* The action bar: Home's Start a trip moves in; the trip bar takes the slot while a trip is on. Empty, it takes no room. */
+.bottom-action { padding: var(--gap-in, 8px) 12px; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--surface-1) 94%, transparent) 50%); }
+.bottom-action:empty { display: none; }
+.bottom-action .h1c-start-btn { width: 100%; min-height: var(--touch-lg, 56px); box-shadow: var(--glass-shadow); }
+.bottom-trip { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 8px 8px 12px; border-radius: var(--radius-tile, 12px); box-shadow: var(--glass-shadow); }
+.bottom-trip-dot { width: 10px; height: 10px; }
+.bottom-trip-open { flex: none; min-height: var(--touch); }
+
+/* The tabs: four, equal, an icon and a word each. The tab you are on is lume text with a short lume bar on its top
+   edge, so it reads by shape and weight as well as colour. */
+.bottom-nav {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0 4px env(safe-area-inset-bottom, 0px);
+  border-top: var(--stroke-hairline, 1px) solid var(--glass-edge);
+  background: color-mix(in srgb, var(--surface-1) 94%, transparent);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+}
+.bottom-tab {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 64px; color: var(--ink-2); font-size: 12px; line-height: 14px; font-weight: 600; text-decoration: none;
+}
+.bottom-tab[aria-current="page"] { color: var(--lume-text); font-weight: 700; }
+.bottom-tab[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 50%; width: 28px; height: 3px; margin-left: -14px; border-radius: 0 0 2px 2px; background: var(--lume-edge); }
+.bottom-tab:focus-visible { outline: 2px solid var(--focus, var(--lume)); outline-offset: -4px; border-radius: var(--radius-control, 8px); }
+.bottom-tab-dot { position: absolute; top: 10px; left: calc(50% + 8px); }
+
+/* Home's port and day button in the top bar's lead, in place of the logo. */
+.appbar-lead:empty { display: none; }
+.wl-topbar:has(.appbar-lead:not(:empty)) .appbar-home { display: none; }
+.appbar-lead { flex: 1; min-width: 0; }
+.h1c-trip-bar { min-width: 0; }
+.h1c-trip-bar .h1c-trip-row { display: flex; align-items: center; gap: 10px; min-height: var(--touch); padding: 0; border-radius: var(--radius-control, 8px); }
+.h1c-trip-bar .h1c-tile { flex: none; width: 32px; height: 32px; }
+.h1c-trip-bar .h1c-row-words { flex: 1; min-width: 0; }
+.h1c-trip-bar .h1c-trip-name { gap: 4px; }
+.h1c-trip-bar .h1c-trip-port { font-size: 17px; line-height: 22px; }
+.h1c-trip-bar .h1c-chev { flex: none; color: var(--ink-2); }
+.h1c-trip-bar .h1c-row-sub { font-size: 12px; line-height: 16px; }
+.h1c-trip-bar .h1c-home-tag { display: inline; height: auto; padding: 0; background: none; font-size: 12px; line-height: 16px; }

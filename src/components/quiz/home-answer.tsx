@@ -39,11 +39,12 @@ export function AdvisoryRow({ alert, now, timeZone }: { alert: StoredAlert; now:
  * It stands while questions are open, holding the place of the answer. The brief is its own card above this one
  * (docs/HOME-POLISH.md, 6).
  */
-export function AnswerShell({ rec, date, isToday, reason, fallbackReason = null, readingsAt = null, children, foot }: {
+export function AnswerShell({ rec, date, isToday, reason, fallbackReason = null, readingsAt = null, children, foot, fish = null }: {
   rec: Recommendation | null; date: string; isToday: boolean; reason?: string | null;
   /** The template's reason, used when the agent's is too long for the line. */ fallbackReason?: string | null;
   /** When today's readings are from ("3:01 PM"). */ readingsAt?: string | null;
   children: ReactNode; foot?: ReactNode;
+  /** The fish picker: a setting of the answer, so at the top of its card (docs/HOME-NAV.md). */ fish?: ReactNode;
 }) {
   const level = rec && rec.status === "ok" ? rec.confidence : null;
   const Icon = level ? CONFIDENCE_ICON[level] : null;
@@ -57,30 +58,55 @@ export function AnswerShell({ rec, date, isToday, reason, fallbackReason = null,
           </Refresh>
         ) : null}
       </header>
+      {fish ? <div className="h1c-answer-fish" data-answer-fish>{fish}</div> : null}
       {children}
       {foot}
     </section>
   );
 }
 
-/** Today's range lit on its whole scale, with the break marked on depth. The numbers are printed above it; the bar says the same in words. */
-function RangeScale({ s, kind }: { s: AnswerScale; kind: "speed" | "depth" }) {
+/** Where a share of the dial (0 to 100) sits: the dial runs 270 degrees, from bottom left round to bottom right. */
+const DIAL = { cx: 80, cy: 80, r: 58, start: 135, sweep: 270 };
+function dialPoint(at: number, r = DIAL.r) {
+  const a = ((DIAL.start + (DIAL.sweep * at) / 100) * Math.PI) / 180;
+  return { x: Math.round((DIAL.cx + r * Math.cos(a)) * 10) / 10, y: Math.round((DIAL.cy + r * Math.sin(a)) * 10) / 10 };
+}
+/** The arc from `from` to `to` (shares of the dial, 0 to 100). */
+export function dialArc(from: number, to: number, r = DIAL.r): string {
+  const a = dialPoint(from, r), b = dialPoint(Math.max(to, from + 0.5), r);
+  const large = ((to - from) / 100) * DIAL.sweep > 180 ? 1 : 0;
+  return `M${a.x},${a.y} A${r},${r} 0 ${large} 1 ${b.x},${b.y}`;
+}
+
+/**
+ * Today's range lit on its whole scale as a dial (the owner's board "Home · final", A3 in wells): the track, nine small
+ * ticks, the range lit in its colour, the break marked on depth, the scale's numbers round the outside. The dial sits in
+ * a dark round well, like a gauge set into a dash. The number is printed in its middle, outside the drawing.
+ */
+function RangeDial({ s, kind, children }: { s: AnswerScale; kind: "speed" | "depth"; children: ReactNode }) {
+  const from = s.band.left, to = s.band.left + s.band.width;
   return (
-    <div className="h1c-scale" role="img" aria-label={s.describe} data-scale={kind}>
-      <div className="h1c-scale-bar">
-        <span className={`h1c-scale-fill h1c-scale-${kind}`} style={{ left: `${s.band.left}%`, width: `${s.band.width}%` }} />
-        {s.mark === null ? null : <i className="h1c-scale-mark" data-scale-break style={{ left: `${s.mark}%` }} />}
-      </div>
-      <div className="h1c-scale-ticks" aria-hidden="true">
-        {s.ticks.map((t) => <span key={t.label} data-edge={t.at <= 0 ? "start" : t.at >= 100 ? "end" : undefined} style={{ left: `${t.at}%` }}>{t.label}</span>)}
-      </div>
+    <div className="h1c-dial" data-scale={kind}>
+      <svg viewBox="0 0 160 152" className="h1c-dial-svg" role="img" aria-label={s.describe} focusable="false">
+        <circle cx={DIAL.cx} cy={DIAL.cy} r={DIAL.r + 10} className="h1c-dial-well" />
+        <circle cx={DIAL.cx} cy={DIAL.cy} r={DIAL.r - 10} className="h1c-dial-core" />
+        <path d={dialArc(0, 100)} className="h1c-dial-track" />
+        {Array.from({ length: 9 }, (_, i) => {
+          const p = dialPoint(i * 12.5, DIAL.r - 9), q = dialPoint(i * 12.5, DIAL.r - 13);
+          return <line key={i} x1={p.x} y1={p.y} x2={q.x} y2={q.y} className="h1c-dial-tick" />;
+        })}
+        <path d={dialArc(from, to)} className={`h1c-dial-band h1c-dial-${kind}`} />
+        {s.mark === null ? null : (() => { const p = dialPoint(s.mark, DIAL.r + 7), q = dialPoint(s.mark, DIAL.r - 7); return <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} className="h1c-dial-mark" data-scale-break />; })()}
+        {s.ticks.map((t) => { const p = dialPoint(t.at, DIAL.r + 17); return <text key={t.label} x={p.x} y={p.y + 4} textAnchor="middle" className="h1c-dial-num">{t.label.replace(" break", "")}</text>; })}
+      </svg>
+      <div className="h1c-dial-read">{children}</div>
     </div>
   );
 }
 
 /**
- * The answer: speed at the lure and depth as two tiles on the same rows (docs/RUN-CARD-E4.md): label, number, a line,
- * and today's range on its scale. Then one 56px row a lure type, each opening its setup in place.
+ * The answer: speed at the lure and depth as two tiles on the same rows (docs/RUN-CARD-E4.md): label, then today's range
+ * on its scale as a dial with the number in its middle (docs/HOME-NAV.md), then a line. Then one 56px row a lure type, each opening its setup in place.
  */
 export function AnswerBody({ rec, open, onToggle, panel, brk = null, shopDay = null }: {
   rec: Recommendation;
@@ -102,15 +128,19 @@ export function AnswerBody({ rec, open, onToggle, panel, brk = null, shopDay = n
       <div className="h1c-big">
         <div data-answer-speed className="h1c-half h1c-figure">
           <span className="wl-label">Speed at the lure</span>
-          <Refresh as="div" value={speed} className="rounded-md"><p className="h1c-big-num h1c-speed wl-num">{speed ? rangeText(speed, 1) : "—"}<span className="wl-unit"> mph</span></p></Refresh>
+          {speed ? (
+            <RangeDial kind="speed" s={answerScale("speed", speed)}>
+              <Refresh as="div" value={speed} className="rounded-md"><p className="h1c-big-num h1c-speed wl-num">{rangeText(speed, 1)}<span className="wl-unit"> mph</span></p></Refresh>
+            </RangeDial>
+          ) : <p className="h1c-big-num h1c-speed wl-num">—<span className="wl-unit"> mph</span></p>}
           <span className="h1c-figure-line h1c-speed">Can differ from your GPS</span>
-          {speed ? <RangeScale kind="speed" s={answerScale("speed", speed)} /> : null}
         </div>
         <div data-answer-depth className="h1c-half h1c-figure">
           <span className="wl-label">Depth</span>
-          <Refresh as="div" value={depth} className="rounded-md"><p className="h1c-big-num h1c-depth wl-num">{rangeText(depth)}<span className="wl-unit"> ft</span></p></Refresh>
-          <span className="h1c-figure-line h1c-depth" data-depth-line>{depthLine(depth, theBreak, water) ?? "below the surface"}</span>
-          <RangeScale kind="depth" s={answerScale("depth", depth, theBreak, water)} />
+          <RangeDial kind="depth" s={answerScale("depth", depth, theBreak, water)}>
+            <Refresh as="div" value={depth} className="rounded-md"><p className="h1c-big-num h1c-depth wl-num">{rangeText(depth)}<span className="wl-unit"> ft</span></p></Refresh>
+          </RangeDial>
+          <span className="h1c-figure-line h1c-depth" data-depth-line>{depthLine(depth, theBreak, water) ?? "Below the surface"}</span>
         </div>
       </div>
       <ul className="h1c-spread" data-answer-spread aria-label="Your spread">

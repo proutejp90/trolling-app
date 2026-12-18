@@ -16,6 +16,7 @@
 @import "./voice.css";
 @import "./brand.css";
 @import "./ask.css";
+@import "./bottom-bars.css";
 
 @tailwind base;
 @tailwind components;

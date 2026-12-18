@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { CloudSun, Map as MapIcon, type LucideIcon } from "lucide-react";
-import { AskButton, AskPill } from "@/components/ask/ask-sheet";
+import type { LucideIcon } from "lucide-react";
+import { AskButton } from "@/components/ask/ask-sheet";
+import { BottomBars } from "@/components/bottom-bars";
 import { StatusLight } from "@/components/status-light";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { WaypointLogo } from "@/components/waypoint-logo";
@@ -8,31 +9,35 @@ import { WaypointLogo } from "@/components/waypoint-logo";
 /**
  * The bar across the top of every angler screen. In Day and Red light it runs the full width; at Night it is a
  * floating glass pill that stays put as the page scrolls (.wl-topbar, docs/WATERLINE-2.md B2). Its contents stay on the content column.
+ *
+ * The places (Today, Map, Weather, Log) are the tabs at the foot of the screen (docs/HOME-NAV.md), so the bar keeps the
+ * logo, the status light and the theme. Home puts its port and day button where the logo is (#appbar-lead).
+ * A screen that is not one of the four places can still pass a way back (`link`, such as "Setups").
  */
 /** The Waypoint logo starts the bar on every screen, as a link to Home named "Waypoint, Home" (docs/HOME-H1C.md, 8; DECISIONS, Dec 2026). */
-/** `current` puts the soft ring on the icon of the screen you are on (docs/WEATHER-RADAR.md, 1). */
-export function AppBar({ link, current }: { link: { href: string; label: string; icon: LucideIcon }; current?: "map" | "weather" | "log" }) {
-  const Icon = link.icon;
+export function AppBar({ link }: { link?: { href: string; label: string; icon: LucideIcon }; current?: "map" | "weather" | "log" }) {
+  const back = link && link.href !== "/log" ? link : null;
+  const Icon = back?.icon;
   return (
     <>
     <header className="wl-topbar">
       <div className="mx-auto flex h-topbar max-w-md items-center justify-between gap-2 pl-4 pr-1">
         <Link href="/" aria-label="Waypoint, Home" className="appbar-home"><WaypointLogo className="appbar-logo" /></Link>
+        <div id="appbar-lead" className="appbar-lead" />
         <span className="flex items-center gap-1">
           <StatusLight />
-          {/* Ask Waypoint (docs/ASK-TERN.md, Ways in): the search icon from 1024px; on the phone the Ask Waypoint button at the
-              foot of the screen is the way in. Weather took the Lake list's place; the map keeps its List tab. */}
+          {/* Ask Waypoint (docs/ASK-TERN.md, Ways in): the search icon from 1024px; on the phone the round Ask button above the tabs. */}
           <AskButton />
-          <Link href="/map" aria-label="Lake map" title="Lake map" className="appbar-icon" aria-current={current === "map" ? "page" : undefined}><MapIcon size={20} strokeWidth={2.5} aria-hidden /></Link>
-          <Link href="/weather" aria-label="Weather" title="Weather" className="appbar-icon appbar-weather" aria-current={current === "weather" ? "page" : undefined}><CloudSun size={20} strokeWidth={2.5} aria-hidden /></Link>
-          <Link href={link.href} aria-current={current === "log" && link.href === "/log" ? "page" : undefined} className="appbar-link inline-flex h-touch min-w-touch items-center justify-center gap-2 rounded-md px-3 text-body font-medium text-ink-2 transition-colors duration-fast ease-standard hover:bg-surface-3 hover:text-ink">
-            <Icon size={20} strokeWidth={2.5} aria-hidden /> <span className="appbar-word">{link.label}</span>
-          </Link>
+          {back && Icon ? (
+            <Link href={back.href} className="appbar-link inline-flex h-touch min-w-touch items-center justify-center gap-2 rounded-md px-3 text-body font-medium text-ink-2 transition-colors duration-fast ease-standard hover:bg-surface-3 hover:text-ink">
+              <Icon size={20} strokeWidth={2.5} aria-hidden /> <span className="appbar-word">{back.label}</span>
+            </Link>
+          ) : null}
           <ThemeToggle />
         </span>
       </div>
     </header>
-    <AskPill />
+    <BottomBars />
     </>
   );
 }

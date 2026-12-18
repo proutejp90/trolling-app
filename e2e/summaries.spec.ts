@@ -82,10 +82,9 @@ test.describe("AI summaries", () => {
     await expect(card.getByText("What changed")).toBeVisible();
     await expect(card.getByText("For the spread")).toBeVisible();
     await expect(card.getByText(/^Summary written by AI from the readings below · \d+:\d\d [AP]M$/)).toBeVisible();
-    // The brief sits above the answer and Start a trip (docs/HOME-POLISH.md, 6).
+    // The brief sits under the answer it explains (docs/HOME-NAV.md, 4).
     const top = async (sel: string) => (await page.locator(sel).first().boundingBox())!.y;
-    expect(await top("[aria-label='Conditions brief']")).toBeLessThan(await top("[data-answer-speed]"));
-    expect(await top("[aria-label='Conditions brief']")).toBeLessThan(await top("[data-start-button]"));
+    expect(await top("[aria-label='Conditions brief']")).toBeGreaterThan(await top("[data-answer-speed]"));
     // Every tappable thing is 48px.
     for (const b of await card.getByRole("button").all()) expect((await b.boundingBox())!.height, await b.textContent() ?? "").toBeGreaterThanOrEqual(48);
     // The rule chip opens its reason in Why the app thinks so.

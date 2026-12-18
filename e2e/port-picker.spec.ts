@@ -489,7 +489,7 @@ test.describe("port picker with lake tabs", () => {
     await signIn(page, owner);
     await page.goto("/?port=Test%20Monroe");
     await expect(page.locator("[data-port-name]")).toHaveText("Test Monroe");
-    await page.locator(".ask-pill").click();
+    await page.locator(".bottom-ask").click();
     const sheet = page.getByRole("dialog", { name: "Ask Waypoint" });
     await sheet.getByLabel("Your question").fill("What's the walleye limit in Ontario?");
     await sheet.getByRole("button", { name: "Ask", exact: true }).click();

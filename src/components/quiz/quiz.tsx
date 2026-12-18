@@ -718,7 +718,7 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
   const reduced = reducedNow;
   const toReadings = () => document.querySelector("[data-ai-readings], [data-water-now]")?.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
   const briefHeading = `${isToday ? "Today" : new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })} at ${portName}`;
-  // The brief is its own card above the answer (docs/HOME-POLISH.md, 6), at a fixed height, so the answer and the button never move when it lands.
+  // The brief is its own card under the answer (docs/HOME-NAV.md), at a fixed height (docs/HOME-POLISH.md, 6), so nothing under it moves when it lands.
   const brief = showAi && rec ? <BriefBlock brief={ai?.brief ?? null} loading={aiPending} heading={briefHeading} timeZone={timeZone} onReadings={toReadings} readingsFrom={readingsFrom} onRetry={aiRetry} /> : null;
   const saveLine = mine.synced && !mine.signedIn && mine.device?.offered && !mine.device.save_line_dismissed ? (
     <div className="home-save-line" data-save-line>
@@ -765,14 +765,14 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
       rec={rec} explanation={agentWords ?? rec.explanation} writing={explaining && !agentWords}
       modeAnswered={mode !== null && rec.engine.month === 8}
       onConditions={openWeather}
-      date={date} isToday={isToday} brief={brief} from={from} startTrip={startTrip} checked={checked} readingsFrom={readingsFrom} boatLine={boatLine} fishedFor={setupTarget}
+      date={date} isToday={isToday} brief={brief} from={from} startTrip={startTrip} checked={checked} readingsFrom={readingsFrom} boatLine={boatLine} fishedFor={setupTarget} fish={targetPicker}
     />
   ) : null);
   return screen(
     <div className="home-top h1c">
       {/* 1. Where, when and what: one row opens the port and day sheet; the fish under it. */}
       {lakeToast ? <Toast onDone={() => setLakeToast(null)} className="wl-glass-panel pp-toast"><span data-lake-toast>{lakeToast}</span></Toast> : null}
-      <TripCard port={portName} lake={currentTab?.name ?? null} home={isHome} dateLine={dateLine} stale={stale} open={portOpen} onOpen={() => setPortOpen(true)} onClose={() => setPortOpen(false)} sheet={tripSheet} fish={targetPicker} />
+      <TripCard port={portName} lake={currentTab?.name ?? null} home={isHome} dateLine={dateLine} stale={stale} open={portOpen} onOpen={() => setPortOpen(true)} onClose={() => setPortOpen(false)} sheet={tripSheet} />
       {/* Off the sheet, the status still reaches screen readers when the day changes. */}
       {portOpen ? null : <div className="sr-only">{statusText}</div>}
 
@@ -796,14 +796,15 @@ function QuizScreens({ ports: listed, lakes }: { ports: (PortOption & PickerPort
         <>
           {/* Before the first answer from the server nobody knows whether questions come first, so no card is drawn
               that they would push down: a holder a screen tall, then everything in its place at once. */}
-          {brief}
           {rec ? (
-            <AnswerShell rec={rec} date={date} isToday={isToday}>
+            <AnswerShell rec={rec} date={date} isToday={isToday} fish={targetPicker}>
               <p className="h1c-pad text-ink-2 m-value">{`Answer ${rec.questions.length === 1 ? "the question" : "the questions"} above to see the setup.`}</p>
             </AnswerShell>
           ) : <LoadingLines label="Loading…" className="p-4 home-wait" />}
           {/* A trip can start before the questions are answered: the log then starts it without today's setups (DECISIONS, Dec 2026). */}
           {rec ? startTrip : null}
+          {/* The brief under the answer it explains (docs/HOME-NAV.md). */}
+          {brief}
           {/* Before a setup exists, the readings the brief was written from. */}
           {rec && rec.status !== "ok" ? <ReadingTiles rec={rec} onConditions={openWeather} /> : null}
           {/* My boat is always one tap away, before a setup exists too. */}

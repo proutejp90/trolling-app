@@ -2301,3 +2301,16 @@ The owner approved the board "Port page · Leland catches, Waterline colours" ("
 - **Measured water is sonar** (surface, break, water, how far down); the water column's warm and cold bands are the zone tokens and labelled in feet. The break is the lake model's, so the bar says modeled.
 - **Section gaps** are `--gap-section` between the DNR and charter sections (docs/SPACING.md), labels 8 above their cards.
 - **Home's link** carries the month (`?month=5#charter-season`), so the page opens on the card's month.
+
+## Home with the nav on the bottom (17 Dec 2026)
+
+The owner approved the board "Home · final (answer first, twin dials in wells)" ("d2", then "yes" to building it). `docs/HOME-NAV.md` says what is built.
+
+- **The AI summary moves below the answer again, reversing #243 the same day.** #243 put it above the answer card at the owner's request in another session; the board approved here puts it first in Why this, today. The board is the later choice and makes the answer the page's focus. If the owner wants it on top, it is one move in `result.tsx` and `quiz.tsx`.
+- **Start a trip is in the action bar above the tabs**, so it is always on screen and the floating Ask never covers it. HOME-POLISH's 882px acceptance line no longer applies.
+- **The trip bar shows on every angler screen but the log** during a trip; on the log it would point at itself.
+- **Ask is hidden from 1024px wide;** the top bar's search icon is Ask there, as it was.
+- **The port button replaces the logo on Home only.** Screens without a port button keep the logo.
+- **The fish picker moved into Run this today**, from the trip card, because the port button in the top bar has no room for it and the fish changes the answer.
+- **The trip and log dots reuse `.wl-ember-dot`,** so ember stays the three small marks.
+- **The dial's numbers stay at 24px,** under the board's 28, so a range like 2.2–2.6 fits inside the ring on a 375px phone.

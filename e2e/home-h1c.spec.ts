@@ -27,18 +27,18 @@ async function home(page: Page, width = 390, theme = "night") {
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
 }
 
-test("the order: trip card, answer card, Start a trip, On the water now, Go deeper, Privacy", async ({ page }) => {
+test("the order: the port button in the top bar, the answer card, the summary, On the water now, Go deeper, Privacy; Start a trip in the bar above the tabs", async ({ page }) => {
   await home(page);
-  const blocks = [page.locator("[data-trip-card]"), page.locator("[data-answer]"), page.locator("[data-start-button]"), page.locator("[data-water-now]"), page.locator("[data-go-deeper]"), page.getByRole("link", { name: "Privacy" })];
+  // The port button is in the top bar (docs/HOME-NAV.md, 1), and Start a trip in the action bar (3).
+  await expect(page.locator("header #appbar-lead [data-trip-card]")).toHaveCount(1);
+  await expect(page.locator("[data-bottom-bars] [data-start-button]")).toHaveCount(1);
+  const blocks = [page.locator("[data-answer]"), page.locator("[data-brief]"), page.locator("[data-water-now]"), page.locator("[data-go-deeper]"), page.getByRole("link", { name: "Privacy" })];
   const tops = [];
   for (const b of blocks) tops.push((await b.boundingBox())!.y);
   expect([...tops].sort((a, b) => a - b)).toEqual(tops);
-  // The brief is its own card above the answer card, not the top of it (docs/HOME-POLISH.md, 6).
+  // The brief is its own card under the answer card it explains, not inside it (docs/HOME-NAV.md, 4).
   await expect(page.locator("[data-answer] [data-brief]")).toHaveCount(0);
   await expect(page.locator("[data-brief]")).toHaveCount(1);
-  const briefTop = (await page.locator("[data-brief]").boundingBox())!.y;
-  expect(briefTop).toBeGreaterThan(tops[0]!);
-  expect(briefTop).toBeLessThan(tops[1]!);
 });
 
 test("at 390 × 844 the trip card, the summary and the answer's speed and depth are on the first screen, and Start a trip starts on it", async ({ page }) => {
@@ -106,9 +106,9 @@ test("confidence is a line with its icon and word; speed and depth each have a b
   await expect(page.locator("[data-answer-depth] .wl-label")).toHaveText("Depth");
   // Each number has its bar (docs/RUN-CARD-E4.md), said in words for anyone who cannot see it, and the two bars sit level.
   await expect(page.locator("[data-answer] [data-scale]")).toHaveCount(2);
-  await expect(page.locator('[data-scale="speed"]')).toHaveAttribute("aria-label", /^\d\.\d(–\d\.\d)? mph on a scale of 1 to 4 mph$/);
-  await expect(page.locator('[data-scale="depth"]')).toHaveAttribute("aria-label", /^\d+(–\d+)? ft on a scale of 0 to \d+ ft(, break at \d+ ft)?$/);
-  const [sb, db] = await Promise.all([page.locator('[data-scale="speed"] .h1c-scale-bar').boundingBox(), page.locator('[data-scale="depth"] .h1c-scale-bar').boundingBox()]);
+  await expect(page.locator('[data-scale="speed"] svg')).toHaveAttribute("aria-label", /^\d\.\d(–\d\.\d)? mph on a scale of 1 to 4 mph$/);
+  await expect(page.locator('[data-scale="depth"] svg')).toHaveAttribute("aria-label", /^\d+(–\d+)? ft on a scale of 0 to \d+ ft(, break at \d+ ft)?$/);
+  const [sb, db] = await Promise.all([page.locator('[data-scale="speed"] svg').boundingBox(), page.locator('[data-scale="depth"] svg').boundingBox()]);
   expect(Math.abs(sb!.y - db!.y)).toBeLessThan(1);
   const row = page.locator("[data-spread-row]").first();
   const type = await row.getAttribute("data-spread-row");
@@ -165,10 +165,10 @@ test("before the questions are answered, Start a trip is already there today, an
   await expect(start).toHaveAttribute("href", "/log?start=1");
   const lume = await page.locator(".wl-btn-primary").evaluateAll((all) => all.filter((el) => el.getClientRects().length > 0).map((el) => el.textContent));
   expect(lume).toEqual(["Start a trip"]);
-  // Under the answer card, above Go deeper.
-  const y = async (sel: string) => (await page.locator(sel).first().boundingBox())!.y;
-  expect(await y("[data-answer]")).toBeLessThan(await y("[data-start-button]"));
-  expect(await y("[data-start-button]")).toBeLessThan(await y("[data-go-deeper]"));
+  // In the bar above the tabs, on the first screen (docs/HOME-NAV.md, 3).
+  await expect(page.locator("[data-bottom-bars] [data-start-button]")).toHaveCount(1);
+  const b = (await start.boundingBox())!;
+  expect(b.y + b.height).toBeLessThanOrEqual((await page.getByRole("navigation", { name: "Main" }).boundingBox())!.y + 1);
   await start.click();
   await expect(page).toHaveURL(/\/log$/);
 });
@@ -226,24 +226,26 @@ for (const width of [390, 360]) {
     const left = 12, right = width - 12;
     const near = (a: number, b: number) => Math.abs(a - b) <= 1;
     // Page: each card starts and ends on the page's outer column edges.
-    for (const sel of ["[data-trip-card]", "[data-answer]", "[data-start-button]", "[data-water-now] .h1c-card", "[data-go-deeper] .h1c-list"]) {
+    for (const sel of ["[data-answer]", "[data-start-button]", "[data-water-now] .h1c-card", "[data-go-deeper] .h1c-list"]) {
       const b = (await page.locator(sel).boundingBox())!;
       expect(near(b.x, left) && near(b.x + b.width, right), `${sel}: ${b.x} to ${b.x + b.width}`).toBe(true);
     }
     // Cards: icons and swatches in column 1, the words from column 2, all at the card's 12px inset.
     const col = (right - left - 24 - 5 * 12) / 6;
     const words = left + 12 + col + 12;
-    const tiles = await page.locator(".h1c-tile, .h1c-swatch").evaluateAll((all) => all.filter((el) => el.getClientRects().length).map((el) => el.getBoundingClientRect().left));
+    const tiles = await page.locator("main .h1c-tile, main .h1c-swatch").evaluateAll((all) => all.filter((el) => el.getClientRects().length).map((el) => el.getBoundingClientRect().left));
     expect(tiles.length).toBeGreaterThan(5);
     for (const x of tiles) expect(near(x, left + 12), `tile at ${x}`).toBe(true);
-    const starts = await page.locator(".h1c-row:not(.h1c-row-plain) .h1c-row-words, .h1c-trip-row .h1c-row-words, .h1c-spread-row .h1c-row-words").evaluateAll((all) => all.filter((el) => el.getClientRects().length).map((el) => el.getBoundingClientRect().left));
+    const starts = await page.locator("main .h1c-row:not(.h1c-row-plain) .h1c-row-words, main .h1c-spread-row .h1c-row-words").evaluateAll((all) => all.filter((el) => el.getClientRects().length).map((el) => el.getBoundingClientRect().left));
     for (const x of starts) expect(near(x, words), `words at ${x}, want ${words}`).toBe(true);
     // Text outside a card starts 12px in, on the cards' inner edge.
     for (const sel of ["[data-water-now] .h1c-label .wl-label", "[data-go-deeper] .h1c-label .wl-label", "[data-boat-name]"]) {
       expect(near((await page.locator(sel).boundingBox())!.x, left + 12), sel).toBe(true);
     }
     // Rows are 56px, text lines 48px.
-    for (const sel of ["[data-port-button]", "[data-spread-row]", "[data-go-deeper] .h1c-row"]) expect((await page.locator(sel).first().boundingBox())!.height).toBeGreaterThanOrEqual(56);
+    // The port button in the top bar is a 48px row (docs/HOME-NAV.md, 1).
+    expect((await page.locator("[data-port-button]").boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    for (const sel of ["[data-spread-row]", "[data-go-deeper] .h1c-row"]) expect((await page.locator(sel).first().boundingBox())!.height).toBeGreaterThanOrEqual(56);
     for (const sel of ["[data-you-said]", "[data-boat-card]"]) expect((await page.locator(sel).boundingBox())!.height).toBeGreaterThanOrEqual(48);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
@@ -254,8 +256,10 @@ test("150% zoom on a 375px phone: nothing spills sideways", async ({ page }) => 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(250);
 });
 
-test("the logo links to Home with a 48px target and the name Waypoint, Home", async ({ page }) => {
+test("the logo links to Home with a 48px target and the name Waypoint, Home; on Home the port button takes its place", async ({ page }) => {
   await home(page);
+  await expect(page.getByRole("link", { name: "Waypoint, Home" })).toBeHidden();
+  await page.goto("/map");
   const logo = page.getByRole("link", { name: "Waypoint, Home" });
   await expect(logo).toHaveAttribute("href", "/");
   expect((await logo.boundingBox())!.height).toBeGreaterThanOrEqual(48);
@@ -328,9 +332,8 @@ test("the spacing rhythm (docs/SPACING.md): the plan's cards 16 apart, sections 
   await home(page);
   const box = async (sel: string) => (await page.locator(sel).first().boundingBox())!;
   const gapBetween = async (a: string, b: string) => { const [x, y] = [await box(a), await box(b)]; return Math.round(y.y - (x.y + x.height)); };
-  expect(await gapBetween("[data-trip-card], .h1c > section.wl-panel", "[data-brief]")).toBe(16);
-  expect(await gapBetween("[data-brief]", "[data-answer]")).toBe(16);
   expect(await gapBetween("[data-answer]", ".h1c-start")).toBe(16);
+  expect(await gapBetween(".h1c-start", "[data-brief]")).toBe(16);
   for (const s of ["[data-water-now]", "[data-radar-card]", "[data-go-deeper]"]) {
     const sec = page.locator(`.h1c ${s}`);
     if (!(await sec.count())) continue;

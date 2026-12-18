@@ -1113,15 +1113,16 @@ test.describe("prefilled conditions and the forecast panel", () => {
       await expect(page.locator("[data-you-said]")).toHaveText("From Clear water · 60 ftChange answers");
     });
 
-    test("the trip card, the advisory, the answer card, Start a trip, the water card and Go deeper, in that order", async ({ page }) => {
+    test("the advisory, the answer card, the summary, the water card and Go deeper, in that order; the port button in the top bar and Start a trip above the tabs", async ({ page }) => {
       await toAnswer(page);
-      // docs/HOME-H1C.md, 1: the brief is the top of the answer card; the advisory stays above it.
-      const blocks = [page.locator("[data-trip-card]"), page.locator("[data-advisory]"), answer(page), page.locator("[data-you-said]"), page.locator("[data-start-button]"), ...(HOME_HIDDEN.askToday ? [] : [page.locator("[data-ask-home]")]), page.locator("[data-water-now]"),
+      // docs/HOME-NAV.md: the port button is in the top bar and Start a trip in the bar above the tabs, out of the page's order.
+      await expect(page.locator("header [data-trip-card]")).toHaveCount(1);
+      await expect(page.locator("[data-bottom-bars] [data-start-button]")).toHaveCount(1);
+      const blocks = [page.locator("[data-advisory]"), answer(page), page.locator("[data-you-said]"), page.getByRole("region", { name: "Conditions brief" }), ...(HOME_HIDDEN.askToday ? [] : [page.locator("[data-ask-home]")]), page.locator("[data-water-now]"),
         page.locator("[data-home-forecast]"), panelHead(page, "Water column"), ...(HOME_HIDDEN.why ? [] : [panelHead(page, "Why the app thinks so")]), panelHead(page, "Tips and notes"), panelHead(page, "Season notes")];
       const tops: number[] = [];
       for (const b of blocks) { await expect(b.first()).toBeAttached(); tops.push(await top(b)); }
       expect(tops).toEqual([...tops].sort((x, y) => x - y));
-      // The brief is the top of the answer card, inside it.
       await expect(page.getByRole("region", { name: "Conditions brief" })).toBeVisible();
       // One h1, the answer's. The trip card names the port, the day and the update time.
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
@@ -1146,8 +1147,8 @@ test.describe("prefilled conditions and the forecast panel", () => {
       const r1 = (r: { min: number; max: number }) => `${r.min.toFixed(1)}–${r.max.toFixed(1)}`;
       const r0 = (r: { min: number; max: number }) => (r.min === r.max ? `${r.min}` : `${r.min}–${r.max}`);
       const depth = { min: Math.min(...setups.map((s) => s.depth_ft.min)), max: Math.max(...setups.map((s) => s.depth_ft.max)) };
-      // docs/RUN-CARD-E4.md: the label, the number, its line and the bar's scale.
-      await expect(page.locator("[data-answer-speed]")).toHaveText(`Speed at the lure${r1(rec.engine.spread_speed_mph)} mphCan differ from your GPS1234`);
+      // docs/HOME-NAV.md, 2: the label, the dial's scale, the number in its middle, then its line.
+      await expect(page.locator("[data-answer-speed]")).toHaveText(`Speed at the lure1234${r1(rec.engine.spread_speed_mph)} mphCan differ from your GPS`);
       await expect(page.locator("[data-answer-depth] .h1c-big-num")).toHaveText(`${r0(depth)} ft`);
       expect((await page.locator("[data-spread-row] .h1c-count .wl-num").allTextContents()).reduce((n, t) => n + Number(t), 0)).toBe(setups.length);
       // One row a lure type, with its line count; the first is the top pick.

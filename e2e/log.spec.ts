@@ -258,8 +258,8 @@ test.describe("a trip on the water", () => {
     await expect(port.locator("[data-row-sub]")).toHaveText("Not set yet");
     await expect(page.getByRole("button", { name: /^All \d down now$/ })).toHaveCount(0);
     await expect(page.locator('[data-cell="break"]')).toContainText("No probe");
-    // The standard top bar, with Log marked, and no Setups link.
-    await expect(page.getByRole("link", { name: "Log" })).toHaveAttribute("aria-current", "page");
+    // The standard top bar with no Setups link; the tabs give way to the trip's own foot (docs/HOME-NAV.md, 3).
+    await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Setups" })).toHaveCount(0);
     // Port rigger: a magnum spoon in green glow at 60 ft, over 140 ft. No typing, and no speed: the boat's speed goes on the pass.
     await page.getByRole("button", { name: "Set, Port rigger" }).click();

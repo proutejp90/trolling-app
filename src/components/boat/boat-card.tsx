@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { Play } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { totalRods, type RodRow, type SetupTarget } from "@recommender/engine";
 import { Sheet } from "@/components/ui/motion";
 import { setupsFor, targetOf, type Boat } from "@/lib/boat";
@@ -16,7 +17,22 @@ import { WalleyeSpread } from "./spread-view";
  * the start intent so the wish outlasts a sign-in. Under it, the boat row folded into one line: the setup's lines and
  * Edit rods, which opens the same rods sheet as setup and My boat. The setup choice and where each rod runs its lure
  * are in that sheet. Only for today: on another day the slot holds Back to today.
+ *
+ * The button itself sits in the action bar above the tabs (docs/HOME-NAV.md), always in reach; the boat line stays in
+ * the page under the answer. While a trip is on, the bar shows the trip instead and there is no #bottom-action.
  */
+/** Puts `children` in the action bar above the tabs once it is there; in the page until then. */
+function InActionBar({ children }: { children: ReactNode }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const find = () => setSlot(document.getElementById("bottom-action"));
+    find();
+    const mo = new MutationObserver(find);
+    mo.observe(document.body, { childList: true });
+    return () => mo.disconnect();
+  }, []);
+  return slot ? createPortal(children, slot) : null;
+}
 export function StartTripBlock({ boat, target = "salmon_trout", picked, onPick, rec, onRods, isToday, onToday }: {
   boat: Boat | null; /** What the port is fished for: only that target's setups are offered. */ target?: SetupTarget; picked: number; onPick: (i: number) => void; rec: Recommendation | null; onRods: (rows: RodRow[]) => void; isToday: boolean; onToday: () => void;
 }) {
@@ -28,16 +44,20 @@ export function StartTripBlock({ boat, target = "salmon_trout", picked, onPick, 
   const lure = (rank: number) => rec?.engine.setups.find((s) => s.rank === rank);
   if (!isToday) {
     return (
-      <div className="h1c-start" data-start-trip="other-day">
-        <button type="button" className="wl-btn wl-glass-control h1c-start-btn" onClick={onToday}>Back to today</button>
-      </div>
+      <InActionBar>
+        <div className="h1c-start" data-start-trip="other-day">
+          <button type="button" className="wl-btn wl-glass-control h1c-start-btn" onClick={onToday}>Back to today</button>
+        </div>
+      </InActionBar>
     );
   }
   return (
     <section className="h1c-start" aria-label="Start a trip" data-start-trip="today">
-      <Link href="/log?start=1" className="wl-btn wl-btn-primary h1c-start-btn" data-start-button>
-        <Play aria-hidden="true" size={20} strokeWidth={2.5} fill="currentColor" />Start a trip
-      </Link>
+      <InActionBar>
+        <Link href="/log?start=1" className="wl-btn wl-btn-primary h1c-start-btn" data-start-button>
+          <Play aria-hidden="true" size={20} strokeWidth={2.5} fill="currentColor" />Start a trip{rods ? <span className="h1c-start-lines"> · {rods} {rods === 1 ? "line" : "lines"}</span> : null}
+        </Link>
+      </InActionBar>
       <div className="h1c-text-line" data-boat-card>
         <span className="min-w-0 truncate text-small text-ink-2" data-boat-name>{line.text}</span>
         <button type="button" className="home-link" aria-haspopup="dialog" onClick={() => setOpen(true)}>{line.action}</button>
