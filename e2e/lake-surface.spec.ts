@@ -3,7 +3,7 @@
  * stored here as the lake model job would store it: cells whose centres are inside the shoreline, cooler to the north.
  * The server's clock is 2026-10-14 14:00 UTC (playwright.config.ts).
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import pg from "pg";
 import { lakeGeoJSON, tempScale, tempStops } from "../src/lib/lake-map";
 import { LAKE_OUTLINE } from "../src/lib/lake-outline";
@@ -42,6 +42,12 @@ function grid(): number[][] {
 }
 
 test.describe.configure({ mode: "serial" });
+/** Scrolls a control to the middle of the screen first: near the foot it can sit under the tabs (docs/HOME-NAV.md, 3),
+ *  and a tap there would land on a tab. */
+async function centred(l: Locator): Promise<Locator> {
+  await l.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  return l;
+}
 
 test.describe("lake map: surface temperature fill", () => {
   let db: pg.Client;
@@ -104,7 +110,8 @@ test.describe("lake map: surface temperature fill", () => {
     const layers = legend.getByRole("group", { name: "What the water shows" });
     await expect(layers.getByRole("button", { name: "Surface temp" })).toHaveAttribute("aria-pressed", "true");
     for (const b of await layers.getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
-    await layers.getByRole("button", { name: "Break depth" }).click();
+    await centred(layers.getByRole("button", { name: "Break depth" })).then((b) => b.click());
+    await expect(page).toHaveURL(/\/map$/);
     await expect(page.locator("[data-lake-map]")).toHaveAttribute("data-layer", "break");
     await expect(legend).toContainText("Break depth, ft");
     // Fixed steps of 30 ft down to the 150 ft cap; mixed water, or a break deeper than that, is grey.
@@ -114,7 +121,7 @@ test.describe("lake map: surface temperature fill", () => {
     await expect(page.locator("[data-lake-map] .lake-gl-canvas")).toHaveAttribute("aria-label", /shaded by the modeled depth of the break, in 30 ft steps to 150 ft/);
     await page.waitForTimeout(500);
     await screens(page, "lake-break", [390]);
-    await layers.getByRole("button", { name: "Surface temp" }).click();
+    await centred(layers.getByRole("button", { name: "Surface temp" })).then((b) => b.click());
     await expect(legend).toContainText("Surface temperature, °F");
   });
 
@@ -149,7 +156,7 @@ test.describe("lake map: surface temperature fill", () => {
     await expect(page.locator("[data-surface-legend]")).toBeVisible();
     await screens(page, "lake-surface-svg", [390]);
     // The break layer in SVG: mixed cells in grey.
-    await page.locator("[data-surface-legend]").getByRole("button", { name: "Break depth" }).click();
+    await centred(page.locator("[data-surface-legend]").getByRole("button", { name: "Break depth" })).then((b) => b.click());
     await expect(map).toHaveAttribute("data-layer", "break");
     expect(await map.locator(".lake-surface rect[fill='var(--ink-3)']").count()).toBe(cells.filter((c) => c[4]! * 9 / 5 < 2).length);
   });
