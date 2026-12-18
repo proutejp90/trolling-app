@@ -30,9 +30,51 @@
 .lake-sheet-buttons .wl-btn { gap: var(--space-2); }
 
 .lake-list { margin: 0; padding: 0; list-style: none; }
-.lake-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 24px; gap: var(--space-3); align-items: center; min-height: 64px; padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4); border-top: var(--stroke-hairline) solid var(--glass-hair); color: inherit; text-decoration: none; }
+/* The List view (docs/LAKE-LIST.md): sections with their labels outside the card, the lake strip, the ranges in
+   sunken tiles, the sort chips, and rows with the surface in a sunken tile tinted by the map's temperature ramp. */
+.lake-list-view { display: flex; flex-direction: column; gap: var(--gap-group, 16px); }
+.lake-section { display: flex; flex-direction: column; gap: var(--gap-in, 8px); }
+.lake-section + .lake-section { margin-top: var(--gap-in, 8px); }
+.lake-label { display: flex; align-items: flex-end; justify-content: space-between; min-height: 24px; margin: 0; padding: 0 var(--space-1); color: var(--ink-2); }
+.lake-label-count { font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink-3); }
+.lake-glance { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-3) var(--space-3); }
+.lake-glance-line { margin: 0; padding: 0 var(--space-1); font-size: 16px; line-height: 22px; font-weight: 700; color: var(--ink); }
+.lake-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; height: 28px; }
+.lake-strip-cell { position: relative; border-radius: 2px; background: var(--port-temp, var(--surface-3)); }
+.lake-strip-cell:first-child { border-radius: var(--radius-control, 8px) 2px 2px var(--radius-control, 8px); }
+.lake-strip-cell:last-child { border-radius: 2px var(--radius-control, 8px) var(--radius-control, 8px) 2px; }
+.lake-strip-none { background: repeating-linear-gradient(45deg, var(--surface-3) 0 3px, transparent 3px 6px); }
+/* The home port's place on the strip: a small notch under it, ink on any colour. */
+.lake-strip-home::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 0; height: 0; margin-left: -5px; border: 5px solid transparent; border-bottom: 6px solid var(--ink); border-top: 0; }
+.lake-strip-ends { display: flex; justify-content: space-between; margin: 0; padding: 0 var(--space-1); font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.lake-ranges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.lake-range { display: flex; flex-direction: column; gap: 2px; min-height: 64px; justify-content: center; padding: var(--space-2) var(--space-3); border-radius: var(--radius-tile, 12px); background: color-mix(in srgb, var(--bg) 55%, transparent); box-shadow: inset 0 0 0 var(--stroke-hairline) var(--glass-hair), inset 0 2px 8px color-mix(in srgb, var(--bg) 70%, transparent); }
+.lake-range-label { font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.lake-range-value { font-size: 22px; line-height: 26px; color: var(--ink); white-space: nowrap; }
+.lake-range-unit { margin-left: 3px; font-size: 12px; color: var(--ink-2); }
+.lake-sorts { display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.lake-sort { flex: none; min-height: var(--touch); padding: 0 var(--space-4); border-radius: 999px; border: var(--stroke-hairline) solid var(--glass-hair); background: transparent; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.lake-sort[aria-pressed="true"] { background: var(--glass-control); border-color: var(--glass-edge); color: var(--ink); font-weight: 700; box-shadow: var(--glass-highlight, none); }
+.lake-sort:focus-visible { outline: 2px solid var(--lume-text); outline-offset: 2px; }
+.lake-row { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto 16px; gap: var(--space-3); align-items: center; min-height: 88px; padding: var(--space-4) var(--space-3); border-top: var(--stroke-hairline) solid var(--glass-hair); color: inherit; text-decoration: none; }
 .lake-list li:first-child .lake-row { border-top: 0; }
 .lake-row:focus-visible { outline: 2px solid var(--lume-text); outline-offset: -2px; }
+/* North to south, the tiles sit on a rail like the shore: a line through their middles from the first to the last. */
+.lake-list-rail .lake-row::before { content: ""; position: absolute; left: calc(var(--space-3) + 27px); top: 0; bottom: 0; width: 2px; background: var(--glass-hair); }
+.lake-list-rail li:first-child .lake-row::before { top: 50%; }
+.lake-list-rail li:last-child .lake-row::before { bottom: 50%; }
+.lake-temp-tile { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 56px; height: 56px; padding-bottom: 6px; border-radius: var(--radius-tile, 12px); background: color-mix(in srgb, var(--bg) 70%, var(--surface-1)); box-shadow: inset 0 0 0 var(--stroke-hairline) var(--glass-hair), inset 0 2px 8px color-mix(in srgb, var(--bg) 70%, transparent); }
+.lake-temp-tile::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 7px; height: 3px; border-radius: 2px; background: var(--port-temp, transparent); }
+.lake-temp-num { font-size: 24px; line-height: 24px; color: var(--ink); }
+.lake-temp-unit { font-size: 10px; line-height: 12px; font-weight: 700; color: var(--ink-2); text-align: center; }
+.lake-row-name { display: flex; align-items: center; gap: 6px; font-size: 17px; line-height: 22px; font-weight: 700; color: var(--ink); }
+.lake-row-star { color: var(--lume-text); fill: currentColor; }
+.lake-row-head { display: block; font-size: 14px; line-height: 19px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lake-row-src { display: block; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.lake-row-wind { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.lake-wind-num { display: inline-flex; align-items: center; gap: 4px; font-size: 22px; line-height: 24px; color: var(--ink); }
+.lake-wind-unit { font-size: 11px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; }
+.lake-wind-from { font-size: 12px; line-height: 16px; color: var(--ink-3); white-space: nowrap; }
 .lake-row-num { font-size: 22px; line-height: 26px; color: var(--ink); }
 
 /* The port page. */

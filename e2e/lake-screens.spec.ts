@@ -127,6 +127,50 @@ test.describe("lake screens", () => {
     await expect(page).toHaveURL(/\/port\/muskegon$/);
   });
 
+  test("the List view: the lake strip and ranges, the home port on its own, rows on a rail, and sorting warmest or calmest first", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("fathom.home-port", "Holland"));
+    await go(page, "/map?view=list");
+    // docs/LAKE-LIST.md: one strip cell per port, north to south, and the lake's three ranges.
+    const glance = page.locator("[data-lake-glance]");
+    await expect(glance.locator("[data-strip-port]")).toHaveCount(PORTS.length);
+    expect(await glance.locator("[data-strip-port]").evaluateAll((all) => all.map((el) => el.getAttribute("data-strip-port")))).toEqual(PORTS);
+    await expect(glance.locator("[data-range]")).toHaveCount(3);
+    await expect(glance.locator("[data-range='surface']")).toContainText(/\d+(–\d+)?°F/);
+    await expect(glance.locator("[data-glance-line]")).toHaveText(/^Warmest water at .+\.$|lightest wind at .+\.$/);
+    // The home port has its own card, and keeps its place and star in the list.
+    await expect(page.locator("[data-home-port-card] [data-home-row]")).toHaveAttribute("data-home-row", "Holland");
+    await expect(page.locator("[data-lake-list] [data-port='Holland']")).toContainText("your home port");
+    // Every row: a temperature tile, the headline, where the readings came from, and the wind.
+    const rows = page.locator("[data-lake-list] [data-port]");
+    for (const r of await rows.all()) {
+      expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      await expect(r.locator("[data-temp-tile]")).toHaveCount(1);
+    }
+    // Sorting: warmest first puts readings in falling order, no reading last; calmest first, rising wind.
+    const temps = async () => (await rows.evaluateAll((all) => all.map((el) => el.querySelector(".lake-temp-num")?.textContent ?? null))).map((t) => (t === null ? null : Number(t)));
+    const sorts = page.getByRole("group", { name: "Sort the ports" });
+    await sorts.getByRole("button", { name: "Warmest" }).click();
+    await expect(sorts.getByRole("button", { name: "Warmest" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#lake-list-title")).toContainText("Warmest water first");
+    const t = await temps(), read = t.filter((x): x is number => x !== null);
+    expect(read).toEqual([...read].sort((a, b) => b - a));
+    expect(t.slice(read.length).every((x) => x === null)).toBe(true);
+    await expect(page.locator(".lake-list-rail")).toHaveCount(0);
+    await sorts.getByRole("button", { name: "Calmest" }).click();
+    const winds = (await rows.evaluateAll((all) => all.map((el) => el.querySelector(".lake-wind-num .font-data")?.textContent ?? null))).filter((x): x is string => x !== null).map(Number);
+    expect(winds).toEqual([...winds].sort((a, b) => a - b));
+    await sorts.getByRole("button", { name: "North to south" }).click();
+    expect(await rows.evaluateAll((all) => all.map((el) => el.getAttribute("data-port")))).toEqual(PORTS);
+    await expect(page.locator(".lake-list-rail")).toHaveCount(1);
+    for (const b of await sorts.getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    expect(await offGrid(page, 390)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    for (const theme of ["night", "day", "red"]) {
+      await page.evaluate((th) => document.documentElement.setAttribute("data-theme", th), theme);
+      await screens(page, `lake-list-${theme}`, [390]);
+    }
+  });
+
   test("the port page: name, home port toggle, three tabs, then Today's brief, the water, the digest and one setup button", async ({ page }) => {
     await go(page, "/port/muskegon");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Muskegon");

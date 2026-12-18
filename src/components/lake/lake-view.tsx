@@ -5,7 +5,7 @@
  * one column right of the shore. The list is the map's accessible version: every port, in the same order.
  */
 import { Disclosure, LoadingLines } from "@/components/ui/motion";
-import { AlignLeft, Check, ChevronDown, ChevronRight, Clock, List, Map as MapIcon, Star } from "lucide-react";
+import { AlignLeft, Check, ChevronDown, Clock, List, Map as MapIcon, Star } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -17,6 +17,7 @@ import { recordLastPort } from "@/lib/last-ports";
 import { pickerPort } from "@/lib/port-picker";
 import type { LakeSurface, PortSnapshot } from "@/server/lake";
 import { LakeGlMap, webglAvailable } from "./lake-gl-map";
+import { PortList } from "./port-list";
 
 const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Detroit" }) : null);
 
@@ -117,7 +118,7 @@ export function LakeView() {
           {selected ? <div key={selected.name} className="m-value"><PortSheet port={selected} home={home === selected.name} onHome={() => setHome(home === selected.name ? null : selected.name)} /></div> : null}
         </div>
       ) : null}
-      {data && view === "list" ? <div key="list" className="m-crossfade"><PortList ports={data.ports} home={home} updated={time(data.updated_at)} /></div> : null}
+      {data && view === "list" ? <div key="list" className="m-crossfade"><PortList ports={data.ports} home={home} updated={time(data.updated_at)} scale={surface?.temp_scale ?? null} lakeName={lake.name} /></div> : null}
     </div>
   );
 }
@@ -268,29 +269,3 @@ function PortSheet({ port, home, onHome }: { port: PortSnapshot; home: boolean; 
   );
 }
 
-function PortList({ ports, home, updated }: { ports: PortSnapshot[]; home: string | null; updated: string | null }) {
-  const anyAi = ports.some((p) => p.brief_source === "agent");
-  return (
-    <section className="wl-panel wl-glass-panel" aria-labelledby="lake-list-title" data-lake-list>
-      <div className="dash-head"><h2 id="lake-list-title" className="wl-panel-title">Ports, north to south</h2><span className="wl-label">{ports.length} ports</span></div>
-      <ul className="lake-list">
-        {ports.map((p) => (
-          <li key={p.name}>
-            <Link href={`/port/${p.slug}`} className="lake-row" data-port={p.name}>
-              <span className="min-w-0">
-                <span className="flex items-center gap-1 font-semibold text-ink">{p.name}{home === p.name ? <><Star size={13} strokeWidth={2.5} aria-hidden="true" className="text-lume-text" /><span className="sr-only">, your home port</span></> : null}</span>
-                <span className="block text-small text-ink-2">{p.headline}</span>
-              </span>
-              <span className="text-right">
-                {p.surface_f !== null ? <span className="lake-row-num font-data">{p.surface_f}<span className="wl-label ml-0.5">°F</span></span> : <span className="text-small text-ink-2">No reading</span>}
-                {p.wind_mph !== null ? <span className="block text-small text-ink-2">Wind {p.wind_mph}{p.wind_from ? ` ${p.wind_from}` : ""}</span> : null}
-              </span>
-              <ChevronRight size={16} strokeWidth={2.5} aria-hidden="true" className="text-ink-2" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <div className="ai-foot"><span className="text-small text-ink-2">{anyAi ? "Headlines written by AI from each port's readings" : "Headlines filled in straight from each port's readings"}{updated ? ` · ${updated}` : ""}</span></div>
-    </section>
-  );
-}
