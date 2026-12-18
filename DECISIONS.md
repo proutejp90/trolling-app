@@ -2314,3 +2314,12 @@ The owner approved the board "Home · final (answer first, twin dials in wells)"
 - **The fish picker moved into Run this today**, from the trip card, because the port button in the top bar has no room for it and the fish changes the answer.
 - **The trip and log dots reuse `.wl-ember-dot`,** so ember stays the three small marks.
 - **The dial's numbers stay at 24px,** under the board's 28, so a range like 2.2–2.6 fits inside the ring on a 375px phone.
+
+## Lake map List view (18 Dec 2026)
+
+The owner approved the board "Lake map · List view, redesigned" ("i like this", then "yes" to building it). `docs/LAKE-LIST.md` says what is built.
+
+- **Near me is left out.** It needs the phone's location, which the list does not ask for; the other three sorts are built.
+- **The strip uses the map's temperature scale** when the lake grid is in, so a colour means the same on the map and in the list; without the grid it is fitted to the ports' own readings.
+- **The one line over the strip is built in code** from the numbers (warmest water, lightest wind), never by the model.
+- **The sort is not kept** between visits: the list always opens north to south.
