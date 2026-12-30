@@ -14,6 +14,15 @@ Waypoint is the product name (it was Tern, and before that Fathom); the logo and
 - When a source behaves differently from the spec, stop and report it. Do not guess at endpoints.
 - One phase per branch, one pull request per phase, with its acceptance checklist.
 
+## Working with the owner
+- For a big feature or new flow, interview the owner one question at a time, then write a short spec in `docs/`: what's in, what's out, how we'll check it works, and small checkpoints. Don't build until the owner approves it.
+- Mock up a new screen or flow first and build once the owner says to. Bug fixes and wording fixes don't need a mockup.
+- State your assumptions before changing code. If a sketch, the spec or the notes disagree, say where.
+- Build the simplest thing that works, with the design system already here. No new styles or components when one fits.
+- Change only what was asked. List other worthwhile work at the end without starting it.
+- Ask first when a choice is hard to undo, costs money, or affects real users or their data.
+- Before saying it's done, run the checks. Say what changed, what was tested, and what is still broken or unsure.
+
 ## Commands
 - `npm run setup`: install, generate tokens, migrate, seed, build
 - `npm test`: Vitest. Database tests run when `DATABASE_URL` is set
